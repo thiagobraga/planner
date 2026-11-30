@@ -125,7 +125,7 @@ services:
   # wipe them. Generate with `npx vitest run --reporter=html` and
   # `npm run test:e2e:coverage` respectively.
   coverage:
-    image: nginx:1.31.8-alpine
+    image: nginx:1.31.9-alpine
     container_name: ${COMPOSE_PROJECT_NAME:-planner}-coverage
     profiles: [debug]
     networks: [proxy]
