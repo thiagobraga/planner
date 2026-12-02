@@ -231,6 +231,9 @@
 .app-shell.full-width {
   --container-page: 100%;
 }
+.app-shell.full-width .main-content {
+  --dots-x: -12px;
+}
 
 /* Phone sheet: dim backdrop that closes on tap, compact content. */
 .page-menu-backdrop {

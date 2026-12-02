@@ -3,7 +3,7 @@
   --topbar-tab-height: 36px;
   flex-shrink: 0;
   height: 48px;
-  padding: 0 24px;
+  padding: 0 calc(24px + var(--sbw, 0px)) 0 24px;
   border-bottom: 1px solid var(--color-border-subtle);
   background: var(--planner-sidebar-bg);
   color: var(--color-ink);

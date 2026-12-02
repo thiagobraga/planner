@@ -7,6 +7,7 @@
 @theme {
   --dot-grid: 24px;
   --container-page: 720px;
+  --page-half: 360px;
 
   /* Radius scale → rounded-* utilities */
   --radius-xs: 4px;
@@ -28,7 +29,6 @@
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
-
 }
 
 :root {
@@ -164,18 +164,23 @@ button,
 
 /* both-edges keeps the page column centered under the topbar row */
 .main-content {
-  scrollbar-gutter: stable both-edges;
+  scrollbar-gutter: stable;
 }
 
-/* Dotted paper background grid, offset 12px to center dots in cells */
+/* Dotted paper background grid. The origin is the content box and the page column
+   is 720px (a multiple of 48), so a dot always lands on the column's left edge:
+   centered once the window is wider than the column, at the edge when it is not.
+   Every page shares this one background, so dots never move between screens. */
 .main-content {
+  --dots-x: max(-12px, calc(50% - var(--page-half)));
   flex: 1;
   min-width: 0;
   overflow-y: auto;
   padding: 24px;
   background-image: radial-gradient(circle, var(--color-dot) 1px, transparent 1px);
   background-size: var(--dot-grid) var(--dot-grid);
-  background-position: calc(var(--dot-grid)/2) calc(var(--dot-grid)/2);
+  background-origin: content-box;
+  background-position: var(--dots-x) -12px;
   background-attachment: local;
 }
 
