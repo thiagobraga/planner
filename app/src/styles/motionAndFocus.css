@@ -1,0 +1,210 @@
+@media (prefers-reduced-motion: reduce) {
+  .task-item,
+  .habit-timeline-row-label,
+  .habit-timeline-group-header,
+  .habit-calendar-item,
+  .habit-calendar-group-name {
+    transition: none !important;
+  }
+}
+
+.editable-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+
+.editable-text:empty::before {
+  content: attr(aria-placeholder);
+  color: var(--color-ink-light);
+  font-style: italic;
+  pointer-events: none;
+}
+
+.task-add-input:focus-visible {
+  outline: none;
+}
+
+/* Native select dropdown styling */
+select {
+  option {
+    background-color: var(--color-cream);
+    color: var(--color-ink);
+    padding: 6px 0;
+  }
+
+  option:checked {
+    background: linear-gradient(var(--color-accent), var(--color-accent));
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  option:disabled {
+    color: var(--color-ink-light);
+  }
+}
+
+/* Focus indicators - keyboard navigation */
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+button:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Collection rows */
+.collection-row {
+  border-radius: 4px;
+
+  &:hover {
+    background: var(--planner-sidebar-hover-bg);
+  }
+}
+.collection-row--active,
+.collection-row--active:hover {
+  background: var(--planner-sidebar-active-bg);
+}
+/* Pages whose header toolbar also carries the ViewSwitcher: 4 view buttons +
+   hamburger at 24px with 4px gaps (136px), plus 8px breathing room. */
+.daily-page,
+.inbox-page,
+.collection-detail-page {
+  --page-header-toolbar-space: 144px;
+}
+/* Collections index page */
+.collections-index-page {
+  --page-header-toolbar-space: 48px;
+}
+.collections-index-row {
+  border-radius: 6px;
+  transition: background 120ms ease;
+
+  &:hover {
+    background: var(--planner-sidebar-hover-bg);
+  }
+}
+.collections-index-row__actions-btn {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.collections-index-row:hover .collections-index-row__actions-btn {
+  opacity: 0.7;
+}
+/* On touch devices, always show the actions button */
+@media (hover: none) {
+  .collections-index-row__actions-btn {
+    opacity: 0.5;
+  }
+}
+.collections-index-menu {
+  position: absolute;
+  right: 8px;
+  top: 100%;
+  z-index: 40;
+  min-width: 160px;
+  background: var(--planner-page-bg, var(--color-cream));
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 6px;
+  padding: 4px 0;
+  box-shadow: var(--shadow-overlay);
+}
+.collections-index-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 24px;
+  color: var(--color-ink);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+
+  &:hover {
+    background: var(--planner-sidebar-hover-bg);
+  }
+}
+.collections-index-menu button[data-destructive] {
+  color: var(--color-danger-text);
+}
+
+@media (max-width: 640px) {
+  .main-content {
+    padding: 24px 12px 24px 24px;
+  }
+
+  .monthly-page {
+    --page-header-toolbar-space: 64px;
+  }
+  .habits-page {
+    --page-header-toolbar-space: 120px;
+  }
+  /* Reach into the main column's 12px right padding so the name column gets one
+     more 24px cell next to the full week. */
+  .habit-timeline {
+    margin-right: -12px;
+  }
+  .page-header-copy {
+    width: 100%;
+  }
+  .page-header-subtitle {
+    box-sizing: border-box;
+    width: 100%;
+    padding-right: var(--page-header-toolbar-space);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+}
+
+/* Board lists use the journal's actual row rhythm, not the extra list drop seam. */
+.board-column-lists .task-list--drag-target {
+  padding-bottom: 0;
+  margin-bottom: 0;
+}
+
+/* Date picker: screens slide in from the side they were opened toward. */
+@keyframes date-picker-in-forward {
+  from { opacity: 0; transform: translateX(12px); }
+}
+@keyframes date-picker-in-back {
+  from { opacity: 0; transform: translateX(-12px); }
+}
+@keyframes date-picker-reveal {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+.task-date-picker input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.45;
+}
+.date-picker-screen-forward {
+  animation: date-picker-in-forward 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.date-picker-screen-back {
+  animation: date-picker-in-back 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.date-picker-reveal,
+.date-picker-preview {
+  animation: date-picker-reveal 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .date-picker-screen-forward,
+  .date-picker-screen-back,
+  .date-picker-reveal,
+  .date-picker-preview {
+    animation: none;
+  }
+}

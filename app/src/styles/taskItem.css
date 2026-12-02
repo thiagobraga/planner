@@ -1,0 +1,244 @@
+/* Task item row */
+.task-item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  min-height: var(--dot-grid);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: opacity 150ms;
+
+  &:hover {
+    background: var(--planner-task-hover-bg);
+
+    & .drag-handle {
+      opacity: 0.5 !important;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: -2px;
+    border-radius: 4px;
+  }
+}
+
+.task-item--selected {
+  background: var(--planner-task-selection-bg);
+
+  &:hover {
+    background: var(--planner-task-selection-bg);
+  }
+}
+/*
+ * Habit rows, cards and headers: same drag affordance as a task row - the
+ * pointer says "grabbable", the handle fades in on hover. No background wash,
+ * since the timeline's day cells already tint on hover and two washes at once
+ * read as noise.
+ */
+.habit-timeline-row-label,
+.habit-timeline-group-header,
+.habit-calendar-item,
+.habit-calendar-group-name {
+  position: relative;
+  cursor: pointer;
+  transition: opacity 150ms;
+
+  &:hover .drag-handle {
+    opacity: 0.5 !important;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: -2px;
+    border-radius: 4px;
+  }
+}
+
+/*
+ * On a touchscreen there's no hover to reveal .drag-handle, and touch/pen
+ * drags are scoped to it (see PlannerPointerSensor in dnd/sensors.ts) since
+ * the row itself has to stay a plain scroll surface there. touch-action: none
+ * keeps the browser's native scroll gesture from racing dnd-kit's own
+ * activation and cancelling the drag before it starts.
+ */
+@media (hover: none), (pointer: coarse) {
+  .drag-handle {
+    opacity: 0.5 !important;
+    touch-action: none;
+  }
+}
+
+/*
+ * The dragged row, left behind as dnd-kit moves it to the drop position while
+ * the block itself follows the pointer. Its content is hidden and it renders as
+ * an empty slot instead, indented to the projected nesting level - so the gap
+ * shows both where the block lands and how deep it will nest.
+ */
+.task-item--placeholder > * {
+  visibility: hidden;
+}
+
+/*
+  The dragged row once the drop is heading for a different list. It keeps no
+  slot here - the destination is already drawing one, and two slots read as two
+  possible landings for a single block.
+*/
+.task-item--departed {
+  display: none;
+}
+
+.task-item--placeholder {
+  position: relative;
+}
+
+.task-item--placeholder::after {
+  content: '';
+  position: absolute;
+  /* Aligned to the row's projected indent rather than its outer edge, so the
+     slot shows the depth the drop will actually land at. */
+  left: var(--row-indent, 0px);
+  right: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+  border: 1px dashed var(--color-border-subtle);
+  background: color-mix(in srgb, var(--color-ink-light) 4%, transparent);
+}
+
+/*
+  A container that will accept the drag currently in flight.
+
+  Kept to a tinted wash plus a hairline rather than a heavy border, because the
+  target is often a whole day section: a strong outline around a tall region
+  reads as an error state rather than an invitation.
+*/
+/*
+  Habit sections still tint, because they have no per-row slot to point at. Task
+  lists no longer do: tinting a whole date while a single row's slot already
+  marks the landing spot said the same thing twice, and the outline around a
+  tall region read as an error rather than an invitation.
+*/
+.habit-timeline-section--drop-target,
+.habit-calendar-section--drop-target {
+  background: color-mix(in srgb, var(--color-ink-light) 6%, transparent);
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--color-border-subtle);
+}
+
+/* The block travelling under the pointer: the rows themselves, lifted. */
+.planner-drag-overlay--block {
+  /*
+    Square, like every row in the list. A rounded lift reads as a copy of the
+    block rather than the block itself.
+  */
+  border-radius: 0;
+  /*
+    Outline, not border, and no padding on any side: all of them add to the box,
+    and a lifted row that stands taller or wider than the one it came from reads
+    as a different object rather than the same row picked up. The right padding
+    in particular painted the overlay's own cream past the end of the rows,
+    leaving a strip that the translucency never appeared to reach.
+  */
+  outline: 1px solid var(--color-border-subtle);
+  background: var(--color-cream);
+  padding: 0;
+  box-shadow: var(--planner-drag-shadow);
+  max-width: 420px;
+  /* Translucent, so the rows the block is passing over stay readable beneath it. */
+  opacity: 0.7;
+  will-change: transform;
+}
+
+/*
+  A habit lifts as a whole timeline row - label column, gutter and day track -
+  which is far wider than any task block and much wider than the label row dnd-kit
+  sizes the overlay from. Both the cap that keeps a task block from sprawling and
+  that inherited width would crop it, so this one sizes to its own content.
+*/
+.planner-drag-overlay--block:has(.habit-timeline-block-preview) {
+  max-width: none;
+  width: max-content;
+}
+
+/*
+  Every date's droppable needs to reach into the 24px gap below it while a drag
+  is in flight, not just an empty one.
+
+  An empty list collapses to zero height, leaving its droppable with no area
+  for the pointer to be inside, so an empty date could never be hovered and
+  never drew a landing slot. A populated list has the opposite version of the
+  same gap: it stops exactly at its last row, so a task dragged in from a date
+  rendered further down the page - crossing that 24px seam on the way to the
+  section above - passed through a dead zone no droppable claimed, fell back to
+  plain nearest-row matching, and landed inserted *before* the last row instead
+  of appended after it.
+
+  The row of drop area is undone by an equal negative margin, so the list
+  occupies exactly as much space as it did before. That negative margin is what
+  makes permanent reservation free: reserving the padding *without* it grew the
+  content by 24px, which as a mid-drag shift made dnd-kit move the scroll
+  position - pressing a row scrolled the page and released it back.
+
+  The class is applied unconditionally rather than toggled on drag start.
+  `MeasuringStrategy.BeforeDragging` measures each droppable's rect once, before
+  React commits the render that would add a drag-conditional class, so the
+  padding was absent from the measured rect and the seam stayed a dead zone for
+  the whole gesture - the exact bug this rule exists to prevent.
+
+  Padding rather than min-height so it adds space unconditionally instead of
+  only when the list has none of its own yet - the same rule now covers both
+  the empty list and the populated one. The height it takes overlaps the 24px
+  gap below the section, which is otherwise empty, and the page does not move
+  at all.
+*/
+.task-list--drag-target {
+  padding-bottom: var(--dot-grid);
+  margin-bottom: calc(-1 * var(--dot-grid));
+}
+
+/*
+  Where a row dragged in from another day would land.
+
+  Daily keeps each date in its own list, so a row crossing dates never moves out
+  of the list it started in and cannot preview the drop itself. This stands in
+  for it - and occupies a whole row rather than marking a seam, so the gap it
+  leaves is the space the block is about to take, at the indent it will take it.
+*/
+.task-list-slot {
+  height: 24px;
+  border-radius: 3px;
+  border: 1px dashed var(--color-border-subtle);
+  background: color-mix(in srgb, var(--color-ink-light) 4%, transparent);
+}
+
+/* A row Reorganize would move to a new date, while the user reviews the preview. */
+.task-list-item--moved {
+  background: color-mix(in srgb, var(--color-ink-light) 14%, var(--color-cream));
+  border-radius: 3px;
+  transition: background 150ms ease;
+}
+
+.reorganize-confirm {
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.reorganize-confirm button {
+  background: none;
+  border: none;
+  color: var(--color-accent-text);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-family: var(--font-family, 'Lora');
+  padding: 0;
+  margin: 0;
+  font-size: 13px;
+  transition: opacity 150ms ease;
+}
+.reorganize-confirm button:hover {
+  opacity: 0.8;
+}
