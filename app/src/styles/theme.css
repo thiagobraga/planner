@@ -60,7 +60,6 @@
   --planner-backdrop: color-mix(in srgb, var(--palette-neutral-950) 30%, transparent);
   --planner-hover: color-mix(in srgb, var(--palette-neutral-800) 6%, transparent);
   --planner-scrollbar-thumb: color-mix(in srgb, var(--palette-neutral-600) 28%, transparent);
-  --planner-scrollbar-thumb-hover: color-mix(in srgb, var(--palette-neutral-800) 38%, transparent);
 }
 
 :root[data-theme="white"] {
@@ -129,7 +128,6 @@
   --planner-backdrop: color-mix(in srgb, var(--palette-neutral-950) 55%, transparent);
   --planner-hover: color-mix(in srgb, var(--palette-neutral-100) 6%, transparent);
   --planner-scrollbar-thumb: var(--palette-neutral-500);
-  --planner-scrollbar-thumb-hover: var(--palette-neutral-400);
 }
 
 :root[data-theme="nord-light"] {
@@ -182,7 +180,6 @@
   --planner-monthly-strip-hover: var(--palette-neutral-200);
   --planner-monthly-weekend: var(--palette-neutral-100);
   --planner-scrollbar-thumb: var(--palette-neutral-500);
-  --planner-scrollbar-thumb-hover: var(--palette-neutral-600);
 }
 
 :root[data-theme="nord-dark"] {
@@ -241,7 +238,6 @@
   --planner-backdrop: color-mix(in srgb, var(--palette-neutral-950) 60%, transparent);
   --planner-hover: color-mix(in srgb, var(--palette-neutral-50) 6%, transparent);
   --planner-scrollbar-thumb: var(--palette-neutral-400);
-  --planner-scrollbar-thumb-hover: var(--palette-neutral-200);
 }
 
 :root ::selection {
