@@ -561,7 +561,7 @@ button,
 .editable-text:empty::before {
   content: attr(aria-placeholder);
   color: var(--color-ink-light);
-  opacity: 0.35;
+  font-style: italic;
   pointer-events: none;
 }
 

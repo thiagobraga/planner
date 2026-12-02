@@ -69,12 +69,12 @@ export function HabitTimelineLabels({
                     key={row.key}
                     type="button"
                     onClick={() => onAddHabit({ groupId: row.groupId })}
-                    className="habit-timeline-add-habit group relative flex h-6 w-full min-w-0 items-center pr-2 text-ink-lighter transition-colors hover:text-ink"
+                    className="habit-timeline-add-habit group relative flex h-6 w-full min-w-0 items-center pr-2 text-ink-light transition-colors hover:text-ink"
                   >
-                    <span className="absolute left-[-18px] flex h-6 w-4 items-center justify-center">
+                    <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center">
                       <Plus size={14} strokeWidth={2} />
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-left text-sm leading-6">{t('common.addHabit')}</span>
+                    <span className="min-w-0 flex-1 truncate text-left text-sm italic leading-6">{t('common.addHabit')}</span>
                   </button>
                 );
               }

@@ -194,7 +194,8 @@
   border: 0;
   background: transparent;
   color: var(--color-ink-light);
-  font-size: 13px;
+  font-size: 14px;
+  font-style: italic;
   text-align: left;
   cursor: pointer;
 }
