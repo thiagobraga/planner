@@ -43,7 +43,8 @@ describe('BoardView', () => {
 
     const todo = screen.getByRole('heading', { name: 'Todo' }).closest('header')!;
     expect(todo).toHaveTextContent(/^Todo1/);
-    expect(screen.getByRole('heading', { name: 'Done' }).closest('header')).toHaveTextContent(/^Done0/);
+    expect(screen.getByRole('heading', { name: 'Done' }).closest('header')).toHaveTextContent(/^Done/);
+    expect(screen.getByRole('heading', { name: 'Done' }).closest('header')!.querySelector('.board-column-count')).toBeNull();
     expect(screen.getByTestId('board-view').firstElementChild).toHaveStyle({ '--board-columns': '2' });
   });
 });
