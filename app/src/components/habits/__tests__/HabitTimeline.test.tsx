@@ -378,7 +378,7 @@ describe('HabitTimeline', () => {
     const addHabit = container.querySelector('.habit-timeline-add-habit');
     const group = container.querySelector('.habit-timeline-group-header');
     expect(habit?.querySelector('.habit-timeline-row-name')?.previousElementSibling).toHaveAttribute('data-drag-handle');
-    expect(addHabit?.querySelector('span:last-child')?.previousElementSibling).toHaveClass('absolute');
+    expect(addHabit?.querySelector('span:last-child')?.previousElementSibling).toHaveClass('shrink-0');
     expect(group?.querySelector('.habit-timeline-group-name')?.previousElementSibling).toHaveAttribute('data-drag-handle');
     expect(group?.querySelector('.habit-group-icon')).not.toBeInTheDocument();
   });

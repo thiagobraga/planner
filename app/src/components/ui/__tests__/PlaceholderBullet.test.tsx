@@ -7,9 +7,9 @@ import { useCheckboxStore } from '../../../stores/checkboxStore';
 describe('PlaceholderBullet', () => {
   afterEach(() => act(() => useCheckboxStore.setState({ enabled: false })));
 
-  it('shows a bullet by default', () => {
+  it('shows a plus sign by default', () => {
     const { container } = render(<PlaceholderBullet />);
-    expect(container).toHaveTextContent('•');
+    expect(container).toHaveTextContent('+');
     expect(container.querySelector('.ui-checkbox-mark')).toBeNull();
   });
 
@@ -17,6 +17,6 @@ describe('PlaceholderBullet', () => {
     act(() => useCheckboxStore.setState({ enabled: true }));
     const { container } = render(<PlaceholderBullet />);
     expect(container.querySelector('.ui-checkbox-mark')).not.toBeNull();
-    expect(container).not.toHaveTextContent('•');
+    expect(container).not.toHaveTextContent('+');
   });
 });

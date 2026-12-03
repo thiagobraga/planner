@@ -23,6 +23,7 @@ import { BACKGROUND_CACHE_KEY, updateDocumentThemeColor } from '../utils/theme';
 import { useResolvedTheme } from '../hooks/useResolvedTheme';
 import type { BackgroundPreference } from '../types/theme';
 import { PlannerDragProvider } from '../contexts/PlannerDragContext';
+import { useScrollbarWidth } from '../hooks/useScrollbarWidth';
 import { useI18n } from '../i18n/I18nContext';
 import { useVersionCheck } from '../hooks/useVersionCheck';
 import { useTaskSelectionStore } from '../stores/taskSelectionStore';
@@ -52,6 +53,7 @@ const FONT_CLASSES: Record<FontOption, string> = {
 };
 
 export function AppShell() {
+  useScrollbarWidth();
   const { setLocale, t } = useI18n();
   const updateAvailable = useVersionCheck();
   const navigate = useNavigate();
@@ -281,10 +283,7 @@ export function AppShell() {
             className="app-shell-main-content main-content min-h-0 min-w-0 flex-1 overflow-y-auto p-6"
             style={{
               backgroundColor: 'var(--planner-page-bg)',
-              backgroundImage: preferences?.showDots === false ? 'none' : 'radial-gradient(circle, var(--color-dot) 1px, transparent 1px)',
-              backgroundSize: preferences?.showDots === false ? undefined : 'var(--dot-grid) var(--dot-grid)',
-              backgroundPosition: preferences?.showDots === false ? undefined : 'calc(var(--dot-grid)/2) calc(var(--dot-grid)/2)',
-              backgroundRepeat: 'repeat',
+              ...(preferences?.showDots === false ? { backgroundImage: 'none' } : {}),
             }}
           >
             <div className="page-container mx-auto w-full max-w-page">

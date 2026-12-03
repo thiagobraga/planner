@@ -54,6 +54,7 @@ describe('application theme palette', () => {
     const allowedDotFiles = new Set([
       resolve(srcRoot, 'styles/theme.css'),
       resolve(srcRoot, 'index.css'),
+      resolve(srcRoot, 'styles/page.css'),
       resolve(srcRoot, 'components/AppShell.tsx'),
     ]);
 

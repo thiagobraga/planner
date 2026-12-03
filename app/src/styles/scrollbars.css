@@ -1,5 +1,5 @@
 /*
- * Quiet scrollbars: a 6px thumb that appears while the pointer is over its
+ * Quiet scrollbars: a 6px thumb, one color, that fades in and out (0.25s) while the pointer is over its
  * scroller. Chromium ignores ::-webkit-scrollbar once scrollbar-width or
  * scrollbar-color is set, which brings back the native bar with arrows, so
  * the standard properties are only for engines without the pseudo-elements.
@@ -18,9 +18,7 @@
   background-clip: padding-box;
   border: calc((var(--scrollbar-size, 10px) - 6px) / 2) solid transparent;
   border-radius: 999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background-color: var(--planner-scrollbar-thumb-hover);
+  transition: background-color 0.25s ease;
 }
 ::-webkit-scrollbar-button {
   display: none;
@@ -32,6 +30,7 @@
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--planner-scrollbar-thumb) transparent;
+    transition: scrollbar-color 0.25s ease;
   }
 }
 
@@ -42,13 +41,14 @@
       --scrollbar-thumb-color: transparent;
     }
     :hover,
-    :focus-within {
+    :focus-visible,
+    :has(:focus-visible) {
       --scrollbar-thumb-color: var(--planner-scrollbar-thumb);
     }
   }
 
   @supports not selector(::-webkit-scrollbar) {
-    :not(:hover, :focus-within) {
+    :not(:hover, :focus-visible, :has(:focus-visible)) {
       scrollbar-color: transparent transparent;
     }
   }
