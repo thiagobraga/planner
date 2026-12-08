@@ -1,68 +1,5 @@
 services:
-  site:
-    build:
-      context: .
-      dockerfile: .docker/site/Dockerfile
-      target: development
-      args:
-        DOCKER_USER: ${DOCKER_USER:-1000:1000}
-    container_name: ${COMPOSE_PROJECT_NAME:-planner}-site
-    networks: [default, proxy]
-    volumes:
-      - ./site:/workspace/site
-      - ./app/src/styles:/workspace/app/src/styles:ro
-      # Mount dist itself: the app build recreates dist/screenshots, which would
-      # leave a mount of that subdirectory pointing at a deleted inode.
-      - ./app/dist:/workspace/app/dist
-      - site_node_modules:/workspace/site/node_modules
-    user: "${DOCKER_USER:-1000:1000}"
-    environment:
-      VITE_APP_URL: ${VITE_APP_URL:-https://planner.thiagobraga.dev}
-      __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS: ${SITE_SUBDOMAIN:-site.planner}.local
-    healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:5174/"]
-      interval: 2s
-      timeout: 3s
-      retries: 30
-      start_period: 60s
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-planner}-site-router.rule=Host(`${SITE_SUBDOMAIN:-site.planner}.local`)"
-      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-planner}-site-router.entrypoints=websecure"
-      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-planner}-site-router.tls=true"
-      - "traefik.http.services.${COMPOSE_PROJECT_NAME:-planner}-site-service.loadbalancer.server.port=5174"
-
-  app:
-    build:
-      context: .
-      dockerfile: .docker/app/Dockerfile
-      target: development
-    container_name: ${COMPOSE_PROJECT_NAME:-planner}-app
-    networks: [default, proxy]
-    volumes:
-      - ./app:/app
-      - ./CHANGELOG.md:/CHANGELOG.md:ro
-    # /app is bind-mounted, so anything the container writes there (Vite's
-    # dep cache, node_modules) lands on the host owned by whoever the container
-    # runs as. Without this the dev server runs as root and leaves files the
-    # host user cannot delete - `git worktree remove` then fails on cleanup.
-    user: "${DOCKER_USER:-1000:1000}"
-    environment:
-      VITE_API_URL: http://api:4000
-    depends_on: [api]
-    healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:5173/"]
-      interval: 2s
-      timeout: 3s
-      retries: 30
-      start_period: 60s
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-planner}-app-router.rule=Host(`${APP_SUBDOMAIN:-planner}.local`)"
-      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-planner}-app-router.entrypoints=websecure"
-      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-planner}-app-router.tls=true"
-      - "traefik.http.services.${COMPOSE_PROJECT_NAME:-planner}-app-service.loadbalancer.server.port=5173"
-
+  # App
   api:
     build:
       context: .
@@ -119,40 +56,108 @@ services:
       - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-planner}-api-host-router.tls=true"
       - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-planner}-api-host-router.service=${COMPOSE_PROJECT_NAME:-planner}-api-service"
 
-  # Dev-only static server for the Vitest HTML report (/) and the Playwright
-  # e2e coverage report (/e2e/), reachable at https://coverage.<subdomain>.local.
-  # Reports live in app/coverage-reports/ (outside dist/) so app builds never
-  # wipe them. Generate with `npx vitest run --reporter=html` and
-  # `npm run test:e2e:coverage` respectively.
-  coverage:
-    image: nginx:1.31.10-alpine
-    container_name: ${COMPOSE_PROJECT_NAME:-planner}-coverage
-    profiles: [debug]
-    networks: [proxy]
+  app:
+    build:
+      context: .
+      dockerfile: .docker/app/Dockerfile
+      target: development
+    container_name: ${COMPOSE_PROJECT_NAME:-planner}-app
+    networks: [default, proxy]
     volumes:
-      - ./app/coverage-reports:/usr/share/nginx/html:ro
+      - ./app:/app
+      - ./CHANGELOG.md:/CHANGELOG.md:ro
+    # /app is bind-mounted, so anything the container writes there (Vite's
+    # dep cache, node_modules) lands on the host owned by whoever the container
+    # runs as. Without this the dev server runs as root and leaves files the
+    # host user cannot delete - `git worktree remove` then fails on cleanup.
+    user: "${DOCKER_USER:-1000:1000}"
+    environment:
+      VITE_API_URL: http://api:4000
+    depends_on: [api]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:5173/"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 60s
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-planner}-coverage-router.rule=Host(`coverage.${APP_SUBDOMAIN:-planner}.local`)"
-      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-planner}-coverage-router.entrypoints=websecure"
-      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-planner}-coverage-router.tls=true"
-      - "traefik.http.services.${COMPOSE_PROJECT_NAME:-planner}-coverage-service.loadbalancer.server.port=80"
+      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-planner}-app-router.rule=Host(`${APP_SUBDOMAIN:-planner}.local`)"
+      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-planner}-app-router.entrypoints=websecure"
+      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-planner}-app-router.tls=true"
+      - "traefik.http.services.${COMPOSE_PROJECT_NAME:-planner}-app-service.loadbalancer.server.port=5173"
 
+  site:
+    build:
+      context: .
+      dockerfile: .docker/site/Dockerfile
+      target: development
+      args:
+        DOCKER_USER: ${DOCKER_USER:-1000:1000}
+    container_name: ${COMPOSE_PROJECT_NAME:-planner}-site
+    profiles: [site]
+    networks: [default, proxy]
+    volumes:
+      - ./site:/workspace/site
+      - ./app/src/styles:/workspace/app/src/styles:ro
+      # Mount dist itself: the app build recreates dist/screenshots, which would
+      # leave a mount of that subdirectory pointing at a deleted inode.
+      - ./app/dist:/workspace/app/dist
+      - site_node_modules:/workspace/site/node_modules
+    user: "${DOCKER_USER:-1000:1000}"
+    environment:
+      VITE_APP_URL: ${VITE_APP_URL:-https://planner.thiagobraga.dev}
+      __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS: ${SITE_SUBDOMAIN:-site.planner}.local
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:5174/"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 60s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-planner}-site-router.rule=Host(`${SITE_SUBDOMAIN:-site.planner}.local`)"
+      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-planner}-site-router.entrypoints=websecure"
+      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-planner}-site-router.tls=true"
+      - "traefik.http.services.${COMPOSE_PROJECT_NAME:-planner}-site-service.loadbalancer.server.port=5174"
+
+  # DB
   postgres:
     container_name: ${COMPOSE_PROJECT_NAME:-planner}-postgres
     image: postgres:18-alpine
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-6432}:5432"
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-planner}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-planner}
       POSTGRES_DB: ${POSTGRES_DB:-planner}
     volumes:
       - pgdata18:/var/lib/postgresql
+      - ./.docker/postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-planner}"]
       interval: 5s
       timeout: 3s
       retries: 5
 
+  redis:
+    container_name: ${COMPOSE_PROJECT_NAME:-planner}-redis
+    image: redis:8-alpine
+    command: redis-server /etc/redis/redis.conf --requirepass ${REDIS_PASSWORD:-planner}
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6479}:6379"
+    volumes:
+      - ./.docker/redis/redis.conf:/etc/redis/redis.conf:ro
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-planner}
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-planner}", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # Debug
   # Dev-only database admin UI, reachable at db.<subdomain>.local. Logs in without a
   # master password (desktop mode) and auto-registers the Planner server.
   pgadmin:
@@ -185,19 +190,24 @@ services:
       - "traefik.http.services.${COMPOSE_PROJECT_NAME:-planner}-pgadmin-service.loadbalancer.server.port=80"
       - "traefik.http.middlewares.${COMPOSE_PROJECT_NAME:-planner}-pgadmin-proto.headers.customRequestHeaders.X-Forwarded-Proto=https"
 
-  redis:
-    container_name: ${COMPOSE_PROJECT_NAME:-planner}-redis
-    image: redis:8-alpine
-    command: redis-server /etc/redis/redis.conf --requirepass ${REDIS_PASSWORD:-planner}
+  # Dev-only static server for the Vitest HTML report (/) and the Playwright
+  # e2e coverage report (/e2e/), reachable at https://coverage.<subdomain>.local.
+  # Reports live in app/coverage-reports/ (outside dist/) so app builds never
+  # wipe them. Generate with `npx vitest run --reporter=html` and
+  # `npm run test:e2e:coverage` respectively.
+  coverage:
+    image: nginx:1.31.10-alpine
+    container_name: ${COMPOSE_PROJECT_NAME:-planner}-coverage
+    profiles: [debug]
+    networks: [proxy]
     volumes:
-      - ./.docker/redis/redis.conf:/etc/redis/redis.conf:ro
-    environment:
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-planner}
-    healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-planner}", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
+      - ./app/coverage-reports:/usr/share/nginx/html:ro
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-planner}-coverage-router.rule=Host(`coverage.${APP_SUBDOMAIN:-planner}.local`)"
+      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-planner}-coverage-router.entrypoints=websecure"
+      - "traefik.http.routers.${COMPOSE_PROJECT_NAME:-planner}-coverage-router.tls=true"
+      - "traefik.http.services.${COMPOSE_PROJECT_NAME:-planner}-coverage-service.loadbalancer.server.port=80"
 
 volumes:
   site_node_modules:
