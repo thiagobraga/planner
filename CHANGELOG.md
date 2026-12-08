@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.40.1](https://github.com/thiagobraga/planner/compare/v0.40.0...v0.40.1) (2026-12-08)
+
+
+### Fixed
+
+* **board:** hide empty column count and tighten card checkbox radius ([4755a43](https://github.com/thiagobraga/planner/commit/4755a434083b2a0d5f6d4f23b41d500602a92752))
+* **deps:** resolve ws, engine.io and cross-spawn advisories and pin setup-node comment ([4388d6e](https://github.com/thiagobraga/planner/commit/4388d6e6f9a7ad39453ee3d051f83c9b529e36e7))
+* **e2e:** realign habit and kanban playwright specs ([4d5b6a4](https://github.com/thiagobraga/planner/commit/4d5b6a43c4ec01744e515b0f551bca07c185b3b7))
+* **layout:** anchor dot grid and top bar to one page column ([7b608a9](https://github.com/thiagobraga/planner/commit/7b608a98cec7fecfbe1ffaa829768a880c902b0f))
+* **styles:** keep main column centered with scrollbar gutters on both edges ([109b833](https://github.com/thiagobraga/planner/commit/109b833d350aa746686c889fbbba18d7e9ed0582))
+* **ui:** unify add-task placeholder and rename Colunas to Kanban ([63ad7cc](https://github.com/thiagobraga/planner/commit/63ad7cc55f0a6c06dbadd6bc4f42b88bdbead1c2))
+
+
+### Changed
+
+* **app:** split index.css and pt-BR catalog under the line limit ([9933aab](https://github.com/thiagobraga/planner/commit/9933aabe7cd226d7c718af551d5b043afaa7e07c))
+
+
+### Style
+
+* **scrollbars:** use one thumb color with a 0.25s fade ([4f2be72](https://github.com/thiagobraga/planner/commit/4f2be726f63d063ef360e5e4196c0c8dd53036e1))
+
 ## [0.40.0](https://github.com/thiagobraga/planner/compare/v0.39.8...v0.40.0) (2026-11-24)
 
 
