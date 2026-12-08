@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiCreateTask, apiRenameTask, apiSetTaskCompleted, fetchTaskDetail } from '../../api/client';
+import { taskDetailQueryKey } from '../../api/detailKeys';
 import { useI18n } from '../../i18n/I18nContext';
 import { useDocumentDraft } from '../../hooks/useDocumentDraft';
 import { closeTaskDetails, openTaskDetails, setDetailMode, useTaskDetailStore } from '../../stores/taskDetailStore';
@@ -21,9 +22,7 @@ import './detailContent.css';
 import './detailEditor.css';
 import './detailSheet.css';
 
-export function taskDetailQueryKey(taskId: string) {
-  return ['task-detail', taskId] as const;
-}
+export { taskDetailQueryKey };
 
 /**
  * Every task change refreshes the open item, this tab's own included: a row

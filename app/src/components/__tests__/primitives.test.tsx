@@ -21,6 +21,14 @@ describe('Checkbox', () => {
     expect(input.checked).toBe(true);
   });
 
+  it('uses the compact checkbox dimensions', () => {
+    const { container } = render(<Checkbox label="Compact" />);
+    const mark = container.querySelector('.ui-checkbox-mark');
+    const control = container.querySelector('.ui-checkbox-control');
+    expect(mark).toHaveClass('w-3', 'h-3');
+    expect(control).toHaveClass('w-3', 'h-3', 'rounded-[2px]');
+  });
+
   it('renders disabled state', () => {
     const { container } = render(<Checkbox label="Disabled" disabled />);
     const input = container.querySelector('.ui-checkbox-input') as HTMLInputElement;
