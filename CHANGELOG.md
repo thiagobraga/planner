@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.40.2](https://github.com/thiagobraga/planner/compare/v0.40.1...v0.40.2) (2026-12-08)
+
+
+### Changed
+
+* **app:** preload task detail and document editor ([0061eb8](https://github.com/thiagobraga/planner/commit/0061eb8fcc724d8aec25694d4e9199a91aa0aeb0))
+* **app:** preload task detail and document editor ([3c6e622](https://github.com/thiagobraga/planner/commit/3c6e622f5afe9860ceee0c0e3bb57e1150aefe87))
+
+
+### Style
+
+* **app:** reduce checkbox mark size ([0d6d94f](https://github.com/thiagobraga/planner/commit/0d6d94f4800fa2cbed745c95e5d9242e19f50ece))
+
 ## [0.40.1](https://github.com/thiagobraga/planner/compare/v0.40.0...v0.40.1) (2026-12-08)
 
 
