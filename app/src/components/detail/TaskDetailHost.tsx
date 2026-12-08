@@ -1,11 +1,12 @@
 import { lazy, Suspense } from 'react';
+import { loadTaskDetailPanel } from '../../utils/detailPrefetch';
 import { useDetailLayout, useTaskDetailController } from '../../hooks/useTaskDetailController';
 import { useI18n } from '../../i18n/I18nContext';
 import './detailShell.css';
 
 // The first lazy chunk: the panel and the Tiptap editor stay out of the
 // initial bundle until someone opens an item.
-const TaskDetailPanel = lazy(() => import('./TaskDetailPanel'));
+const TaskDetailPanel = lazy(loadTaskDetailPanel);
 
 export function TaskDetailHost() {
   const taskId = useTaskDetailController();

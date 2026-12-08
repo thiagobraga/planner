@@ -1,12 +1,14 @@
-import { useId } from 'react';
+import { lazy, Suspense, useId } from 'react';
 import type { TaskReferenceContextValue } from '../../types/detail';
 import { useI18n } from '../../i18n/I18nContext';
 import { hasUnsupportedNodes, toMarkdown } from '../../utils/documentContent';
-import { DocumentEditor } from './DocumentEditor';
+import { loadDocumentEditor } from '../../utils/detailPrefetch';
 import { TaskReferenceContext } from './TaskReferenceContext';
 import type { useDocumentDraft } from '../../hooks/useDocumentDraft';
 import type { SaveStatus } from '../../types/detail';
 import type { TranslationKey } from '../../i18n/catalogs';
+
+const DocumentEditor = lazy(() => loadDocumentEditor().then((m) => ({ default: m.DocumentEditor })));
 
 type Draft = ReturnType<typeof useDocumentDraft>;
 
@@ -82,7 +84,9 @@ export function DetailDocument({ draft, title, references, onCreateTask }: Detai
         <pre className="detail-prose detail-prose--readonly" aria-labelledby={labelId}>{toMarkdown(currentContent, titles).trim()}</pre>
       ) : ready ? (
         <TaskReferenceContext.Provider value={references}>
-          <DocumentEditor version={view.key} content={currentContent} readOnly={readOnly} labelledBy={labelId} onEdit={draft.edit} onCreateTask={onCreateTask} />
+          <Suspense fallback={<p className="detail-muted">{t('detail.loading')}</p>}>
+            <DocumentEditor version={view.key} content={currentContent} readOnly={readOnly} labelledBy={labelId} onEdit={draft.edit} onCreateTask={onCreateTask} />
+          </Suspense>
         </TaskReferenceContext.Provider>
       ) : (
         <p className="detail-muted">{t('detail.loading')}</p>

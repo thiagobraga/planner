@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { warmTaskDetail } from '../utils/detailPrefetch';
 import type { DetailMode, OpenDetailsOptions, TaskDetailState } from '../types/detail';
 
 /**
@@ -22,6 +23,7 @@ export function setDetailMode(mode: DetailMode): void {
 
 // Long enough for a second click to arrive, so a double-click renames the
 // row instead of reflowing the page under the pointer by docking the panel.
+// The chunk and data load during this wait, so it is not added to the load.
 export const OPEN_DELAY_MS = 220;
 let pendingOpen: ReturnType<typeof setTimeout> | null = null;
 
@@ -37,6 +39,7 @@ export function canLeaveDetails(): boolean {
 
 export function openTaskDetails(taskId: string, options: OpenDetailsOptions = {}): void {
   cancelPendingOpen();
+  warmTaskDetail(taskId);
   const state = useTaskDetailStore.getState();
   if (!state.navigator) return;
   if (options.mode) setDetailMode(options.mode);
@@ -57,6 +60,7 @@ export function openTaskDetails(taskId: string, options: OpenDetailsOptions = {}
 /** A plain click on a row or card: waits out a possible double-click when the panel is closed. */
 export function scheduleOpenTaskDetails(taskId: string, origin: HTMLElement): void {
   cancelPendingOpen();
+  warmTaskDetail(taskId);
   if (useTaskDetailStore.getState().taskId) {
     openTaskDetails(taskId, { origin });
     return;

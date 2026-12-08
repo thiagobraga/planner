@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiSaveTaskDocument, fetchTaskDocument } from '../api/client';
+import { documentQueryKey } from '../api/detailKeys';
 import { toServerContent } from '../utils/documentContent';
 import type { DocumentNode, TaskDocumentDto } from '../contracts/document';
 import type { DocumentDraftState } from '../types/detail';
@@ -16,9 +17,7 @@ export function clearDocumentDrafts(): void {
   draftMemory.clear();
 }
 
-export function documentQueryKey(taskId: string) {
-  return ['document', taskId] as const;
-}
+export { documentQueryKey };
 
 function conflictCurrent(err: unknown): TaskDocumentDto | null {
   if (!(err instanceof ApiError) || err.code !== 'DOCUMENT_CONFLICT' || !Array.isArray(err.details)) return null;
