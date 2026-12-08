@@ -1,20 +1,24 @@
+import crypto from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { test, expect, STORAGE_STATE_PATH } from './fixtures/api';
 
 test.use({ storageState: STORAGE_STATE_PATH });
 
-test('habit names and group heading align with New habit', async ({ page, api }) => {
+test('habit names and group heading align with the New habit marker', async ({ page, api }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
-  await api.post('/habits', { name: 'Drink water' });
-  const group = await api.post<{ id: string }>('/habit-groups', { name: 'Morning routine' });
+  const suffix = crypto.randomUUID().slice(0, 8);
+  const habitName = `Drink water ${suffix}`;
+  const groupTitle = `Morning routine ${suffix}`;
+  await api.post('/habits', { name: habitName });
+  const group = await api.post<{ id: string }>('/habit-groups', { name: groupTitle });
   await api.patch(`/habit-groups/${group.id}`, { icon: '☀️' });
 
   await page.goto('/habits');
-  const habit = page.locator('.habit-timeline-row-name').filter({ hasText: 'Drink water' });
-  const newHabit = page.locator('.habit-timeline-add-habit span:last-child').first();
-  const groupName = page.locator('.habit-timeline-group-name').filter({ hasText: 'Morning routine' });
+  const habit = page.locator('.habit-timeline-row-name').filter({ hasText: habitName });
+  const newHabit = page.locator('.habit-timeline-add-habit').first();
+  const groupName = page.locator('.habit-timeline-group-name').filter({ hasText: groupTitle });
   await expect(habit).toBeVisible();
   await expect(newHabit).toBeVisible();
   await expect(groupName).toBeVisible();
