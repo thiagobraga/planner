@@ -8,7 +8,7 @@ import { useLayoutEffect } from 'react';
 export function useScrollbarWidth(): void {
   useLayoutEffect(() => {
     const probe = document.createElement('div');
-    probe.style.cssText = 'position:absolute;visibility:hidden;width:100px;height:100px;overflow:scroll';
+    probe.style.cssText = 'position:absolute;visibility:hidden;width:100px;height:100px;overflow-y:scroll;scrollbar-gutter:stable';
     document.body.appendChild(probe);
     const width = probe.offsetWidth - probe.clientWidth;
     probe.remove();

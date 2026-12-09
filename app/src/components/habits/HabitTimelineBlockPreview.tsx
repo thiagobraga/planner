@@ -37,9 +37,11 @@ export function HabitTimelineBlockPreview({ rows, days, dayColClass, labelColWid
                 return (
                   <span
                     key={d.iso}
-                    className={`habit-timeline-day-placeholder h-6 shrink-0 ${dayColClass(d)}`}
+                    className={`habit-timeline-day-future relative h-6 shrink-0 opacity-45 ${dayColClass(d)}`}
                     style={{ width: CELL_W }}
-                  />
+                  >
+                    <HabitDot state="empty" />
+                  </span>
                 );
               }
 

@@ -3,8 +3,26 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BoardCard } from '../BoardCard';
 import { useTaskDetailStore } from '../../../stores/taskDetailStore';
 import { PlannerDragProvider } from '../../../contexts/PlannerDragContext';
+import { DateDisplayContext } from '../../../contexts/DateDisplayContext';
+
+vi.mock('../../../utils/detailPrefetch', () => ({ warmTaskDetail: vi.fn() }));
 
 describe('BoardCard', () => {
+  it.each(['numeric', 'text'] as const)('formats date chips using the %s preference', (format) => {
+    const { container } = render(
+      <DateDisplayContext value={format}>
+        <PlannerDragProvider><BoardCard
+          task={{ id: 'date-1', title: 'Dated card', priority: 4, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task', dueDate: '2027-08-14T00:00:00.000Z' }}
+          subtasks={[]}
+        /></PlannerDragProvider>
+      </DateDisplayContext>,
+    );
+    const chip = container.querySelector('.board-card-date-chip');
+    expect(chip).toHaveTextContent(format === 'numeric' ? '8/14/27' : 'Aug 14, 2027');
+    expect(chip?.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(chip?.querySelector('time')).toHaveAttribute('dateTime', '2027-08-14');
+  });
+
   it('opens its task menu from the options button and keyboard', () => {
     const onTaskContextMenu = vi.fn();
     render(<PlannerDragProvider><BoardCard

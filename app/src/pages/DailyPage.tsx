@@ -274,6 +274,21 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
     [sections, view.from, view.to, view.hideEmptyDays, todayKey, reorg.state, locale, dateFormat],
   );
 
+  const onReorganize = reorg.showButton && reorg.state !== 'preview' ? reorg.startPreview : undefined;
+  const taskListProps = {
+    activeDragId,
+    editingId,
+    renderBadge,
+    onStartEdit: handleStartEdit,
+    onEditCommit: handleEditCommit,
+    onEditCancel: handleEditCancel,
+    onDelete: handleDelete,
+    onAddBelow: handleAddBelow,
+    onIndent: handleIndent,
+    onConvertType: handleConvertType,
+    onRightClick: handleRightClick,
+  };
+
   return (
     <div
       className="daily-page relative w-full cursor-text"
@@ -302,7 +317,7 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
             todayKey={todayKey}
             weekStart={weekStart}
             onToday={goToToday}
-            onReorganize={reorg.showButton && reorg.state !== 'preview' ? reorg.startPreview : undefined}
+            onReorganize={onReorganize}
           />
         }
         afterTitle={
@@ -345,20 +360,9 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
           dateFormat={dateFormat}
           onToggle={handleToggle}
           onCreate={handleBoardCreate}
+          onOrganize={onReorganize}
           presentation={view.style === 'cards' ? 'kanban' : 'kanban-list'}
-          taskListProps={{
-            activeDragId,
-            editingId,
-            renderBadge,
-            onStartEdit: handleStartEdit,
-            onEditCommit: handleEditCommit,
-            onEditCancel: handleEditCancel,
-            onDelete: handleDelete,
-            onAddBelow: handleAddBelow,
-            onIndent: handleIndent,
-            onConvertType: handleConvertType,
-            onRightClick: handleRightClick,
-          }}
+          taskListProps={taskListProps}
         />
       ) : (
         <DailyList
@@ -377,19 +381,8 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
           onFutureInputChange={(dateKey, text) => setFutureInputs((prev) => ({ ...prev, [dateKey]: text }))}
           onAddFuture={handleAddFuture}
           onTaskToggle={handleToggle}
-          taskListProps={{
-            activeDragId,
-            editingId,
-            renderBadge,
-            onStartEdit: handleStartEdit,
-            onEditCommit: handleEditCommit,
-            onEditCancel: handleEditCancel,
-            onDelete: handleDelete,
-            onAddBelow: handleAddBelow,
-            onIndent: handleIndent,
-            onConvertType: handleConvertType,
-            onRightClick: handleRightClick,
-          }}
+          onReorganize={onReorganize}
+          taskListProps={taskListProps}
         />
       )}
 

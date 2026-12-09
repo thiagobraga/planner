@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useContext } from 'react';
-import { AlarmClock, Repeat } from 'lucide-react';
+import { AlarmClock, Calendar, Repeat } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import type { Task } from '../types/task';
 import { formatDueDate } from '../utils/formatDueDate';
@@ -53,10 +53,12 @@ export function TaskItemMeta({ task, hideDueDate, collectionBadge }: TaskItemMet
               secondary={timeText}
               secondaryClassName={timeClassName}
             >
+              <Calendar className="w-3 h-3 shrink-0" aria-hidden="true" />
               {dueDateText}
             </TaskMetaChip>
           ) : dueDateText ? (
             <TaskMetaChip primaryClassName="task-item-due-date">
+              <Calendar className="w-3 h-3 shrink-0" aria-hidden="true" />
               {dueDateText}
             </TaskMetaChip>
           ) : (

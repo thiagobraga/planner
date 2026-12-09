@@ -83,7 +83,7 @@ export function CollectionRow({ node, depth, ...props }: CollectionRowProps) {
           className="collections-index-dot flex h-6 w-6 items-center justify-center rounded-full p-0 bg-transparent border-0 cursor-pointer hover:bg-(--planner-sidebar-hover-bg) transition-colors"
           aria-label={t('collections.changeColorNamed', { name: node.name })}
           title={t('page.changeColor')}
-          onMouseDown={(e) => {
+          onPointerDown={(e) => {
             if (isColorPickerOpen) e.stopPropagation();
           }}
           onClick={(e) => {
@@ -119,13 +119,13 @@ export function CollectionRow({ node, depth, ...props }: CollectionRowProps) {
               if (isDesktopCollections() && event.relatedTarget?.closest('.collections-index-link')) return;
               props.onSaveRename(node);
             }}
-            className="collections-inline-input col-start-2 col-span-2 min-w-0 h-6 text-sm leading-6 text-ink bg-transparent border-0 border-b border-border-subtle px-0"
+            className="collections-inline-input col-start-2 col-span-2 min-w-0 h-6 text-xs leading-6 text-ink bg-transparent border-0 border-b border-border-subtle px-0"
           />
         ) : (
           <Link
             to={`/collection/${node.id}`}
             aria-current={props.activeId === node.id ? 'page' : undefined}
-            className="collections-index-link min-w-0 truncate text-sm leading-6 text-ink-light"
+            className="collections-index-link min-w-0 truncate text-xs leading-6 text-ink-light"
             onMouseDown={(event) => {
               // Keep the tree's menu open when its neighbor link changes the detail pane.
               if (longPress.current || (props.menuOpenId && isDesktopCollections())) event.stopPropagation();
@@ -240,7 +240,7 @@ export function CollectionRow({ node, depth, ...props }: CollectionRowProps) {
               if (e.key === 'Escape') props.onCancelNewSub();
             }}
             onBlur={() => props.onSaveNewSub(node.id)}
-            className="collections-inline-input col-start-2 min-w-0 w-full h-6 text-sm leading-6 text-ink bg-transparent border-0 border-b border-border-subtle px-0 placeholder:text-ink-light/45"
+            className="collections-inline-input col-start-2 min-w-0 w-full h-6 text-xs leading-6 text-ink bg-transparent border-0 border-b border-border-subtle px-0 placeholder:text-ink-light/45"
           />
         </div>
       )}

@@ -97,6 +97,16 @@ inboxBeforeEach({ mockFetchInboxTasks, mockApiCreateTask, mockApiUpdateTask, moc
     mockUseSync, mockUseTaskDrag, mockUseSectionDrag });
 
 describe('InboxPage', () => {
+  it('does not focus the new-task field when opening Inbox', async () => {
+    renderPage();
+
+    const input = await screen.findByRole('textbox', { name: 'New task…' });
+    await waitFor(() => expect(mockFetchInboxTasks).toHaveBeenCalled());
+    expect(input).not.toHaveFocus();
+    fireEvent.click(screen.getByText('Inbox'));
+    expect(input).toHaveFocus();
+  });
+
   it('shows a loading state (empty task list, header, and input) while the inbox query is pending', () => {
     mockFetchInboxTasks.mockReturnValueOnce(new Promise(() => {}));
     renderPage();

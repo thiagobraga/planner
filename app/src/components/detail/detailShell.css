@@ -16,12 +16,16 @@
   color: var(--color-ink);
 }
 
-/* Docked pane on desktop: shares the row with the page, so only a rule separates them. */
+/* Overlay the page without changing its width or scroll position. */
 .detail-panel--dock {
-  flex: none;
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: 91;
   width: clamp(320px, 40vw, 460px);
   border-inline-start: 1px solid var(--color-border-subtle);
   background: var(--planner-page-bg);
+  box-shadow: var(--shadow-overlay);
 }
 
 .detail-sheet-scrim {

@@ -77,6 +77,7 @@ export function ColorPickerPopover({ position, value, onCommit, onClose }: Color
   const { data: savedColors = [] } = useQuery({
     queryKey: SAVED_COLORS_QUERY_KEY,
     queryFn: fetchSavedColors,
+    staleTime: 5 * 60_000,
   });
 
   const rgb = useMemo(() => hsvToRgb(state.hsv), [state.hsv]);

@@ -42,9 +42,9 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('useReorganize', () => {
-  it.each([0, 7, 8, 9])('checks eligibility with %i uncompleted root tasks', (count) => {
+  it.each([0, 1, 7, 8, 9])('checks eligibility with %i uncompleted root tasks', (count) => {
     const { result } = renderHook(() => useReorganize(today, [section(today, tasks(count))]));
-    expect(result.current.showButton).toBe(count >= 8);
+    expect(result.current.showButton).toBe(count > 0);
     expect(result.current.state).toBe('idle');
     expect(result.current.previewSections).toBeNull();
   });
@@ -58,9 +58,9 @@ describe('useReorganize', () => {
     act(() => result.current.startPreview());
     expect(result.current.state).toBe('idle');
 
-    rerender({ sections: [section(overdue, [task('overdue', { dueDate: overdue })]), section(today, tasks(7))] });
+    rerender({ sections: [section(overdue, [task('overdue', { dueDate: overdue })])] });
     expect(result.current.showButton).toBe(true);
-    rerender({ sections: [section(today, tasks(7))] });
+    rerender({ sections: [section(today, [])] });
     expect(result.current.showButton).toBe(false);
   });
 
@@ -71,10 +71,15 @@ describe('useReorganize', () => {
     ['event', { type: 'event' }],
   ] satisfies [string, Partial<ApiTask>][])('excludes a %s from eligibility and redistribution', (_, overrides) => {
     const excluded = task('excluded', overrides);
+    const { result: onlyExcluded } = renderHook(() =>
+      useReorganize(today, [section(today, [excluded])]),
+    );
+    expect(onlyExcluded.current.showButton).toBe(false);
+
     const { result } = renderHook(() =>
       useReorganize(today, [section(today, [...tasks(7), excluded])]),
     );
-    expect(result.current.showButton).toBe(false);
+    expect(result.current.showButton).toBe(true);
     act(() => result.current.startPreview());
     expect(result.current.previewSections?.[0].tasks).toContainEqual(excluded);
     expect(result.current.previewSections?.[1].tasks.map((item: ApiTask) => item.id)).toEqual(['t5', 't6']);
@@ -82,10 +87,15 @@ describe('useReorganize', () => {
 
   it('does not count or reschedule future tasks', () => {
     const future = task('future', { dueDate: tomorrow });
+    const { result: onlyFuture } = renderHook(() =>
+      useReorganize(today, [section(tomorrow, [future])]),
+    );
+    expect(onlyFuture.current.showButton).toBe(false);
+
     const { result } = renderHook(() =>
       useReorganize(today, [section(today, tasks(7)), section(tomorrow, [future])]),
     );
-    expect(result.current.showButton).toBe(false);
+    expect(result.current.showButton).toBe(true);
     act(() => result.current.startPreview());
     expect(result.current.previewSections?.[1].tasks).toEqual([
       future,

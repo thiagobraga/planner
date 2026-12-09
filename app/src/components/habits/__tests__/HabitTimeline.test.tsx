@@ -218,7 +218,12 @@ describe('HabitTimeline', () => {
     );
 
     expect(container.querySelectorAll('.habit-timeline-header-day')).toHaveLength(7);
-    expect(container.querySelectorAll('.habit-timeline-day-placeholder')).toHaveLength(3);
+    const futureButtons = container.querySelectorAll<HTMLButtonElement>('.habit-timeline-day-future');
+    expect(futureButtons).toHaveLength(3);
+    for (const button of futureButtons) {
+      expect(button).toBeDisabled();
+      expect(button.querySelector('.habit-dot-empty')).toBeInTheDocument();
+    }
     expect(container.querySelectorAll('.opacity-40')).toHaveLength(0);
   });
 

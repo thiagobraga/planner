@@ -1,4 +1,5 @@
 import { CalendarDays, Check, MoreHorizontal } from 'lucide-react';
+import { useContext } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { TaskDragData } from '../../types/drag';
@@ -9,9 +10,13 @@ import type { BoardCardProps } from '../../types/board';
 import { isOpenDetailsClick, isOpenDetailsKey } from '../../utils/detailOpen';
 import { cancelPendingOpen, openTaskDetails, scheduleOpenTaskDetails, useTaskDetailStore } from '../../stores/taskDetailStore';
 import { isNativeContextMenu } from '../../utils/contextMenu';
+import { DateDisplayContext } from '../../contexts/DateDisplayContext';
+import { formatDueDate } from '../../utils/formatDueDate';
 
 export function BoardCard({ task, subtasks, containerId = '', subtreeIds, progress, childCounts, onToggle, hideDueDate, onTaskContextMenu }: BoardCardProps) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  const dateFormat = useContext(DateDisplayContext);
+  const cardDate = (task.completedAt ?? (!hideDueDate ? task.dueDate : null))?.slice(0, 10);
   const selected = useTaskDetailStore((state) => state.taskId === task.id);
   const dragData: TaskDragData = {
     kind: 'task',
@@ -103,10 +108,12 @@ export function BoardCard({ task, subtasks, containerId = '', subtreeIds, progre
 
       <BoardCardChecklist parentTask={task} tasks={subtasks} progress={progress} childCounts={childCounts} onToggle={onToggle} />
 
-      {((task.dueDate && !hideDueDate) || task.completedAt) && (
+      {cardDate && (
         <footer className="board-card-date">
-          {task.completedAt ? <Check size={13} /> : <CalendarDays size={13} />}
-          <span>{task.completedAt?.slice(0, 10) ?? task.dueDate}</span>
+          <span className="board-card-date-chip">
+            {task.completedAt ? <Check size={12} aria-hidden="true" /> : <CalendarDays size={12} aria-hidden="true" />}
+            <time dateTime={cardDate}>{formatDueDate(cardDate, locale, dateFormat)}</time>
+          </span>
         </footer>
       )}
     </article>

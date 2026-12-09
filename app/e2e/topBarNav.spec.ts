@@ -156,7 +156,8 @@ test('page and topbar row share one centered 720px column with a folder tab', as
   expect(Math.round(column.width)).toBe(720);
   expect(Math.round(row.width)).toBe(720);
   expect(Math.abs(column.x - row.x)).toBeLessThanOrEqual(1);
-  expect(Math.abs(column.x - (1440 - column.x - column.width))).toBeLessThanOrEqual(1);
+  const mainClientWidth = await page.locator('.main-content').evaluate((el) => el.clientWidth);
+  expect(Math.abs(column.x - (mainClientWidth - column.x - column.width))).toBeLessThanOrEqual(1);
   const bar = await box('.topbar');
   expect(Math.round(bar.width)).toBe(1440);
   const active = page.locator('.topbar-item--active');
