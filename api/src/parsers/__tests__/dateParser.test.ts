@@ -34,6 +34,7 @@ describe('parseDueDate in Portuguese', () => {
 
   it('reads a time with "às", "h" and "h30"', () => {
     expect(pt('amanhã às 15:00')).toEqual({ date: '2026-10-16', time: '15:00' });
+    expect(pt('amanhã às 9')).toEqual({ date: '2026-10-16', time: '09:00' });
     expect(pt('sexta 9h')).toEqual({ date: '2026-10-16', time: '09:00' });
     expect(pt('hoje as 18h30')).toEqual({ date: '2026-10-15', time: '18:30' });
   });

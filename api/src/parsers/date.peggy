@@ -299,7 +299,14 @@ EveryYear
 
 // Time components
 TimeComponent
-  = (("at"i / "as"i) __)? time:(HourMinuteAmPm / HourAmPm / Time24 / HourH) { return time; }
+  = ("at"i / "as"i) __ time:(ClockTime / BareHour) { return time; }
+  / ClockTime
+
+ClockTime
+  = HourMinuteAmPm / HourAmPm / Time24 / HourH
+
+BareHour
+  = hour:HourNum { return `${pad(parseInt(hour, 10))}:00`; }
 
 // 15h, 9h, 18h30
 HourH

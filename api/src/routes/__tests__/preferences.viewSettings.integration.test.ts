@@ -51,6 +51,21 @@ describe("view settings preferences (real PostgreSQL and Redis)", () => {
     expect(body.alignTaskItemsRight).toBe(true);
   });
 
+  it("keeps the Daily date format independent of task date display", async () => {
+    const initial = await request(app).get("/preferences").expect(200);
+    expect(initial.body.dateDisplayFormat).toBe("numeric");
+    await request(app).patch("/preferences").send({ dateFormat: "DD/MM ddd" }).expect(200);
+    await request(app).patch("/preferences").send({ dateDisplayFormat: "text" }).expect(200);
+    const updated = await request(app).get("/preferences").expect(200);
+    expect(updated.body).toMatchObject({ dateFormat: "DD/MM ddd", dateDisplayFormat: "text" });
+    await request(app).patch("/preferences").send({ dateDisplayFormat: "unknown" }).expect(400);
+    const { rows } = await pool.query(
+      "SELECT after_data FROM activity_events WHERE user_id = $1 AND entity_type = 'preferences'",
+      [userId],
+    );
+    expect(rows).toEqual([{ after_data: { dateDisplayFormat: "text" } }]);
+  });
+
   it("rejects unknown styles and ranges", async () => {
     for (const dailyView of [{ style: "grid", range: "week" }, { style: "cards", range: "d9" }, { style: "cards" }, "week"]) {
       const response = await request(app).patch("/preferences").send({ dailyView });

@@ -70,7 +70,7 @@ export async function exportUserData(userId: string): Promise<AccountExportData>
     pool.query(
       `SELECT time_zone, week_start, theme, notifications_enabled, font, show_dots,
               background, small_caps, hide_completed_tasks, show_notes, show_checkboxes, nav_style,
-              agent_change_notices, locale, date_format
+              agent_change_notices, locale, date_format, date_display_format
        FROM preferences
        WHERE user_id = $1`,
       [userId],
@@ -178,6 +178,7 @@ export async function exportUserData(userId: string): Promise<AccountExportData>
           agentChangeNotices: prefRow.agent_change_notices,
           locale: prefRow.locale,
           dateFormat: prefRow.date_format ?? "MMM DD ddd",
+          dateDisplayFormat: prefRow.date_display_format ?? "numeric",
         }
       : null,
     collections: (collectionsResult.rows as AccountCollectionRow[]).map((row) => ({

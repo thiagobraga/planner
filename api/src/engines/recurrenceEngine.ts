@@ -151,3 +151,24 @@ function withinUntil(next: DueDate, rule: RecurrenceRule): DueDate | null {
   if (rule.until && String(next.date) > rule.until) return null;
   return { ...next, recurrence: rule };
 }
+
+export function nextScheduledDate(dueDate: string, rule: RecurrenceRule, earliestDate: string): string | null {
+  const cycle = rule.type === 'daily' ? rule.interval : rule.type === 'weekly' ? 7 * rule.interval : 0;
+  let date = dueDate;
+  if (cycle && earliestDate > dueDate) {
+    const elapsedDays = (Date.parse(earliestDate) - Date.parse(dueDate)) / 86_400_000;
+    const wholeCycles = Math.floor((elapsedDays - 1) / cycle);
+    const { year, month, day } = parseDate(dueDate);
+    const base = addDays(year, month, day, wholeCycles * cycle);
+    date = formatDate(base.year, base.month, base.day);
+  }
+
+  do {
+    const next = withinUntil(computeNextOccurrence({ date }, rule), rule);
+    if (!next) return null;
+    const nextDate = typeof next.date === 'string' ? next.date : next.date.toISOString().slice(0, 10);
+    if (nextDate <= date || nextDate.length !== 10) return null;
+    date = nextDate;
+  } while (date < earliestDate);
+  return date;
+}
