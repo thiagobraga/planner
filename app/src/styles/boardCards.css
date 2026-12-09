@@ -152,6 +152,17 @@
   line-height: 24px;
 }
 
+.board-card-date-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--color-ink);
+  color: var(--planner-page-bg);
+  line-height: 20px;
+}
+
 .board-card-checklist-row {
   display: grid;
   grid-template-columns: 12px minmax(0, 1fr) auto;
