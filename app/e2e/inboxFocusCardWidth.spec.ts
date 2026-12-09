@@ -87,7 +87,12 @@ for (const width of [1440, 390]) {
       }
       expect(errors).toEqual([]);
     } finally {
-      await api.delete(`/tasks/${task.id}`);
+      await api.delete(`/tasks/${task.id}`).catch(() => {});
+      await api.patch('/preferences', {
+        background: 'beige',
+        fullWidth: false,
+        boardViewModes: { [inbox.inboxCollectionId]: { layout: 'list', style: 'notebook' } },
+      }).catch(() => {});
     }
   });
 }

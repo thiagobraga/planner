@@ -24,8 +24,8 @@ test('no-section column stays last after reordering section columns', async ({ a
 
     await dragCard(
       page,
-      page.locator(`[data-column-id="section:${first.id}"] .board-column-header`),
-      page.locator(`[data-column-id="section:${second.id}"] .board-column-header`),
+      page.locator(`[data-column-id="section:${first.id}"] .board-column-header h2`),
+      page.locator(`[data-column-id="section:${second.id}"] .board-column-header h2`),
     );
 
     await expect.poll(columnIds).toEqual([`section:${second.id}`, `section:${first.id}`, 'section:none']);

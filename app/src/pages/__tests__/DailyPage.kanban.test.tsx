@@ -5,6 +5,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DailyRoute } from '../DailyRoutes';
 import { runPageShortcut } from '../../stores/pageShortcutsStore';
 import { dailyView } from '../../test/dailyFixtures';
+import { formatDueDate } from '../../utils/formatDueDate';
 import { I18nProvider } from '../../i18n/I18nContext';
 import { PlannerDragProvider } from '../../contexts/PlannerDragContext';
 import { fetchDaily, fetchPreferences, fetchCollections, fetchInboxTasks, apiCreateTask, apiUpdatePreferences } from '../../api/client';
@@ -225,7 +226,9 @@ describe('DailyPage week kanban view', () => {
     await screen.findByTestId('daily-week-board');
 
     expect(container.querySelector(`[data-column-id="day:${todayKey}"] .board-card-date`)).toBeNull();
-    expect(container.querySelector('[data-column-id="migrate"] .board-card-date')).toHaveTextContent(yesterdayKey);
+    expect(container.querySelector('[data-column-id="migrate"] .board-card-date')).toHaveTextContent(
+      formatDueDate(yesterdayKey, 'en', 'numeric'),
+    );
   });
 
   it('shows the week board on /daily/cards', async () => {
