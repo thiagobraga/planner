@@ -211,12 +211,10 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
 
   const handleAssignCollection = useCallback(
     (taskId: string, collectionId: string) => {
-      const target = collections.find((c) => c.id === collectionId);
-      const task = allTasks.find((t) => t.id === taskId);
+      const [target, task] = [collections.find((c) => c.id === collectionId), allTasks.find((t) => t.id === taskId)];
       if (!target || !task || task.collectionId === collectionId) return;
       setAllTasks((prev) => prev.map((t) => (t.id === taskId ? movedToCollection(t, target) : t)));
-      // The structural move carries subtasks along, so refetch to pick them up.
-      void apiMoveTaskToCollection(task, collectionId).then(refreshDaily, refreshDaily);
+      void apiMoveTaskToCollection(task, collectionId).then(refreshDaily, refreshDaily); // refetch: subtasks move too
     },
     [allTasks, collections, refreshDaily, setAllTasks],
   );
