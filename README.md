@@ -228,6 +228,8 @@ claude mcp add --transport http planner https://planner.local/api/v1/mcp \
 - Full list and ready-to-paste setups: **Settings > Integrations** and `api/src/mcp/tools/`.
 - Dates like "next friday 3pm" are resolved in your timezone.
 
+Use `list_collections` before `create_collection`. The tool requires write scope and accepts a `name`, optional `parent` name or ID, optional hex `color`, and optional `view` (`list` or `kanban`). Omit `parent` to create a root collection. Pass parent IDs when names are ambiguous. Kanban sets your personal columns/cards view, grouped by status. Creation and the initial view commit together.
+
 ### Agent workflow
 
 Plans and progress live in Planner, not in private agent todo lists. One loop per task:

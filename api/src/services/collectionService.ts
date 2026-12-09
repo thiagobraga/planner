@@ -4,6 +4,7 @@ import { AppError } from '../utils/AppError.js';
 import { validate, type ValidationError } from '../utils/validate.js';
 import { validateColor } from '../utils/color.js';
 import { buildEvent, publishEvent } from './syncService.js';
+import { runMutation } from './mutationRunner.js';
 import type { CollectionRow, CreateCollectionInput, UpdateCollectionInput } from '../types/collections.js';
 
 function publishCollectionEvent(
@@ -121,11 +122,41 @@ export async function listCollections(userId: string) {
   return result.rows.map((row) => formatCollection(row as CollectionRow));
 }
 
+const MAX_BOARD_VIEW_MODES = 200;
+
+function duplicateNameError() {
+  return new AppError({
+    code: 'VALIDATION_ERROR',
+    message: 'Validation failed',
+    statusCode: 400,
+    details: [{ field: 'name', message: 'A collection with this name already exists at this level' }],
+  });
+}
+
+async function assertUsableParent(parentId: string | null, userId: string) {
+  if (parentId === null) return;
+  const parent = await verifyCollectionOwnership(parentId, userId);
+  if (parent.is_inbox) {
+    throw new AppError({ code: 'VALIDATION_ERROR', message: 'Inbox cannot contain collections', statusCode: 400 });
+  }
+  if ((await getCollectionDepth(parentId)) >= 4) {
+    throw new AppError({
+      code: 'MAX_DEPTH_EXCEEDED',
+      message: 'Maximum collection nesting depth of 4 exceeded',
+      statusCode: 400,
+    });
+  }
+}
+
 export async function createCollection(userId: string, input: CreateCollectionInput) {
   const errors: ValidationError[] = [];
 
   if (!input.name || input.name.length === 0 || input.name.length > 120) {
     errors.push({ field: 'name', message: 'Name must be between 1 and 120 characters' });
+  }
+
+  if (input.view !== undefined && input.view !== 'list' && input.view !== 'kanban') {
+    errors.push({ field: 'view', message: 'View must be list or kanban' });
   }
 
   validate(errors);
@@ -137,39 +168,57 @@ export async function createCollection(userId: string, input: CreateCollectionIn
     [userId, input.parentId ?? null, input.name],
   );
 
-  if (duplicateCheck.rows.length > 0) {
-    throw new AppError({
-      code: 'VALIDATION_ERROR',
-      message: 'Validation failed',
-      statusCode: 400,
-      details: [{ field: 'name', message: 'A collection with this name already exists at this level' }],
-    });
-  }
+  if (duplicateCheck.rows.length > 0) throw duplicateNameError();
 
-  // Validate parentId and enforce nesting depth
-  if (input.parentId) {
-    await verifyCollectionOwnership(input.parentId, userId);
-    const parentDepth = await getCollectionDepth(input.parentId);
-    if (parentDepth >= 4) {
-      throw new AppError({
-        code: 'MAX_DEPTH_EXCEEDED',
-        message: 'Maximum collection nesting depth of 4 exceeded',
-        statusCode: 400,
-      });
-    }
-  }
+  await assertUsableParent(input.parentId ?? null, userId);
 
   const id = uuidv4();
-  const result = await pool.query(
-    `INSERT INTO collections (id, user_id, parent_id, name, color)
-     VALUES ($1, $2, $3, $4, $5)
-     RETURNING *`,
-    [id, userId, input.parentId ?? null, input.name, color],
-  );
-
-  const created = formatCollection(result.rows[0] as CollectionRow);
-  publishCollectionEvent('created', created.id, userId, created);
-  return created;
+  return runMutation(async (tx) => {
+    let result;
+    try {
+      result = await tx.client.query(
+        `INSERT INTO collections (id, user_id, parent_id, name, color)
+         VALUES ($1, $2, $3, $4, $5)
+         RETURNING *`,
+        [id, userId, input.parentId ?? null, input.name, color],
+      );
+    } catch (err) {
+      if ((err as { code?: string }).code === '23505') throw duplicateNameError();
+      throw err;
+    }
+    const created = formatCollection(result.rows[0] as CollectionRow);
+    if (input.view !== undefined) {
+      const mode = input.view === 'kanban'
+        ? { layout: 'columns', style: 'cards', groupBy: 'status' }
+        : { layout: 'list', style: 'notebook', groupBy: 'status' };
+      const preferences = await tx.client.query(
+        `SELECT board_view_modes FROM preferences WHERE user_id = $1 FOR UPDATE`,
+        [userId],
+      );
+      if (preferences.rowCount === 0) {
+        throw new AppError({ code: 'NOT_FOUND', message: 'Preferences not found', statusCode: 404 });
+      }
+      const modes = { ...(preferences.rows[0].board_view_modes ?? {}), [id]: mode };
+      if (Object.keys(modes).length > MAX_BOARD_VIEW_MODES) {
+        throw new AppError({
+          code: 'VALIDATION_ERROR',
+          message: 'Too many saved collection views. Remove unused collections first.',
+          statusCode: 400,
+        });
+      }
+      await tx.client.query(`UPDATE preferences SET board_view_modes = $2::jsonb WHERE user_id = $1`, [
+        userId,
+        JSON.stringify(modes),
+      ]);
+      tx.emit({ entityType: 'preferences', eventType: 'updated', entityId: userId, userId });
+    }
+    await tx.recordActivity({
+      userId, collectionId: id, entityType: 'collection', entityId: id, eventType: 'collection_created',
+      afterData: { title: created.name, name: created.name, parentId: created.parentId, ...(input.view ? { view: input.view } : {}) },
+    });
+    tx.emit({ entityType: 'collection', eventType: 'created', entityId: id, userId, collectionId: id, payload: created });
+    return created;
+  });
 }
 
 export async function updateCollection(collectionId: string, userId: string, input: UpdateCollectionInput) {

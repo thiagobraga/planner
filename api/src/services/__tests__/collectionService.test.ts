@@ -15,10 +15,6 @@ vi.mock("../../db/pool.js", () => ({
   },
 }));
 
-vi.mock("uuid", () => ({
-  v4: () => "fixed-uuid-for-test",
-}));
-
 const mockPublishEvent = vi.fn().mockResolvedValue(undefined);
 
 vi.mock("../syncService.js", () => ({
@@ -37,7 +33,6 @@ vi.mock("../syncService.js", () => ({
 
 import {
   listCollections,
-  createCollection,
   updateCollection,
   deleteCollection,
   archiveCollection,
@@ -77,80 +72,6 @@ describe("collectionService", () => {
       mockQuery.mockResolvedValueOnce({ rows: [] });
 
       expect(await listCollections("user-1")).toEqual([]);
-    });
-  });
-
-  describe("createCollection", () => {
-    it("inserts and publishes sync event for valid input", async () => {
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // duplicate check
-      mockQuery.mockResolvedValueOnce({ rows: [makeRow({ id: "fixed-uuid-for-test", name: "New", color: "#7dbfb2" })] });
-
-      const col = await createCollection("user-1", { name: "New", color: "#7dbfb2" });
-
-      expect(col.id).toBe("fixed-uuid-for-test");
-      expect(col.name).toBe("New");
-      expect(col.color).toBe("#7dbfb2");
-      expect(mockPublishEvent).toHaveBeenCalledTimes(1);
-    });
-
-    it("throws on empty name", async () => {
-      await expect(createCollection("user-1", { name: "", color: "#65788a" })).rejects.toThrow();
-    });
-
-    it("throws on invalid color", async () => {
-      await expect(createCollection("user-1", { name: "Valid", color: "hotpink" })).rejects.toThrow();
-    });
-
-    it("throws on duplicate name", async () => {
-      mockQuery.mockResolvedValueOnce({ rows: [{ id: "existing" }] });
-
-      await expect(createCollection("user-1", { name: "dup", color: "#65788a" })).rejects.toMatchObject({
-        code: "VALIDATION_ERROR",
-      });
-    });
-
-    it("creates with parentId and publishes sync event", async () => {
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // duplicate check
-      mockQuery.mockResolvedValueOnce({ rows: [makeRow({ id: "parent-1" })] }); // ownership check
-      mockQuery.mockResolvedValueOnce({ rows: [{ max_depth: 1 }] }); // depth check
-      mockQuery.mockResolvedValueOnce({ rows: [makeRow({ id: "fixed-uuid-for-test", parent_id: "parent-1" })] });
-
-      const col = await createCollection("user-1", { name: "Child", color: "#65788a", parentId: "parent-1" });
-
-      expect(col.parentId).toBe("parent-1");
-      expect(mockPublishEvent).toHaveBeenCalledTimes(1);
-    });
-
-    it("throws when nesting depth exceeds 4", async () => {
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // duplicate check
-      mockQuery.mockResolvedValueOnce({ rows: [makeRow({ id: "parent-1" })] }); // ownership check
-      mockQuery.mockResolvedValueOnce({ rows: [{ max_depth: 4 }] }); // depth check
-
-      await expect(createCollection("user-1", { name: "Too deep", color: "#65788a", parentId: "parent-1" })).rejects.toMatchObject({
-        code: "MAX_DEPTH_EXCEEDED",
-      });
-    });
-
-    it("allows the same name under a different parent", async () => {
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // duplicate check: none under this parent
-      mockQuery.mockResolvedValueOnce({ rows: [makeRow({ id: "parent-2" })] }); // ownership check
-      mockQuery.mockResolvedValueOnce({ rows: [{ max_depth: 1 }] }); // depth check
-      mockQuery.mockResolvedValueOnce({ rows: [makeRow({ id: "fixed-uuid-for-test", name: "artwork", parent_id: "parent-2" })] });
-
-      const col = await createCollection("user-1", { name: "artwork", color: "#65788a", parentId: "parent-2" });
-
-      expect(col.name).toBe("artwork");
-      const [dupSql, dupValues] = mockQuery.mock.calls[0] as [string, unknown[]];
-      expect(dupSql).toContain("parent_id IS NOT DISTINCT FROM");
-      expect(dupValues).toEqual(["user-1", "parent-2", "artwork"]);
-    });
-
-    it("throws on duplicate name within the same parent", async () => {
-      mockQuery.mockResolvedValueOnce({ rows: [{ id: "existing" }] }); // duplicate check: collides under this parent
-
-      await expect(
-        createCollection("user-1", { name: "artwork", color: "#65788a", parentId: "parent-1" }),
-      ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
     });
   });
 

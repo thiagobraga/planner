@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { BUILD_VERSION } from "../utils/buildInfo.js";
 import type { McpAuthContext } from "../types/mcp.js";
 import { registerViewTools } from "./tools/views.js";
-import { registerCollectionTools } from "./tools/collections.js";
+import { registerCollectionTools, registerCollectionWriteTools } from "./tools/collections.js";
 import { registerHabitReadTools, registerHabitWriteTools } from "./tools/habits.js";
 import { registerTaskTools } from "./tools/tasks.js";
 import { registerDocumentReadTools, registerDocumentWriteTools } from "./tools/documents.js";
@@ -30,6 +30,7 @@ export function buildMcpServer(ctx: McpAuthContext): McpServer {
   registerDocumentReadTools(server, ctx);
 
   if (ctx.scopes.includes("write")) {
+    registerCollectionWriteTools(server, ctx);
     registerTaskTools(server, ctx);
     registerHabitWriteTools(server, ctx);
     registerDocumentWriteTools(server, ctx);

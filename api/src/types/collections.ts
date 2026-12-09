@@ -15,6 +15,7 @@ export interface CreateCollectionInput {
   name: string;
   color: string;
   parentId?: string | null;
+  view?: 'list' | 'kanban';
 }
 
 export interface UpdateCollectionInput {
