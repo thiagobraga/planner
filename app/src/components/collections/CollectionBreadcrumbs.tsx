@@ -73,7 +73,7 @@ export function CollectionBreadcrumbTitle({
               />
             )}
             <span
-              className="collections-page-crumb flex min-w-0 items-center gap-2"
+              className="collections-page-crumb flex min-w-0 items-center"
               onContextMenu={(e) => {
                 if (isNativeContextMenu(e)) return;
                 e.preventDefault();
@@ -84,7 +84,7 @@ export function CollectionBreadcrumbTitle({
                 type="button"
                 aria-label={t('collections.changeColorNamed', { name: crumb.name })}
                 title={t('page.changeColor')}
-                className="collections-page-crumb-dot flex h-6 w-6 -mx-1.5 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 cursor-pointer hover:bg-(--planner-sidebar-hover-bg) transition-colors"
+                className="collections-page-crumb-dot flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 cursor-pointer hover:bg-(--planner-sidebar-hover-bg) transition-colors"
                 onMouseDown={(e) => {
                   if (isPickerOpen) e.stopPropagation();
                 }}
