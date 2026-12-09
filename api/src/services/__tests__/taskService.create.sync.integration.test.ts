@@ -107,7 +107,8 @@ it("creates nothing and publishes nothing when the collection is not accessible"
       .rejects.toMatchObject({ statusCode: 400 });
     const { rowCount } = await pool.query("SELECT 1 FROM tasks WHERE collection_id = $1", [stranger.collectionId]);
     expect(rowCount).toBe(0);
-    expect(events).toEqual([]);
+    // The sync channel is shared by parallel test files, so only look at this test's users.
+    expect(events.filter((e) => e.userId === fixture.userId || e.userId === stranger.userId)).toEqual([]);
   } finally {
     await stranger.cleanup();
   }
