@@ -173,8 +173,8 @@ test('a nested Collection submenu shows a scrollbar at its height cap', async ({
       await expect(submenu.getByRole('menuitem').first()).toHaveText('Destination 01');
       await expect(submenu.getByRole('menuitem').nth(1)).toHaveText('Destination 01 child');
       await expect(submenu.getByRole('menuitem').nth(2)).toHaveText('Destination 01 grandchild');
-      await expect(submenu.getByRole('menuitem').nth(2).locator('.ui-context-menu-item-icon > span'))
-        .toHaveCSS('margin-left', '24px');
+      await expect(submenu.getByRole('menuitem').nth(2).locator('.ui-context-menu-item-content'))
+        .toHaveCSS('padding-left', '24px');
       const bounds = (await submenu.boundingBox())!;
       expect(bounds.x).toBeGreaterThanOrEqual(8);
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(width - 8);
