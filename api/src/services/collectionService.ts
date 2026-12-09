@@ -133,6 +133,21 @@ function duplicateNameError() {
   });
 }
 
+async function assertUsableParent(parentId: string | null, userId: string) {
+  if (parentId === null) return;
+  const parent = await verifyCollectionOwnership(parentId, userId);
+  if (parent.is_inbox) {
+    throw new AppError({ code: 'VALIDATION_ERROR', message: 'Inbox cannot contain collections', statusCode: 400 });
+  }
+  if ((await getCollectionDepth(parentId)) >= 4) {
+    throw new AppError({
+      code: 'MAX_DEPTH_EXCEEDED',
+      message: 'Maximum collection nesting depth of 4 exceeded',
+      statusCode: 400,
+    });
+  }
+}
+
 export async function createCollection(userId: string, input: CreateCollectionInput) {
   const errors: ValidationError[] = [];
 
@@ -155,21 +170,7 @@ export async function createCollection(userId: string, input: CreateCollectionIn
 
   if (duplicateCheck.rows.length > 0) throw duplicateNameError();
 
-  // Validate parentId and enforce nesting depth
-  if (input.parentId) {
-    const parent = await verifyCollectionOwnership(input.parentId, userId);
-    if (parent.is_inbox) {
-      throw new AppError({ code: 'VALIDATION_ERROR', message: 'Inbox cannot contain collections', statusCode: 400 });
-    }
-    const parentDepth = await getCollectionDepth(input.parentId);
-    if (parentDepth >= 4) {
-      throw new AppError({
-        code: 'MAX_DEPTH_EXCEEDED',
-        message: 'Maximum collection nesting depth of 4 exceeded',
-        statusCode: 400,
-      });
-    }
-  }
+  await assertUsableParent(input.parentId ?? null, userId);
 
   const id = uuidv4();
   return runMutation(async (tx) => {
