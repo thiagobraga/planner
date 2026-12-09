@@ -69,6 +69,8 @@ export function TaskDatePickerPanel({ value, onSave, onPostpone, onClose }: Task
   };
 
   const save = () => onSave(normalize(draft));
+  // Postpone acts on the saved schedule, so it is offered only while there is nothing unsaved to lose.
+  const dirty = JSON.stringify(draft) !== JSON.stringify(value);
   const postpone = async () => {
     if (!onPostpone || postponing) return;
     setPostponing(true);
@@ -108,7 +110,7 @@ export function TaskDatePickerPanel({ value, onSave, onPostpone, onClose }: Task
             onOpenDeadline={() => openScheduleScreen('deadline')}
             onOpenRepeat={() => open('repeat')}
             onQuickDate={(dueDate) => onSave(normalize({ ...draft, dueDate }))}
-            onPostpone={onPostpone ? () => void postpone() : undefined}
+            onPostpone={onPostpone && !dirty ? () => void postpone() : undefined}
             postponing={postponing}
             postponeError={postponeError}
             onSave={save}

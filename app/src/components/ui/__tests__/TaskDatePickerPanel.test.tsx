@@ -120,6 +120,25 @@ describe('TaskDatePickerPanel', () => {
       expect(onSave).toHaveBeenCalledWith({ ...empty, dueDate: '2026-10-28' });
     });
 
+    it('keeps keyboard focus on the picked calendar day', () => {
+      renderPanel({ dueDate: '2026-10-15' });
+      const day = document.querySelector<HTMLElement>('[data-date="2026-10-28"]')!;
+      day.focus();
+
+      fireEvent.click(day);
+
+      expect(document.activeElement).toBe(day);
+    });
+
+    it('hides Postpone once the draft has unsaved edits', () => {
+      renderPanel({ dueDate: '2026-10-15', recurrenceRule: { type: 'daily', interval: 1 } }, vi.fn());
+      expect(screen.getByRole('button', { name: 'Postpone' })).toBeInTheDocument();
+
+      fireEvent.click(document.querySelector('[data-date="2026-10-28"]')!);
+
+      expect(screen.queryByRole('button', { name: 'Postpone' })).not.toBeInTheDocument();
+    });
+
     it('previews typed text and applies it with Enter', async () => {
       parse.mockResolvedValue({ date: '2026-10-17', time: '09:00', recurrence: { type: 'weekly', interval: 1, weekdays: [6] } });
       const { onSave } = renderPanel();

@@ -56,4 +56,16 @@ describe('ContextMenu inline panel', () => {
 
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  it('moves focus into the panel when tabbing from a keyboard-opened menu', () => {
+    const onClose = vi.fn();
+    render(<ContextMenu items={items(vi.fn())} position={{ x: 10, y: 10 }} onClose={onClose} />);
+    const menu = screen.getByRole('menu');
+    fireEvent.keyDown(menu, { key: 'Enter' });
+
+    fireEvent.keyDown(menu, { key: 'Tab' });
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Apply' }));
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

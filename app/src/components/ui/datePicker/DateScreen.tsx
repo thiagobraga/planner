@@ -51,7 +51,7 @@ export function DateScreen({
   const query = text.trim();
   const preview: DatePreview = query && parsed.query === query ? parsed.preview : { status: 'idle' };
   const quickOptions = useMemo(() => dateQuickOptions(new Date(), weekStart), [weekStart]);
-  // Remount the calendar on a date picked elsewhere so it pages to that month.
+  // Remount the calendar on a typed date so it pages to that month.
   const [calendarKey, setCalendarKey] = useState(0);
 
   useEffect(() => {
@@ -68,11 +68,6 @@ export function DateScreen({
       controller.abort();
     };
   }, [query, locale]);
-
-  const pickDate = (date: string) => {
-    onChange({ dueDate: date });
-    setCalendarKey((key) => key + 1);
-  };
 
   const applyTyped = () => {
     if (preview.status !== 'found') return;
@@ -189,7 +184,7 @@ export function DateScreen({
 
       <div className="flex flex-col gap-2 p-3">
         <div className="self-center">
-          <MonthCalendar key={calendarKey} value={draft.dueDate} onSelect={pickDate} weekStart={weekStart} density="compact" />
+          <MonthCalendar key={calendarKey} value={draft.dueDate} onSelect={(dueDate) => onChange({ dueDate })} weekStart={weekStart} density="compact" />
         </div>
 
         <div className="grid grid-cols-2 gap-2">

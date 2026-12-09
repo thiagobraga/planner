@@ -37,7 +37,16 @@ function ContextMenuRoot({ items, position, onClose, onSuperseded, caret, align 
   // Handle keyboard navigation at the root level
   const handleKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Tab' && (e.target as HTMLElement).closest('[role="menu"]')) {
-      onClose();
+      // An open inline panel is reached with Tab; only a plain menu closes.
+      const control = rootRef.current?.querySelector<HTMLElement>(
+        '.ui-context-menu-inline-panel :is(input, button, select, textarea, [tabindex]):not(:disabled)',
+      );
+      if (control && !e.shiftKey) {
+        e.preventDefault();
+        control.focus();
+      } else {
+        onClose();
+      }
       return;
     }
     if (e.key === 'Escape') {
