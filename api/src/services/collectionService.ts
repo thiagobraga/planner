@@ -4,6 +4,7 @@ import { AppError } from '../utils/AppError.js';
 import { validate, type ValidationError } from '../utils/validate.js';
 import { validateColor } from '../utils/color.js';
 import { buildEvent, publishEvent } from './syncService.js';
+import { runMutation } from './mutationRunner.js';
 import type { CollectionRow, CreateCollectionInput, UpdateCollectionInput } from '../types/collections.js';
 
 function publishCollectionEvent(
@@ -160,16 +161,35 @@ export async function createCollection(userId: string, input: CreateCollectionIn
   }
 
   const id = uuidv4();
-  const result = await pool.query(
-    `INSERT INTO collections (id, user_id, parent_id, name, color)
-     VALUES ($1, $2, $3, $4, $5)
-     RETURNING *`,
-    [id, userId, input.parentId ?? null, input.name, color],
-  );
-
-  const created = formatCollection(result.rows[0] as CollectionRow);
-  publishCollectionEvent('created', created.id, userId, created);
-  return created;
+  return runMutation(async (tx) => {
+    const result = await tx.client.query(
+      `INSERT INTO collections (id, user_id, parent_id, name, color)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING *`,
+      [id, userId, input.parentId ?? null, input.name, color],
+    );
+    const created = formatCollection(result.rows[0] as CollectionRow);
+    if (input.view !== undefined) {
+      const mode = input.view === 'kanban'
+        ? { layout: 'columns', style: 'cards', groupBy: 'status' }
+        : { layout: 'list', style: 'notebook', groupBy: 'status' };
+      const preferences = await tx.client.query(
+        `UPDATE preferences SET board_view_modes = board_view_modes || $2::jsonb
+         WHERE user_id = $1 RETURNING user_id`,
+        [userId, JSON.stringify({ [id]: mode })],
+      );
+      if (preferences.rowCount === 0) {
+        throw new AppError({ code: 'NOT_FOUND', message: 'Preferences not found', statusCode: 404 });
+      }
+      tx.emit({ entityType: 'preferences', eventType: 'updated', entityId: userId, userId });
+    }
+    await tx.recordActivity({
+      userId, collectionId: id, entityType: 'collection', entityId: id, eventType: 'collection_created',
+      afterData: { name: created.name, parentId: created.parentId, ...(input.view ? { view: input.view } : {}) },
+    });
+    tx.emit({ entityType: 'collection', eventType: 'created', entityId: id, userId, collectionId: id, payload: created });
+    return created;
+  });
 }
 
 export async function updateCollection(collectionId: string, userId: string, input: UpdateCollectionInput) {

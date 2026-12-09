@@ -96,6 +96,31 @@ describe("POST /api/v1/mcp (real PostgreSQL + Redis)", () => {
     expect(res.headers["www-authenticate"]).toBe(`Bearer realm="planner", resource_metadata="${PUBLIC_BASE_URL}/.well-known/oauth-protected-resource/api/v1/mcp"`);
   });
 
+  it("creates a nested Kanban collection over HTTP with attributed activity", async () => {
+    const auth = await bearer(["read", "write"]);
+    await pool.query("INSERT INTO preferences (user_id) VALUES ($1)", [userId]);
+    const { rows: [parent] } = await pool.query(
+      "INSERT INTO collections (user_id, name, color) VALUES ($1, 'projects', '#c9483b') RETURNING id", [userId],
+    );
+    const res = await request(app).post(MCP).set("Authorization", auth).set("Accept", ACCEPT)
+      .send(rpc("tools/call", {
+        name: "create_collection", arguments: { name: "cloud", parent: parent.id, view: "kanban" },
+      }));
+    expect(res.status).toBe(200);
+    expect(res.body.result.isError).toBeFalsy();
+    const { rows: [created] } = await pool.query(
+      "SELECT id, parent_id FROM collections WHERE user_id = $1 AND name = 'cloud'", [userId],
+    );
+    expect(created.parent_id).toBe(parent.id);
+    expect(res.body.result.content[0].text).toContain(`id:${created.id}`);
+    const { rows: [preferences] } = await pool.query("SELECT board_view_modes FROM preferences WHERE user_id = $1", [userId]);
+    expect(preferences.board_view_modes[created.id]).toEqual({ layout: "columns", style: "cards", groupBy: "status" });
+    const { rows } = await pool.query(
+      "SELECT actor_type, actor_label, api_token_id FROM activity_events WHERE entity_id = $1", [created.id],
+    );
+    expect(rows).toEqual([{ actor_type: "token", actor_label: "mcp", api_token_id: expect.any(String) }]);
+  });
+
   it("refuses browser sessions even with a valid CSRF pair", async () => {
     const session = `${buildCookieName()}=${await createSession(userId)}`;
     const primer = await request(app).get("/api/v1/views/inbox").set("Cookie", session);
