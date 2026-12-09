@@ -339,6 +339,13 @@ describe('TaskItem - task/note conversion', () => {
 describe('TaskItem - time, deadline, priority, order and uniform chips', () => {
   const timed: Task = { ...baseTask, title: 'Write report', dueDate: '2026-08-14' };
 
+  it.each([undefined, '14:30'])('marks visible dates with a decorative calendar (time: %s)', (dueTime) => {
+    const { container } = renderTaskItem({ ...timed, dueTime }, { isEditing: false });
+    const icon = container.querySelector('.task-item-due-date svg');
+    expect(icon).toHaveClass('lucide-calendar');
+    expect(icon).toHaveAttribute('aria-hidden', 'true');
+  });
+
   it('pairs due date and due time in one split meta chip', () => {
     const { container } = renderTaskItem({ ...timed, dueTime: '14:30' }, { isEditing: false });
     const schedule = container.querySelector('.task-item-schedule .ui-meta-chip');
@@ -355,6 +362,7 @@ describe('TaskItem - time, deadline, priority, order and uniform chips', () => {
   it('keeps the time visible as a single meta chip when the date is hidden', () => {
     const { container } = renderTaskItem({ ...timed, dueTime: '09:00' }, { isEditing: false, hideDueDate: true });
     expect(container.querySelector('.task-item-due-date')).toBeNull();
+    expect(container.querySelector('.task-item-schedule svg')).toBeNull();
     expect(container.querySelector('.task-item-time')).toHaveTextContent('09:00');
     expect(container.querySelector('.task-item-schedule .ui-meta-chip')).toBeInTheDocument();
   });

@@ -70,10 +70,6 @@ export function InboxPage() {
     tasksRef.current = tasks;
   }, [tasks]);
 
-  useEffect(() => {
-    if (!window.matchMedia?.('(max-width: 767px)').matches) inputRef.current?.focus();
-  }, []);
-
   const { data: preferences } = usePreferences();
   // The board settings are keyed by the Inbox collection, known from the collection list before the view loads.
   const { data: allCollections } = useQuery({ queryKey: ['collections'], queryFn: fetchCollections });
