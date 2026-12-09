@@ -13,6 +13,7 @@ import {
   fetchInboxTasks,
   apiCreateTask,
   apiUpdateTask,
+  apiMoveTaskToCollection,
   apiToggleTask,
   apiDeleteTask,
   apiCreateSection,
@@ -30,6 +31,7 @@ import { useSectionDrag } from '../../hooks/useSectionDrag';
 const mockFetchInboxTasks = vi.mocked(fetchInboxTasks);
 const mockApiCreateTask = vi.mocked(apiCreateTask);
 const mockApiUpdateTask = vi.mocked(apiUpdateTask);
+const mockApiMoveTaskToCollection = vi.mocked(apiMoveTaskToCollection);
 const mockApiToggleTask = vi.mocked(apiToggleTask);
 const mockApiDeleteTask = vi.mocked(apiDeleteTask);
 const mockApiCreateSection = vi.mocked(apiCreateSection);
@@ -48,6 +50,7 @@ vi.mock('../../api/client', async (importOriginal) => ({
   fetchInboxTasks: vi.fn(),
   apiCreateTask: vi.fn(),
   apiUpdateTask: vi.fn(),
+  apiMoveTaskToCollection: vi.fn(),
   apiToggleTask: vi.fn(),
   apiDeleteTask: vi.fn(),
   apiCreateSection: vi.fn(),
@@ -88,7 +91,7 @@ vi.mock('../../components/board/CollectionBoard', () => ({
 
 const { taskListCalls } = createInboxHarness({ mockTaskList, mockUseTaskDrag, mockUseSectionDrag });
 
-inboxBeforeEach({ mockFetchInboxTasks, mockApiCreateTask, mockApiUpdateTask, mockApiToggleTask,
+inboxBeforeEach({ mockFetchInboxTasks, mockApiCreateTask, mockApiUpdateTask, mockApiMoveTaskToCollection, mockApiToggleTask,
     mockApiDeleteTask, mockApiCreateSection, mockApiUpdateSection, mockApiDeleteSection,
     mockApiUpdatePreferences, mockFetchPreferences, mockFetchCollections, mockTaskList,
     mockUseSync, mockUseTaskDrag, mockUseSectionDrag });
@@ -138,7 +141,7 @@ inboxBeforeEach({ mockFetchInboxTasks, mockApiCreateTask, mockApiUpdateTask, moc
 
     it('moves the task to a collection from the submenu', async () => {
       mockFetchCollections.mockResolvedValue([collection()]);
-      mockApiUpdateTask.mockResolvedValue(undefined);
+      mockApiMoveTaskToCollection.mockResolvedValue(undefined);
       renderPage();
       await screen.findByText('Buy groceries');
 
@@ -147,7 +150,7 @@ inboxBeforeEach({ mockFetchInboxTasks, mockApiCreateTask, mockApiUpdateTask, moc
       fireEvent.click(await screen.findByRole('menuitem', { name: 'Home' }));
 
       await waitFor(() =>
-        expect(mockApiUpdateTask).toHaveBeenCalledWith('task-1', { collectionId: 'col-home' }),
+        expect(mockApiMoveTaskToCollection).toHaveBeenCalledWith('task-1', 'col-home'),
       );
     });
 
@@ -155,7 +158,7 @@ inboxBeforeEach({ mockFetchInboxTasks, mockApiCreateTask, mockApiUpdateTask, moc
       mockFetchCollections.mockResolvedValue([
         collection({ id: 'inbox-col', name: 'Inbox', isInbox: true }),
       ]);
-      mockApiUpdateTask.mockResolvedValue(undefined);
+      mockApiMoveTaskToCollection.mockResolvedValue(undefined);
       renderPage();
       await screen.findByText('Buy groceries');
 
@@ -164,13 +167,13 @@ inboxBeforeEach({ mockFetchInboxTasks, mockApiCreateTask, mockApiUpdateTask, moc
       fireEvent.click(await screen.findByRole('menuitem', { name: 'No collection' }));
 
       await waitFor(() =>
-        expect(mockApiUpdateTask).toHaveBeenCalledWith('task-1', { collectionId: 'inbox-col' }),
+        expect(mockApiMoveTaskToCollection).toHaveBeenCalledWith('task-1', 'inbox-col'),
       );
     });
 
     it('refetches when moving the task to a collection fails', async () => {
       mockFetchCollections.mockResolvedValue([collection()]);
-      mockApiUpdateTask.mockRejectedValue(new Error('boom'));
+      mockApiMoveTaskToCollection.mockRejectedValue(new Error('boom'));
       renderPage();
       await screen.findByText('Buy groceries');
 
@@ -185,7 +188,7 @@ inboxBeforeEach({ mockFetchInboxTasks, mockApiCreateTask, mockApiUpdateTask, moc
       mockFetchCollections.mockResolvedValue([
         collection({ id: 'inbox-col', name: 'Inbox', isInbox: true }),
       ]);
-      mockApiUpdateTask.mockRejectedValue(new Error('boom'));
+      mockApiMoveTaskToCollection.mockRejectedValue(new Error('boom'));
       renderPage();
       await screen.findByText('Buy groceries');
 
@@ -205,7 +208,7 @@ inboxBeforeEach({ mockFetchInboxTasks, mockApiCreateTask, mockApiUpdateTask, moc
       fireEvent.click(await screen.findByRole('menuitem', { name: 'Collection' }));
       fireEvent.click(await screen.findByRole('menuitem', { name: 'No collection' }));
 
-      expect(mockApiUpdateTask).not.toHaveBeenCalled();
+      expect(mockApiMoveTaskToCollection).not.toHaveBeenCalled();
       expect(screen.getByTestId('task-item-task-1')).toBeInTheDocument();
     });
 
