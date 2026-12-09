@@ -17,10 +17,11 @@ export function useCollectionSubmenu(
     const items: ContextMenuItem[] = flattenCollections(collections).map((c) => ({
       type: 'item' as const,
       label: c.name,
+      depth: c.depth,
       icon: (
         <span
           className="w-1.75 h-1.75 rounded-full inline-block filter-[saturate(0.55)]"
-          style={{ backgroundColor: c.color, marginLeft: c.depth * 12 }}
+          style={{ backgroundColor: c.color }}
         />
       ),
       onClick: () => {

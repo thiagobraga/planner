@@ -216,7 +216,7 @@ function MenuPanel({
         tabIndex={-1}
         onKeyDown={handleKeyDown}
         className={`ui-context-menu-panel fixed z-50 min-w-45 rounded-md border border-border bg-(--planner-overlay-bg,var(--color-cream)) py-1 shadow-medium pointer-events-auto ${
-          isRoot ? '' : 'max-h-[min(420px,calc(100dvh_-_16px))] overflow-y-auto overscroll-contain'
+          isRoot ? '' : 'max-h-[min(336px,calc((100dvh_-_16px)*0.8))] overflow-y-auto overscroll-contain'
         }`}
         style={{ top: coords.top, left: coords.left, outline: 'none' }}
         role="menu"
@@ -305,7 +305,7 @@ function MenuPanel({
                 }
               }}
             >
-              <div className="ui-context-menu-item-content flex items-center gap-2">
+              <div className="ui-context-menu-item-content flex min-w-0 items-center gap-2" style={item.depth ? { paddingLeft: item.depth * 12 } : undefined}>
                 {hasIcons && (
                   <span className="ui-context-menu-item-icon flex h-4 w-4 shrink-0 items-center justify-center">
                     {item.icon}
