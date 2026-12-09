@@ -16,9 +16,10 @@ button,
   cursor: pointer;
 }
 
-/* both-edges keeps the page column centered under the topbar row */
+/* Reserve the scrollbar gutter on the right only; TopBar pads its right edge by --sbw
+   so the bar, page column, and dot grid share one left and right alignment in all widths. */
 .main-content {
-  scrollbar-gutter: stable both-edges;
+  scrollbar-gutter: stable;
 }
 
 /* Dotted paper background grid. The origin is the content box and the page column
