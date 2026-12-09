@@ -103,7 +103,7 @@ test('the split view follows the page column and the tree stays flat and quiet',
     const detailsBox = (await details.boundingBox())!;
     const topRow = (await page.locator('.topbar-row').boundingBox())!;
     const headingBox = (await heading.boundingBox())!;
-    expect(Math.abs(detailsBox.x - layoutBox.x - 192)).toBeLessThan(1);
+    expect(Math.abs(detailsBox.x - layoutBox.x - 240)).toBeLessThan(1);
     expect(Math.abs(layoutBox.x - topRow.x)).toBeLessThan(1);
     expect(Math.abs(headingBox.x - topRow.x)).toBeLessThan(1);
 
