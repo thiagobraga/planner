@@ -3,12 +3,13 @@ import { apiMoveTaskToCollection } from '../api/client';
 import type { ApiCollection } from '../types/api';
 import type { ContextMenuItem } from '../types/contextMenu';
 import type { TranslationKey } from '../types/i18n';
+import type { Task } from '../types/task';
 import { flattenCollections } from '../utils/collectionTree';
 
 /** "Move to collection" submenu for the task under the context menu. */
 export function useCollectionSubmenu(
   collections: ApiCollection[],
-  contextMenuTaskId: string | undefined,
+  menuTask: Task | undefined,
   invalidate: () => unknown,
   t: (key: TranslationKey) => string,
 ): ContextMenuItem[] {
@@ -23,7 +24,7 @@ export function useCollectionSubmenu(
         />
       ),
       onClick: () => {
-        if (contextMenuTaskId) void apiMoveTaskToCollection(contextMenuTaskId, c.id).then(invalidate, invalidate);
+        if (menuTask) void apiMoveTaskToCollection(menuTask, c.id).then(invalidate, invalidate);
       },
     }));
 
@@ -37,12 +38,12 @@ export function useCollectionSubmenu(
       ),
       onClick: () => {
         const inbox = collections.find((c) => c.isInbox);
-        if (inbox && contextMenuTaskId) {
-          void apiMoveTaskToCollection(contextMenuTaskId, inbox.id).then(invalidate, invalidate);
+        if (inbox && menuTask) {
+          void apiMoveTaskToCollection(menuTask, inbox.id).then(invalidate, invalidate);
         }
       },
     });
 
     return items;
-  }, [collections, contextMenuTaskId, invalidate, t]);
+  }, [collections, menuTask, invalidate, t]);
 }

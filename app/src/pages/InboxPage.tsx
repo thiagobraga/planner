@@ -155,7 +155,7 @@ export function InboxPage() {
     inboxCollectionId, sections, setSections, tasks, setTasks, setEditingSectionId, setSectionContextMenu,
     deletingSection, setDeletingSection, invalidate });
 
-  const projectSubmenuItems = useCollectionSubmenu(collections, contextMenu?.taskId, invalidate, t);
+  const projectSubmenuItems = useCollectionSubmenu(collections, menuTask, invalidate, t);
 
   // A section being named for the first time renders as an inline input in the
   // "+ New section" row itself, rather than up in the grouped list, so the

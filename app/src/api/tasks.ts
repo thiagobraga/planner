@@ -95,8 +95,13 @@ export async function apiMoveTask(id: string, input: TaskMoveInput): Promise<Tas
   });
 }
 
-export function apiMoveTaskToCollection(id: string, collectionId: string): Promise<TaskMoveResponse> {
-  return apiMoveTask(id, {
+/** No-op for the current collection: a move would still detach a subtask and reorder the list. */
+export async function apiMoveTaskToCollection(
+  task: { id: string; collectionId?: string | null },
+  collectionId: string,
+): Promise<TaskMoveResponse | undefined> {
+  if (task.collectionId === collectionId) return undefined;
+  return apiMoveTask(task.id, {
     parentTaskId: null,
     collectionId,
     scope: { kind: 'collection', collectionId },

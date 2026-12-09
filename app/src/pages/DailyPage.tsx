@@ -23,7 +23,7 @@ import { usePreferences } from '../hooks/usePreferences';
 import { useDailySync } from '../hooks/useDailySync';
 import { useDailyTaskActions } from '../hooks/useDailyTaskActions';
 import { useI18n } from '../i18n/I18nContext';
-import { fetchCollections, fetchCollectionView, apiUpdateTask, apiMoveTask } from '../api/client';
+import { fetchCollections, fetchCollectionView, apiMoveTask, apiMoveTaskToCollection } from '../api/client';
 import { apiToTask, buildSections, dateFromISO, dayLabel, flattenDaily, movedToCollection } from '../utils/dailySections';
 import { listDays } from '../utils/dailyListDays';
 import { useDailyView } from '../hooks/useDailyView';
@@ -212,11 +212,13 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
   const handleAssignCollection = useCallback(
     (taskId: string, collectionId: string) => {
       const target = collections.find((c) => c.id === collectionId);
-      if (!target) return;
+      const task = allTasks.find((t) => t.id === taskId);
+      if (!target || !task || task.collectionId === collectionId) return;
       setAllTasks((prev) => prev.map((t) => (t.id === taskId ? movedToCollection(t, target) : t)));
-      apiUpdateTask(taskId, { collectionId }).catch(() => refreshDaily());
+      // The structural move carries subtasks along, so refetch to pick them up.
+      void apiMoveTaskToCollection(task, collectionId).then(refreshDaily, refreshDaily);
     },
-    [collections, refreshDaily, setAllTasks],
+    [allTasks, collections, refreshDaily, setAllTasks],
   );
 
   const handleMoveStatus = useCallback(

@@ -150,7 +150,7 @@ inboxBeforeEach({ mockFetchInboxTasks, mockApiCreateTask, mockApiUpdateTask, moc
       fireEvent.click(await screen.findByRole('menuitem', { name: 'Home' }));
 
       await waitFor(() =>
-        expect(mockApiMoveTaskToCollection).toHaveBeenCalledWith('task-1', 'col-home'),
+        expect(mockApiMoveTaskToCollection).toHaveBeenCalledWith(expect.objectContaining({ id: 'task-1' }), 'col-home'),
       );
     });
 
@@ -167,7 +167,7 @@ inboxBeforeEach({ mockFetchInboxTasks, mockApiCreateTask, mockApiUpdateTask, moc
       fireEvent.click(await screen.findByRole('menuitem', { name: 'No collection' }));
 
       await waitFor(() =>
-        expect(mockApiMoveTaskToCollection).toHaveBeenCalledWith('task-1', 'inbox-col'),
+        expect(mockApiMoveTaskToCollection).toHaveBeenCalledWith(expect.objectContaining({ id: 'task-1' }), 'inbox-col'),
       );
     });
 
