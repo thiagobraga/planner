@@ -46,6 +46,7 @@ export interface DailyListProps {
   onFutureInputChange: (dateKey: string, text: string) => void;
   onAddFuture: (dateKey: string, text: string) => void;
   onTaskToggle: (id: string) => void;
+  onReorganize?: () => void;
   taskListProps: TaskListCallbacks & {
     editingId?: string;
     activeDragId?: string | null;

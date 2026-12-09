@@ -1,4 +1,6 @@
+import { ArrowUpDown } from 'lucide-react';
 import { TaskList } from '../TaskList';
+import { Button } from '../ui/Button';
 import { PlaceholderBullet } from '../ui/PlaceholderBullet';
 import { EditableText } from '../ui/EditableText';
 import { blurOnEscape } from '../../utils/editableText';
@@ -25,6 +27,7 @@ export function DailyList({
   onFutureInputChange,
   onAddFuture,
   onTaskToggle,
+  onReorganize,
   taskListProps,
 }: DailyListProps) {
   const { t } = useI18n();
@@ -127,7 +130,15 @@ export function DailyList({
 
       {migrateTasks.length > 0 && (
         <div data-day-date="migrate" className="mt-6">
-          <div style={HEADING_STYLE} className={HEADING_CLASS}>{t('board.migrate')}</div>
+          <div className="flex items-center justify-between gap-2 h-6">
+            <div style={HEADING_STYLE} className={HEADING_CLASS}>{t('board.migrate')}</div>
+            {onReorganize && (
+              <Button variant="secondary" size="xs" className="!gap-1" onClick={onReorganize}>
+                <ArrowUpDown size={12} strokeWidth={1.8} aria-hidden="true" />
+                {t('reorganize.button')}
+              </Button>
+            )}
+          </div>
           <TaskList
             tasks={migrateTasks}
             containerId="migrate"

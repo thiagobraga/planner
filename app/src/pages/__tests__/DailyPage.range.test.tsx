@@ -143,6 +143,34 @@ describe('Daily asks for one range per view', () => {
     expect(document.querySelector('[data-day-date="2026-10-07"]')).toHaveTextContent('Task 20');
   });
 
+  it('shows Organize right-aligned on Migrate even with a single overdue task', async () => {
+    mockFetchDaily.mockResolvedValue({
+      from: '2026-10-07',
+      to: '2026-10-10',
+      today: '2026-10-07',
+      overdue: [{
+        id: 'overdue-1',
+        title: 'Carry over task',
+        priority: 4,
+        collectionId: 'collection-1',
+        isCompleted: false,
+        orderValue: 0,
+        type: 'task' as const,
+        dueDate: '2026-10-01',
+      }],
+      days: [{ date: '2026-10-07', tasks: [] }],
+    });
+    renderAt('/daily/list');
+    await screen.findByText('Carry over task');
+
+    const migrate = document.querySelector('[data-day-date="migrate"]') as HTMLElement;
+    expect(migrate).toBeInTheDocument();
+    const organizeButton = migrate.querySelector('button');
+    expect(organizeButton).toHaveTextContent('Organize');
+    fireEvent.click(organizeButton!);
+    expect(document.querySelector('[data-day-date="2026-10-07"]')).toHaveTextContent('Carry over task');
+  });
+
   it('fetches only the new week when the week changes', async () => {
     renderAt('/daily/columns');
     await screen.findByTestId('daily-week-board');

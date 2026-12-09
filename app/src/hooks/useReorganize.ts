@@ -46,7 +46,7 @@ export function useReorganize(
   const [previewData, setPreviewData] = useState<ReorganizePreview | null>(null);
   const savedSectionsRef = useRef<Section[] | null>(null);
 
-  // Calculate if reorganize button should show: ≥8 uncompleted root tasks in today + overdue
+  // Calculate if reorganize button should show: any uncompleted root task in today + overdue
   const showButton = useCallback(() => {
     if (!sections) return false;
 
@@ -63,7 +63,7 @@ export function useReorganize(
       }
     }
 
-    return rootTaskCount >= 8;
+    return rootTaskCount > 0;
   }, [sections, todayDate]);
 
   const startPreview = useCallback(() => {

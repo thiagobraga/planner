@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { ArrowUpDown } from 'lucide-react';
 import { useDroppable } from '@dnd-kit/core';
 import type { DailyBoardColumnProps } from '../../types/dailyBoard';
 import type { DayDropData, NoDateDropData } from '../../types/drag';
@@ -101,7 +102,8 @@ export function DailyBoardColumn({ column, title, isToday, tasks, allTasks, onTo
         </h2>
         {column.id === 'migrate' ? (
           onOrganize && (
-            <Button variant="secondary" size="xs" onClick={onOrganize}>
+            <Button variant="secondary" size="xs" className="!gap-1" onClick={onOrganize}>
+              <ArrowUpDown size={12} strokeWidth={1.8} aria-hidden="true" />
               {t('reorganize.button')}
             </Button>
           )
