@@ -224,6 +224,7 @@ POST   /auth/logout            POST   /auth/reset-password
 GET/POST          /tasks
 PATCH/DELETE      /tasks/:id
 POST              /tasks/:id/complete   POST /tasks/:id/reopen
+POST              /tasks/:id/postpone   (recurring tasks: skip to the next occurrence)
 PATCH             /tasks/:id/reorder
 GET               /tasks/:id  (task, ancestors root first, every descendant incl. completed; detail panel)
 GET/PUT           /tasks/:id/document  (PUT { content, baseRevision }; 409 DOCUMENT_CONFLICT with details[0].current; 400 VALIDATION_ERROR with the offending path)
