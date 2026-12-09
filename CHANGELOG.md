@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.41.0](https://github.com/thiagobraga/planner/compare/v0.40.2...v0.41.0) (2026-12-09)
+
+
+### Added
+
+* **mcp:** add create_collection with nested parents ([6890af3](https://github.com/thiagobraga/planner/commit/6890af3c98ceb611472baa1a7d9b54437da7da0a))
+* **mcp:** create nested collections with initial views ([a61ad27](https://github.com/thiagobraga/planner/commit/a61ad27a8e5c85965ceba2e1998a701725d0ab64))
+* **settings:** show collection_created in token activity ([429a041](https://github.com/thiagobraga/planner/commit/429a0416fc34a7876c57cc98c2d1da77b1f5a659))
+* **tasks:** postpone recurring tasks and separate date display preference ([dc9889c](https://github.com/thiagobraga/planner/commit/dc9889cf4555ef77dda87b5c2ad62bc01772d53e))
+* **tasks:** preview the postpone date and show short days without commas ([74eb2b3](https://github.com/thiagobraga/planner/commit/74eb2b310e4ef18c5514c41a5309a81255663f3a))
+* **ui:** refine scheduling, menus, task rows, and detail layout ([61a6821](https://github.com/thiagobraga/planner/commit/61a682132f9e697269d0850ba0615a533abf6a7e))
+* **ui:** refine task scheduling and collection workflows ([ab568e5](https://github.com/thiagobraga/planner/commit/ab568e5ec83a89b6b96c9a159bd89ee122fef816))
+
+
+### Fixed
+
+* **collections:** validate view, cap saved modes and map duplicate races ([b719070](https://github.com/thiagobraga/planner/commit/b7190703e367b4bd4f123ad156c94d127f7e6fe2))
+* **parser:** reject bare hours above 23 ([7d685e9](https://github.com/thiagobraga/planner/commit/7d685e922bffbb39e57fc06f58d1afd39f0725c2))
+* **tasks:** move collection-menu tasks through structural endpoint ([e4e5ef1](https://github.com/thiagobraga/planner/commit/e4e5ef1328a58dee89e5336930138ac5b778e96c))
+* **tasks:** reopen collapsed subtasks on move and focus the visible neighbour after delete ([37a7387](https://github.com/thiagobraga/planner/commit/37a73875ce9bfd8cac3966d8d8ad1d43e01cdd04))
+* **tasks:** skip same-collection moves and move subtasks from Daily ([85bf955](https://github.com/thiagobraga/planner/commit/85bf9557f1067349918bb9fc64bdfc1ef5d9c43c))
+* **ui:** indent nested collections in the menu and shorten the submenu ([875490b](https://github.com/thiagobraga/planner/commit/875490bc9e3a734a9a74e736a0b65ffc8bf61d06))
+* **ui:** keep date picker reachable by keyboard and protect unsaved edits ([18054b4](https://github.com/thiagobraga/planner/commit/18054b4b74761d99d5e4480eec0de722a012222b))
+* **ui:** keep long collection submenu scrollbar visible ([d94032c](https://github.com/thiagobraga/planner/commit/d94032ccf00d9dcc073e6dd110ae518bcfd11485))
+
+
+### Changed
+
+* **collections:** always run the parent check through a helper ([d1cf91b](https://github.com/thiagobraga/planner/commit/d1cf91bf73067254ca20410cc5bd2899c8b1793d))
+* **daily:** shorten collection assign handler ([5223854](https://github.com/thiagobraga/planner/commit/5223854347d77498edd6db64d46f5b6e5a7ee572))
+* **ui:** split oversized menu, settings, and locale modules ([c0a2b5a](https://github.com/thiagobraga/planner/commit/c0a2b5ae22dd0a44396bb92e1a34716b1aba04bb))
+
 ## [0.40.2](https://github.com/thiagobraga/planner/compare/v0.40.1...v0.40.2) (2026-12-08)
 
 
