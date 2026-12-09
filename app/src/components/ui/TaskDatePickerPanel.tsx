@@ -3,6 +3,9 @@ import type { RecurrenceRule, TaskSchedule } from '../../types/task';
 import { fmtISO } from '../../utils/date';
 import type { WeekStart } from '../../types/utils';
 import { usePreferences } from '../../hooks/usePreferences';
+import { useI18n } from '../../i18n/I18nContext';
+import { ApiError } from '../../api/transport';
+import { DATE_INPUT_EXAMPLES } from '../../utils/dateInputExamples';
 import { DateScreen } from './datePicker/DateScreen';
 import { TimeScreen } from './datePicker/TimeScreen';
 import { RepeatScreen } from './datePicker/RepeatScreen';
@@ -27,14 +30,18 @@ function normalize(draft: TaskSchedule): TaskSchedule {
   };
 }
 
-/** Set date, time, duration, deadline and repeat in one draft; nothing is saved until Save. */
-export function TaskDatePickerPanel({ value, onSave, onClose }: TaskDatePickerPanelProps) {
+export function TaskDatePickerPanel({ value, onSave, onPostpone, onClose }: TaskDatePickerPanelProps) {
   const { data: prefs } = usePreferences();
+  const { locale, t } = useI18n();
   const weekStart: WeekStart = prefs?.weekStart ?? 'sunday';
   const [draft, setDraft] = useState<TaskSchedule>(value);
   const [stack, setStack] = useState<DatePickerScreen[]>(['date']);
   const [direction, setDirection] = useState<'forward' | 'back'>('forward');
-  const timeSnapshot = useRef<TaskSchedule>(value);
+  const [exampleIndex] = useState(() => Math.floor(Math.random() * DATE_INPUT_EXAMPLES[locale].length));
+  const [postponing, setPostponing] = useState(false);
+  const [postponeError, setPostponeError] = useState<string | null>(null);
+  const screenSnapshot = useRef<TaskSchedule>(value);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   const screen = stack[stack.length - 1];
   const patch = (changes: Partial<TaskSchedule>) => setDraft((d) => ({ ...d, ...changes }));
@@ -48,14 +55,12 @@ export function TaskDatePickerPanel({ value, onSave, onClose }: TaskDatePickerPa
     setStack((s) => (s.length > 1 ? s.slice(0, -1) : s));
   };
 
-  const openTime = (withDeadline: boolean) => {
+  const openScheduleScreen = (mode: 'time' | 'deadline') => {
     const today = fmtISO(new Date());
-    timeSnapshot.current = draft;
-    patch({
-      dueDate: draft.dueDate ?? today,
-      ...(withDeadline && !draft.deadlineDate ? { deadlineDate: draft.dueDate ?? today } : {}),
-    });
-    open('time');
+    screenSnapshot.current = draft;
+    if (mode === 'time' && !draft.dueDate) patch({ dueDate: today });
+    if (mode === 'deadline' && !draft.deadlineDate) patch({ deadlineDate: draft.dueDate ?? today });
+    open(mode);
   };
 
   const applyRepeat = (rule: RecurrenceRule | null) => {
@@ -64,9 +69,26 @@ export function TaskDatePickerPanel({ value, onSave, onClose }: TaskDatePickerPa
   };
 
   const save = () => onSave(normalize(draft));
+  const postpone = async () => {
+    if (!onPostpone || postponing) return;
+    setPostponing(true);
+    setPostponeError(null);
+    try {
+      await onPostpone();
+      if (panelRef.current) onClose();
+    } catch (error) {
+      if (panelRef.current) {
+        setPostponeError(t(error instanceof ApiError && error.code === 'NO_NEXT_OCCURRENCE'
+          ? 'datePicker.noNextOccurrence'
+          : 'datePicker.postponeFailed'));
+        setPostponing(false);
+      }
+    }
+  };
 
   return (
     <div
+      ref={panelRef}
       className="task-date-picker w-[280px] max-w-[calc(100vw-32px)] overflow-hidden text-ink"
       onKeyDown={(e) => {
         if (e.key === 'Escape' && screen !== 'date') {
@@ -81,24 +103,30 @@ export function TaskDatePickerPanel({ value, onSave, onClose }: TaskDatePickerPa
             draft={draft}
             onChange={patch}
             weekStart={weekStart}
-            onOpenTime={openTime}
+            example={DATE_INPUT_EXAMPLES[locale][exampleIndex]}
+            onOpenTime={() => openScheduleScreen('time')}
+            onOpenDeadline={() => openScheduleScreen('deadline')}
             onOpenRepeat={() => open('repeat')}
+            onQuickDate={(dueDate) => onSave(normalize({ ...draft, dueDate }))}
+            onPostpone={onPostpone ? () => void postpone() : undefined}
+            postponing={postponing}
+            postponeError={postponeError}
             onSave={save}
             onRemove={() => onSave(EMPTY)}
             onClose={onClose}
           />
         )}
-        {screen === 'time' && (
+        {(screen === 'time' || screen === 'deadline') && (
           <TimeScreen
+            mode={screen}
             draft={draft}
             onChange={patch}
             onBack={back}
             onCancel={() => {
-              setDraft(timeSnapshot.current);
+              setDraft(screenSnapshot.current);
               back();
             }}
             onSave={save}
-            onOpenRepeat={() => open('repeat')}
             onClose={onClose}
           />
         )}

@@ -80,8 +80,8 @@
     animation: detail-sheet-in var(--motion-smooth, 300ms) ease-out;
   }
 
-  .detail-panel--overlay {
-    animation: detail-overlay-in var(--motion-default, 200ms) ease-out;
+  .detail-panel--dock {
+    animation: detail-panel-in var(--motion-default, 200ms) ease-out;
   }
 }
 
@@ -89,7 +89,7 @@
   from { transform: translateY(24px); opacity: 0; }
 }
 
-@keyframes detail-overlay-in {
+@keyframes detail-panel-in {
   from { transform: translateX(24px); opacity: 0; }
 }
 

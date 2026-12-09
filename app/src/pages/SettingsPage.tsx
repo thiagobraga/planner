@@ -25,7 +25,7 @@ function isSettingsSection(value: string | undefined): value is SettingsSection 
 }
 
 export function SettingsPage() {
-  const { t } = useI18n();
+  const { locale: displayLocale, t } = useI18n();
   const navigate = useNavigate();
   const { section } = useParams<{ section?: string }>();
   const timeZoneIdBase = useId().replace(/:/g, '');
@@ -86,6 +86,7 @@ export function SettingsPage() {
   const showNotes = preferences?.showNotes ?? true;
   const agentChangeNotices = preferences?.agentChangeNotices ?? false;
   const dateFormat = preferences?.dateFormat ?? 'MMM DD ddd';
+  const dateDisplayFormat = preferences?.dateDisplayFormat ?? 'numeric';
   const savedTimeZone = preferences?.timeZone ?? detectedTimeZone;
   const disabled = updateMutation.isPending;
 
@@ -326,7 +327,7 @@ export function SettingsPage() {
 
                     <section className="space-y-3 border-t border-[var(--planner-settings-separator)] pt-8">
                       <h3 className="text-[10px] leading-5 tracking-[0.12em] uppercase text-ink-light font-medium">
-                        Date display
+                        {t('settings.dailyDateFormat')}
                       </h3>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {DATE_FORMAT_OPTIONS.map(({ value, label, example }) => (
@@ -349,6 +350,35 @@ export function SettingsPage() {
                             }`}
                           />
                         ))}
+                      </div>
+                    </section>
+
+                    <section className="space-y-3 border-t border-[var(--planner-settings-separator)] pt-8">
+                      <h3 className="text-[10px] leading-5 tracking-[0.12em] uppercase text-ink-light font-medium">
+                        {t('settings.dateDisplayFormat')}
+                      </h3>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {(['numeric', 'text'] as const).map((value) => {
+                          const selected = dateDisplayFormat === value;
+                          const example = value === 'numeric'
+                            ? (displayLocale === 'pt-BR' ? '5/8' : '8/5')
+                            : (displayLocale === 'pt-BR' ? '5 de ago.' : 'Aug 5');
+                          return (
+                            <Radio
+                              key={value}
+                              name="date-display-format"
+                              checked={selected}
+                              onChange={() => updateMutation.mutate({ dateDisplayFormat: value })}
+                              disabled={disabled}
+                              label={`${t(`settings.dateDisplayFormat.${value}`)} (${example})`}
+                              className={`w-full rounded-[6px] border px-3 py-3 transition-colors duration-[var(--motion-fast)] ${
+                                selected
+                                  ? 'border-ink-light bg-[var(--planner-control-bg-hover)]'
+                                  : 'border-border bg-[var(--planner-control-bg)] hover:bg-[var(--planner-control-bg-hover)]'
+                              }`}
+                            />
+                          );
+                        })}
                       </div>
                     </section>
 

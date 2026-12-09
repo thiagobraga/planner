@@ -54,6 +54,7 @@ export function SortableHabitLabelRow({
   groupId,
   indent,
   dimmed,
+  hovered,
   showInsertionBefore,
   insertionDepth,
   children,
@@ -100,6 +101,8 @@ export function SortableHabitLabelRow({
         {...listeners}
         style={{ paddingLeft: depth * indent, opacity: isDragging || dimmed ? 0.4 : 1 }}
         className="habit-timeline-row-label group flex h-6 min-w-0 items-center pr-2"
+        data-habit-row={node.id}
+        data-hovered={hovered || undefined}
         aria-label={node.name}
       >
         <HabitDragHandle label={node.name} />

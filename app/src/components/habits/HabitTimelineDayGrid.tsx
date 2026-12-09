@@ -4,13 +4,13 @@ import { HabitDot, dotAriaProps } from './HabitDot';
 import { HabitTimelineDayLinks } from './HabitTimelineDayLinks';
 
 /** The week column: one band per timeline row, in the same order as the labels. */
-export function HabitTimelineDayGrid({ rows, days, dayColClass, onToggleDay }: HabitTimelineDayGridProps) {
+export function HabitTimelineDayGrid({ rows, days, dayColClass, onToggleDay, hoveredHabit }: HabitTimelineDayGridProps) {
   return (
     <div className="habit-timeline-days shrink-0">
       <div className="habit-timeline-table-inner" style={{ width: WEEK_W }}>
         {rows.map((row) => {
           // Non-habit rows still occupy a band so both columns stay in step,
-          // and keep the weekend/today column shading unbroken top to bottom.
+          // and keep today's column shading unbroken top to bottom.
           if (row.kind !== 'habit') {
             return (
               <div key={row.key} className="flex h-6" aria-hidden="true">
@@ -23,7 +23,7 @@ export function HabitTimelineDayGrid({ rows, days, dayColClass, onToggleDay }: H
 
           const { node } = row;
           return (
-            <div key={row.key} className="habit-timeline-row flex h-6">
+            <div key={row.key} className="habit-timeline-row flex h-6" data-habit-row={node.id} data-hovered={hoveredHabit === node.id || undefined}>
               {days.map((d, i) => {
                 if (d.future) {
                   return (

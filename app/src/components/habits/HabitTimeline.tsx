@@ -35,6 +35,7 @@ export function HabitTimeline({
 }: HabitTimelineProps) {
   const { locale } = useI18n();
   const [menu, setMenu] = useState<TimelineMenuState | null>(null);
+  const [hoveredHabit, setHoveredHabit] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const [timelineWidth, setTimelineWidth] = useState<number | null>(null);
   const labelColWidth = labelColumnWidth(timelineWidth);
@@ -67,8 +68,7 @@ export function HabitTimeline({
 
   const todayISO = fmtISO(today);
   const dayColClass = useCallback(
-    (d: TimelineDayCell) =>
-      `${d.isWeekend ? 'habit-timeline-weekend-col' : ''} ${d.iso === todayISO ? 'habit-timeline-today-col' : ''}`,
+    (d: TimelineDayCell) => d.iso === todayISO ? 'habit-timeline-today-col' : '',
     [todayISO],
   );
 
@@ -99,7 +99,15 @@ export function HabitTimeline({
       <HabitTimelineDayHeader days={days} dayColClass={dayColClass} labelColWidth={labelColWidth} todayISO={todayISO} />
 
       <div className="habit-timeline-table min-w-0">
-        <div className="habit-timeline-body flex min-w-0 items-start gap-0">
+        <div
+          className="habit-timeline-body flex min-w-0 items-start gap-0"
+          onPointerOver={(event) => {
+            if (event.pointerType === 'touch') return;
+            const row = (event.target as Element).closest<HTMLElement>('[data-habit-row]');
+            setHoveredHabit(row?.dataset.habitRow ?? null);
+          }}
+          onPointerLeave={() => setHoveredHabit(null)}
+        >
           <HabitTimelineLabels
             sections={timelineSections}
             sortableIds={sortableIds}
@@ -107,6 +115,7 @@ export function HabitTimeline({
             editing={editing}
             collapsed={collapsed}
             activeDragId={activeDragId}
+            hoveredHabit={activeDragId ? null : hoveredHabit}
             insertionBeforeId={insertionBeforeId}
             insertionDepth={insertionDepth}
             onOpenMenu={setMenu}
@@ -117,7 +126,7 @@ export function HabitTimeline({
             onAddHabit={onAddHabit}
             onAddGroup={onAddGroup}
           />
-          <HabitTimelineDayGrid rows={rows} days={days} dayColClass={dayColClass} onToggleDay={onToggleDay} />
+          <HabitTimelineDayGrid rows={rows} days={days} dayColClass={dayColClass} onToggleDay={onToggleDay} hoveredHabit={activeDragId ? null : hoveredHabit} />
         </div>
       </div>
 

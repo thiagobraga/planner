@@ -31,11 +31,26 @@
     background: var(--planner-task-selection-bg);
   }
 }
+
+@media (hover: hover) and (pointer: fine) {
+  .task-item-subtasks-toggle[aria-expanded="true"] {
+    opacity: 0;
+  }
+
+  .task-item:is(:hover, :focus-within) .task-item-subtasks-toggle {
+    opacity: 1;
+  }
+}
+
+@media (pointer: coarse) {
+  .task-item-subtasks-toggle {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
 /*
  * Habit rows, cards and headers: same drag affordance as a task row - the
- * pointer says "grabbable", the handle fades in on hover. No background wash,
- * since the timeline's day cells already tint on hover and two washes at once
- * read as noise.
+ * pointer says "grabbable", the handle fades in on hover.
  */
 .habit-timeline-row-label,
 .habit-timeline-group-header,
@@ -80,13 +95,16 @@
   visibility: hidden;
 }
 
-/*
-  The dragged row once the drop is heading for a different list. It keeps no
-  slot here - the destination is already drawing one, and two slots read as two
-  possible landings for a single block.
-*/
+.task-list-item:has(> .task-item--departed) {
+  position: relative;
+}
+
+/* The source must stay measurable while the destination owns the visible slot. */
 .task-item--departed {
-  display: none;
+  position: absolute;
+  inset-inline: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .task-item--placeholder {

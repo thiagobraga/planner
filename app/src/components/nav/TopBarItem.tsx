@@ -7,7 +7,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import type { CollectionDropData } from '../../types/drag';
 import type { TopBarItemProps } from '../../types/navigation';
 
-export function TopBarItem({ item, ...linkProps }: TopBarItemProps) {
+export function TopBarItem({ item, destination = item.to, ...linkProps }: TopBarItemProps) {
   const { t } = useI18n();
   const { pathname } = useLocation();
   const inCollection = item.to === '/collections' && pathname.startsWith('/collection/');
@@ -20,7 +20,7 @@ export function TopBarItem({ item, ...linkProps }: TopBarItemProps) {
       onClick={(event) => {
         if (event.detail > 0) event.currentTarget.blur();
       }}
-      to={item.to}
+      to={destination}
       aria-current={inCollection ? 'page' : undefined}
       className={`topbar-item${active ? ' topbar-item--active' : ''}`}
     >

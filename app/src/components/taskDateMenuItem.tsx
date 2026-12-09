@@ -1,8 +1,11 @@
 import { Calendar } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { apiPostponeTask } from '../api/client';
 import type { ContextMenuItem } from '../types/contextMenu';
 import { TaskDatePickerPanel } from './ui/TaskDatePickerPanel';
 import type { Task, TaskSchedule } from '../types/task';
 import type { TranslationKey } from '../i18n/catalogs';
+import type { TaskDateMenuPanelProps } from '../types/ui';
 
 // Some views keep the API's full timestamp ("2026-10-15T00:00:00.000Z"); the picker works in date keys.
 const dateKey = (value: string | null | undefined) => (value ? value.slice(0, 10) : null);
@@ -31,14 +34,32 @@ export function buildSetDateMenuItem(
     disabled: !task,
     panel: (close) =>
       task && (
-        <TaskDatePickerPanel
-          value={scheduleOf(task)}
-          onSave={(schedule) => {
-            onSave(task.id, schedule);
-            close();
-          }}
-          onClose={close}
-        />
+        <TaskDateMenuPanel task={task} onSave={onSave} onClose={close} />
       ),
   };
+}
+
+function TaskDateMenuPanel({ task, onSave, onClose }: TaskDateMenuPanelProps) {
+  const queryClient = useQueryClient();
+  const schedule = scheduleOf(task);
+  const postpone = async (dueDate: string) => {
+    await apiPostponeTask(task.id, dueDate);
+    for (const queryKey of [['daily'], ['inbox'], ['collection'], ['task-detail', task.id]]) {
+      void queryClient.invalidateQueries({ queryKey });
+    }
+  };
+
+  return (
+    <TaskDatePickerPanel
+      value={schedule}
+      onSave={(next) => {
+        onSave(task.id, next);
+        onClose();
+      }}
+      onPostpone={schedule.dueDate && schedule.recurrenceRule && !task.isCompleted
+        ? () => postpone(schedule.dueDate!)
+        : undefined}
+      onClose={onClose}
+    />
+  );
 }

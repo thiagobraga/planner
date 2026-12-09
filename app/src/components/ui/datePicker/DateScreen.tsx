@@ -7,6 +7,7 @@ import {
   Clock,
   CornerDownLeft,
   Flag,
+  FastForward,
   Repeat,
   Sun,
   Sunrise,
@@ -20,7 +21,7 @@ import { recurrenceSummary } from '../../../utils/recurrenceSummary';
 import { formatDurationLabel } from './durations';
 import { Button } from '../Button';
 import { MonthCalendar } from '../MonthCalendar';
-import { Divider, ICON, ScreenHeader, bareInput, fieldShell } from './parts';
+import { Divider, ICON, ScreenClose, bareInput, fieldShell } from './parts';
 import type { DatePreview, DateScreenProps } from '../../../types/ui';
 
 const QUICK_ICONS: Record<DateQuickOptionKey, typeof Sun> = {
@@ -39,12 +40,10 @@ const QUICK_LABELS: Record<DateQuickOptionKey, TranslationKey> = {
 
 const PARSE_DELAY_MS = 250;
 
-// Focusing on a touch screen would raise the keyboard over the calendar.
-function focusOnFinePointer(input: HTMLInputElement | null) {
-  if (input && window.matchMedia?.('(pointer: fine)').matches) input.focus({ preventScroll: true });
-}
-
-export function DateScreen({ draft, onChange, weekStart, onOpenTime, onOpenRepeat, onSave, onRemove, onClose }: DateScreenProps) {
+export function DateScreen({
+  draft, onChange, weekStart, example, onOpenTime, onOpenDeadline, onOpenRepeat, onQuickDate,
+  onPostpone, postponing, postponeError, onSave, onRemove, onClose,
+}: DateScreenProps) {
   const { t, locale } = useI18n();
   const [text, setText] = useState('');
   // The verdict for one query; a stale one (text changed since) reads as idle.
@@ -70,9 +69,9 @@ export function DateScreen({ draft, onChange, weekStart, onOpenTime, onOpenRepea
     };
   }, [query, locale]);
 
-  const pickDate = (date: string, jumpCalendar: boolean) => {
+  const pickDate = (date: string) => {
     onChange({ dueDate: date });
-    if (jumpCalendar) setCalendarKey((key) => key + 1);
+    setCalendarKey((key) => key + 1);
   };
 
   const applyTyped = () => {
@@ -97,32 +96,33 @@ export function DateScreen({ draft, onChange, weekStart, onOpenTime, onOpenRepea
 
   const chip =
     'flex h-8 min-w-0 cursor-pointer items-center gap-1.5 rounded-xs border border-border bg-(--planner-control-bg) px-2 text-left text-[12px] text-ink transition-colors duration-(--motion-fast) hover:border-ink-lighter hover:bg-(--planner-control-bg-hover)';
+  const quickOption = 'flex h-8 w-full cursor-pointer items-center gap-2 rounded-xs border-none px-2 text-left text-[13px] text-ink transition-colors duration-(--motion-fast) hover:bg-[var(--planner-overlay-hover-bg)] disabled:cursor-not-allowed disabled:opacity-60';
 
   return (
     <>
-      <ScreenHeader title={t('datePicker.title')} onClose={onClose} />
-
-      <div className="flex flex-col gap-2 px-3 pb-2">
+      <div className="flex flex-col gap-2 px-3 pb-2 pt-3">
         <div>
-          <label className={fieldShell}>
-            <CalendarDays {...ICON} className="shrink-0 text-ink-light" />
-            <input
-              type="text"
-              value={text}
-              ref={focusOnFinePointer}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  applyTyped();
-                }
-              }}
-              placeholder={t('datePicker.typePlaceholder')}
-              aria-label={t('datePicker.typeAria')}
-              aria-describedby="task-date-picker-preview"
-              className={bareInput}
-            />
-          </label>
+          <div className="flex items-center gap-2">
+            <label className={`${fieldShell} min-w-0 flex-1`}>
+              <CalendarDays {...ICON} className="shrink-0 text-ink-light" />
+              <input
+                type="text"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    applyTyped();
+                  }
+                }}
+                placeholder={example}
+                aria-label={t('datePicker.typeAria')}
+                aria-describedby="task-date-picker-preview"
+                className={bareInput}
+              />
+            </label>
+            <ScreenClose onClose={onClose} />
+          </div>
           <div id="task-date-picker-preview" aria-live="polite" className="min-h-0">
             {preview.status === 'found' && (
               <button
@@ -152,6 +152,14 @@ export function DateScreen({ draft, onChange, weekStart, onOpenTime, onOpenRepea
         </div>
 
         <ul className="m-0 flex list-none flex-col p-0" aria-label={t('datePicker.title')}>
+          {onPostpone && (
+            <li>
+              <button type="button" onClick={onPostpone} disabled={postponing} className={`${quickOption} bg-transparent`}>
+                <FastForward {...ICON} className="text-ink-light" />
+                {t('datePicker.postpone')}
+              </button>
+            </li>
+          )}
           {quickOptions.map(({ key, date }) => {
             const Icon = QUICK_ICONS[key];
             const active = draft.dueDate === date;
@@ -160,9 +168,10 @@ export function DateScreen({ draft, onChange, weekStart, onOpenTime, onOpenRepea
                 <button
                   type="button"
                   aria-pressed={active}
-                  onClick={() => pickDate(date, true)}
-                  className={`flex h-8 w-full cursor-pointer items-center gap-2 rounded-xs border-none px-2 text-left text-[13px] transition-colors duration-(--motion-fast) hover:bg-[var(--planner-overlay-hover-bg)] ${
-                    active ? 'bg-[var(--planner-overlay-hover-bg)] text-ink' : 'bg-transparent text-ink'
+                  disabled={postponing}
+                  onClick={() => onQuickDate(date)}
+                  className={`${quickOption} ${
+                    active ? 'bg-[var(--planner-overlay-hover-bg)]' : 'bg-transparent'
                   }`}
                 >
                   <Icon {...ICON} className={key === 'today' ? 'text-accent-text' : 'text-ink-light'} />
@@ -173,27 +182,28 @@ export function DateScreen({ draft, onChange, weekStart, onOpenTime, onOpenRepea
             );
           })}
         </ul>
+        {postponeError && <p role="alert" className="m-0 px-2 text-xs text-danger-text">{postponeError}</p>}
       </div>
 
       <Divider />
 
       <div className="flex flex-col gap-2 p-3">
         <div className="self-center">
-          <MonthCalendar key={calendarKey} value={draft.dueDate} onSelect={(iso) => pickDate(iso, false)} weekStart={weekStart} density="compact" />
+          <MonthCalendar key={calendarKey} value={draft.dueDate} onSelect={pickDate} weekStart={weekStart} density="compact" />
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={() => onOpenTime(false)} className={chip} title={timeLabel} aria-label={`${t('datePicker.addTime')}: ${timeLabel}`}>
+          <button type="button" onClick={onOpenTime} disabled={postponing} className={chip} title={timeLabel} aria-label={`${t('datePicker.addTime')}: ${timeLabel}`}>
             <Clock {...ICON} className="shrink-0 text-ink-light" />
             <span className="truncate">{timeLabel}</span>
           </button>
-          <button type="button" onClick={onOpenRepeat} className={chip} title={repeatLabel} aria-label={`${t('datePicker.repeat')}: ${repeatLabel}`}>
+          <button type="button" onClick={onOpenRepeat} disabled={postponing} className={chip} title={repeatLabel} aria-label={`${t('datePicker.repeat')}: ${repeatLabel}`}>
             <Repeat {...ICON} className="shrink-0 text-ink-light" />
             <span className="truncate">{repeatLabel}</span>
           </button>
         </div>
 
-        <button type="button" onClick={() => onOpenTime(true)} className={chip}>
+        <button type="button" onClick={onOpenDeadline} disabled={postponing} className={chip}>
           <Flag {...ICON} className="shrink-0 text-ink-light" />
           <span className="flex-1">{t('datePicker.deadline')}</span>
           <span className="flex items-center gap-1 text-[12px] text-ink-light">
@@ -207,11 +217,12 @@ export function DateScreen({ draft, onChange, weekStart, onOpenTime, onOpenRepea
         <button
           type="button"
           onClick={onRemove}
-          className="date-picker-remove h-8 cursor-pointer rounded-xs border-none bg-transparent px-1 text-[13px] text-ink-light transition-colors duration-(--motion-fast) hover:text-accent-text"
+          disabled={postponing}
+          className="date-picker-remove h-6 cursor-pointer rounded-xs border-none bg-transparent px-1 text-xs text-ink-light transition-colors duration-(--motion-fast) hover:text-accent-text disabled:cursor-not-allowed"
         >
           {t('datePicker.removeDate')}
         </button>
-        <Button variant="primary" size="md" onClick={onSave} className="min-w-24">
+        <Button variant="primary" size="sm" onClick={onSave} disabled={postponing} className="min-w-16">
           {t('common.save')}
         </Button>
       </div>

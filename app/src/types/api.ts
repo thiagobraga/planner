@@ -75,6 +75,7 @@ export interface BoardViewSettings {
 }
 
 export type BoardViewModes = Record<string, BoardViewSettings>;
+export type DateDisplayFormat = 'numeric' | 'text';
 
 export interface Preferences {
   userId: string;
@@ -98,6 +99,7 @@ export interface Preferences {
   fullWidth?: boolean;
   alignTaskItemsRight?: boolean;
   dateFormat?: string;
+  dateDisplayFormat?: DateDisplayFormat;
 }
 
 export interface TaskMoveInput {

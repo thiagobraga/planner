@@ -1,0 +1,26 @@
+export const DATE_INPUT_EXAMPLES = {
+  'pt-BR': [
+    'amanhã às 9',
+    'hoje às 18h30',
+    'sexta às 14h',
+    'depois de amanhã',
+    'próxima segunda',
+    'em 3 dias',
+    'em 2 semanas',
+    '17 de outubro',
+    'toda segunda às 9h',
+    'a cada 3 dias',
+  ],
+  en: [
+    'tomorrow at 9am',
+    'today at 6:30pm',
+    'Friday at 2pm',
+    'this weekend',
+    'next Monday',
+    'in 3 days',
+    'in 2 weeks',
+    'October 17',
+    'every Monday at 9am',
+    'every 3 days',
+  ],
+} as const;

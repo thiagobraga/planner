@@ -5,7 +5,7 @@ import type {
   Ref,
   SelectHTMLAttributes,
 } from 'react';
-import type { ParsedDateInput, RecurrenceRule, TaskSchedule } from './task';
+import type { ParsedDateInput, RecurrenceRule, Task, TaskSchedule } from './task';
 import type { Hsv, WeekStart } from './utils';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'destructive';
@@ -180,11 +180,18 @@ export interface MonthCalendarProps {
   density?: 'compact' | 'comfortable';
 }
 
-export type DatePickerScreen = 'date' | 'time' | 'repeat';
+export type DatePickerScreen = 'date' | 'time' | 'deadline' | 'repeat';
+
+export interface TaskDateMenuPanelProps {
+  task: Task;
+  onSave: (taskId: string, schedule: TaskSchedule) => void;
+  onClose: () => void;
+}
 
 export interface TaskDatePickerPanelProps {
   value: TaskSchedule;
   onSave: (value: TaskSchedule) => void;
+  onPostpone?: () => Promise<void>;
   onClose: () => void;
 }
 
@@ -194,20 +201,26 @@ export interface DateScreenProps {
   draft: TaskSchedule;
   onChange: (patch: Partial<TaskSchedule>) => void;
   weekStart: WeekStart;
-  onOpenTime: (focusDeadline: boolean) => void;
+  example: string;
+  onOpenTime: () => void;
+  onOpenDeadline: () => void;
   onOpenRepeat: () => void;
+  onQuickDate: (date: string) => void;
+  onPostpone?: () => void;
+  postponing: boolean;
+  postponeError: string | null;
   onSave: () => void;
   onRemove: () => void;
   onClose: () => void;
 }
 
 export interface TimeScreenProps {
+  mode: 'time' | 'deadline';
   draft: TaskSchedule;
   onChange: (patch: Partial<TaskSchedule>) => void;
   onBack: () => void;
   onCancel: () => void;
   onSave: () => void;
-  onOpenRepeat: () => void;
   onClose: () => void;
 }
 

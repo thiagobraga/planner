@@ -16,9 +16,13 @@
 
 .editable-text:empty::before {
   content: attr(aria-placeholder);
-  color: var(--color-ink-light);
+  color: var(--color-ink-lighter);
   font-style: italic;
   pointer-events: none;
+}
+
+.habit-name-input::placeholder {
+  color: var(--color-ink-lighter);
 }
 
 .task-add-input:focus-visible {

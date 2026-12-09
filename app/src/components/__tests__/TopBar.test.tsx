@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TopBar } from '../nav/TopBar';
+import { MenuButton } from '../toolbar/MenuButton';
 import { isProduction } from '../../utils/environment';
 
 vi.mock('../../utils/environment', () => ({ isProduction: vi.fn(() => false) }));
@@ -38,6 +39,7 @@ function renderBar(route = '/daily/list') {
   const view = render(
     <MemoryRouter initialEntries={[route]}>
       <TopBar onOpenSearch={onOpenSearch} onOpenShortcuts={onOpenShortcuts} />
+      <MenuButton label="View">{() => <button type="button" role="menuitem">List</button>}</MenuButton>
       <LocationProbe />
     </MemoryRouter>,
   );
@@ -90,6 +92,19 @@ describe('TopBar', () => {
   it('marks Collections active inside a collection', () => {
     renderBar('/collection/example');
     expect(screen.getByRole('link', { name: 'Collections' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('keeps only the latest toolbar or Planner menu open, including keyboard activation', () => {
+    renderBar();
+    const planner = screen.getByRole('button', { name: 'Planner menu' });
+    const view = screen.getByRole('button', { name: 'View' });
+    fireEvent.click(planner);
+    fireEvent.click(view, { detail: 0 });
+    expect(screen.getAllByRole('menu')).toEqual([screen.getByRole('menu', { name: 'View' })]);
+    expect(planner).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(planner, { detail: 0 });
+    expect(view).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getAllByRole('menu')).toHaveLength(1);
   });
 
   it('keeps the wordmark without the book icon and has no More button', () => {

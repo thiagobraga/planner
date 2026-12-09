@@ -396,6 +396,7 @@ function HabitCalendarHeading({
           commitOnEscape
           defaultValue={node.name}
           placeholder={t('common.addHabit')}
+          className="habit-name-input"
           onCommit={onCommitEdit}
           onCancel={onCancelEdit}
         />

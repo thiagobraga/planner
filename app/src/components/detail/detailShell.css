@@ -16,17 +16,12 @@
   color: var(--color-ink);
 }
 
-/* Floating corner box on desktop: stays out of flex flow so the page grid never shifts. */
-.detail-panel--overlay {
-  position: absolute;
-  inset-block: 16px;
-  inset-inline-end: 16px;
-  z-index: 45;
-  width: min(460px, calc(100vw - 32px));
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-lg, 12px);
-  background: var(--planner-overlay-bg);
-  box-shadow: var(--shadow-overlay);
+/* Docked pane on desktop: shares the row with the page, so only a rule separates them. */
+.detail-panel--dock {
+  flex: none;
+  width: clamp(320px, 40vw, 460px);
+  border-inline-start: 1px solid var(--color-border-subtle);
+  background: var(--planner-page-bg);
 }
 
 .detail-sheet-scrim {

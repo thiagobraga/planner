@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, KeyboardEvent, useLayoutEffect } from 'react';
+import React, { useEffect, useId, useRef, useState, KeyboardEvent, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronRight } from 'lucide-react';
 import type {
@@ -10,6 +10,7 @@ import type {
   SubMenuWrapperProps,
 } from '../../types/contextMenu';
 import { useOutsidePress } from '../../hooks/useOutsidePress';
+import { useExclusiveMenu } from '../../hooks/useExclusiveMenu';
 
 function opensChild(item: ContextMenuItem): boolean {
   return Boolean(item.panel || (item.submenu && item.submenu.length > 0));
@@ -19,18 +20,19 @@ function isNavigableItem(item: ContextMenuItem): boolean {
   return item.type === 'item' && !item.disabled;
 }
 
-export function ContextMenu({ items, position, onClose, caret = true, align = 'start' }: ContextMenuProps) {
+export function ContextMenu({ items, position, onClose, onSuperseded, caret = true, align = 'start' }: ContextMenuProps) {
   // A context menu is just the root level of a nested menu structure
   return (
-    <ContextMenuRoot items={items} position={position} onClose={onClose} caret={caret} align={align} />
+    <ContextMenuRoot items={items} position={position} onClose={onClose} onSuperseded={onSuperseded} caret={caret} align={align} />
   );
 }
 
-function ContextMenuRoot({ items, position, onClose, caret, align }: ContextMenuRootProps) {
+function ContextMenuRoot({ items, position, onClose, onSuperseded, caret, align }: ContextMenuRootProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [activePath, setActivePath] = useState<number[]>([]);
 
   useOutsidePress(rootRef, onClose);
+  useExclusiveMenu(true, onSuperseded ?? onClose);
 
   // Handle keyboard navigation at the root level
   const handleKeyDown = (e: KeyboardEvent) => {
@@ -86,6 +88,7 @@ function MenuPanel({
   align = 'start',
 }: MenuPanelProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const panelId = useId();
   const [coords, setCoords] = useState({ top: position.y, left: position.x, caretLeft: 14, caretDown: false });
 
   const [highlightedIndex, setHighlightedIndex] = useState<number>(0);
@@ -98,47 +101,34 @@ function MenuPanel({
 
   // Viewport-aware positioning
   useLayoutEffect(() => {
-    if (!panelRef.current) return;
-    const rect = panelRef.current.getBoundingClientRect();
-    const vw = document.documentElement.clientWidth;
-    const padding = 8;
-    const bottom = document.documentElement.clientHeight - padding;
-    const panelHeight = rect.height;
-    // Root panels open with a small gap below the click/anchor point so a
-    // caret can sit in that gap and point back at it; submenus attach
-    // directly to their parent item (no click origin of their own) and keep
-    // no gap.
-    const gap = isRoot && caret ? 8 : 0;
+    const panel = panelRef.current;
+    if (!panel) return;
+    const fit = () => {
+      const rect = panel.getBoundingClientRect();
+      const vw = document.documentElement.clientWidth;
+      const padding = 8;
+      const bottom = document.documentElement.clientHeight - padding;
+      const gap = isRoot && caret ? 8 : 0;
 
-    let newTop = position.y + gap;
-    let newLeft = isRoot && align === 'end' ? position.x - rect.width : position.x;
-
-    if (newLeft + rect.width > vw - padding) {
-      if (isRoot) {
-        newLeft = vw - rect.width - padding;
-      } else {
-        // Submenu: open to the left instead of right
-        newLeft = position.x - rect.width - 180; // approximate width of parent + panel
+      let top = position.y + gap;
+      let left = isRoot && align === 'end' ? position.x - rect.width : position.x;
+      if (left + rect.width > vw - padding) {
+        left = isRoot ? vw - rect.width - padding : position.x - rect.width - 180;
       }
-    }
-
-    if (newTop + panelHeight > bottom) {
-      newTop = isRoot && position.y - panelHeight - gap >= padding
-        ? position.y - panelHeight - gap
-        : bottom - panelHeight;
-    }
-
-    newLeft = Math.max(padding, newLeft);
-    newTop = Math.max(padding, newTop);
-
-    // Caret: horizontal offset clamped inside the panel, vertical side picked
-    // by whether the origin point ended up above or below the panel's
-    // rendered position (it flips up near the bottom edge of the viewport).
-    const caretLeft = Math.min(Math.max(position.x - newLeft, 14), rect.width - 14);
-    const caretDown = position.y > newTop + panelHeight / 2;
-
-    setCoords({ top: newTop, left: newLeft, caretLeft, caretDown });
-  }, [position, isRoot, caret, align]);
+      if (top + rect.height > bottom) {
+        const above = position.y - rect.height - gap;
+        top = isRoot && above >= padding ? above : bottom - rect.height;
+      }
+      left = Math.max(padding, left);
+      top = Math.max(padding, top);
+      const caretLeft = Math.min(Math.max(position.x - left, 14), rect.width - 14);
+      const caretDown = position.y > top + rect.height / 2;
+      setCoords({ top, left, caretLeft, caretDown });
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [position, isRoot, caret, align, items.length]);
 
   // If we are not the active panel (because a submenu is open), we shouldn't steal keyboard events
   const isActivePanel = activePath.length === level;
@@ -147,6 +137,7 @@ function MenuPanel({
   const openSubmenuIndex = activePath[level];
   const activeItem = items[openSubmenuIndex];
   const hasSubmenu = activeItem?.type === 'item' && opensChild(activeItem);
+  const hasIcons = items.some((item) => item.type === 'item' && Boolean(item.icon));
 
   // Keep the highlighted index synced with the open submenu
   useEffect(() => {
@@ -160,21 +151,16 @@ function MenuPanel({
 
     switch (e.key) {
       case 'ArrowDown':
+      case 'ArrowUp': {
         e.preventDefault();
-        setHighlightedIndex((prev) => {
-          let next = prev + 1;
-          while (next < items.length && !isNavigableItem(items[next])) next++;
-          return next < items.length ? next : prev;
-        });
+        const step = e.key === 'ArrowDown' ? 1 : -1;
+        let next = highlightedIndex + step;
+        while (items[next] && !isNavigableItem(items[next])) next += step;
+        if (!items[next]) break;
+        setHighlightedIndex(next);
+        panelRef.current?.querySelector(`[data-index="${next}"]`)?.scrollIntoView?.({ block: 'nearest' });
         break;
-      case 'ArrowUp':
-        e.preventDefault();
-        setHighlightedIndex((prev) => {
-          let next = prev - 1;
-          while (next >= 0 && !isNavigableItem(items[next])) next--;
-          return next >= 0 ? next : prev;
-        });
-        break;
+      }
       case 'ArrowRight':
         e.preventDefault();
         if (highlightedIndex >= 0) {
@@ -220,9 +206,12 @@ function MenuPanel({
         ref={panelRef}
         tabIndex={-1}
         onKeyDown={handleKeyDown}
-        className="ui-context-menu-panel fixed z-50 min-w-45 rounded-md border border-border bg-(--planner-overlay-bg,var(--color-cream)) py-1 shadow-medium pointer-events-auto"
+        className={`ui-context-menu-panel fixed z-50 min-w-45 rounded-md border border-border bg-(--planner-overlay-bg,var(--color-cream)) py-1 shadow-medium pointer-events-auto ${
+          isRoot ? '' : 'max-h-[min(420px,calc(100dvh_-_16px))] overflow-y-auto overscroll-contain'
+        }`}
         style={{ top: coords.top, left: coords.left, outline: 'none' }}
         role="menu"
+        aria-activedescendant={isActivePanel && highlightedIndex >= 0 ? `${panelId}-${highlightedIndex}` : undefined}
       >
         {isRoot && caret && (
           <div
@@ -277,6 +266,7 @@ function MenuPanel({
           return (
             <div
               key={`item-${index}`}
+              id={`${panelId}-${index}`}
               data-index={index}
               role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
               aria-checked={item.checked}
@@ -307,7 +297,11 @@ function MenuPanel({
               }}
             >
               <div className="ui-context-menu-item-content flex items-center gap-2">
-                {item.icon && <span className="ui-context-menu-item-icon shrink-0">{item.icon}</span>}
+                {hasIcons && (
+                  <span className="ui-context-menu-item-icon flex h-4 w-4 shrink-0 items-center justify-center">
+                    {item.icon}
+                  </span>
+                )}
                 <span className="ui-context-menu-item-label truncate">{item.label}</span>
               </div>
               {item.shortcut && (

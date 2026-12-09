@@ -70,6 +70,13 @@ export async function apiToggleTask(id: string, isCompleted: boolean): Promise<A
   });
 }
 
+export async function apiPostponeTask(id: string, dueDate: string): Promise<ApiTask> {
+  return request<ApiTask>(`/tasks/${id}/postpone`, {
+    method: 'POST',
+    body: JSON.stringify({ dueDate }),
+  });
+}
+
 export async function apiDeleteTask(id: string): Promise<void> {
   await request<unknown>(`/tasks/${id}`, { method: 'DELETE' });
 }

@@ -137,8 +137,8 @@ test('task actions are available from Daily list, Kanban card, calendar, and Inb
     await page.getByRole('menuitem', { name: 'Set date' }).click();
     const picker = page.locator('.task-date-picker');
     await expectDatePanelFullyVisible(page);
-    await expect(picker.getByRole('heading', { name: 'Set date' })).toBeVisible();
-    await expect(picker.locator('h2 svg')).toHaveCount(0);
+    await expect(picker.getByRole('textbox', { name: /Type a date/ })).toBeVisible();
+    await expect(picker.locator('h2')).toHaveCount(0);
     await mkdir('dist/screenshots', { recursive: true });
     await page.screenshot({ path: 'dist/screenshots/task-context-date-light-desktop.png' });
     await picker.getByRole('button', { name: 'Close' }).click();

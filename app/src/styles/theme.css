@@ -42,7 +42,7 @@
   --planner-board-column-bg: color-mix(in srgb, var(--palette-neutral-200) 68%, transparent);
   --planner-board-card-bg: color-mix(in srgb, var(--palette-neutral-100) 82%, transparent);
   --planner-sidebar-active-bg: color-mix(in srgb, var(--palette-neutral-400) 50%, transparent);
-  --planner-sidebar-hover-bg: color-mix(in srgb, var(--palette-neutral-400) 40%, transparent);
+  --planner-sidebar-hover-bg: var(--palette-neutral-300);
   --planner-task-selection-bg: color-mix(in srgb, var(--palette-neutral-400) 75%, transparent);
   --planner-task-hover-bg: color-mix(in srgb, var(--palette-neutral-400) 40%, transparent);
   --planner-overlay-bg: var(--palette-neutral-100);
@@ -164,7 +164,7 @@
   --planner-board-column-bg: var(--palette-neutral-100);
   --planner-board-card-bg: var(--palette-neutral-50);
   --planner-sidebar-active-bg: var(--palette-neutral-200);
-  --planner-sidebar-hover-bg: var(--palette-neutral-200);
+  --planner-sidebar-hover-bg: var(--palette-neutral-300);
   --planner-task-selection-bg: var(--palette-neutral-200);
   --planner-task-hover-bg: var(--palette-neutral-100);
   --planner-overlay-bg: var(--palette-neutral-50);

@@ -1,4 +1,4 @@
-import { useCallback, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { apiCreateSection, apiDeleteSection, apiDeleteTask, apiUpdateSection } from '../api/client';
 import type {
   DeletingSectionState,
@@ -132,9 +132,9 @@ export function useCollectionSections(opts: {
   // "+ New section" row itself, rather than up in the grouped list, so the
   // input appears exactly where the user clicked.
   const addingSection = sections.find((s) => s.id.startsWith('temp-'));
-  const [topLevelGroup, ...sectionGroups] = buildSectionGroups(
-    tasks,
-    sections.filter((s) => !s.id.startsWith('temp-')),
+  const [topLevelGroup, ...sectionGroups] = useMemo(
+    () => buildSectionGroups(tasks, sections.filter((s) => !s.id.startsWith('temp-'))),
+    [tasks, sections],
   );
 
   return {

@@ -23,6 +23,7 @@ export function HabitTimelineLabels({
   editing,
   collapsed,
   activeDragId,
+  hoveredHabit,
   insertionBeforeId,
   insertionDepth,
   onOpenMenu,
@@ -74,7 +75,7 @@ export function HabitTimelineLabels({
                     <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center">
                       <Plus size={14} strokeWidth={2} />
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-left text-sm italic leading-6">{t('common.addHabit')}</span>
+                    <span className="min-w-0 flex-1 truncate text-left text-sm italic leading-6 text-ink-lighter group-hover:text-ink">{t('common.addHabit')}</span>
                   </button>
                 );
               }
@@ -122,6 +123,7 @@ export function HabitTimelineLabels({
                   groupId={row.groupId}
                   indent={INDENT}
                   dimmed={activeDragId === node.id}
+                  hovered={hoveredHabit === node.id}
                   showInsertionBefore={insertionBeforeId === node.id}
                   insertionDepth={insertionDepth}
                 >
@@ -142,7 +144,8 @@ export function HabitTimelineLabels({
                     <InlineNameInput
                       commitOnEscape
                       defaultValue={node.name}
-                      placeholder={t('common.addHabit')}
+                        placeholder={t('common.addHabit')}
+                        className="habit-name-input"
                       onCommit={(name) => onCommitEdit(target, name)}
                       onCancel={() => onCancelEdit(target)}
                     />

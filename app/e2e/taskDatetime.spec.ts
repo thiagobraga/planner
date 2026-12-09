@@ -26,24 +26,35 @@ test('sets due time, duration and deadline from the task context menu', async ({
     const picker = page.locator('.task-date-picker');
     await expect(picker.locator(`[data-date="${today}"]`)).toHaveAttribute('aria-pressed', 'true');
     await picker.getByRole('button', { name: /^Add time/ }).click();
-    await expect(picker.getByRole('heading', { name: 'Time and deadline' })).toBeVisible();
+    await expect(picker.getByRole('heading', { name: 'Time' })).toBeVisible();
 
     await picker.getByLabel('Start').fill('10:30');
     await picker.getByRole('button', { name: '30 min' }).click();
     await expect(picker.getByText('Ends at 11:00')).toBeVisible();
-    await picker.getByRole('switch').click();
-    await picker.getByLabel('Deadline date').fill(deadline);
-    await picker.getByLabel('Deadline time').fill('18:00');
 
-    const saved = page.waitForResponse((r) => r.url().endsWith(`/tasks/${task.id}`) && r.request().method() === 'PATCH');
+    const savedTime = page.waitForResponse((r) => r.url().endsWith(`/tasks/${task.id}`) && r.request().method() === 'PATCH');
     await picker.getByRole('button', { name: 'Save' }).click();
-    const body = (await (await saved).json()) as ApiTask;
-    expect(body.dueTime).toBe('10:30');
-    expect(body.endTime).toBe('11:00');
-    expect(body.deadlineTime).toBe('18:00');
+    const timeBody = (await (await savedTime).json()) as ApiTask;
+    expect(timeBody.dueTime).toBe('10:30');
+    expect(timeBody.endTime).toBe('11:00');
 
     await expect(picker).toHaveCount(0);
     await expect(row.locator('.task-item-time')).toHaveText('10:30-11:00');
+
+    await row.getByText(title, { exact: true }).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Set date' }).click();
+    const deadlinePicker = page.locator('.task-date-picker');
+    await deadlinePicker.getByRole('button', { name: /Deadline/ }).click();
+    await expect(deadlinePicker.getByRole('heading', { name: 'Deadline' })).toBeVisible();
+    await deadlinePicker.getByLabel('Deadline date').fill(deadline);
+    await deadlinePicker.getByLabel('Deadline time').fill('18:00');
+
+    const savedDeadline = page.waitForResponse((r) => r.url().endsWith(`/tasks/${task.id}`) && r.request().method() === 'PATCH');
+    await deadlinePicker.getByRole('button', { name: 'Save' }).click();
+    const body = (await (await savedDeadline).json()) as ApiTask;
+    expect(body.deadlineTime).toBe('18:00');
+
+    await expect(deadlinePicker).toHaveCount(0);
     await expect(row.locator('.task-item-deadline')).toContainText('18:00');
     await expect(row.locator('.task-item-deadline svg')).toBeVisible();
 
@@ -52,6 +63,45 @@ test('sets due time, duration and deadline from the task context menu', async ({
     await page.locator('.task-date-picker').getByRole('button', { name: 'Remove date' }).click();
     await expect(row.locator('.task-item-time')).toHaveCount(0);
     await expect(row.locator('.task-item-deadline')).toHaveCount(0);
+
+    expect(errors).toEqual([]);
+  } finally {
+    await api.delete(`/tasks/${task.id}`);
+  }
+});
+
+test('postpones a repeating task to the next occurrence without completing it', async ({ page, api }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await api.patch('/preferences', { locale: 'en', timeZone: 'UTC' });
+  const today = isoDay(new Date());
+  const title = `Postpone ${Date.now()}`;
+  const task = await api.post<ApiTask>('/tasks', {
+    title,
+    dueDate: today,
+    dueTime: '00:00',
+    dueTimezone: 'UTC',
+    recurrenceRule: { type: 'daily', interval: 1 },
+  });
+
+  try {
+    await page.goto('/inbox');
+    const row = page.locator('.task-item').filter({ hasText: title });
+
+    for (const expected of [plusDays(today, 1), plusDays(today, 2)]) {
+      await row.getByText(title, { exact: true }).click({ button: 'right' });
+      await page.getByRole('menuitem', { name: 'Set date' }).click();
+      const picker = page.locator('.task-date-picker');
+      const postponed = page.waitForResponse((r) => r.url().endsWith(`/tasks/${task.id}/postpone`) && r.request().method() === 'POST');
+      await picker.getByRole('button', { name: 'Postpone' }).click();
+      await postponed;
+      await expect(picker).toHaveCount(0);
+      await expect.poll(async () => {
+        const view = await api.get<{ tasks: ApiTask[] }>('/views/inbox');
+        const saved = view.tasks.find((entry) => entry.title === title);
+        return [saved?.id, saved?.dueDate?.slice(0, 10), saved?.isCompleted];
+      }).toEqual([task.id, expected, false]);
+    }
 
     expect(errors).toEqual([]);
   } finally {
@@ -75,7 +125,13 @@ test('repeats every 2 weeks on Saturday counted from completion', async ({ page,
     await page.getByRole('menuitem', { name: 'Set date' }).click();
 
     const picker = page.locator('.task-date-picker');
+    const savedWeekend = page.waitForResponse((r) => r.url().endsWith(`/tasks/${task.id}`) && r.request().method() === 'PATCH');
     await picker.getByRole('button', { name: /This weekend/ }).click();
+    await savedWeekend;
+    await expect(picker).toHaveCount(0);
+
+    await row.getByText(title, { exact: true }).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Set date' }).click();
     await picker.getByRole('button', { name: /^Repeat/ }).click();
     await picker.getByText('Custom', { exact: true }).click();
     await picker.getByLabel('Interval').fill('2');
