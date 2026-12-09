@@ -184,7 +184,7 @@ test('a nested Collection submenu shows a scrollbar at its height cap', async ({
       expect(await submenu.evaluate((panel) => panel.scrollHeight > panel.clientHeight)).toBe(true);
       expect(await submenu.evaluate((panel) => panel.offsetWidth - panel.clientWidth)).toBeGreaterThanOrEqual(8);
 
-      await submenu.hover();
+      // The pointer is still on the parent item: the thumb must already show.
       await expect.poll(() => submenu.evaluate((panel) =>
         getComputedStyle(panel, '::-webkit-scrollbar-thumb').backgroundColor,
       )).not.toBe('rgba(0, 0, 0, 0)');
@@ -210,5 +210,41 @@ test('a nested Collection submenu shows a scrollbar at its height cap', async ({
   } finally {
     if (taskId) await api.delete(`/tasks/${taskId}`);
     for (const id of collections.reverse()) await api.deleteCollection(id);
+  }
+});
+
+test('the date picker is reachable by keyboard and Postpone hides once the draft changes', async ({ page, api }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const today = new Date().toISOString().slice(0, 10);
+  const task = await api.post<{ id: string }>('/tasks', {
+    title: 'Pay the water bill',
+    dueDate: today,
+    recurrenceRule: { type: 'daily', interval: 1 },
+  });
+  try {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/inbox');
+    await page.getByText('Pay the water bill', { exact: true }).click({ button: 'right' });
+    const setDate = page.getByRole('menuitem', { name: 'Set date', exact: true });
+    await setDate.hover();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('textbox', { name: /Type a date/ })).toBeFocused();
+
+    const postpone = page.getByRole('button', { name: 'Postpone' });
+    await expect(postpone).toBeVisible();
+    await mkdir('dist/screenshots', { recursive: true });
+    await page.screenshot({ path: 'dist/screenshots/ui-date-picker-keyboard.png' });
+
+    const picked = await page.locator('.task-date-picker [data-date]:not([aria-pressed="true"])').first().getAttribute('data-date');
+    const day = page.locator(`.task-date-picker [data-date="${picked}"]`);
+    await day.focus();
+    await day.press('Enter');
+    await expect(day).toBeFocused();
+    await expect(postpone).toHaveCount(0);
+    await page.screenshot({ path: 'dist/screenshots/ui-date-picker-dirty.png' });
+    expect(errors).toEqual([]);
+  } finally {
+    await api.delete(`/tasks/${task.id}`);
   }
 });
