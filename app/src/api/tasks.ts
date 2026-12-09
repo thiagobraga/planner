@@ -77,6 +77,10 @@ export async function apiPostponeTask(id: string, dueDate: string): Promise<ApiT
   });
 }
 
+export async function apiPostponePreview(id: string): Promise<string | null> {
+  return (await request<{ dueDate: string | null }>(`/tasks/${id}/postpone`)).dueDate;
+}
+
 export async function apiDeleteTask(id: string): Promise<void> {
   await request<unknown>(`/tasks/${id}`, { method: 'DELETE' });
 }

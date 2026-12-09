@@ -1,6 +1,6 @@
 import { Calendar } from 'lucide-react';
-import { useQueryClient } from '@tanstack/react-query';
-import { apiPostponeTask } from '../api/client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiPostponePreview, apiPostponeTask } from '../api/client';
 import type { ContextMenuItem } from '../types/contextMenu';
 import { TaskDatePickerPanel } from './ui/TaskDatePickerPanel';
 import type { Task, TaskSchedule } from '../types/task';
@@ -49,16 +49,23 @@ function TaskDateMenuPanel({ task, onSave, onClose }: TaskDateMenuPanelProps) {
     }
   };
 
+  const canPostpone = Boolean(schedule.dueDate && schedule.recurrenceRule && !task.isCompleted);
+  const { data: postponeDate } = useQuery({
+    queryKey: ['postpone-preview', task.id, schedule.dueDate],
+    queryFn: () => apiPostponePreview(task.id),
+    enabled: canPostpone,
+    staleTime: 0,
+  });
+
   return (
     <TaskDatePickerPanel
       value={schedule}
+      postponeDate={postponeDate}
       onSave={(next) => {
         onSave(task.id, next);
         onClose();
       }}
-      onPostpone={schedule.dueDate && schedule.recurrenceRule && !task.isCompleted
-        ? () => postpone(schedule.dueDate!)
-        : undefined}
+      onPostpone={canPostpone ? () => postpone(schedule.dueDate!) : undefined}
       onClose={onClose}
     />
   );

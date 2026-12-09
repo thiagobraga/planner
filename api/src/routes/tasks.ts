@@ -1,7 +1,7 @@
 import { Router, type Request, type Response, type NextFunction } from "express";
 import { createTask, updateTask, completeTask, reopenTask, reorderTask, moveTask, deleteTask, reorganizeTasks, type ReorganizeMove } from "../services/taskService.js";
 import { getTaskDetail } from "../services/task/detail.js";
-import { postponeRecurringTask } from "../services/task/postpone.js";
+import { postponeRecurringTask, previewPostponeDate } from "../services/task/postpone.js";
 import { UUID_RE } from "../services/document/schema.js";
 import { AppError } from "../utils/AppError.js";
 import { validateCreateTask, validateUpdateTask, validateReorderPosition } from "../utils/taskValidation.js";
@@ -61,6 +61,16 @@ router.post("/:id/reopen", async (req: Request, res: Response, next: NextFunctio
   try {
     const task = await reopenTask(req.params.id as string, req.userId!);
     res.json(task);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get("/:id/postpone", async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const id = req.params.id as string;
+    if (!UUID_RE.test(id)) throw new AppError({ code: "NOT_FOUND", message: "Task not found", statusCode: 404 });
+    res.json({ dueDate: await previewPostponeDate(id, req.userId!) });
   } catch (err) {
     next(err);
   }

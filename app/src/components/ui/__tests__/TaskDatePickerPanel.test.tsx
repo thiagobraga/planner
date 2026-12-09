@@ -100,9 +100,9 @@ describe('TaskDatePickerPanel', () => {
     it('lists quick options with their resolved dates and saves and closes the one picked', () => {
       const { onSave } = renderPanel({ durationMinutes: 30 });
 
-      expect(screen.getByRole('button', { name: /Today/ })).toHaveTextContent('Thu, Oct 15');
-      expect(screen.getByRole('button', { name: /This weekend/ })).toHaveTextContent('Sat, Oct 17');
-      expect(screen.getByRole('button', { name: /Next week/ })).toHaveTextContent('Mon, Oct 19');
+      expect(screen.getByRole('button', { name: /Today/ })).toHaveTextContent('Thu 10/15');
+      expect(screen.getByRole('button', { name: /This weekend/ })).toHaveTextContent('Sat 10/17');
+      expect(screen.getByRole('button', { name: /Next week/ })).toHaveTextContent('Mon 10/19');
 
       click(/Tomorrow/);
       expect(onSave).toHaveBeenCalledTimes(1);
@@ -145,7 +145,7 @@ describe('TaskDatePickerPanel', () => {
 
       const input = screen.getByRole('textbox', { name: /Type a date/ });
       fireEvent.change(input, { target: { value: 'every saturday 9am' } });
-      expect(await screen.findByText('Sat, Oct 17 · 09:00 · Every week on Saturday')).toBeInTheDocument();
+      expect(await screen.findByText('Sat 10/17 · 09:00 · Every week on Saturday')).toBeInTheDocument();
       expect(parse).toHaveBeenCalledWith('every saturday 9am', 'en', expect.any(AbortSignal));
 
       fireEvent.keyDown(input, { key: 'Enter' });

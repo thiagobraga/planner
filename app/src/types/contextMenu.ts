@@ -8,6 +8,8 @@ export interface ContextMenuItem {
   checked?: boolean;
   disabled?: boolean;
   destructive?: boolean;
+  /** Nesting level drawn as left indent, for tree-shaped lists. */
+  depth?: number;
   onClick?: () => void;
   submenu?: ContextMenuItem[];
   /** Free-form content shown beside the item, like a submenu; `close` dismisses the whole menu. */

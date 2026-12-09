@@ -8,6 +8,10 @@ export const ICON = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 export const fieldShell =
   'flex h-8 items-center gap-2 rounded-xs border border-border bg-(--planner-control-bg) px-2 text-ink transition-colors duration-(--motion-fast) focus-within:border-ink';
 
+/** Borderless field for the free-text date input: no outline or ring at rest or on focus. */
+export const quietFieldShell =
+  'flex h-8 items-center gap-2 rounded-xs bg-(--planner-control-bg) px-2 text-ink';
+
 export const bareInput =
   'h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-[13px] text-ink outline-none placeholder:text-ink-light disabled:opacity-40';
 

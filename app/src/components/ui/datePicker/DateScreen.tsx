@@ -12,6 +12,7 @@ import {
   Sun,
   Sunrise,
 } from 'lucide-react';
+import { usePreferences } from '../../../hooks/usePreferences';
 import { useI18n } from '../../../i18n/I18nContext';
 import type { TranslationKey } from '../../../i18n/catalogs';
 import { apiParseDate } from '../../../api/client';
@@ -21,7 +22,7 @@ import { recurrenceSummary } from '../../../utils/recurrenceSummary';
 import { formatDurationLabel } from './durations';
 import { Button } from '../Button';
 import { MonthCalendar } from '../MonthCalendar';
-import { Divider, ICON, ScreenClose, bareInput, fieldShell } from './parts';
+import { Divider, ICON, ScreenClose, bareInput, quietFieldShell } from './parts';
 import type { DatePreview, DateScreenProps } from '../../../types/ui';
 
 const QUICK_ICONS: Record<DateQuickOptionKey, typeof Sun> = {
@@ -42,9 +43,11 @@ const PARSE_DELAY_MS = 250;
 
 export function DateScreen({
   draft, onChange, weekStart, example, onOpenTime, onOpenDeadline, onOpenRepeat, onQuickDate,
-  onPostpone, postponing, postponeError, onSave, onRemove, onClose,
+  onPostpone, postponeDate, postponing, postponeError, onSave, onRemove, onClose,
 }: DateScreenProps) {
   const { t, locale } = useI18n();
+  const { data: prefs } = usePreferences();
+  const shortDay = (iso: string) => formatShortDay(iso, locale, prefs?.dateDisplayFormat);
   const [text, setText] = useState('');
   // The verdict for one query; a stale one (text changed since) reads as idle.
   const [parsed, setParsed] = useState<{ query: string; preview: DatePreview }>({ query: '', preview: { status: 'idle' } });
@@ -86,19 +89,19 @@ export function DateScreen({
     : t('datePicker.addTime');
   const repeatLabel = draft.recurrenceRule ? recurrenceSummary(draft.recurrenceRule, locale) : t('datePicker.repeat');
   const deadlineLabel = draft.deadlineDate
-    ? [formatShortDay(draft.deadlineDate, locale), draft.deadlineTime].filter(Boolean).join(', ')
+    ? [shortDay(draft.deadlineDate), draft.deadlineTime].filter(Boolean).join(', ')
     : t('datePicker.add');
 
   const chip =
     'flex h-8 min-w-0 cursor-pointer items-center gap-1.5 rounded-xs border border-border bg-(--planner-control-bg) px-2 text-left text-[12px] text-ink transition-colors duration-(--motion-fast) hover:border-ink-lighter hover:bg-(--planner-control-bg-hover)';
-  const quickOption = 'flex h-8 w-full cursor-pointer items-center gap-2 rounded-xs border-none px-2 text-left text-[13px] text-ink transition-colors duration-(--motion-fast) hover:bg-[var(--planner-overlay-hover-bg)] disabled:cursor-not-allowed disabled:opacity-60';
+  const quickOption = 'flex h-6 w-full cursor-pointer items-center gap-2 rounded-xs border-none px-2 text-left text-sm text-ink transition-colors duration-(--motion-fast) hover:bg-[var(--planner-overlay-hover-bg)] disabled:cursor-not-allowed disabled:opacity-60';
 
   return (
     <>
       <div className="flex flex-col gap-2 px-3 pb-2 pt-3">
         <div>
           <div className="flex items-center gap-2">
-            <label className={`${fieldShell} min-w-0 flex-1`}>
+            <label className={`${quietFieldShell} min-w-0 flex-1`}>
               <CalendarDays {...ICON} className="shrink-0 text-ink-light" />
               <input
                 type="text"
@@ -127,7 +130,7 @@ export function DateScreen({
               >
                 <span className="min-w-0 flex-1 truncate">
                   {[
-                    formatShortDay(preview.result.date, locale),
+                    shortDay(preview.result.date),
                     preview.result.time,
                     preview.result.recurrence ? recurrenceSummary(preview.result.recurrence, locale) : null,
                   ]
@@ -151,7 +154,8 @@ export function DateScreen({
             <li>
               <button type="button" onClick={onPostpone} disabled={postponing} className={`${quickOption} bg-transparent`}>
                 <FastForward {...ICON} className="text-ink-light" />
-                {t('datePicker.postpone')}
+                <span className="flex-1">{t('datePicker.postpone')}</span>
+                {postponeDate && <span className="text-[12px] tabular-nums text-ink-light">{shortDay(postponeDate)}</span>}
               </button>
             </li>
           )}
@@ -171,7 +175,7 @@ export function DateScreen({
                 >
                   <Icon {...ICON} className={key === 'today' ? 'text-accent-text' : 'text-ink-light'} />
                   <span className="flex-1">{t(QUICK_LABELS[key])}</span>
-                  <span className="text-[12px] tabular-nums text-ink-light">{formatShortDay(date, locale)}</span>
+                  <span className="text-[12px] tabular-nums text-ink-light">{shortDay(date)}</span>
                 </button>
               </li>
             );

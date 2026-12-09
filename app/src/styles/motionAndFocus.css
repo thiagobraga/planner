@@ -29,6 +29,11 @@
   outline: none;
 }
 
+/* The picker's fields show focus through their shell (or the caret); beat the global :root ring. */
+.task-date-picker input:focus-visible {
+  outline: none;
+}
+
 /* Native select dropdown styling */
 select {
   option {

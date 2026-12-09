@@ -30,7 +30,7 @@ function normalize(draft: TaskSchedule): TaskSchedule {
   };
 }
 
-export function TaskDatePickerPanel({ value, onSave, onPostpone, onClose }: TaskDatePickerPanelProps) {
+export function TaskDatePickerPanel({ value, onSave, onPostpone, postponeDate, onClose }: TaskDatePickerPanelProps) {
   const { data: prefs } = usePreferences();
   const { locale, t } = useI18n();
   const weekStart: WeekStart = prefs?.weekStart ?? 'sunday';
@@ -111,6 +111,7 @@ export function TaskDatePickerPanel({ value, onSave, onPostpone, onClose }: Task
             onOpenRepeat={() => open('repeat')}
             onQuickDate={(dueDate) => onSave(normalize({ ...draft, dueDate }))}
             onPostpone={onPostpone && !dirty ? () => void postpone() : undefined}
+            postponeDate={postponeDate}
             postponing={postponing}
             postponeError={postponeError}
             onSave={save}

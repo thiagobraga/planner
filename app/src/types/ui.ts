@@ -192,6 +192,8 @@ export interface TaskDatePickerPanelProps {
   value: TaskSchedule;
   onSave: (value: TaskSchedule) => void;
   onPostpone?: () => Promise<void>;
+  /** Where Postpone would land, shown beside the row. */
+  postponeDate?: string | null;
   onClose: () => void;
 }
 
@@ -207,6 +209,7 @@ export interface DateScreenProps {
   onOpenRepeat: () => void;
   onQuickDate: (date: string) => void;
   onPostpone?: () => void;
+  postponeDate?: string | null;
   postponing: boolean;
   postponeError: string | null;
   onSave: () => void;
