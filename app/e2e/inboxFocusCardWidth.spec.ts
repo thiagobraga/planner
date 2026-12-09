@@ -11,7 +11,7 @@ for (const width of [1440, 390]) {
     await api.patch('/preferences', {
       locale: 'en',
       dateDisplayFormat: 'numeric',
-      theme: 'light',
+      background: 'beige',
       boardViewModes: { [inbox.inboxCollectionId]: { layout: 'list', style: 'notebook' } },
     });
     const task = await api.createTask({ title: `Calendar width ${width}`, dueDate: '2026-12-08' });
@@ -44,11 +44,12 @@ for (const width of [1440, 390]) {
       await page.screenshot({ path: `dist/screenshots/card-details-${width}.png` });
       await page.keyboard.press('Escape');
       await expect(page.locator('.detail-panel')).toHaveCount(0);
-      await api.patch('/preferences', { dateDisplayFormat: 'text', theme: 'dark' });
+      await api.patch('/preferences', { dateDisplayFormat: 'text', background: 'dark' });
       await page.reload();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
       await expect(card.locator('.board-card-date-chip')).toHaveText('Dec 8');
       await page.screenshot({ path: `dist/screenshots/inbox-cards-dark-${width}.png` });
-      await api.patch('/preferences', { theme: 'light' });
+      await api.patch('/preferences', { background: 'beige' });
       await page.goto('/daily/columns');
       await page.getByRole('button', { name: 'View', exact: true }).click();
       await page.getByRole('radio', { name: 'Cards', exact: true }).click();
