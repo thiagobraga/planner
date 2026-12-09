@@ -121,7 +121,19 @@ test('the split view follows the page column and the tree stays flat and quiet',
     await expect.poll(() => tree.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
     await page.mouse.move(1270, 490);
     await expect.poll(thumbColor).toBe(transparent);
-    await tree.getByRole('link', { name: 'Column 1', exact: true }).focus();
+
+    const collectionLink = tree.getByRole('link', { name: 'Column 1', exact: true });
+    await collectionLink.click();
+    await expect(page).toHaveURL(new RegExp(`/collection/${collections[0].id}$`));
+    await expect(details.getByRole('heading', { name: 'Column 1', exact: true })).toBeVisible();
+    await expect(collectionLink).toBeFocused();
+    await page.mouse.move(1270, 490);
+    await expect.poll(thumbColor).toBe(transparent);
+    await mkdir('dist/screenshots', { recursive: true });
+    await page.screenshot({ path: 'dist/screenshots/collections-scrollbar-pointer-away-desktop.png' });
+
+    await page.keyboard.press('Tab');
+    await expect(tree.locator(':focus-visible')).toHaveCount(1);
     await expect.poll(thumbColor).not.toBe(transparent);
 
     await api.patch('/preferences', { fullWidth: true });
