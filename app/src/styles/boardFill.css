@@ -1,13 +1,4 @@
-/* Collection board: columns fill the pane, quiet headers and menus. */
-
-/* Collection boards share the pane: columns grow to fill it and only scroll
-   once each would drop below its minimum. */
-.board-grid.board-grid--fill {
-  grid-template-columns: repeat(var(--board-columns, 1), minmax(216px, 1fr));
-  grid-auto-columns: max-content;
-  width: 100%;
-  padding-right: 0;
-}
+/* Collection board headers and menus stay quiet beside the journal cards. */
 
 .board-grid--fill .board-column {
   gap: 12px;
