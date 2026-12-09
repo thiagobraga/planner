@@ -11,6 +11,7 @@ const VERBS: Record<string, TranslationKey> = {
   task_completed: 'activity.completed',
   task_reopened: 'activity.reopened',
   task_deleted: 'activity.deleted',
+  collection_created: 'activity.created',
 };
 
 function ActivityRow({ entry, showActor }: { entry: ActivityEntry; showActor: boolean }) {
