@@ -306,7 +306,7 @@ ClockTime
   = HourMinuteAmPm / HourAmPm / Time24 / HourH
 
 BareHour
-  = hour:HourNum { return `${pad(parseInt(hour, 10))}:00`; }
+  = hour:HourNum &{ return parseInt(hour, 10) <= 23; } { return `${pad(parseInt(hour, 10))}:00`; }
 
 // 15h, 9h, 18h30
 HourH

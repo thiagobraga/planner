@@ -79,6 +79,11 @@ describe('parseDueDate error handling', () => {
     expect(() => parseDueDate('   ')).toThrow(/Unrecognized date expression/);
   });
 
+  it('rejects a bare hour outside 0-23', () => {
+    expect(() => parseDueDate('tomorrow at 30')).toThrow(/Unrecognized date expression/);
+    expect(() => parseDueDate('amanhã às 24', { locale: 'pt-BR' })).toThrow(/Unrecognized date expression/);
+  });
+
   it('quotes the unrecognized slice when the parser reports a location', () => {
     expect(() => parseDueDate('tomorrow!!')).toThrow(
       /Unrecognized date expression: "!!"/,
