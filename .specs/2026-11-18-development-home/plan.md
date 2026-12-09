@@ -323,7 +323,7 @@ Notion-style databases, formulas, attachments, simultaneous collaborative editin
 | M5.21 | One view request, no status seed per board load | perf/skip-status-seed | #521 | auto-merge armed |
 | - | Card title weight 500 | style/card-title-weight | #522 | auto-merge armed |
 | - | Subtle hover scrollbars | style/subtle-scrollbars | #513 | needs visual check by user (scrollbars cannot be captured here) |
-| M4.15 | S9 pilot import and cutover | - | - | blocked: production import needs a user-created API token in the environment; rehearsal on scratch stack passed |
+| M4.15 | S9 pilot import and cutover | docs/m4-agent-pilot | - | Reconcile both pilot specs against existing Planner tasks. Production cutover remains gated. |
 | STOP 2 | Report before Postgres upgrade | - | #506 (draft) | blocked: user picks maintenance window |
 | M5.16 | Postgres 16 to 18 | chore/postgres-18 | - | blocked: user confirmation; dump/restore only (PG18 checksums block pg_upgrade), mount `/var/lib/postgresql`, dedicated cutover script (deploy uses `--no-recreate`) |
 
