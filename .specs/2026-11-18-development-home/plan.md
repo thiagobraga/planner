@@ -333,12 +333,12 @@ Slice split: S5a (API and data, `task_documents`, `GET/PUT /tasks/:id/document`,
 
 | Spec | Planner evidence | Cutover |
 | --- | --- | --- |
-| Agent Task Tool | No matching plan card. M3/S6 and M4/S7-S9 already track the overlapping work. Planner MCP preview returned one card, one document, zero subtasks, and no warnings. | Import [the current pilot plan](agent-task-tool-pilot.md) as `plan`, with the unmodified [November 3 proposal](../2026-11-03-agent-task-tool/plan.md) as `task`. Use `.specs/2026-11-03-agent-task-tool` as the source path and `checklists: "text"`. Keep the existing milestone tasks. |
+| Agent Task Tool | Imported through the existing authorized MCP connection as task `3ec1fc8c-9e22-42a9-b4a8-df34096a3ed2`, revision 1, manifest `b4a2b86c-4aed-4403-b4e3-f8991a1bfbb6`. Exact retry returned the same task and manifest. | [The current pilot plan](agent-task-tool-pilot.md) is the description, with the unmodified [November 3 proposal](../2026-11-03-agent-task-tool/plan.md) under Tasks. Historical checklists stay text. No duplicate subtasks were created. M3/S6 and M4/S7-S9 remain the work items. Production account export comparison remains open. |
 | Guest mode | The existing document is at revision 1. It has 75 open descendants, and all 53 document references point to direct subtasks. A read-only preview reports a live manifest with different content for `.specs/2026-11-15-guest-mode`. | Keep the existing card. The original source files are absent from this checkout. Verify their bytes and the production account export before marking the cutover complete. |
 
 The isolated Agent Task Tool rehearsal used the exact import text. Preview wrote nothing. Apply created one card, retry returned the same manifest and task, JSON export matched the stored document, Markdown included both sections, and undo restored the pre-import task and document lists.
 
-The production backup and restore check passed in [run 48085939548](https://github.com/thiagobraga/planner/actions/runs/48085939548). No production import was applied. The Agent Task Tool import still needs the user-created write API token from the production import gate. The account export requires a signed-in browser session. Keep S9 open until both pilots pass the content, status, references, and export comparison.
+The production backup and restore check passed in [run 48085939548](https://github.com/thiagobraga/planner/actions/runs/48085939548). The user authorized the production import through the existing read/write MCP connection. No additional API token was needed. Read-back verified the current workflow, original proposal, and historical checklist text in the stored document. The production account export still requires a signed-in browser session. Keep S9 open until both pilots pass the content, status, references, and export comparison.
 
 ### Decisions from STOP 1
 
