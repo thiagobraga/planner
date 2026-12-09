@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.42.0](https://github.com/thiagobraga/planner/compare/v0.41.0...v0.42.0) (2026-12-09)
+
+
+### Added
+
+* **daily:** always show Organize right-aligned on Migrate ([0d4f836](https://github.com/thiagobraga/planner/commit/0d4f83697e1da4230dca8a8a3a13d9cf52ff44e2))
+* **habits:** show small disabled dots for future timeline days ([49839cb](https://github.com/thiagobraga/planner/commit/49839cb480751ebc2576070d2c3afb0b649b104c))
+
+
+### Fixed
+
+* **boards:** keep card widths stable beneath detail overlays ([cdd7011](https://github.com/thiagobraga/planner/commit/cdd701192e91a9d0424a604bb61ef8011309d117))
+* **cards:** format inverted date chips from preferences ([e0219d9](https://github.com/thiagobraga/planner/commit/e0219d94f95d37ae4d18209c0a7fc97886cdb37e))
+* **inbox:** preserve focus and identify date chips ([04952fc](https://github.com/thiagobraga/planner/commit/04952fc93afb6bec9d5b7c99792705f13a54d8ec))
+* **layout:** align topbar, page headings, and dot grid across all widths ([b828527](https://github.com/thiagobraga/planner/commit/b828527be57c30f4b8455a7784b6939688b146df))
+* **ui:** align layout grid, organize on migrate, and polish habits and collections ([35abac0](https://github.com/thiagobraga/planner/commit/35abac0ddfd85f59d60ca763e6b913d0f721a8df))
+* **ui:** remove color menu toggle reopen and cache saved colors ([66f9a97](https://github.com/thiagobraga/planner/commit/66f9a9787e553bda9abad3be370e3a6c8021966b))
+
+
+### Style
+
+* **collections:** center breadcrumb dot in 24px cell and use text-xs in sidebar list ([b526b50](https://github.com/thiagobraga/planner/commit/b526b505a015ee671740f29ddb1ec3556bccc73b))
+* **habits:** show disabled empty circles for future timeline days ([2df8178](https://github.com/thiagobraga/planner/commit/2df817840cc04e37de12d30b667ef112049e9c77))
+
 ## [0.41.0](https://github.com/thiagobraga/planner/compare/v0.40.2...v0.41.0) (2026-12-09)
 
 
