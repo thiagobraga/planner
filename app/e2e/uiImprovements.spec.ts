@@ -1,7 +1,16 @@
 import { mkdir } from 'node:fs/promises';
 import { expect, STORAGE_STATE_PATH, test } from './fixtures/api';
 
-test.use({ storageState: STORAGE_STATE_PATH });
+test.use({
+  storageState: STORAGE_STATE_PATH,
+  launchOptions: {
+    ignoreDefaultArgs: ['--hide-scrollbars'],
+    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
+    ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+      ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
+      : {}),
+  },
+});
 
 test('mobile keeps the keyboard closed and remembers the last collection until reload', async ({ page, api }) => {
   const collection = await api.createCollection({ name: 'Reading list', color: '#c9483b' });
@@ -130,32 +139,76 @@ test('habit timeline highlights the whole hovered row and only weekend initials'
   }
 });
 
-test('a tall Collection submenu fits the viewport and scrolls as the keyboard moves', async ({ page, api }) => {
+test('a nested Collection submenu shows a scrollbar at its height cap', async ({ page, api }) => {
+  test.setTimeout(120_000);
   const collections: string[] = [];
   let taskId: string | undefined;
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
   try {
-    for (let index = 1; index <= 20; index++) {
-      const collection = await api.createCollection({ name: `Destination ${index}`, color: '#c9483b' });
-      collections.push(collection.id);
+    let deepestId = '';
+    for (let index = 1; index <= 10; index++) {
+      const name = `Destination ${String(index).padStart(2, '0')}`;
+      const parent = await api.createCollection({ name, color: '#c9483b' });
+      const child = await api.createCollection({ name: `${name} child`, color: '#c9483b', parentId: parent.id });
+      const grandchild = await api.createCollection({
+        name: `${name} grandchild`, color: '#c9483b', parentId: child.id,
+      });
+      collections.push(parent.id, child.id, grandchild.id);
+      deepestId = grandchild.id;
     }
     const task = await api.createTask({ title: 'Choose a destination' });
     taskId = task.id;
-    await page.setViewportSize({ width: 840, height: 420 });
-    await page.goto('/inbox');
-    await page.getByText(task.title, { exact: true }).click({ button: 'right' });
-    await page.getByRole('menuitem', { name: 'Collection', exact: true }).hover();
-    const submenu = page.getByRole('menu').filter({ has: page.getByRole('menuitem', { name: 'No collection' }) });
-    await expect(submenu).toBeVisible();
-    const bounds = (await submenu.boundingBox())!;
-    expect(bounds.y).toBeGreaterThanOrEqual(8);
-    expect(bounds.y + bounds.height).toBeLessThanOrEqual(412);
-    expect(await submenu.evaluate((panel) => panel.scrollHeight > panel.clientHeight)).toBe(true);
-    for (let index = 0; index < 20; index++) await page.keyboard.press('ArrowDown');
-    await expect.poll(() => submenu.evaluate((panel) => panel.scrollTop)).toBeGreaterThan(0);
-    await page.keyboard.press('Escape');
-    await expect(submenu).toHaveCount(0);
+    await mkdir('dist/screenshots', { recursive: true });
+    for (const [width, height, name] of [
+      [1280, 800, 'desktop'], [840, 420, 'short'], [390, 844, 'mobile'],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/inbox');
+      await page.getByText(task.title, { exact: true }).click({ button: 'right' });
+      await page.getByRole('menuitem', { name: 'Collection', exact: true }).hover();
+      const submenu = page.getByRole('menu').filter({ has: page.getByRole('menuitem', { name: 'No collection' }) });
+      await expect(submenu).toBeVisible();
+      await expect(submenu.getByRole('menuitem')).toHaveCount(31);
+      await expect(submenu.getByRole('menuitem').first()).toHaveText('Destination 01');
+      await expect(submenu.getByRole('menuitem').nth(1)).toHaveText('Destination 01 child');
+      await expect(submenu.getByRole('menuitem').nth(2)).toHaveText('Destination 01 grandchild');
+      await expect(submenu.getByRole('menuitem').nth(2).locator('.ui-context-menu-item-icon > span'))
+        .toHaveCSS('margin-left', '24px');
+      const bounds = (await submenu.boundingBox())!;
+      expect(bounds.x).toBeGreaterThanOrEqual(8);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(width - 8);
+      expect(bounds.y).toBeGreaterThanOrEqual(8);
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(height - 8);
+      expect(bounds.height).toBeLessThanOrEqual(420);
+      expect(await submenu.evaluate((panel) => panel.scrollHeight > panel.clientHeight)).toBe(true);
+      expect(await submenu.evaluate((panel) => panel.offsetWidth - panel.clientWidth)).toBeGreaterThanOrEqual(8);
+
+      await submenu.hover();
+      await expect.poll(() => submenu.evaluate((panel) =>
+        getComputedStyle(panel, '::-webkit-scrollbar-thumb').backgroundColor,
+      )).not.toBe('rgba(0, 0, 0, 0)');
+      await page.screenshot({ path: `dist/screenshots/ui-collections-scroll-${name}.png` });
+      for (let index = 0; index < 30; index++) await page.keyboard.press('ArrowDown');
+      await expect.poll(() => submenu.evaluate((panel) => panel.scrollTop)).toBeGreaterThan(0);
+      await expect(submenu.getByRole('menuitem', { name: 'Destination 10 grandchild' })).toBeVisible();
+      await page.screenshot({ path: `dist/screenshots/ui-collections-scroll-${name}-end.png` });
+      if (name === 'mobile') {
+        const moved = page.waitForResponse((response) =>
+          response.url().endsWith(`/tasks/${task.id}/move`) && response.request().method() === 'PATCH');
+        await submenu.getByRole('menuitem', { name: 'Destination 10 grandchild' }).click();
+        expect((await moved).status()).toBe(200);
+        await expect.poll(async () =>
+          (await api.fetchCollectionView(deepestId)).tasks.some((item) => item.id === task.id),
+        ).toBe(true);
+      } else {
+        await page.keyboard.press('Escape');
+        await expect(submenu).toHaveCount(0);
+      }
+    }
+    expect(errors).toEqual([]);
   } finally {
     if (taskId) await api.delete(`/tasks/${taskId}`);
-    for (const id of collections) await api.deleteCollection(id);
+    for (const id of collections.reverse()) await api.deleteCollection(id);
   }
 });
