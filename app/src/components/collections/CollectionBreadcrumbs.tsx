@@ -85,7 +85,7 @@ export function CollectionBreadcrumbTitle({
                 aria-label={t('collections.changeColorNamed', { name: crumb.name })}
                 title={t('page.changeColor')}
                 className="collections-page-crumb-dot flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 cursor-pointer hover:bg-(--planner-sidebar-hover-bg) transition-colors"
-                onMouseDown={(e) => {
+                onPointerDown={(e) => {
                   if (isPickerOpen) e.stopPropagation();
                 }}
                 onClick={(e) => {

@@ -83,7 +83,7 @@ export function CollectionRow({ node, depth, ...props }: CollectionRowProps) {
           className="collections-index-dot flex h-6 w-6 items-center justify-center rounded-full p-0 bg-transparent border-0 cursor-pointer hover:bg-(--planner-sidebar-hover-bg) transition-colors"
           aria-label={t('collections.changeColorNamed', { name: node.name })}
           title={t('page.changeColor')}
-          onMouseDown={(e) => {
+          onPointerDown={(e) => {
             if (isColorPickerOpen) e.stopPropagation();
           }}
           onClick={(e) => {
