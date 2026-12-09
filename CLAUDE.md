@@ -365,9 +365,3 @@ When instructed to work on a spec or task:
    - Keep worktree stack running during review; do NOT tear down automatically.
    - Only tear down when explicitly asked (e.g., "accept PR and remove leftovers", "remove leftovers", "tear down worktrees").
    - For "worktrees cleanup", verify branches are merged to `main`, list safe worktrees to remove, and request confirmation before running `docker compose down -v` and `git worktree remove`.
-
-<!-- graphicle:start (added by graphicle setup; graphicle disconnect removes it) -->
-## Graphicle
-Use the `graphicle` MCP server for where or how something works, for questions across files or history, and before changing unfamiliar code: `recall_project` or `query_graph` with the question, then `get_node` and `get_neighbors` for one symbol; answers cite file and lines. For an exact identifier you already know, grep is enough.
-Without the server, run `graphicle context "<question>"` in a terminal.
-<!-- graphicle:end -->
