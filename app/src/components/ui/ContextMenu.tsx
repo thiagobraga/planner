@@ -5,12 +5,12 @@ import type {
   ContextMenuItem,
   ContextMenuProps,
   ContextMenuRootProps,
-  InlinePanelProps,
   MenuPanelProps,
   SubMenuWrapperProps,
 } from '../../types/contextMenu';
 import { useOutsidePress } from '../../hooks/useOutsidePress';
 import { useExclusiveMenu } from '../../hooks/useExclusiveMenu';
+import { ContextMenuInlinePanel } from './ContextMenuInlinePanel';
 
 function opensChild(item: ContextMenuItem): boolean {
   return Boolean(item.panel || (item.submenu && item.submenu.length > 0));
@@ -367,7 +367,7 @@ function SubMenuWrapper({
   }, [itemIndex, parentRef]);
 
   if (parentItem.panel) {
-    return <InlinePanel position={position}>{parentItem.panel(onClose)}</InlinePanel>;
+    return <ContextMenuInlinePanel position={position}>{parentItem.panel(onClose)}</ContextMenuInlinePanel>;
   }
 
   if (!parentItem.submenu) return null;
@@ -381,45 +381,5 @@ function SubMenuWrapper({
       setActivePath={setActivePath}
       onClose={onClose}
     />
-  );
-}
-
-function InlinePanel({ position, children }: InlinePanelProps) {
-  const panelRef = useRef<HTMLDivElement>(null);
-  const [coords, setCoords] = useState({ top: position.y, left: position.x });
-
-  // Re-fit whenever the content changes size (a multi-screen panel grows and shrinks).
-  useLayoutEffect(() => {
-    const panel = panelRef.current;
-    if (!panel) return;
-    const fit = () => {
-      const rect = panel.getBoundingClientRect();
-      const vw = document.documentElement.clientWidth;
-      const padding = 8;
-      const bottom = document.documentElement.clientHeight - padding;
-      const panelHeight = rect.height;
-      // No room to sit beside the menu on phones: center it in the viewport instead.
-      const left =
-        vw < 640
-          ? (vw - rect.width) / 2
-          : position.x + rect.width > vw - padding ? vw - rect.width - padding : position.x;
-      const top = position.y + panelHeight > bottom ? bottom - panelHeight : position.y;
-      setCoords({ top: Math.max(padding, top), left: Math.max(padding, left) });
-    };
-    fit();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(fit);
-    observer.observe(panel);
-    return () => observer.disconnect();
-  }, [position]);
-
-  return (
-    <div
-      ref={panelRef}
-      className="ui-context-menu-inline-panel fixed z-50 max-h-[calc(100dvh-16px)] overflow-y-auto rounded-md border border-border bg-(--planner-overlay-bg,var(--color-cream)) shadow-medium pointer-events-auto"
-      style={{ top: coords.top, left: coords.left }}
-    >
-      {children}
-    </div>
   );
 }

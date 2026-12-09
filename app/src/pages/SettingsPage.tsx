@@ -9,8 +9,9 @@ import { NavStyleField } from '../components/settings/NavStyleField';
 import { SettingsCard, PreferenceToggle } from '../components/settings/SettingsFields';
 import { SettingsTabList } from '../components/settings/SettingsTabList';
 import { SettingsAppearance } from '../components/settings/SettingsAppearance';
+import { SettingsDateFormats } from '../components/settings/SettingsDateFormats';
 import { SettingsTimeZone, buildTimeZoneOptions } from '../components/settings/SettingsTimeZone';
-import { DATE_FORMAT_OPTIONS, WEEK_START_OPTIONS } from '../components/settings/settingsOptions';
+import { WEEK_START_OPTIONS } from '../components/settings/settingsOptions';
 import { getDetectedTimeZone } from '../utils/date';
 import { useFloatingPosition } from '../hooks/useFloatingPosition';
 import { useI18n } from '../i18n/I18nContext';
@@ -325,62 +326,14 @@ export function SettingsPage() {
                       </div>
                     </section>
 
-                    <section className="space-y-3 border-t border-[var(--planner-settings-separator)] pt-8">
-                      <h3 className="text-[10px] leading-5 tracking-[0.12em] uppercase text-ink-light font-medium">
-                        {t('settings.dailyDateFormat')}
-                      </h3>
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        {DATE_FORMAT_OPTIONS.map(({ value, label, example }) => (
-                          <Radio
-                            key={value}
-                            name="date-format"
-                            checked={dateFormat === value}
-                            onChange={() => handleDateFormatChange(value)}
-                            disabled={disabled}
-                            label={
-                              <span className="flex flex-col">
-                                <span>{example}</span>
-                                <span className="text-[11px] text-ink-light opacity-70">{label}</span>
-                              </span>
-                            }
-                            className={`w-full rounded-[6px] border px-3 py-3 transition-colors duration-[var(--motion-fast)] ${
-                              dateFormat === value
-                                ? 'border-ink-light bg-[var(--planner-control-bg-hover)]'
-                                : 'border-border bg-[var(--planner-control-bg)] hover:bg-[var(--planner-control-bg-hover)]'
-                            }`}
-                          />
-                        ))}
-                      </div>
-                    </section>
-
-                    <section className="space-y-3 border-t border-[var(--planner-settings-separator)] pt-8">
-                      <h3 className="text-[10px] leading-5 tracking-[0.12em] uppercase text-ink-light font-medium">
-                        {t('settings.dateDisplayFormat')}
-                      </h3>
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        {(['numeric', 'text'] as const).map((value) => {
-                          const selected = dateDisplayFormat === value;
-                          const example = value === 'numeric'
-                            ? (displayLocale === 'pt-BR' ? '5/8' : '8/5')
-                            : (displayLocale === 'pt-BR' ? '5 de ago.' : 'Aug 5');
-                          return (
-                            <Radio
-                              key={value}
-                              name="date-display-format"
-                              checked={selected}
-                              onChange={() => updateMutation.mutate({ dateDisplayFormat: value })}
-                              disabled={disabled}
-                              label={`${t(`settings.dateDisplayFormat.${value}`)} (${example})`}
-                              className={`w-full rounded-[6px] border px-3 py-3 transition-colors duration-[var(--motion-fast)] ${
-                                selected
-                                  ? 'border-ink-light bg-[var(--planner-control-bg-hover)]'
-                                  : 'border-border bg-[var(--planner-control-bg)] hover:bg-[var(--planner-control-bg-hover)]'
-                              }`}
-                            />
-                          );
-                        })}
-                      </div>
-                    </section>
+                    <SettingsDateFormats
+                      dateFormat={dateFormat}
+                      dateDisplayFormat={dateDisplayFormat}
+                      displayLocale={displayLocale}
+                      disabled={disabled}
+                      onDateFormatChange={handleDateFormatChange}
+                      onDateDisplayFormatChange={(format) => updateMutation.mutate({ dateDisplayFormat: format })}
+                    />
 
                     <section className="space-y-4 border-t border-[var(--planner-settings-separator)] pt-8">
                       <PreferenceToggle
