@@ -1,4 +1,4 @@
-import type { NavStyle } from "./preferences.js";
+import type { DateDisplayFormat, NavStyle } from "./preferences.js";
 
 export interface ExportedUser {
   email: string;
@@ -22,6 +22,7 @@ export interface ExportedPreferences {
   agentChangeNotices: boolean;
   locale: string;
   dateFormat: string;
+  dateDisplayFormat: DateDisplayFormat;
 }
 
 export interface ExportedCollection {
@@ -168,6 +169,7 @@ export interface AccountPreferencesRow {
   agent_change_notices: boolean;
   locale: string;
   date_format: string | null;
+  date_display_format: DateDisplayFormat;
 }
 
 export interface AccountCollectionRow {

@@ -2,10 +2,14 @@ import { describe, it, expect } from 'vitest';
 import { dateQuickOptions, formatShortDay } from '../dateQuickOptions';
 
 describe('formatShortDay', () => {
-  it('prints a compact weekday, day and month', () => {
-    expect(formatShortDay('2026-10-15', 'pt-BR')).toBe('Qui, 15 out');
-    expect(formatShortDay('2026-10-17', 'pt-BR')).toBe('Sáb, 17 out');
-    expect(formatShortDay('2026-10-15', 'en')).toBe('Thu, Oct 15');
+  it('prints the weekday and a padded numeric day without a comma', () => {
+    expect(formatShortDay('2026-12-09', 'pt-BR')).toBe('Qua 09/12');
+    expect(formatShortDay('2026-12-09', 'en')).toBe('Wed 12/09');
+  });
+
+  it('follows the text display format', () => {
+    expect(formatShortDay('2026-10-15', 'pt-BR', 'text')).toBe('Qui 15 out');
+    expect(formatShortDay('2026-10-15', 'en', 'text')).toBe('Thu Oct 15');
   });
 });
 

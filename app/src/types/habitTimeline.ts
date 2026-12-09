@@ -82,6 +82,7 @@ export interface HabitTimelineDaysProps {
 
 export interface HabitTimelineDayGridProps extends HabitTimelineDaysProps {
   rows: TimelineRow[];
+  hoveredHabit: string | null;
   onToggleDay: (node: HabitNode, iso: string) => void;
 }
 
@@ -107,6 +108,7 @@ export interface HabitTimelineLabelsProps
   editing?: HabitEditTarget;
   collapsed: ReadonlySet<string>;
   activeDragId?: string | null;
+  hoveredHabit: string | null;
   insertionBeforeId: string | null;
   insertionDepth: number;
   onOpenMenu: (menu: TimelineMenuState) => void;
@@ -125,6 +127,7 @@ export interface SortableHabitLabelRowProps {
   groupId: string | null;
   indent: number;
   dimmed: boolean;
+  hovered: boolean;
   showInsertionBefore: boolean;
   insertionDepth: number;
   children: ReactNode;

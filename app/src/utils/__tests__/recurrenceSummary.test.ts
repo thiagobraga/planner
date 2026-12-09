@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isWeekdaysRule, recurrenceSummary } from '../recurrenceSummary';
+import { isWeekdaysRule, recurrenceChipLabel, recurrenceSummary } from '../recurrenceSummary';
 import type { RecurrenceRule } from '../../types/task';
 
 describe('recurrenceSummary', () => {
@@ -36,5 +36,15 @@ describe('isWeekdaysRule', () => {
     expect(isWeekdaysRule({ type: 'weekly', interval: 2, weekdays: [1, 2, 3, 4, 5] })).toBe(false);
     expect(isWeekdaysRule({ type: 'weekly', interval: 1, weekdays: [1, 2] })).toBe(false);
     expect(isWeekdaysRule(null)).toBe(false);
+  });
+});
+
+describe('recurrenceChipLabel', () => {
+  it.each([
+    [{ type: 'daily', interval: 1 }, 'todo dia'],
+    [{ type: 'monthly', interval: 1, dayOfMonth: 10 }, 'todo dia 10'],
+    [{ type: 'monthly', interval: 2, dayOfMonth: 10 }, 'a cada 2 meses, dia 10'],
+  ] as const)('compacts %j without changing its frequency', (rule, label) => {
+    expect(recurrenceChipLabel(rule, 'pt-BR')).toBe(label);
   });
 });

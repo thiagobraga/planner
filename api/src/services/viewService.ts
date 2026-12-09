@@ -1,3 +1,4 @@
+import type { PoolClient } from "pg";
 import pool from "../db/pool.js";
 import { AppError } from "../utils/AppError.js";
 import { listSections } from "./sectionService.js";
@@ -84,8 +85,8 @@ async function getBoardMetadata(collectionId: string, userId: string) {
   return { statuses, completionStatusId, boardOrder };
 }
 
-export async function getUserTimezone(userId: string): Promise<string> {
-  const result = await pool.query(
+export async function getUserTimezone(userId: string, db: PoolClient | typeof pool = pool): Promise<string> {
+  const result = await db.query(
     `SELECT time_zone FROM preferences WHERE user_id = $1`,
     [userId],
   );

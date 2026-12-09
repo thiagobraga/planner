@@ -14,7 +14,7 @@ import { NAV_STYLE_LABELS } from './navItems';
 import type { ContextMenuItem } from '../../types/contextMenu';
 import type { NavStyle, TopBarMenusProps } from '../../types/navigation';
 
-export function TopBarMenus({ menu, mobile, navStyle, saving, onStyleChange, phoneLabels, onPhoneLabelsChange, onClose, onOpenSearch, onOpenShortcuts, updateAvailable }: TopBarMenusProps) {
+export function TopBarMenus({ menu, mobile, navStyle, saving, onStyleChange, phoneLabels, onPhoneLabelsChange, onClose, onSuperseded, onOpenSearch, onOpenShortcuts, updateAvailable }: TopBarMenusProps) {
   const { t } = useI18n();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -84,5 +84,5 @@ export function TopBarMenus({ menu, mobile, navStyle, saving, onStyleChange, pho
       { type: 'item', label: t('nav.logout'), icon: <LogOut size={16} />, onClick: () => { logout(); navigate('/login'); } },
     ];
   }
-  return <ContextMenu items={items} position={menu.position} onClose={onClose} align={menu.kind === 'menu' ? 'end' : 'start'} />;
+  return <ContextMenu items={items} position={menu.position} onClose={onClose} onSuperseded={onSuperseded} align={menu.kind === 'menu' ? 'end' : 'start'} />;
 }

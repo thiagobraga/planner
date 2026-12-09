@@ -76,8 +76,8 @@ export function useTaskDetailController(): string | null {
   return taskId;
 }
 
-/** Floating overlay card on desktop so the page grid never shifts; bottom sheet on phones. */
+/** Docked pane on desktop separated by a rule; bottom sheet on phones. */
 export function useDetailLayout(): DetailLayout {
   const phone = useMediaQuery(PHONE_QUERY);
-  return phone ? 'sheet' : 'overlay';
+  return phone ? 'sheet' : 'dock';
 }

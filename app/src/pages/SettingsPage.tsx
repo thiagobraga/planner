@@ -9,8 +9,9 @@ import { NavStyleField } from '../components/settings/NavStyleField';
 import { SettingsCard, PreferenceToggle } from '../components/settings/SettingsFields';
 import { SettingsTabList } from '../components/settings/SettingsTabList';
 import { SettingsAppearance } from '../components/settings/SettingsAppearance';
+import { SettingsDateFormats } from '../components/settings/SettingsDateFormats';
 import { SettingsTimeZone, buildTimeZoneOptions } from '../components/settings/SettingsTimeZone';
-import { DATE_FORMAT_OPTIONS, WEEK_START_OPTIONS } from '../components/settings/settingsOptions';
+import { WEEK_START_OPTIONS } from '../components/settings/settingsOptions';
 import { getDetectedTimeZone } from '../utils/date';
 import { useFloatingPosition } from '../hooks/useFloatingPosition';
 import { useI18n } from '../i18n/I18nContext';
@@ -25,7 +26,7 @@ function isSettingsSection(value: string | undefined): value is SettingsSection 
 }
 
 export function SettingsPage() {
-  const { t } = useI18n();
+  const { locale: displayLocale, t } = useI18n();
   const navigate = useNavigate();
   const { section } = useParams<{ section?: string }>();
   const timeZoneIdBase = useId().replace(/:/g, '');
@@ -86,6 +87,7 @@ export function SettingsPage() {
   const showNotes = preferences?.showNotes ?? true;
   const agentChangeNotices = preferences?.agentChangeNotices ?? false;
   const dateFormat = preferences?.dateFormat ?? 'MMM DD ddd';
+  const dateDisplayFormat = preferences?.dateDisplayFormat ?? 'numeric';
   const savedTimeZone = preferences?.timeZone ?? detectedTimeZone;
   const disabled = updateMutation.isPending;
 
@@ -324,33 +326,14 @@ export function SettingsPage() {
                       </div>
                     </section>
 
-                    <section className="space-y-3 border-t border-[var(--planner-settings-separator)] pt-8">
-                      <h3 className="text-[10px] leading-5 tracking-[0.12em] uppercase text-ink-light font-medium">
-                        Date display
-                      </h3>
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        {DATE_FORMAT_OPTIONS.map(({ value, label, example }) => (
-                          <Radio
-                            key={value}
-                            name="date-format"
-                            checked={dateFormat === value}
-                            onChange={() => handleDateFormatChange(value)}
-                            disabled={disabled}
-                            label={
-                              <span className="flex flex-col">
-                                <span>{example}</span>
-                                <span className="text-[11px] text-ink-light opacity-70">{label}</span>
-                              </span>
-                            }
-                            className={`w-full rounded-[6px] border px-3 py-3 transition-colors duration-[var(--motion-fast)] ${
-                              dateFormat === value
-                                ? 'border-ink-light bg-[var(--planner-control-bg-hover)]'
-                                : 'border-border bg-[var(--planner-control-bg)] hover:bg-[var(--planner-control-bg-hover)]'
-                            }`}
-                          />
-                        ))}
-                      </div>
-                    </section>
+                    <SettingsDateFormats
+                      dateFormat={dateFormat}
+                      dateDisplayFormat={dateDisplayFormat}
+                      displayLocale={displayLocale}
+                      disabled={disabled}
+                      onDateFormatChange={handleDateFormatChange}
+                      onDateDisplayFormatChange={(format) => updateMutation.mutate({ dateDisplayFormat: format })}
+                    />
 
                     <section className="space-y-4 border-t border-[var(--planner-settings-separator)] pt-8">
                       <PreferenceToggle

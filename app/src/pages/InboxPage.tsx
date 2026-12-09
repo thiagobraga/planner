@@ -71,7 +71,7 @@ export function InboxPage() {
   }, [tasks]);
 
   useEffect(() => {
-    inputRef.current?.focus();
+    if (!window.matchMedia?.('(max-width: 767px)').matches) inputRef.current?.focus();
   }, []);
 
   const { data: preferences } = usePreferences();
@@ -155,15 +155,15 @@ export function InboxPage() {
     inboxCollectionId, sections, setSections, tasks, setTasks, setEditingSectionId, setSectionContextMenu,
     deletingSection, setDeletingSection, invalidate });
 
-  const projectSubmenuItems = useCollectionSubmenu(collections, contextMenu?.taskId, invalidate, t);
+  const projectSubmenuItems = useCollectionSubmenu(collections, menuTask, invalidate, t);
 
   // A section being named for the first time renders as an inline input in the
   // "+ New section" row itself, rather than up in the grouped list, so the
   // input appears exactly where the user clicked.
   const addingSection = sections.find((s) => s.id.startsWith('temp-'));
-  const [topLevelGroup, ...sectionGroups] = buildSectionGroups(
-    tasks,
-    sections.filter((s) => !s.id.startsWith('temp-')),
+  const [topLevelGroup, ...sectionGroups] = useMemo(
+    () => buildSectionGroups(tasks, sections.filter((s) => !s.id.startsWith('temp-'))),
+    [tasks, sections],
   );
   // List view always groups by section, regardless of the Kanban groupBy
   // preference - status/priority grouping only applies to the Kanban board.

@@ -8,6 +8,8 @@ export interface ContextMenuItem {
   checked?: boolean;
   disabled?: boolean;
   destructive?: boolean;
+  /** Nesting level drawn as left indent, for tree-shaped lists. */
+  depth?: number;
   onClick?: () => void;
   submenu?: ContextMenuItem[];
   /** Free-form content shown beside the item, like a submenu; `close` dismisses the whole menu. */
@@ -18,6 +20,7 @@ export interface ContextMenuProps {
   items: ContextMenuItem[];
   position: { x: number; y: number };
   onClose: () => void;
+  onSuperseded?: () => void;
   /** Draws the pointer toward the click origin; defaults to true. */
   caret?: boolean;
   /** Hangs the root panel from position.x leftward when 'end'; defaults to 'start'. */
@@ -28,6 +31,7 @@ export interface ContextMenuRootProps {
   items: ContextMenuItem[];
   position: { x: number; y: number };
   onClose: () => void;
+  onSuperseded?: () => void;
   caret: boolean;
   align: 'start' | 'end';
 }

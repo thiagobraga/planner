@@ -81,6 +81,7 @@ describe("exportUserData", () => {
             agent_change_notices: true,
             locale: "pt-BR",
             date_format: "DD/MM ddd",
+            date_display_format: "text",
           },
         ],
       })
@@ -246,6 +247,7 @@ describe("exportUserData", () => {
       agentChangeNotices: true,
       locale: "pt-BR",
       dateFormat: "DD/MM ddd",
+      dateDisplayFormat: "text",
     });
     expect(exported.collections).toHaveLength(1);
     expect(exported.collections[0]?.name).toBe("Inbox");

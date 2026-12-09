@@ -11,6 +11,7 @@ export interface InboxMockRefs {
   mockFetchInboxTasks: AnyMock;
   mockApiCreateTask: AnyMock;
   mockApiUpdateTask: AnyMock;
+  mockApiMoveTaskToCollection?: AnyMock;
   mockApiMoveTask?: AnyMock;
   mockApiToggleTask: AnyMock;
   mockApiDeleteTask: AnyMock;
@@ -31,6 +32,7 @@ export function applyInboxDefaults(refs: InboxMockRefs): void {
   refs.mockFetchInboxTasks.mockReset();
   refs.mockApiCreateTask.mockReset();
   refs.mockApiUpdateTask.mockReset();
+  refs.mockApiMoveTaskToCollection?.mockReset();
   refs.mockApiMoveTask?.mockReset();
   refs.mockApiToggleTask.mockReset();
   refs.mockApiDeleteTask.mockReset();
@@ -49,6 +51,7 @@ export function applyInboxDefaults(refs: InboxMockRefs): void {
   refs.mockFetchCollections.mockResolvedValue([]);
   refs.mockApiCreateTask.mockResolvedValue(createdTask());
   refs.mockApiUpdateTask.mockResolvedValue(undefined);
+  refs.mockApiMoveTaskToCollection?.mockResolvedValue(undefined);
   refs.mockApiToggleTask.mockResolvedValue(sampleTasks[0]);
   refs.mockApiDeleteTask.mockResolvedValue(undefined);
   refs.mockApiCreateSection.mockResolvedValue(section());

@@ -11,6 +11,7 @@ import { applySchedule, scheduleFieldsFromApi, withTimeZones } from '../utils/ta
 import { blurOnEscape } from '../utils/editableText';
 import { confirmTaskDelete, holdsWork } from '../utils/deleteGuard';
 import { useI18n } from '../i18n/I18nContext';
+import { focusAfterDelete } from '../utils/focusAfterDelete';
 
 let tempCounter = 0;
 function tempId() {
@@ -290,17 +291,8 @@ export function useCollectionTasks(opts: {
   const handleDelete = useCallback(
     (taskId: string) => {
       if (!confirmTaskDelete(tasks.find((task) => task.id === taskId), tasks, t)) return;
-      setTasks((prev) => {
-        const idx = prev.findIndex((t) => t.id === taskId);
-        const next = prev.filter((t) => t.id !== taskId);
-        setTimeout(() => {
-          const items = document.querySelectorAll<HTMLElement>('[data-task-id]');
-          const target = items[Math.max(0, idx - 1)];
-          if (target) target.focus();
-          else document.querySelector<HTMLElement>('.task-add-input')?.focus();
-        }, 0);
-        return next;
-      });
+      focusAfterDelete(taskId);
+      setTasks((prev) => prev.filter((t) => t.id !== taskId));
       setEditingId(undefined);
       if (!taskId.startsWith('temp-')) apiDeleteTask(taskId).catch(() => invalidate());
     },

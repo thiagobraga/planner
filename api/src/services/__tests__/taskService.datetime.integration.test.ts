@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import crypto from "node:crypto";
 import pool from "../../db/pool.js";
 import { createTask, updateTask, completeTask } from "../taskService.js";
+import { postponeRecurringTask, previewPostponeDate } from "../task/postpone.js";
+import { taskDateKey } from "../task/reschedule.js";
 import { AppError } from "../../utils/AppError.js";
 
 let userId: string;
@@ -62,6 +64,51 @@ describe("taskService datetime fields (real PostgreSQL)", () => {
     expect(cleared.dueTime).toBeNull();
     expect(cleared.durationMinutes).toBeNull();
     expect(cleared.endTime).toBeNull();
+  });
+
+  it("postpones an occurrence to the next available time without completing or cloning it", async () => {
+    const task = await createTask(userId, {
+      title: "Morning review",
+      collectionId,
+      dueDate: "2026-12-07",
+      dueTime: "08:00",
+      dueTimezone: "America/Sao_Paulo",
+      deadlineDate: "2026-12-08",
+      recurrenceRule: { type: "daily", interval: 1 },
+    });
+    const first = await postponeRecurringTask(task.id, userId, "2026-12-07", new Date("2026-12-08T10:00:00Z"));
+    expect(taskDateKey(first.dueDate)).toBe("2026-12-08");
+    expect(taskDateKey(first.deadlineDate)).toBe("2026-12-09");
+    expect(first).toMatchObject({ id: task.id, dueTime: "08:00", isCompleted: false, recurrenceRule: { type: "daily", interval: 1 } });
+    await expect(postponeRecurringTask(task.id, userId, "2026-12-07", new Date("2026-12-08T10:00:00Z"))).rejects.toMatchObject({ statusCode: 409 });
+    const second = await postponeRecurringTask(task.id, userId, "2026-12-08", new Date("2026-12-08T10:00:00Z"));
+    expect(taskDateKey(second.dueDate)).toBe("2026-12-09");
+  });
+
+  it("previews the postpone target without changing the task", async () => {
+    const task = await createTask(userId, {
+      title: "Preview",
+      collectionId,
+      dueDate: "2026-12-07",
+      dueTime: "08:00",
+      recurrenceRule: { type: "daily", interval: 1, until: "2026-12-08" },
+    });
+    expect(await previewPostponeDate(task.id, userId, new Date("2026-12-07T05:00:00Z"))).toBe("2026-12-08");
+    expect(await previewPostponeDate(task.id, userId, new Date("2026-12-08T09:00:00Z"))).toBeNull();
+    const { rows } = await pool.query(`SELECT due_date::text AS d FROM tasks WHERE id = $1`, [task.id]);
+    expect(rows[0].d).toBe("2026-12-07");
+  });
+
+  it("skips today's occurrence after its clock time and honors a repeat end date", async () => {
+    const task = await createTask(userId, {
+      title: "One day left",
+      collectionId,
+      dueDate: "2026-12-07",
+      dueTime: "08:00",
+      recurrenceRule: { type: "daily", interval: 1, until: "2026-12-08" },
+    });
+    await expect(postponeRecurringTask(task.id, userId, "2026-12-07", new Date("2026-12-08T09:00:00Z")))
+      .rejects.toMatchObject({ code: "NO_NEXT_OCCURRENCE" });
   });
 
   it("clears the due time when the due date is removed", async () => {

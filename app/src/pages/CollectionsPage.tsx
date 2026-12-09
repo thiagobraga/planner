@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect, useLayoutEffect } from 'react';
+import { useState, useRef, useCallback, useLayoutEffect } from 'react';
 import { useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CollectionTaskList } from '../components/collections/CollectionTaskList';
@@ -28,7 +28,6 @@ import { useI18n } from '../i18n/I18nContext';
 import type { StoreSection, Task } from '../types/task';
 import { isCollectionUnavailable, useCollectionView } from '../hooks/useCollectionView';
 import { CollectionLoadState, CollectionNotFound } from '../components/collections/CollectionViewState';
-import { isDesktopCollections } from '../utils/collectionsLayout';
 
 const INTERACTIVE_TARGET = 'input, [contenteditable], button, a, select, [role="button"], [role="dialog"], [role="menu"], [role="slider"]';
 
@@ -59,11 +58,6 @@ export function CollectionsPage({
   const { includeCompleted } = boardPreferences;
   // includeCompleted depends on preferences; fetching earlier would load the view twice.
   const { data, error, isError, refetch, viewKey } = useCollectionView(id, includeCompleted, !preferencesPending);
-
-  const ready = !!data;
-  useEffect(() => {
-    if (ready && !isSecondaryPane && !isDesktopCollections()) inputRef.current?.focus();
-  }, [id, ready, isSecondaryPane]);
 
   useLayoutEffect(() => {
     if (data?.tasks) setTasks(data.tasks.map(apiToTask));

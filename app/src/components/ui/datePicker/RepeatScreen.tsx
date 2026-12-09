@@ -220,8 +220,8 @@ export function RepeatScreen({ rule, anchorDate, weekStart, onApply, onBack, onC
       </div>
 
       <div className="flex h-12 items-center justify-end gap-2 border-t border-border px-3">
-        <Button variant="tertiary" size="md" onClick={onBack}>{t('common.cancel')}</Button>
-        <Button variant="primary" size="md" onClick={() => onApply(result)} className="min-w-24">{t('common.save')}</Button>
+        <Button variant="tertiary" size="sm" onClick={onBack}>{t('common.cancel')}</Button>
+        <Button variant="primary" size="sm" onClick={() => onApply(result)} className="min-w-16">{t('common.save')}</Button>
       </div>
     </>
   );

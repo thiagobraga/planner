@@ -10,6 +10,7 @@ import { applySchedule, scheduleFieldsFromApi, withTimeZones } from '../utils/ta
 import type { InboxTaskRowsOptions } from '../types/inbox';
 import { confirmTaskDelete, holdsWork } from '../utils/deleteGuard';
 import { useI18n } from '../i18n/I18nContext';
+import { focusAfterDelete } from '../utils/focusAfterDelete';
 
 export function apiToTask(t: ApiTask): Task {
   return {
@@ -160,17 +161,8 @@ export function useInboxTaskRows({
 
   const handleDelete = useCallback((id: string) => {
     if (!confirmTaskDelete(tasksRef.current.find((t) => t.id === id), tasksRef.current, t)) return;
-    setTasks((prev) => {
-      const idx = prev.findIndex((t) => t.id === id);
-      const next = prev.filter((t) => t.id !== id);
-      setTimeout(() => {
-        const items = document.querySelectorAll<HTMLElement>('[data-task-id]');
-        const target = items[Math.max(0, idx - 1)];
-        if (target) target.focus();
-        else document.querySelector<HTMLElement>('.task-add-input')?.focus();
-      }, 0);
-      return next;
-    });
+    focusAfterDelete(id);
+    setTasks((prev) => prev.filter((t) => t.id !== id));
     setEditingId(undefined);
     if (!id.startsWith('temp-')) apiDeleteTask(id).catch(() => invalidate());
   }, [invalidate, setEditingId, setTasks, t, tasksRef]);

@@ -7,6 +7,7 @@ import { assertDescriptionWritable } from '../document/store.js';
 import { getAccessibleTask } from './access.js';
 import { publishSourceCollectionChange, publishTaskEvent } from './events.js';
 import { formatTask } from './format.js';
+import { rescheduleDescendants, taskDateKey } from './reschedule.js';
 import { MAX_DEPTH, validateTaskScalarFields, validateTimeNeedsDate, validationError } from './validation.js';
 
 // Recorded on task_updated so the activity feed can say what changed; listed
@@ -16,11 +17,6 @@ const UPDATE_FIELDS: (keyof UpdateTaskInput)[] = [
   'dueDate', 'dueTime', 'dueTimezone', 'deadlineDate', 'deadlineTime', 'deadlineTimezone',
   'durationMinutes', 'recurrenceRule', 'labelIds', 'type',
 ];
-
-function dateKey(value: string | Date | null | undefined): string | null {
-  if (value === null || value === undefined) return null;
-  return value instanceof Date ? value.toISOString().slice(0, 10) : value.slice(0, 10);
-}
 
 export async function updateTask(taskId: string, userId: string, input: UpdateTaskInput) {
   validateTaskScalarFields({
@@ -201,7 +197,7 @@ export async function updateTask(taskId: string, userId: string, input: UpdateTa
   const shiftsDescendants = reparentDelta !== undefined && reparentDelta !== 0;
   // Subtasks follow their parent to its new day, as they do when it is dragged,
   // so a rescheduled parent never leaves its children behind as loose rows.
-  const reschedulesDescendants = input.dueDate !== undefined && dateKey(input.dueDate) !== dateKey(task.due_date);
+  const reschedulesDescendants = input.dueDate !== undefined && taskDateKey(input.dueDate) !== taskDateKey(task.due_date);
   const needsTransaction = shiftsDescendants || reschedulesDescendants || input.labelIds !== undefined || input.description !== undefined;
 
   let taskRow: TaskRow;
@@ -228,17 +224,7 @@ export async function updateTask(taskId: string, userId: string, input: UpdateTa
         );
       }
       if (reschedulesDescendants) {
-        await client.query(
-          `WITH RECURSIVE descendants AS (
-             SELECT id FROM tasks WHERE parent_task_id = $1
-             UNION ALL
-             SELECT t.id FROM tasks t
-             INNER JOIN descendants d ON t.parent_task_id = d.id
-           )
-           UPDATE tasks SET due_date = $2, updated_at = NOW()
-           WHERE id IN (SELECT id FROM descendants)`,
-          [taskId, input.dueDate],
-        );
+        await rescheduleDescendants(client, taskId, input.dueDate ?? null);
       }
       if (input.labelIds !== undefined) {
         await client.query(`DELETE FROM task_labels WHERE task_id = $1`, [taskId]);

@@ -1,6 +1,8 @@
 import type { CSSProperties, KeyboardEvent, ReactNode, RefObject } from 'react';
 import type { useUpdatePreferences } from '../hooks/useUpdatePreferences';
 import type { Preferences } from './api';
+import type { DateDisplayFormat } from './api';
+import type { Locale } from './i18n';
 
 export type SettingsSection = 'general' | 'appearance' | 'integrations';
 
@@ -31,6 +33,15 @@ export interface SettingsAppearanceProps {
   preferences: Preferences | undefined;
   updateMutation: ReturnType<typeof useUpdatePreferences>;
   panelHeadingId: string;
+}
+
+export interface SettingsDateFormatsProps {
+  dateFormat: string;
+  dateDisplayFormat: DateDisplayFormat;
+  displayLocale: Locale;
+  disabled: boolean;
+  onDateFormatChange: (format: string) => void;
+  onDateDisplayFormatChange: (format: DateDisplayFormat) => void;
 }
 
 export interface SettingsTimeZoneProps {

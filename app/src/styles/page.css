@@ -123,8 +123,10 @@ button,
   border-bottom: 1px solid color-mix(in srgb, var(--color-ink-lighter) 50%, transparent);
 }
 
-.habit-timeline-weekend-col {
-  background-color: var(--planner-monthly-weekend);
+@media (any-hover: hover) {
+  .habit-timeline [data-habit-row][data-hovered] {
+    background-color: var(--planner-task-hover-bg);
+  }
 }
 
 .habit-timeline-today-col {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, ty
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown } from 'lucide-react';
 import { useFloatingPosition } from '../../hooks/useFloatingPosition';
+import { useExclusiveMenu } from '../../hooks/useExclusiveMenu';
 import type { MenuButtonProps, MenuItemProps } from '../../types/toolbar';
 import { Button } from '../ui/Button';
 
@@ -14,6 +15,7 @@ export function MenuButton({ label, ariaLabel, align = 'end', sheet = false, cla
   const panelRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const coords = useFloatingPosition(triggerRef, panelRef, { placement: 'below', align, padding: 8 }, open && !sheet);
+  useExclusiveMenu(open, () => setOpen(false));
 
   const triggerId = useId();
   // Looked up by id rather than ref: children call this during their own handlers.

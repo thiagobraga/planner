@@ -1,4 +1,5 @@
 export type NavStyle = "text" | "icon-left" | "icon-top";
+export type DateDisplayFormat = "numeric" | "text";
 
 export type ViewLayout = "list" | "columns" | "table" | "calendar";
 export type ViewStyle = "notebook" | "cards";

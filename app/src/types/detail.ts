@@ -32,7 +32,7 @@ export interface LeafProgress {
 export type DetailMode = 'full' | 'tasks';
 
 /** How the panel is laid out for the current viewport and page. */
-export type DetailLayout = 'dock' | 'overlay' | 'sheet';
+export type DetailLayout = 'dock' | 'sheet';
 
 export interface OpenDetailsOptions {
   /** Where focus goes back to on close; defaults to the active element. */

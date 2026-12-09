@@ -12,6 +12,7 @@ import {
   INDENT_WIDTH,
 } from '../utils/taskProjection';
 import { usePlannerDrag } from '../contexts/usePlannerDrag';
+import { useCollapsedSubtasks } from '../hooks/useCollapsedSubtasks';
 import { TaskBlockPreview } from './TaskBlockPreview';
 import type { BoardColumnDropData, DayDropData, NoDateDropData, SectionDropData } from '../types/drag';
 import { useI18n } from '../i18n/I18nContext';
@@ -70,6 +71,7 @@ export function TaskList({
 }: TaskListProps) {
   const { t } = useI18n();
   const { indentSteps, overId, hasMoved, setOverlayNode } = usePlannerDrag();
+  const { collapsedIds, toggleSubtasks } = useCollapsedSubtasks(tasks);
 
   const dropData: DayDropData | NoDateDropData | SectionDropData | BoardColumnDropData | undefined = dropDataProp ?? (dayDate
     ? { kind: 'day', date: dayDate, containerId }
@@ -87,6 +89,14 @@ export function TaskList({
   const allRows = useMemo(() => flattenTasks(tasks), [tasks]);
   const visibleTasks = useMemo(() => allRows.map((row) => row.task), [allRows]);
   const subtreeIdsOf = useMemo(() => buildSubtreeIndex(allRows), [allRows]);
+  const expandedRows = useMemo(() => {
+    if (collapsedIds.size === 0) return allRows;
+    const hiddenIds = new Set<string>();
+    for (const id of collapsedIds) {
+      for (const descendantId of subtreeIdsOf.get(id)?.slice(1) ?? []) hiddenIds.add(descendantId);
+    }
+    return allRows.filter((row) => !hiddenIds.has(row.id));
+  }, [allRows, collapsedIds, subtreeIdsOf]);
 
   // Memoised per row, because a fresh element on every render would defeat
   // TaskItem's memo for the whole list on each drag frame.
@@ -105,10 +115,10 @@ export function TaskList({
   // nothing: a press that collapses a subtree before any movement reads as the
   // list reacting to a click the user has not finished making.
   const rows = useMemo(() => {
-    if (!activeDragId || !hasMoved) return allRows;
+    if (!activeDragId || !hasMoved) return expandedRows;
     const carried = new Set(getSubtreeBlock(allRows, activeDragId).slice(1).map((r) => r.id));
-    return carried.size > 0 ? allRows.filter((r) => !carried.has(r.id)) : allRows;
-  }, [allRows, activeDragId, hasMoved]);
+    return carried.size > 0 ? expandedRows.filter((r) => !carried.has(r.id)) : expandedRows;
+  }, [allRows, expandedRows, activeDragId, hasMoved]);
 
   const overIndex = overId ? rows.findIndex((r) => r.id === overId) : -1;
   const holdsActiveRow = !!activeDragId && rows.some((r) => r.id === activeDragId);
@@ -128,12 +138,12 @@ export function TaskList({
   // different one.
   const projected =
     holdsActiveRow && overIndex !== -1
-      ? projectTaskDrop(rows, activeDragId!, overId, indentSteps * INDENT_WIDTH)
+      ? projectTaskDrop(allRows, activeDragId!, overId, indentSteps * INDENT_WIDTH)
       : null;
   const destination = projected && !sameNestingScope
     ? { ...projected, parentId: null, depth: 0 }
     : projected;
-  const projection = destination && projectionFitsSubtree(rows, activeDragId!, destination)
+  const projection = destination && projectionFitsSubtree(allRows, activeDragId!, destination)
     ? destination
     : null;
   const nestsOnHoveredRow = hasMoved && projection?.parentId === overId && overId !== activeDragId;
@@ -208,6 +218,8 @@ export function TaskList({
               task={task}
               containerId={containerId}
               subtreeIds={subtreeIdsOf.get(task.id)}
+              subtasksCollapsed={collapsedIds.has(task.id)}
+              onToggleSubtasks={toggleSubtasks}
               renderedDepth={depth}
               projectedDepth={
                 projection && task.id === activeDragId ? projection.depth : undefined

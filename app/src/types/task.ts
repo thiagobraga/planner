@@ -81,6 +81,8 @@ export interface TaskItemProps {
   containerId?: string;
   /** `[task.id, ...descendantIds]`, so a drop inside the dragged block is detectable. */
   subtreeIds?: string[];
+  subtasksCollapsed?: boolean;
+  onToggleSubtasks?: (id: string) => void;
   /**
    * Depth this row would land at, set only on the row being dragged. It renders
    * as the insertion indicator, so horizontal drag previews the nesting level

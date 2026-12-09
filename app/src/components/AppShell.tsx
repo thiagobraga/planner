@@ -23,6 +23,7 @@ import { BACKGROUND_CACHE_KEY, updateDocumentThemeColor } from '../utils/theme';
 import { useResolvedTheme } from '../hooks/useResolvedTheme';
 import type { BackgroundPreference } from '../types/theme';
 import { PlannerDragProvider } from '../contexts/PlannerDragContext';
+import { DateDisplayContext } from '../contexts/DateDisplayContext';
 import { useScrollbarWidth } from '../hooks/useScrollbarWidth';
 import { useI18n } from '../i18n/I18nContext';
 import { useVersionCheck } from '../hooks/useVersionCheck';
@@ -278,20 +279,22 @@ export function AppShell() {
             updateAvailable={updateAvailable}
           />
 
-          <div className="app-shell-body">
-          <main
-            className="app-shell-main-content main-content min-h-0 min-w-0 flex-1 overflow-y-auto p-6"
-            style={{
-              backgroundColor: 'var(--planner-page-bg)',
-              ...(preferences?.showDots === false ? { backgroundImage: 'none' } : {}),
-            }}
-          >
-            <div className="page-container mx-auto w-full max-w-page">
-              <Outlet />
+          <DateDisplayContext value={preferences?.dateDisplayFormat ?? 'numeric'}>
+            <div className="app-shell-body">
+              <main
+                className="app-shell-main-content main-content min-h-0 min-w-0 flex-1 overflow-y-auto p-6"
+                style={{
+                  backgroundColor: 'var(--planner-page-bg)',
+                  ...(preferences?.showDots === false ? { backgroundImage: 'none' } : {}),
+                }}
+              >
+                <div className="page-container mx-auto w-full max-w-page">
+                  <Outlet />
+                </div>
+              </main>
+              <TaskDetailHost />
             </div>
-          </main>
-          <TaskDetailHost />
-          </div>
+          </DateDisplayContext>
 
           <div id={MOBILE_TOOLBAR_SLOT_ID} className="page-toolbar-mobile-slot" />
 

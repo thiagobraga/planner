@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
+import { useContext } from 'react';
 import { AlarmClock, Repeat } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import type { Task } from '../types/task';
 import { formatDueDate } from '../utils/formatDueDate';
-import { recurrenceSummary } from '../utils/recurrenceSummary';
+import { recurrenceChipLabel, recurrenceSummary } from '../utils/recurrenceSummary';
+import { DateDisplayContext } from '../contexts/DateDisplayContext';
 import { formatDuration, formatTimeWindow } from '../utils/taskTime';
 import { priorityClasses } from './taskPriorityClasses';
 import { TaskMetaChip } from './ui/Chip';
@@ -18,7 +20,8 @@ interface TaskItemMetaProps {
 /** Task row metadata pills in canonical order: date/hour, repeat, deadline, priority, collection, tags. */
 export function TaskItemMeta({ task, hideDueDate, collectionBadge }: TaskItemMetaProps) {
   const { locale, t } = useI18n();
-  const showDueDate = Boolean(task.dueDate && !hideDueDate);
+  const dateDisplayFormat = useContext(DateDisplayContext);
+  const dueDateText = task.dueDate && !hideDueDate ? formatDueDate(task.dueDate, locale, dateDisplayFormat) : null;
   const timeText = task.dueTime
     ? formatTimeWindow(task.dueTime, task.endTime)
     : task.durationMinutes
@@ -29,7 +32,7 @@ export function TaskItemMeta({ task, hideDueDate, collectionBadge }: TaskItemMet
   const hasLabels = Boolean(task.labels && task.labels.length > 0);
 
   if (
-    !showDueDate &&
+    !dueDateText &&
     !timeText &&
     !task.recurrenceRule &&
     !task.deadlineDate &&
@@ -42,19 +45,19 @@ export function TaskItemMeta({ task, hideDueDate, collectionBadge }: TaskItemMet
 
   return (
     <span className="task-item-meta inline-flex flex-wrap items-center gap-x-1.5 ml-1.5">
-      {(showDueDate || timeText) && (
+      {(dueDateText || timeText) && (
         <span className="task-item-schedule h-6 inline-flex items-center shrink-0">
-          {showDueDate && timeText ? (
+          {dueDateText && timeText ? (
             <TaskMetaChip
               primaryClassName="task-item-due-date"
               secondary={timeText}
               secondaryClassName={timeClassName}
             >
-              {formatDueDate(task.dueDate!, locale)}
+              {dueDateText}
             </TaskMetaChip>
-          ) : showDueDate ? (
+          ) : dueDateText ? (
             <TaskMetaChip primaryClassName="task-item-due-date">
-              {formatDueDate(task.dueDate!, locale)}
+              {dueDateText}
             </TaskMetaChip>
           ) : (
             <TaskMetaChip primaryClassName={timeClassName}>
@@ -65,10 +68,13 @@ export function TaskItemMeta({ task, hideDueDate, collectionBadge }: TaskItemMet
       )}
 
       {task.recurrenceRule && (
-        <span className="task-item-repeat h-6 inline-flex items-center shrink-0">
+        <span
+          className="task-item-repeat h-6 inline-flex items-center shrink-0"
+          title={recurrenceSummary(task.recurrenceRule, locale)}
+        >
           <TaskMetaChip>
             <Repeat className="w-3 h-3 shrink-0" aria-hidden="true" />
-            {recurrenceSummary(task.recurrenceRule, locale)}
+            {recurrenceChipLabel(task.recurrenceRule, locale)}
           </TaskMetaChip>
         </span>
       )}
@@ -81,7 +87,7 @@ export function TaskItemMeta({ task, hideDueDate, collectionBadge }: TaskItemMet
           <TaskMetaChip textClassName="text-danger-text">
             <AlarmClock className="w-3 h-3 shrink-0" aria-hidden="true" />
             <span>
-              {formatDueDate(task.deadlineDate, locale)}
+              {formatDueDate(task.deadlineDate, locale, dateDisplayFormat)}
               {task.deadlineTime && ` ${task.deadlineTime}`}
             </span>
           </TaskMetaChip>

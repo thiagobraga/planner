@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation, useMatch } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
+import { fetchCollections } from '../../api/client';
 import { usePreferences } from '../../hooks/usePreferences';
 import { useUpdatePreferences } from '../../hooks/useUpdatePreferences';
 import { useI18n } from '../../i18n/I18nContext';
@@ -21,6 +23,23 @@ const MENU_ROUTES = /^\/(settings|help|changelog|admin|styleguide)(\/|$)/;
 export function TopBar({ onOpenSearch, onOpenShortcuts, updateAvailable = false }: TopBarProps) {
   const { t } = useI18n();
   const { pathname } = useLocation();
+  const activeCollectionId = useMatch('/collection/:id')?.params.id;
+  const [lastCollectionId, setLastCollectionId] = useState<string>();
+  const { data: collections } = useQuery({
+    queryKey: ['collections'],
+    queryFn: fetchCollections,
+    enabled: Boolean(activeCollectionId || lastCollectionId),
+  });
+  const activeCollection = collections?.find((collection) =>
+    collection.id === activeCollectionId && !collection.isArchived && !collection.isInbox,
+  );
+  if (activeCollection && activeCollection.id !== lastCollectionId) setLastCollectionId(activeCollection.id);
+  const lastCollection = collections?.find((collection) =>
+    collection.id === lastCollectionId && !collection.isArchived && !collection.isInbox,
+  );
+  const collectionsTarget = !activeCollectionId && pathname !== '/collections' && lastCollection
+    ? `/collection/${lastCollection.id}`
+    : '/collections';
   const { data: preferences } = usePreferences();
   const mutation = useUpdatePreferences();
   const navStyle = preferences?.navStyle ?? 'icon-left';
@@ -35,6 +54,10 @@ export function TopBar({ onOpenSearch, onOpenShortcuts, updateAvailable = false 
     triggerRef.current?.focus();
     triggerRef.current = null;
   }, []);
+  const dismissMenu = () => {
+    setMenu(null);
+    triggerRef.current = null;
+  };
 
   useEffect(() => {
     const query = window.matchMedia('(max-width: 640px)');
@@ -85,7 +108,7 @@ export function TopBar({ onOpenSearch, onOpenShortcuts, updateAvailable = false 
         <nav className="topbar-nav" aria-label={t('nav.main')}>
           {NAV_ITEMS.map((item) => item.to === '/inbox'
             ? <InboxTopBarItem key={item.to} item={item} />
-            : <TopBarItem key={item.to} item={item} />)}
+            : <TopBarItem key={item.to} item={item} destination={item.to === '/collections' ? collectionsTarget : undefined} />)}
         </nav>
         <div className="topbar-actions">
           <div className="topbar-version-cluster">
@@ -116,7 +139,7 @@ export function TopBar({ onOpenSearch, onOpenShortcuts, updateAvailable = false 
           </button>
         </div>
       </div>
-      {menu && <TopBarMenus menu={menu} mobile={mobile} navStyle={navStyle} saving={mutation.isPending} onStyleChange={(style) => mutation.mutate({ navStyle: style })} phoneLabels={phoneLabels} onPhoneLabelsChange={changePhoneLabels} onClose={closeMenu} onOpenSearch={onOpenSearch} onOpenShortcuts={onOpenShortcuts} updateAvailable={updateAvailable} />}
+      {menu && <TopBarMenus menu={menu} mobile={mobile} navStyle={navStyle} saving={mutation.isPending} onStyleChange={(style) => mutation.mutate({ navStyle: style })} phoneLabels={phoneLabels} onPhoneLabelsChange={changePhoneLabels} onClose={closeMenu} onSuperseded={dismissMenu} onOpenSearch={onOpenSearch} onOpenShortcuts={onOpenShortcuts} updateAvailable={updateAvailable} />}
       {mutation.isError && <p role="alert" className="topbar-error">{t('nav.styleSaveError')}</p>}
     </header>
   );

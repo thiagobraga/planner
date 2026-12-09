@@ -53,3 +53,14 @@
     }
   }
 }
+
+/* A submenu opens while the pointer is still on its parent item, so its thumb never waits for hover. */
+.ui-context-menu-panel.ui-context-menu-panel {
+  --scrollbar-thumb-color: var(--planner-scrollbar-thumb);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .ui-context-menu-panel.ui-context-menu-panel {
+    scrollbar-color: var(--planner-scrollbar-thumb) transparent;
+  }
+}

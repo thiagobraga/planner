@@ -1,3 +1,5 @@
+import type { DateDisplayFormat } from './api';
+
 export interface ExportedUser {
   email: string;
   displayName: string;
@@ -19,6 +21,7 @@ export interface ExportedPreferences {
   agentChangeNotices: boolean;
   locale: string;
   dateFormat: string;
+  dateDisplayFormat: DateDisplayFormat;
 }
 
 export interface ExportedCollection {

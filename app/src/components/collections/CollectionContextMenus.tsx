@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { ArrowDown, ArrowUp, Folder, Pencil, Trash2 } from 'lucide-react';
-import { apiMoveTask, apiUpdateTask } from '../../api/client';
+import { apiMoveTask, apiMoveTaskToCollection } from '../../api/client';
 import { useI18n } from '../../i18n/I18nContext';
 import type { ApiCollection, ApiStatus } from '../../types/api';
 import type { SectionContextMenuState } from '../../types/collections';
@@ -56,6 +56,8 @@ export function CollectionContextMenus({
 }: CollectionContextMenusProps) {
   const { t } = useI18n();
 
+  const activeTask = contextMenu ? tasks.find((task) => task.id === contextMenu.taskId) : undefined;
+
   const projectSubmenuItems = useMemo<ContextMenuItem[]>(() => {
     const items: ContextMenuItem[] = flattenCollections(collections).map((c) => ({
       type: 'item',
@@ -67,9 +69,7 @@ export function CollectionContextMenus({
         />
       ),
       onClick: () => {
-        if (contextMenu?.taskId) {
-          apiUpdateTask(contextMenu.taskId, { collectionId: c.id }).catch(() => onInvalidate());
-        }
+        if (activeTask) void apiMoveTaskToCollection(activeTask, c.id).then(onInvalidate, onInvalidate);
       },
     }));
 
@@ -78,19 +78,13 @@ export function CollectionContextMenus({
       label: t('contextMenu.noCollection'),
       icon: <span className="w-1.75 h-1.75 rounded-full inline-block bg-transparent border border-ink/20" />,
       onClick: () => {
-        if (contextMenu?.taskId) {
-          const inbox = collections.find((c) => c.isInbox);
-          if (inbox) {
-            apiUpdateTask(contextMenu.taskId, { collectionId: inbox.id }).catch(() => onInvalidate());
-          }
-        }
+        const inbox = collections.find((c) => c.isInbox);
+        if (inbox && activeTask) void apiMoveTaskToCollection(activeTask, inbox.id).then(onInvalidate, onInvalidate);
       },
     });
 
     return items;
-  }, [collections, contextMenu, onInvalidate, t]);
-
-  const activeTask = contextMenu ? tasks.find((task) => task.id === contextMenu.taskId) : undefined;
+  }, [collections, activeTask, onInvalidate, t]);
 
   return (
     <>

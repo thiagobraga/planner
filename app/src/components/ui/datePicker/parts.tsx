@@ -8,8 +8,24 @@ export const ICON = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 export const fieldShell =
   'flex h-8 items-center gap-2 rounded-xs border border-border bg-(--planner-control-bg) px-2 text-ink transition-colors duration-(--motion-fast) focus-within:border-ink';
 
+/** Borderless field for the free-text date input: no outline or ring at rest or on focus. */
+export const quietFieldShell =
+  'flex h-8 items-center gap-2 rounded-xs bg-(--planner-control-bg) px-2 text-ink';
+
 export const bareInput =
   'h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-[13px] text-ink outline-none placeholder:text-ink-light disabled:opacity-40';
+
+const iconButton =
+  'flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-xs border-none bg-transparent text-ink-light transition-colors duration-(--motion-fast) hover:bg-border-subtle/30 hover:text-ink';
+
+export function ScreenClose({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n();
+  return (
+    <button type="button" aria-label={t('common.close')} onClick={onClose} className={iconButton}>
+      <X {...ICON} />
+    </button>
+  );
+}
 
 export function ScreenHeader({ title, icon, onBack, onClose }: {
   title: string;
@@ -18,8 +34,6 @@ export function ScreenHeader({ title, icon, onBack, onClose }: {
   onClose: () => void;
 }) {
   const { t } = useI18n();
-  const iconButton =
-    'flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-xs border-none bg-transparent text-ink-light transition-colors duration-(--motion-fast) hover:bg-border-subtle/30 hover:text-ink';
   return (
     <div className="flex h-12 items-center gap-2 px-3">
       {onBack ? (
@@ -30,9 +44,7 @@ export function ScreenHeader({ title, icon, onBack, onClose }: {
         <span className="flex h-6 w-6 shrink-0 items-center justify-center text-ink">{icon}</span>
       ) : null}
       <h2 className="m-0 flex-1 truncate text-[16px] font-medium leading-6 text-ink">{title}</h2>
-      <button type="button" aria-label={t('common.close')} onClick={onClose} className={iconButton}>
-        <X {...ICON} />
-      </button>
+      <ScreenClose onClose={onClose} />
     </div>
   );
 }

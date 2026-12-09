@@ -1,6 +1,7 @@
 import { useId, useRef, useEffect, memo } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { ChevronRight } from 'lucide-react';
 import { NO_DRAG_ATTR } from './dnd/sensors';
 import { isTaskDrag, type TaskDragData } from '../types/drag';
 import { useI18n } from '../i18n/I18nContext';
@@ -39,6 +40,8 @@ export const TaskItem = memo(function TaskItem({
   dimNotes = true,
   containerId = '',
   subtreeIds,
+  subtasksCollapsed,
+  onToggleSubtasks,
   projectedDepth,
   renderedDepth,
   departed,
@@ -254,6 +257,7 @@ export const TaskItem = memo(function TaskItem({
         onRightClick?.(task.id, { x: e.clientX, y: e.clientY });
       }}
       onTouchStart={(e) => {
+        if ((e.target as HTMLElement).closest('.task-item-subtasks-toggle')) return;
         const touch = e.touches[0];
         if (!touch) return;
         const pos = { x: touch.clientX, y: touch.clientY };
@@ -358,6 +362,25 @@ export const TaskItem = memo(function TaskItem({
         )}
         {debug && <DebugCard id={task.id} orderValue={task.orderValue} createdAt={task.createdAt} level={renderedDepth ?? task.indent ?? 0} parentId={task.parentTaskId} />}
       </span>
+      {!isEditing && onToggleSubtasks && (subtreeIds?.length ?? 0) > 1 && (
+        <button
+          type="button"
+          {...{ [NO_DRAG_ATTR]: '' }}
+          className="task-item-subtasks-toggle flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-xs border-0 bg-transparent p-0 text-ink-light hover:text-ink"
+          aria-label={t(subtasksCollapsed ? 'task.expandSubtasks' : 'task.collapseSubtasks', { title: task.title })}
+          aria-expanded={!subtasksCollapsed}
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggleSubtasks(task.id);
+          }}
+          onDoubleClick={(event) => event.stopPropagation()}
+          onKeyDown={(event) => {
+            if (event.key === ' ' || event.key === 'Enter') event.stopPropagation();
+          }}
+        >
+          <ChevronRight aria-hidden="true" size={16} strokeWidth={1.5} className={subtasksCollapsed ? '' : 'rotate-90'} />
+        </button>
+      )}
     </div>
   );
 });

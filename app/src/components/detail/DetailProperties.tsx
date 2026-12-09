@@ -1,4 +1,5 @@
-import { useId, useState, type CSSProperties } from 'react';
+import { useContext, useId, useState, type CSSProperties } from 'react';
+import { DateDisplayContext } from '../../contexts/DateDisplayContext';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatDueDate } from '../../utils/formatDueDate';
 import type { TaskDetailClaim, TaskDetailCollection, TaskDetailItem, TaskDetailStatus } from '../../contracts/taskDetail';
@@ -21,10 +22,11 @@ export function DetailProperties({
   claim: TaskDetailClaim | null;
 }) {
   const { t, locale } = useI18n();
+  const dateDisplayFormat = useContext(DateDisplayContext);
   const [expanded, setExpanded] = useState(false);
   const moreId = useId();
   const percent = progress.total ? Math.round((progress.done / progress.total) * 100) : 0;
-  const date = (value: string | null) => (value ? formatDueDate(value, locale) : <span className="detail-muted">{t('detail.notSet')}</span>);
+  const date = (value: string | null) => (value ? formatDueDate(value, locale, dateDisplayFormat) : <span className="detail-muted">{t('detail.notSet')}</span>);
 
   return (
     <section className="detail-properties" aria-label={t('detail.properties')}>

@@ -14,15 +14,15 @@ export function HabitTimelineDayHeader({ days, dayColClass, labelColWidth, today
               className={`habit-timeline-header-day flex h-12 shrink-0 flex-col items-center justify-center ${dayColClass(d)}`}
               style={{ width: CELL_W }}
             >
-              <span className="habit-timeline-header-day-letter block h-6 w-full text-center text-[10px] leading-[24px] text-ink-light opacity-70">
-                {d.letter}
-              </span>
               <span
                 className={`habit-timeline-header-day-number block h-6 w-full text-center text-[10px] leading-[24px] ${
                   d.iso === todayISO ? 'text-ink font-semibold' : 'text-ink-light'
                 }`}
               >
                 {d.dayOfMonth}
+              </span>
+              <span className={`habit-timeline-header-day-letter block h-6 w-full text-center text-[10px] leading-[24px] ${d.isWeekend ? 'text-danger-text font-semibold' : 'text-ink-light'}`}>
+                {d.letter}
               </span>
             </div>
           ))}

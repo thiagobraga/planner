@@ -309,7 +309,7 @@ Mostly flat. Depth is carried first by three quiet mechanisms: (1) tint, by step
 
 - **Shape (desktop):** A folder tab sitting on the bar's bottom edge: 36px tall for text and icon-left, 52px for icon-above; square sides, 6px top corners, no bottom edge. Narrow rows reduce horizontal padding.
 - **Default:** Transparent border on Surface Cream, Ink text.
-- **Hover:** Neutral tint. No transforms.
+- **Hover:** Neutral 300 in light themes; a darker tint in dark themes. No transforms.
 - **Active (desktop):** 1px Dot Grey border on left, top and right, filled with the page color and overlapping the bar border by 1px so the tab opens into the page. `font-weight: 500`. No shadow, no stripe, no red.
 - **Shape (phone):** Mirrored folder tab on the bottom bar's top edge: square top, 6px bottom corners, no top edge.
 - **Active (phone):** Same as desktop, mirrored: 1px Dot Grey border on left, bottom and right, filled with the page color, overlapping the bar border by 1px.
@@ -318,6 +318,7 @@ Mostly flat. Depth is carried first by three quiet mechanisms: (1) tint, by step
 
 - **Style:** Dot Grey background, Ink text, 8px pill radius, padding `0 6px`. 10–11px font.
 - **No bordered chip variants.** Filter chips and label chips both use this single style.
+- **Task metadata:** Use a short recurrence label and keep the full rule in the tooltip. Task dates default to numbers, with the year shown only outside the current year. The Daily heading format is an independent setting.
 
 ### Inputs / Fields
 

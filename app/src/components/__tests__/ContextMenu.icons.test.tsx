@@ -24,4 +24,19 @@ describe('ContextMenu with icons', () => {
     expect(screen.getByTestId('icon-folder')).toBeInTheDocument();
     expect(screen.getByTestId('icon-trash')).toBeInTheDocument();
   });
+
+  it('keeps labels aligned when only some items carry an icon', () => {
+    const items = [
+      { type: 'item' as const, label: 'Date', icon: <Calendar size={14} /> },
+      { type: 'item' as const, label: 'No icon' },
+    ];
+
+    render(<ContextMenu items={items} position={{ x: 100, y: 100 }} onClose={vi.fn()} />);
+
+    const [withIcon, withoutIcon] = screen.getAllByRole('menuitem');
+    expect(withIcon.firstElementChild?.querySelector('.ui-context-menu-item-icon')).not.toBeNull();
+    const spacer = withoutIcon.firstElementChild?.querySelector('.ui-context-menu-item-icon');
+    expect(spacer).not.toBeNull();
+    expect(spacer).toBeEmptyDOMElement();
+  });
 });

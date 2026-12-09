@@ -16,12 +16,21 @@
 
 .editable-text:empty::before {
   content: attr(aria-placeholder);
-  color: var(--color-ink-light);
+  color: var(--color-ink-lighter);
   font-style: italic;
   pointer-events: none;
 }
 
+.habit-name-input::placeholder {
+  color: var(--color-ink-lighter);
+}
+
 .task-add-input:focus-visible {
+  outline: none;
+}
+
+/* The picker's fields show focus through their shell (or the caret); beat the global :root ring. */
+.task-date-picker input:focus-visible {
   outline: none;
 }
 

@@ -70,6 +70,17 @@ export async function apiToggleTask(id: string, isCompleted: boolean): Promise<A
   });
 }
 
+export async function apiPostponeTask(id: string, dueDate: string): Promise<ApiTask> {
+  return request<ApiTask>(`/tasks/${id}/postpone`, {
+    method: 'POST',
+    body: JSON.stringify({ dueDate }),
+  });
+}
+
+export async function apiPostponePreview(id: string): Promise<string | null> {
+  return (await request<{ dueDate: string | null }>(`/tasks/${id}/postpone`)).dueDate;
+}
+
 export async function apiDeleteTask(id: string): Promise<void> {
   await request<unknown>(`/tasks/${id}`, { method: 'DELETE' });
 }
@@ -85,6 +96,20 @@ export async function apiMoveTask(id: string, input: TaskMoveInput): Promise<Tas
   return request<TaskMoveResponse>(`/tasks/${id}/move`, {
     method: 'PATCH',
     body: JSON.stringify(input),
+  });
+}
+
+/** No-op for the current collection: a move would still detach a subtask and reorder the list. */
+export async function apiMoveTaskToCollection(
+  task: { id: string; collectionId?: string | null },
+  collectionId: string,
+): Promise<TaskMoveResponse | undefined> {
+  if (task.collectionId === collectionId) return undefined;
+  return apiMoveTask(task.id, {
+    parentTaskId: null,
+    collectionId,
+    scope: { kind: 'collection', collectionId },
+    position: Number.MAX_SAFE_INTEGER,
   });
 }
 

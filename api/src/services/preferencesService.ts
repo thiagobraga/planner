@@ -1,7 +1,9 @@
-import type { BoardGroupBy, BoardViewModes, DailyView, NavStyle, ViewLayout, ViewRange, ViewStyle } from "../types/preferences.js";
+import type { Pool, PoolClient } from "pg";
+import type { BoardGroupBy, BoardViewModes, DailyView, DateDisplayFormat, NavStyle, ViewLayout, ViewRange, ViewStyle } from "../types/preferences.js";
 import pool from "../db/pool.js";
 import { AppError } from "../utils/AppError.js";
 import { buildEvent, publishEvent } from "./syncService.js";
+import { runMutation } from "./mutationRunner.js";
 import { validate as isUuid } from "uuid";
 
 interface PreferencesRow {
@@ -21,6 +23,7 @@ interface PreferencesRow {
   agent_change_notices: boolean;
   locale: string;
   date_format: string;
+  date_display_format: DateDisplayFormat;
   collapsed_collection_ids: string[];
   board_view_modes: BoardViewModes;
   daily_view: DailyView;
@@ -46,6 +49,7 @@ function formatPreferences(row: PreferencesRow) {
     agentChangeNotices: row.agent_change_notices,
     locale: row.locale,
     dateFormat: row.date_format ?? 'MMM DD ddd',
+    dateDisplayFormat: row.date_display_format ?? "numeric",
     collapsedCollectionIds: row.collapsed_collection_ids,
     boardViewModes: row.board_view_modes ?? {},
     dailyView: row.daily_view,
@@ -120,6 +124,7 @@ export interface UpdatePreferencesInput {
   agentChangeNotices?: boolean;
   locale?: string;
   dateFormat?: string;
+  dateDisplayFormat?: DateDisplayFormat;
   collapsedCollectionIds?: string[];
   /** Entries are merged into the stored ones, key by key. */
   boardViewModes?: BoardViewModes;
@@ -191,6 +196,10 @@ export function validatePreferences(input: UpdatePreferencesInput): UpdatePrefer
 
   if (input.dateFormat !== undefined && !VALID_DATE_FORMATS.includes(input.dateFormat as (typeof VALID_DATE_FORMATS)[number])) {
     errors.push({ field: "dateFormat", message: `dateFormat must be one of: ${VALID_DATE_FORMATS.join(', ')}` });
+  }
+
+  if (input.dateDisplayFormat !== undefined && input.dateDisplayFormat !== "numeric" && input.dateDisplayFormat !== "text") {
+    errors.push({ field: "dateDisplayFormat", message: "dateDisplayFormat must be numeric or text" });
   }
 
   if (
@@ -326,6 +335,10 @@ export async function updatePreferences(userId: string, input: UpdatePreferences
     setClauses.push(`date_format = $${paramIndex++}`);
     values.push(input.dateFormat);
   }
+  if (input.dateDisplayFormat !== undefined) {
+    setClauses.push(`date_display_format = $${paramIndex++}`);
+    values.push(input.dateDisplayFormat);
+  }
   if (input.collapsedCollectionIds !== undefined) {
     setClauses.push(`collapsed_collection_ids = $${paramIndex++}`);
     values.push([...new Set(input.collapsedCollectionIds)]);
@@ -357,29 +370,43 @@ export async function updatePreferences(userId: string, input: UpdatePreferences
   }
 
   values.push(userId);
-  const result = await pool.query(
-    `UPDATE preferences SET ${setClauses.join(", ")} WHERE user_id = $${paramIndex} RETURNING *`,
-    values,
-  );
+  const write = async (db: Pool | PoolClient) => {
+    const result = await db.query<PreferencesRow>(
+      `UPDATE preferences SET ${setClauses.join(", ")} WHERE user_id = $${paramIndex} RETURNING *`,
+      values,
+    );
 
-  if (result.rows.length === 0) {
-    throw new AppError({
-      code: "NOT_FOUND",
-      message: "Preferences not found",
-      statusCode: 404,
+    if (result.rows.length === 0) {
+      throw new AppError({
+        code: "NOT_FOUND",
+        message: "Preferences not found",
+        statusCode: 404,
+      });
+    }
+    return formatPreferences(result.rows[0]);
+  };
+  const updateEvent = (preferences: ReturnType<typeof formatPreferences>) => ({
+    entityType: "preferences",
+    eventType: "updated",
+    entityId: userId,
+    userId,
+    payload: preferences,
+  } as const);
+
+  if (input.dateDisplayFormat !== undefined) {
+    return runMutation(async (tx) => {
+      const preferences = await write(tx.client);
+      await tx.recordActivity({
+        ...updateEvent(preferences),
+        collectionId: null,
+        afterData: { dateDisplayFormat: preferences.dateDisplayFormat },
+      });
+      tx.emit(updateEvent(preferences));
+      return preferences;
     });
   }
 
-  const preferences = formatPreferences(result.rows[0] as PreferencesRow);
-  publishEvent(
-    buildEvent({
-      entityType: "preferences",
-      eventType: "updated",
-      entityId: userId,
-      userId,
-      payload: preferences,
-    }),
-  ).catch((err) => console.error("[sync] publish failed", err));
-
+  const preferences = await write(pool);
+  publishEvent(buildEvent(updateEvent(preferences))).catch((err) => console.error("[sync] publish failed", err));
   return preferences;
 }

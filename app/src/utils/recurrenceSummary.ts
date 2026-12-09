@@ -77,3 +77,21 @@ export function recurrenceSummary(rule: RecurrenceRule, locale: RecurrenceLocale
   }
   return parts.join(', ');
 }
+
+export function recurrenceChipLabel(rule: RecurrenceRule, locale: RecurrenceLocale): string {
+  if (isWeekdaysRule(rule)) return locale === 'pt-BR' ? 'dias úteis' : 'weekdays';
+  if (rule.type === 'weekly' && rule.weekdays?.length) {
+    const names = locale === 'pt-BR' ? PT_SHORT : EN_SHORT;
+    const days = sortedWeekdays(rule).map((day) => names[day]).join(', ');
+    if (rule.interval === 1) return days;
+    const prefix = locale === 'pt-BR' ? `a cada ${rule.interval} semanas` : `every ${rule.interval} weeks`;
+    return `${prefix}: ${days}`;
+  }
+  if (locale === 'pt-BR') {
+    if (rule.type === 'daily' && rule.interval === 1) return 'todo dia';
+    if (rule.type === 'monthly' && rule.dayOfMonth) {
+      return rule.interval === 1 ? `todo dia ${rule.dayOfMonth}` : `a cada ${rule.interval} meses, dia ${rule.dayOfMonth}`;
+    }
+  }
+  return (locale === 'pt-BR' ? portugueseBase(rule) : englishBase(rule)).toLowerCase();
+}

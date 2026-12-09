@@ -34,6 +34,7 @@ describe('parseDueDate in Portuguese', () => {
 
   it('reads a time with "às", "h" and "h30"', () => {
     expect(pt('amanhã às 15:00')).toEqual({ date: '2026-10-16', time: '15:00' });
+    expect(pt('amanhã às 9')).toEqual({ date: '2026-10-16', time: '09:00' });
     expect(pt('sexta 9h')).toEqual({ date: '2026-10-16', time: '09:00' });
     expect(pt('hoje as 18h30')).toEqual({ date: '2026-10-15', time: '18:30' });
   });
@@ -76,6 +77,11 @@ describe('parseDueDate error handling', () => {
 
   it('throws for whitespace-only input', () => {
     expect(() => parseDueDate('   ')).toThrow(/Unrecognized date expression/);
+  });
+
+  it('rejects a bare hour outside 0-23', () => {
+    expect(() => parseDueDate('tomorrow at 30')).toThrow(/Unrecognized date expression/);
+    expect(() => parseDueDate('amanhã às 24', { locale: 'pt-BR' })).toThrow(/Unrecognized date expression/);
   });
 
   it('quotes the unrecognized slice when the parser reports a location', () => {
