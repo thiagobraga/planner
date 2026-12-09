@@ -55,17 +55,6 @@ export function HabitDot({ state, size = 8, interactive = false }: HabitDotProps
   );
 }
 
-/** Small muted dot for future habit timeline days (non-interactive, like a task bullet). */
-export function HabitFutureDot() {
-  return (
-    <span
-      aria-hidden="true"
-      className="habit-dot habit-dot-future absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
-      style={{ width: 4, height: 4, background: 'var(--color-ink-lighter)', opacity: 0.5 }}
-    />
-  );
-}
-
 // aria-pressed is a boolean, so a partially complete parent needs the tri-state
 // checkbox role to be announced correctly.
 export function dotAriaProps(state: DayState) {

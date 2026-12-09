@@ -222,7 +222,7 @@ describe('HabitTimeline', () => {
     expect(futureButtons).toHaveLength(3);
     for (const button of futureButtons) {
       expect(button).toBeDisabled();
-      expect(button.querySelector('.habit-dot-future')).toBeInTheDocument();
+      expect(button.querySelector('.habit-dot-empty')).toBeInTheDocument();
     }
     expect(container.querySelectorAll('.opacity-40')).toHaveLength(0);
   });
