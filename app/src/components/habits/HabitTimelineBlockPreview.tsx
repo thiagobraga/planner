@@ -1,6 +1,6 @@
 import type { HabitTimelineBlockPreviewProps } from '../../types/habitTimeline';
 import { CELL_W, INDENT, WEEK_W, dayLink } from '../../utils/habitTimeline';
-import { HabitDot } from './HabitDot';
+import { HabitDot, HabitFutureDot } from './HabitDot';
 import { HabitTimelineDayLinks } from './HabitTimelineDayLinks';
 
 /**
@@ -37,9 +37,11 @@ export function HabitTimelineBlockPreview({ rows, days, dayColClass, labelColWid
                 return (
                   <span
                     key={d.iso}
-                    className={`habit-timeline-day-placeholder h-6 shrink-0 ${dayColClass(d)}`}
+                    className={`habit-timeline-day-future relative h-6 shrink-0 ${dayColClass(d)}`}
                     style={{ width: CELL_W }}
-                  />
+                  >
+                    <HabitFutureDot />
+                  </span>
                 );
               }
 

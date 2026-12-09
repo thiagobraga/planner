@@ -1,6 +1,6 @@
 import type { HabitTimelineDayGridProps } from '../../types/habitTimeline';
 import { CELL_W, WEEK_W, dayLink } from '../../utils/habitTimeline';
-import { HabitDot, dotAriaProps } from './HabitDot';
+import { HabitDot, HabitFutureDot, dotAriaProps } from './HabitDot';
 import { HabitTimelineDayLinks } from './HabitTimelineDayLinks';
 
 /** The week column: one band per timeline row, in the same order as the labels. */
@@ -27,12 +27,16 @@ export function HabitTimelineDayGrid({ rows, days, dayColClass, onToggleDay, hov
               {days.map((d, i) => {
                 if (d.future) {
                   return (
-                    <span
+                    <button
                       key={d.iso}
-                      aria-hidden="true"
-                      className={`habit-timeline-day-placeholder h-6 shrink-0 ${dayColClass(d)}`}
+                      type="button"
+                      disabled
+                      aria-label={`${node.name} ${d.iso}`}
+                      className={`habit-timeline-day-future relative h-6 shrink-0 cursor-default border-none bg-transparent p-0 ${dayColClass(d)}`}
                       style={{ width: CELL_W }}
-                    />
+                    >
+                      <HabitFutureDot />
+                    </button>
                   );
                 }
 
