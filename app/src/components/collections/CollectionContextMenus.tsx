@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { ArrowDown, ArrowUp, Folder, Pencil, Trash2 } from 'lucide-react';
-import { apiMoveTask, apiUpdateTask } from '../../api/client';
+import { apiMoveTask, apiMoveTaskToCollection } from '../../api/client';
 import { useI18n } from '../../i18n/I18nContext';
 import type { ApiCollection, ApiStatus } from '../../types/api';
 import type { SectionContextMenuState } from '../../types/collections';
@@ -68,7 +68,7 @@ export function CollectionContextMenus({
       ),
       onClick: () => {
         if (contextMenu?.taskId) {
-          apiUpdateTask(contextMenu.taskId, { collectionId: c.id }).catch(() => onInvalidate());
+          void apiMoveTaskToCollection(contextMenu.taskId, c.id).then(onInvalidate, onInvalidate);
         }
       },
     }));
@@ -81,7 +81,7 @@ export function CollectionContextMenus({
         if (contextMenu?.taskId) {
           const inbox = collections.find((c) => c.isInbox);
           if (inbox) {
-            apiUpdateTask(contextMenu.taskId, { collectionId: inbox.id }).catch(() => onInvalidate());
+            void apiMoveTaskToCollection(contextMenu.taskId, inbox.id).then(onInvalidate, onInvalidate);
           }
         }
       },

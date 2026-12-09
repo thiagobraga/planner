@@ -95,6 +95,15 @@ export async function apiMoveTask(id: string, input: TaskMoveInput): Promise<Tas
   });
 }
 
+export function apiMoveTaskToCollection(id: string, collectionId: string): Promise<TaskMoveResponse> {
+  return apiMoveTask(id, {
+    parentTaskId: null,
+    collectionId,
+    scope: { kind: 'collection', collectionId },
+    position: Number.MAX_SAFE_INTEGER,
+  });
+}
+
 export async function apiReorganizeTasks(moves: ReorganizeMove[]): Promise<{ updated: number }> {
   return request<{ updated: number }>('/tasks/reorganize', {
     method: 'POST',

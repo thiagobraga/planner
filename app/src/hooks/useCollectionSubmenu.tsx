@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { apiUpdateTask } from '../api/client';
+import { apiMoveTaskToCollection } from '../api/client';
 import type { ApiCollection } from '../types/api';
 import type { ContextMenuItem } from '../types/contextMenu';
 import type { TranslationKey } from '../types/i18n';
@@ -23,7 +23,7 @@ export function useCollectionSubmenu(
         />
       ),
       onClick: () => {
-        if (contextMenuTaskId) apiUpdateTask(contextMenuTaskId, { collectionId: c.id }).catch(() => invalidate());
+        if (contextMenuTaskId) void apiMoveTaskToCollection(contextMenuTaskId, c.id).then(invalidate, invalidate);
       },
     }));
 
@@ -38,7 +38,7 @@ export function useCollectionSubmenu(
       onClick: () => {
         const inbox = collections.find((c) => c.isInbox);
         if (inbox && contextMenuTaskId) {
-          apiUpdateTask(contextMenuTaskId, { collectionId: inbox.id }).catch(() => invalidate());
+          void apiMoveTaskToCollection(contextMenuTaskId, inbox.id).then(invalidate, invalidate);
         }
       },
     });
