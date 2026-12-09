@@ -90,3 +90,21 @@ describe('TaskList: a drag starts in place', () => {
     expect(container.querySelectorAll('.task-list--drop-target').length).toBe(0);
   });
 });
+
+describe('TaskList: collapsed branches', () => {
+  it('expands a collapsed parent when a task is moved under it', () => {
+    const other: Task = { id: 'other', title: 'Other', priority: 4, isCompleted: false, orderValue: 300, type: 'task' };
+    const list = (rows: Task[]) => (
+      <PlannerDragProvider>
+        <TaskList tasks={rows} containerId="list" activeDragId={null} />
+      </PlannerDragProvider>
+    );
+    const { rerender } = render(list([...tasks, other]));
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse subtasks of Parent' }));
+
+    rerender(list([...tasks, { ...other, parentTaskId: 'child-b' }]));
+
+    expect(screen.getByText('Other')).toBeVisible();
+    expect(screen.getByText('Child B')).toBeVisible();
+  });
+});

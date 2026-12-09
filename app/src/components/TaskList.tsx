@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { TaskItem } from './TaskItem';
@@ -12,6 +12,7 @@ import {
   INDENT_WIDTH,
 } from '../utils/taskProjection';
 import { usePlannerDrag } from '../contexts/usePlannerDrag';
+import { useCollapsedSubtasks } from '../hooks/useCollapsedSubtasks';
 import { TaskBlockPreview } from './TaskBlockPreview';
 import type { BoardColumnDropData, DayDropData, NoDateDropData, SectionDropData } from '../types/drag';
 import { useI18n } from '../i18n/I18nContext';
@@ -70,14 +71,7 @@ export function TaskList({
 }: TaskListProps) {
   const { t } = useI18n();
   const { indentSteps, overId, hasMoved, setOverlayNode } = usePlannerDrag();
-  const [collapsedIds, setCollapsedIds] = useState<ReadonlySet<string>>(() => new Set());
-  const toggleSubtasks = useCallback((id: string) => {
-    setCollapsedIds((previous) => {
-      const next = new Set(previous);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
-  }, []);
+  const { collapsedIds, toggleSubtasks } = useCollapsedSubtasks(tasks);
 
   const dropData: DayDropData | NoDateDropData | SectionDropData | BoardColumnDropData | undefined = dropDataProp ?? (dayDate
     ? { kind: 'day', date: dayDate, containerId }
