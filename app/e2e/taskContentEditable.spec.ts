@@ -31,7 +31,10 @@ test.describe('Task fields are contenteditable, not form inputs', () => {
     await expect(page.getByText('Added on blur')).toBeVisible();
     await expect(addField).toHaveText('');
 
-    await page.getByText('Added on blur').dblclick();
+    await page.getByText('Added on blur').click();
+    await page.keyboard.press('Escape');
+    await page.locator('[data-task-id]', { hasText: 'Added on blur' }).focus();
+    await page.keyboard.press('Shift+Enter');
     const editor = page.getByRole('textbox', { name: 'Task title' });
     await expect(editor).toHaveAttribute('contenteditable', 'plaintext-only');
     await editor.fill('Edited on blur');

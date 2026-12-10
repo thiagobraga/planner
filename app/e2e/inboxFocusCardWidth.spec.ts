@@ -38,7 +38,7 @@ for (const width of [1440, 390]) {
       await page.screenshot({ path: `dist/screenshots/inbox-cards-${width}.png` });
       const board = page.getByTestId('board-view');
       const before = await board.boundingBox();
-      await card.getByText(task.title, { exact: true }).click();
+      await card.getByText(task.title, { exact: true }).dblclick();
       await expect(page.locator('.detail-panel')).toBeVisible();
       expect(await board.boundingBox()).toEqual(before);
       await page.screenshot({ path: `dist/screenshots/card-details-${width}.png` });
@@ -71,7 +71,7 @@ for (const width of [1440, 390]) {
         await expect(collectionCard).toBeVisible();
         expect(Math.round((await collectionCard.boundingBox())!.width)).toBe(272);
         const collectionBefore = await page.locator('.collections-layout').boundingBox();
-        await collectionCard.getByText(task.title, { exact: true }).click();
+        await collectionCard.getByText(task.title, { exact: true }).dblclick();
         await expect(page.locator('.detail-panel')).toBeVisible();
         expect(await page.locator('.collections-layout').boundingBox()).toEqual(collectionBefore);
         await page.keyboard.press('Escape');
