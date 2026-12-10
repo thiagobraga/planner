@@ -25,7 +25,8 @@ vi.mock('@dnd-kit/core', () => ({
   DragOverlay: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   useSensor: () => null,
   useSensors: () => [],
-  PointerSensor: class {},
+  MouseSensor: class {},
+  TouchSensor: class {},
   KeyboardSensor: class {},
   MeasuringStrategy: { Always: 'always', BeforeDragging: 'before-dragging', WhileDragging: 'while-dragging' },
 }));
@@ -35,9 +36,11 @@ vi.mock('@dnd-kit/sortable', () => ({
 }));
 
 vi.mock('../../components/dnd/sensors', () => ({
-  PlannerPointerSensor: class {},
+  PlannerMouseSensor: class {},
+  PlannerTouchSensor: class {},
   PlannerKeyboardSensor: class {},
   PRESS_ACTIVATION: { distance: 6 },
+  TOUCH_HOLD_ACTIVATION: { delay: 250, tolerance: 8 },
 }));
 
 vi.mock('../../components/dnd/collision', () => ({

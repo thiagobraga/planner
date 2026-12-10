@@ -128,6 +128,13 @@ export function useTaskDrag({ enabled = true, tasks, setTasks, scope, onError, o
         return;
       }
 
+      // A touch hold picks the row up before any movement; letting go without
+      // moving must not be read as a drop on whatever the pointer rests on.
+      if (event.delta && event.delta.x === 0 && event.delta.y === 0) {
+        announce('Left where it was.');
+        return;
+      }
+
       // A temporary row has no server id yet, so a move would be addressed to a
       // task the API has never seen.
       if (active.taskId.startsWith('temp-')) {

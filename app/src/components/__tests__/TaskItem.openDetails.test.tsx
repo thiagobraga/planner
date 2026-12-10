@@ -5,6 +5,7 @@ import { TaskItem } from '../TaskItem';
 import { PlannerDragProvider } from '../../contexts/PlannerDragContext';
 import { OPEN_DELAY_MS, useTaskDetailStore } from '../../stores/taskDetailStore';
 import { useCheckboxStore } from '../../stores/checkboxStore';
+import { useTaskSelectionStore } from '../../stores/taskSelectionStore';
 import type { Task } from '../../types/task';
 
 const open = vi.fn();
@@ -35,16 +36,44 @@ describe('TaskItem: opening details', () => {
     act(() => useCheckboxStore.setState({ enabled: false }));
   });
 
-  it('opens on a plain click on the title area', () => {
-    renderRow();
-    fireEvent.click(screen.getByText('Write the thing'));
+  it('a single click selects the row and shows the context menu, not details', () => {
+    const onRightClick = vi.fn();
+    renderRow({ onRightClick });
+    fireEvent.click(screen.getByText('Write the thing'), { clientX: 40, clientY: 60 });
+    expect(useTaskSelectionStore.getState().selectedTaskIds.has('t1')).toBe(true);
+    expect(onRightClick).not.toHaveBeenCalled();
     settle();
-    expect(open).toHaveBeenCalledWith('t1', false);
+    expect(onRightClick).toHaveBeenCalledWith('t1', { x: 40, y: 60 });
+    expect(open).not.toHaveBeenCalled();
   });
 
-  it('opens immediately when the panel already shows another item', () => {
+  it('a double click opens details and never shows the menu', () => {
+    const onRightClick = vi.fn();
+    const onStartEdit = vi.fn();
+    renderRow({ onRightClick, onStartEdit });
+    fireEvent.click(row());
+    fireEvent.click(row());
+    settle();
+    expect(open).toHaveBeenCalledWith('t1', false);
+    expect(onRightClick).not.toHaveBeenCalled();
+    expect(onStartEdit).not.toHaveBeenCalled();
+  });
+
+  it('double click opens details even when the browser selected a word', () => {
+    renderRow({ onRightClick: vi.fn() });
+    const range = document.createRange();
+    range.selectNodeContents(screen.getByText('Write the thing'));
+    window.getSelection()!.addRange(range);
+    fireEvent.click(row());
+    fireEvent.click(row());
+    expect(open).toHaveBeenCalledWith('t1', false);
+    expect(window.getSelection()!.isCollapsed).toBe(true);
+  });
+
+  it('switches the open panel to the double-clicked row', () => {
     useTaskDetailStore.setState({ taskId: 'other' });
-    renderRow();
+    renderRow({ onRightClick: vi.fn() });
+    fireEvent.click(row());
     fireEvent.click(row());
     expect(open).toHaveBeenCalledWith('t1', true);
   });
@@ -73,28 +102,6 @@ describe('TaskItem: opening details', () => {
     fireEvent.click(row(), { ctrlKey: true });
     fireEvent.click(row(), { metaKey: true });
     settle();
-    expect(open).not.toHaveBeenCalled();
-  });
-
-  it('keeps double-click as inline rename without opening', () => {
-    const onStartEdit = vi.fn();
-    renderRow({ onStartEdit });
-    fireEvent.click(row(), { detail: 1 });
-    fireEvent.click(row(), { detail: 2 });
-    fireEvent.doubleClick(row());
-    settle();
-    expect(onStartEdit).toHaveBeenCalledWith('t1');
-    expect(open).not.toHaveBeenCalled();
-  });
-
-  it('does not open while text is selected', () => {
-    renderRow();
-    const range = document.createRange();
-    range.selectNodeContents(screen.getByText('Write the thing'));
-    window.getSelection()!.addRange(range);
-    fireEvent.click(row());
-    settle();
-    window.getSelection()!.removeAllRanges();
     expect(open).not.toHaveBeenCalled();
   });
 
@@ -132,13 +139,32 @@ describe('TaskItem: opening details', () => {
     expect(open).not.toHaveBeenCalled();
   });
 
-  it('cancels a pending click open when the context menu opens', () => {
+  it('opens the menu once when a click is followed by a right click', () => {
     const onRightClick = vi.fn();
     renderRow({ onRightClick });
     fireEvent.click(row());
     fireEvent.contextMenu(row());
     settle();
-    expect(onRightClick).toHaveBeenCalled();
+    expect(onRightClick).toHaveBeenCalledTimes(1);
     expect(open).not.toHaveBeenCalled();
+  });
+
+  it('ignores the contextmenu a touch long press raises, so a hold can drag instead', () => {
+    const onRightClick = vi.fn();
+    renderRow({ onRightClick });
+    const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'pointerType', { value: 'touch' });
+    row().dispatchEvent(event);
+    settle();
+    expect(event.defaultPrevented).toBe(true);
+    expect(onRightClick).not.toHaveBeenCalled();
+  });
+
+  it('modifier clicks only select, with no menu', () => {
+    const onRightClick = vi.fn();
+    renderRow({ onRightClick });
+    fireEvent.click(row(), { ctrlKey: true });
+    settle();
+    expect(onRightClick).not.toHaveBeenCalled();
   });
 });

@@ -7,7 +7,8 @@ import type { HabitSections } from '../../../utils/habitTree';
 import { useDebugStore } from '../../../stores/debugStore';
 
 vi.mock('@dnd-kit/core', () => ({
-  PointerSensor: class {},
+  MouseSensor: class {},
+  TouchSensor: class {},
   KeyboardSensor: class {},
   useDroppable: () => ({ setNodeRef: vi.fn(), isOver: false }),
   DndContext: ({ children }: { children: React.ReactNode }) => <>{children}</>,

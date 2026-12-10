@@ -17,8 +17,8 @@ import { Checkbox } from './ui/Checkbox';
 import { TaskItemMeta } from './TaskItemMeta';
 import { useDebugStore } from '../stores/debugStore';
 import { isOpenDetailsClick, isOpenDetailsKey } from '../utils/detailOpen';
-import { cancelPendingOpen, openTaskDetails, scheduleOpenTaskDetails } from '../stores/taskDetailStore';
-import { isNativeContextMenu } from '../utils/contextMenu';
+import { cancelPendingOpen, handleRowClick, openTaskDetails } from '../stores/taskDetailStore';
+import { isNativeContextMenu, isTouchContextMenu } from '../utils/contextMenu';
 
 /**
  * Markdown-style prefixes that switch a row's type when typed at the start of
@@ -63,7 +63,6 @@ export const TaskItem = memo(function TaskItem({
   const selectTask = useTaskSelectionStore((s) => s.selectTask);
   const debug = useDebugStore((s) => s.enabled);
   const { activeDrag, hasMoved, overId } = usePlannerDrag();
-  const touchTimerRef = useRef<NodeJS.Timeout | null>(null);
   const dragData: TaskDragData = {
     kind: 'task',
     taskId: task.id,
@@ -221,9 +220,19 @@ export const TaskItem = memo(function TaskItem({
         if (isEditing) return;
         if ((e.target as HTMLElement).closest(`[${NO_DRAG_ATTR}]`)) return;
         selectTask(task.id, e.ctrlKey || e.metaKey);
-        e.currentTarget.focus();
-        if (e.detail > 1) cancelPendingOpen();
-        else if (isOpenDetailsClick(e)) scheduleOpenTaskDetails(task.id, e.currentTarget);
+        const row = e.currentTarget;
+        row.focus();
+        // Click or tap: select and show the menu. Double: open details.
+        if (!isOpenDetailsClick(e)) return;
+        const position = { x: e.clientX, y: e.clientY };
+        handleRowClick(
+          task.id,
+          () => onRightClick?.(task.id, position),
+          () => {
+            window.getSelection()?.removeAllRanges();
+            openTaskDetails(task.id, { origin: row, focusPanel: true });
+          },
+        );
       }}
       onPointerUp={(e) => {
         // Activation is distance-based (see PRESS_ACTIVATION in dnd/sensors.ts),
@@ -249,28 +258,12 @@ export const TaskItem = memo(function TaskItem({
           e.currentTarget.focus();
         }
       }}
-      onDoubleClick={isEditing ? undefined : () => { cancelPendingOpen(); onStartEdit?.(task.id); }}
       onContextMenu={(e) => {
         if (isNativeContextMenu(e)) return;
         e.preventDefault();
+        if (isTouchContextMenu(e)) return;
         cancelPendingOpen();
         onRightClick?.(task.id, { x: e.clientX, y: e.clientY });
-      }}
-      onTouchStart={(e) => {
-        if ((e.target as HTMLElement).closest('.task-item-subtasks-toggle')) return;
-        const touch = e.touches[0];
-        if (!touch) return;
-        const pos = { x: touch.clientX, y: touch.clientY };
-        touchTimerRef.current = setTimeout(() => {
-          cancelPendingOpen();
-          onRightClick?.(task.id, pos);
-        }, 400);
-      }}
-      onTouchMove={() => {
-        if (touchTimerRef.current) clearTimeout(touchTimerRef.current);
-      }}
-      onTouchEnd={() => {
-        if (touchTimerRef.current) clearTimeout(touchTimerRef.current);
       }}
       onKeyDown={(e) => {
         listeners?.onKeyDown?.(e);

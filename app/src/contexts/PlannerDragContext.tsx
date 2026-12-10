@@ -20,9 +20,11 @@ import {
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import {
-  PlannerPointerSensor,
+  PlannerMouseSensor,
+  PlannerTouchSensor,
   PlannerKeyboardSensor,
   PRESS_ACTIVATION,
+  TOUCH_HOLD_ACTIVATION,
 } from '../components/dnd/sensors';
 import { plannerCollisionDetection } from '../components/dnd/collision';
 import { createIndentTracker } from '../utils/dragIndent';
@@ -246,7 +248,8 @@ export function PlannerDragProvider({ children }: { children: ReactNode }) {
   }, [reset]);
 
   const sensors = useSensors(
-    useSensor(PlannerPointerSensor, { activationConstraint: PRESS_ACTIVATION }),
+    useSensor(PlannerMouseSensor, { activationConstraint: PRESS_ACTIVATION }),
+    useSensor(PlannerTouchSensor, { activationConstraint: TOUCH_HOLD_ACTIVATION }),
     useSensor(PlannerKeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
