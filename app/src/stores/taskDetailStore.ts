@@ -21,15 +21,16 @@ export function setDetailMode(mode: DetailMode): void {
   useTaskDetailStore.setState({ mode });
 }
 
-// Long enough for a second click to arrive, so a double-click renames the
-// row instead of reflowing the page under the pointer by docking the panel.
-// The chunk and data load during this wait, so it is not added to the load.
+// Long enough for a second click to arrive, so a double click opens details
+// without first flashing the single-click context menu.
 export const OPEN_DELAY_MS = 220;
 let pendingOpen: ReturnType<typeof setTimeout> | null = null;
+let pendingId: string | null = null;
 
 export function cancelPendingOpen(): void {
   if (pendingOpen) clearTimeout(pendingOpen);
   pendingOpen = null;
+  pendingId = null;
 }
 
 /** False when an unsaved draft asked to stay and the user agreed. */
@@ -57,17 +58,24 @@ export function openTaskDetails(taskId: string, options: OpenDetailsOptions = {}
   state.navigator.open(taskId, state.taskId !== null);
 }
 
-/** A plain click on a row or card: waits out a possible double-click when the panel is closed. */
-export function scheduleOpenTaskDetails(taskId: string, origin: HTMLElement): void {
-  cancelPendingOpen();
-  warmTaskDetail(taskId);
-  if (useTaskDetailStore.getState().taskId) {
-    openTaskDetails(taskId, { origin });
+/**
+ * Click on a row or card: the first click waits out a possible second one, then
+ * runs `onSingle`; a second click on the same item inside the window runs
+ * `onDouble` instead. Works for mouse and touch alike (no dblclick event needed).
+ */
+export function handleRowClick(taskId: string, onSingle: () => void, onDouble: () => void): void {
+  if (pendingOpen && pendingId === taskId) {
+    cancelPendingOpen();
+    onDouble();
     return;
   }
+  cancelPendingOpen();
+  warmTaskDetail(taskId);
+  pendingId = taskId;
   pendingOpen = setTimeout(() => {
     pendingOpen = null;
-    openTaskDetails(taskId, { origin });
+    pendingId = null;
+    onSingle();
   }, OPEN_DELAY_MS);
 }
 

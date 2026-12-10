@@ -24,7 +24,7 @@ test('opens a Daily row in the floating panel, Escape closes it and focus return
     await page.goto('/daily/list');
 
     const row = page.locator(`[data-task-id="${task.id}"]`);
-    await row.getByText(task.title).click();
+    await row.getByText(task.title).dblclick();
     await expect(panel(page)).toBeVisible();
     await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveValue(task.title);
     await expect(page).toHaveURL(new RegExp(`task=${task.id}`));
@@ -45,7 +45,7 @@ test('edits the description from an Inbox row and keeps it after a reload', asyn
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/inbox');
 
-    await page.locator(`[data-task-id="${task.id}"]`).getByText(task.title).click();
+    await page.locator(`[data-task-id="${task.id}"]`).getByText(task.title).dblclick();
     await editor(page).click();
     await page.keyboard.type('Durable plan text');
     await expect(panel(page).getByRole('status').filter({ hasText: 'Unsaved changes' })).toBeVisible();
@@ -68,7 +68,7 @@ test('opens a collection board card without completing it', async ({ api, page }
     await page.setViewportSize({ width: 1440, height: 900 });
     await openBoard(page, collection.id);
 
-    await page.locator(`[data-card-id="${parent.id}"] h3`).click();
+    await page.locator(`[data-card-id="${parent.id}"] h3`).dblclick();
     await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveValue(parent.title);
     await expect(panel(page).getByText('0 of 1 tasks · 0%')).toBeVisible();
 
