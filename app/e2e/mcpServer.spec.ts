@@ -77,6 +77,8 @@ test.describe('MCP server', () => {
   });
 
   test.describe('Status moves', () => {
+    test.use({ viewport: { width: 1600, height: 720 } });
+
     test('MCP moves Ideas tasks to Backlog and Fazendo on the open Kanban board', async ({ page }) => {
       const token = await test.step('Mint a write token for the disposable account', () => mintWriteToken(page));
       const agent = await request.newContext({
@@ -92,6 +94,8 @@ test.describe('MCP server', () => {
 
       try {
         const { collection, ideas, backlog, fazendo, tasks } = await test.step('Seed bulletplanner.org and two Ideas tasks', async () => {
+          const preferences = await agent.patch(`${API_URL}/preferences`, { data: { fullWidth: true } });
+          expect(preferences.status()).toBe(200);
           const collection = await create('/collections', { name: 'bulletplanner.org', color: '#adb9c1' });
           const statusesPath = `/collections/${collection.id}/statuses`;
           // The first status becomes the completion column.
@@ -156,8 +160,8 @@ test.describe('MCP server', () => {
         });
 
         await test.step('See each card in its destination column without a page reload', async () => {
-          await expect(backlogColumn.getByText(guide.title, { exact: true })).toBeVisible();
-          await expect(fazendoColumn.getByText(workflow.title, { exact: true })).toBeVisible();
+          await expect(backlogColumn.getByText(guide.title, { exact: true })).toBeInViewport();
+          await expect(fazendoColumn.getByText(workflow.title, { exact: true })).toBeInViewport();
           for (const { title } of tasks) {
             await expect(ideasColumn.getByText(title, { exact: true })).toHaveCount(0);
           }
