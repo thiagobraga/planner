@@ -45,7 +45,7 @@ export function withRecurrenceOptions(
   return { ...due, recurrenceRule: rule };
 }
 
-function pickByName<T extends NamedRef>(items: T[], ref: string, kind: string): T {
+function pickByName<T extends NamedRef>(items: T[], ref: string, kind: "collection" | "status" | "label" | "habit"): T {
   const byId = items.find((item) => item.id === ref);
   if (byId) return byId;
 
@@ -57,10 +57,11 @@ function pickByName<T extends NamedRef>(items: T[], ref: string, kind: string): 
   if (matches.length > 1) {
     throw new ToolInputError(`More than one ${kind} is named "${ref}": ${listing(matches)}. Pass the id instead.`);
   }
+  const scope = kind === "status" ? " in the task's collection" : "";
   throw new ToolInputError(
     items.length === 0
-      ? `No ${kind} named "${ref}". There are none yet.`
-      : `No ${kind} named "${ref}". Available: ${listing(items)}.`,
+      ? `No ${kind} named "${ref}"${scope}. There are none yet.`
+      : `No ${kind} named "${ref}"${scope}. Available: ${listing(items)}.`,
   );
 }
 

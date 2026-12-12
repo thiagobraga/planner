@@ -30,6 +30,7 @@ Atom
 
 Operand
   = Collection
+  / Status
   / Label
   / Priority
   / NoDate
@@ -42,7 +43,10 @@ Operand
   / TextTerm
 
 Collection
-  = "#" name:Identifier { return { type: 'collection', name: name }; }
+  = "#" name:$((IdentChar / ".")+) { return { type: 'collection', name: name }; }
+
+Status
+  = "status"i _ ":" _ name:(QuotedString / $([^ \t\r\n()&|!"\\]+)) { return { type: 'status', name: name }; }
 
 Label
   = "@" name:Identifier { return { type: 'label', name: name }; }
@@ -77,7 +81,10 @@ Me
   = "me"i !IdentChar { return 'me'; }
 
 TextTerm
-  = '"' chars:QuotedChar* '"' { return { type: 'text', value: chars.join('') }; }
+  = value:QuotedString { return { type: 'text', value: value }; }
+
+QuotedString
+  = '"' chars:QuotedChar* '"' { return chars.join(''); }
 
 QuotedChar
   = '\\\\' { return '\\'; }

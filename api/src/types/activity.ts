@@ -26,7 +26,7 @@ export interface SearchableEntity {
 }
 
 export interface SearchResults {
-  tasks: SearchableEntity[];
+  tasks: Array<SearchableEntity & { statusName: string | null }>;
   collections: SearchableEntity[];
   labels: SearchableEntity[];
 }

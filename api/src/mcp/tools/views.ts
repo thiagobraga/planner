@@ -3,10 +3,10 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { addDaysISO, getInboxView, getCollectionView } from "../../services/viewService.js";
 import { getDailyView } from "../../services/dailyService.js";
 import { searchEntities } from "../../services/searchService.js";
-import { evaluateFilterQuery } from "../../services/filterService.js";
+import { evaluateTaskFilter } from "../../services/filterService.js";
 import { parseFilter } from "../../parsers/filterParser.js";
 import type { McpAuthContext } from "../../types/mcp.js";
-import { formatTaskList } from "../format.js";
+import { formatStatusLabel, formatTaskList } from "../format.js";
 import { resolveCollection, todayFor, ToolInputError } from "../resolve.js";
 import { getUserTimezone, runTool } from "../toolkit.js";
 
@@ -75,7 +75,7 @@ export function registerViewTools(server: McpServer, ctx: McpAuthContext): void 
     "get_collection",
     {
       title: "Collection",
-      description: "Tasks in one collection, grouped by section. Accepts a collection name or id (see list_collections).",
+      description: "Tasks and their statuses in one collection, grouped by section. Accepts a collection name or id (see list_collections).",
       inputSchema: { collection: z.string().min(1).describe("Collection name or id") },
       annotations: READ_ONLY,
     },
@@ -83,13 +83,19 @@ export function registerViewTools(server: McpServer, ctx: McpAuthContext): void 
       runTool(async () => {
         const ref = await resolveCollection(ctx.userId, collection);
         const view = await getCollectionView(ctx.userId, ref.id, ctx.now());
-        const noName = new Map<string, string>();
+        const statusNames = new Map(view.statuses.map(({ id, name }) => [id, name]));
         const groups = [{ id: null as string | null, name: "No section" }, ...view.sections.map((s: { id: string; name: string }) => ({ id: s.id as string | null, name: s.name }))];
         const lines = [`Collection "${view.collection.name}" (id:${view.collection.id}):`];
         for (const group of groups) {
           const tasks = view.tasks.filter((t) => (t.sectionId ?? null) === group.id);
           if (tasks.length === 0) continue;
-          lines.push(`${group.name}${group.id ? ` (section id:${group.id})` : ""}:`, formatTaskList(tasks, noName));
+          lines.push(
+            `${group.name}${group.id ? ` (section id:${group.id})` : ""}:`,
+            formatTaskList(tasks.map((task) => ({
+              ...task,
+              statusName: task.statusId ? statusNames.get(task.statusId) ?? null : null,
+            })), NO_NAMES),
+          );
         }
         if (lines.length === 1) lines.push("No tasks.");
         return lines.join("\n");
@@ -100,15 +106,22 @@ export function registerViewTools(server: McpServer, ctx: McpAuthContext): void 
     "search",
     {
       title: "Search",
-      description: "Case-insensitive text search across task titles and notes, collection names and label names.",
+      description: "Case-insensitive text search across task titles and notes, collection names and label names. Task results include their status.",
       inputSchema: { query: z.string().min(2).max(200) },
       annotations: READ_ONLY,
     },
     ({ query }) =>
       runTool(async () => {
         const results = await searchEntities(ctx.userId, query);
-        const block = (title: string, items: { id: string; text: string }[]) =>
-          items.length === 0 ? [] : [`${title}:`, ...items.map((item) => `- ${item.text} · id:${item.id}`)];
+        const block = (title: string, items: { id: string; text: string; statusName?: string | null }[]) =>
+          items.length === 0 ? [] : [
+            `${title}:`,
+            ...items.map(({ id, text, statusName }) => [
+              `- ${text}`,
+              ...(statusName === undefined ? [] : [formatStatusLabel(statusName)]),
+              `id:${id}`,
+            ].join(" · ")),
+          ];
         const lines = [
           ...block("Tasks", results.tasks),
           ...block("Collections", results.collections),
@@ -124,23 +137,25 @@ export function registerViewTools(server: McpServer, ctx: McpAuthContext): void 
       title: "Filter tasks",
       description: [
         "Run a filter query over all tasks the user can see. Syntax:",
-        "#Collection, @label, p1..p4, today, overdue, no date, due: YYYY-MM-DD, due before: YYYY-MM-DD,",
+        "#Collection, status:Ideas, @label, p1..p4, today, overdue, no date, due: YYYY-MM-DD, due before: YYYY-MM-DD,",
         'due after: YYYY-MM-DD, assigned to: me, "quoted text". Combine with & (and), | (or), ! (not) and parentheses.',
-        "Example: (today | overdue) & p1",
+        'Status names match exactly, ignoring case. Quote names with spaces: status:"A fazer".',
+        "Example: #bulletplanner.org & status:Ideas",
       ].join(" "),
       inputSchema: { query: z.string().min(1).max(500) },
       annotations: READ_ONLY,
     },
     ({ query }) =>
       runTool(async () => {
+        let expr;
         try {
-          parseFilter(query);
+          expr = parseFilter(query);
         } catch (err) {
           throw new ToolInputError(`Invalid filter: ${(err as Error).message}`);
         }
         const today = todayFor(await getUserTimezone(ctx.userId), ctx.now());
-        const tasks = await evaluateFilterQuery(ctx.userId, query, today);
-        return formatTaskList(tasks, new Map(), "No tasks match.");
+        const tasks = await evaluateTaskFilter(ctx.userId, expr, today);
+        return formatTaskList(tasks, NO_NAMES, "No tasks match.");
       }),
   );
 }

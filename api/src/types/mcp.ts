@@ -26,6 +26,7 @@ export interface McpTaskLike {
   labels?: Array<{ name: string }>;
   labelNames?: string[];
   collectionName?: string;
+  statusName?: string | null;
 }
 
 export interface ResolvedDue {

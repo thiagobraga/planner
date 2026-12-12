@@ -34,6 +34,8 @@ export function printFilter(e: FilterExpr): string {
     }
     case 'collection':
       return `#${e.name}`;
+    case 'status':
+      return /^[^ \t\r\n()&|!"\\]+$/.test(e.name) ? `status:${e.name}` : `status:"${escapeQuoted(e.name)}"`;
     case 'label':
       return `@${e.name}`;
     case 'priority':

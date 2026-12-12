@@ -17,6 +17,10 @@ export function dateKey(value: string | Date): string {
   return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
 }
 
+export function formatStatusLabel(name: string | null): string {
+  return name === null ? "no status" : `status:${name}`;
+}
+
 /**
  * One line per task, compact enough that a day's worth fits in an agent's
  * context, with the id last so the agent can act on it.
@@ -35,6 +39,7 @@ export function formatTaskLine(task: McpTaskLike, collectionNames: Map<string, s
 
   const collection = task.collectionName ?? (task.collectionId ? collectionNames.get(task.collectionId) : undefined);
   if (collection) parts.push(`#${collection}`);
+  if (task.statusName !== undefined) parts.push(formatStatusLabel(task.statusName));
 
   parts.push(`id:${task.id}`);
   return parts.join(" · ");

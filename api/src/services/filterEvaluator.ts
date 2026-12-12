@@ -10,6 +10,8 @@ function matches(expr: FilterExpr, task: EvalTask, ctx: EvalContext): boolean {
       return !matches(expr.expr, task, ctx);
     case 'collection':
       return task.collectionName === expr.name;
+    case 'status':
+      return task.statusName?.toLowerCase() === expr.name.toLowerCase();
     case 'label':
       return task.labelNames.includes(expr.name);
     case 'priority':
