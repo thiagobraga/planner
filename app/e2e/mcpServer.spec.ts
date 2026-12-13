@@ -154,17 +154,19 @@ test.describe('MCP server', () => {
           }
         });
 
-        await test.step('Move the guide to Backlog and the workflow to Fazendo via update_task', async () => {
+        await test.step('Move the guide to Backlog via MCP and see it there without reloading', async () => {
           expect(await callMcp(agent, 'update_task', { id: guide.id, status: 'Backlog' })).toContain(`Updated - [ ] ${guide.title}`);
-          expect(await callMcp(agent, 'update_task', { id: workflow.id, status: 'Fazendo' })).toContain(`Updated - [ ] ${workflow.title}`);
+          await expect(backlogColumn.getByText(guide.title, { exact: true })).toBeInViewport();
+          await expect(ideasColumn.getByText(guide.title, { exact: true })).toHaveCount(0);
+          await expect(ideasColumn.getByText(workflow.title, { exact: true })).toBeInViewport();
+          expect(navigations).toEqual([]);
         });
 
-        await test.step('See each card in its destination column without a page reload', async () => {
-          await expect(backlogColumn.getByText(guide.title, { exact: true })).toBeInViewport();
+        await test.step('Move the workflow to Fazendo via MCP and see it there without reloading', async () => {
+          expect(await callMcp(agent, 'update_task', { id: workflow.id, status: fazendo.id })).toContain(`Updated - [ ] ${workflow.title}`);
           await expect(fazendoColumn.getByText(workflow.title, { exact: true })).toBeInViewport();
-          for (const { title } of tasks) {
-            await expect(ideasColumn.getByText(title, { exact: true })).toHaveCount(0);
-          }
+          await expect(ideasColumn.getByText(workflow.title, { exact: true })).toHaveCount(0);
+          await expect(backlogColumn.getByText(guide.title, { exact: true })).toBeInViewport();
           expect(navigations).toEqual([]);
           await test.info().attach('Backlog and Fazendo after the MCP moves', {
             body: await page.screenshot(),
