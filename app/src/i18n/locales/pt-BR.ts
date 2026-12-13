@@ -121,6 +121,8 @@ export const portugueseBrazilCatalog = {
   'activity.completed': 'Concluiu',
   'activity.reopened': 'Reabriu',
   'activity.deleted': 'Excluiu',
+  'activity.archived': 'Arquivou',
+  'activity.moved': 'Moveu',
   'activity.untitled': 'uma tarefa',
   'activity.via': 'via {{name}}',
   'activity.empty': 'Nenhuma atividade de agentes ainda.',

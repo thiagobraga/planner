@@ -174,6 +174,8 @@ export const englishCatalog = {
   'activity.completed': 'Completed',
   'activity.reopened': 'Reopened',
   'activity.deleted': 'Deleted',
+  'activity.archived': 'Archived',
+  'activity.moved': 'Moved',
   'activity.untitled': 'a task',
   'activity.via': 'via {{name}}',
   'activity.empty': 'No agent activity yet.',

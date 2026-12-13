@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { forwardTo } from "./mockPool.js";
 
 const mockQuery = vi.fn();
 const mockClientQuery = vi.fn();
@@ -57,6 +58,7 @@ function makeRow(overrides: Record<string, unknown> = {}) {
 describe("collectionService", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockClientQuery.mockImplementation(forwardTo(mockQuery));
   });
 
   describe("listCollections", () => {
@@ -140,6 +142,7 @@ describe("collectionService", () => {
       mockQuery.mockResolvedValueOnce({ rows: [makeRow({ id: "parent-1" })] }); // parent exists + owned
       mockQuery.mockResolvedValueOnce({ rows: [] }); // isSelfOrDescendant returns false
       mockQuery.mockResolvedValueOnce({ rows: [{ max_depth: 4 }] }); // depth check
+      mockQuery.mockResolvedValueOnce({ rows: [{ height: 1 }] }); // moved subtree height
 
       await expect(updateCollection("col-1", "user-1", { parentId: "parent-1" })).rejects.toMatchObject({
         code: "MAX_DEPTH_EXCEEDED",

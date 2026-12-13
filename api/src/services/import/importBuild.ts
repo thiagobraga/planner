@@ -17,6 +17,32 @@ export interface NormalizedImport {
   collectionId: string;
   parentTaskId: string | null;
   checklists: "tasks" | "text";
+  /** Absent unless asked for, so the source hash of a plain import does not change. */
+  dueDate?: string;
+  dueTime?: string;
+  sectionId?: string;
+  statusId?: string;
+  completed?: boolean;
+}
+
+function cardFields(input: Partial<MarkdownImportInput>) {
+  const fields: Pick<NormalizedImport, "dueDate" | "dueTime" | "sectionId" | "statusId" | "completed"> = {};
+  const take = (field: "dueDate" | "dueTime" | "sectionId" | "statusId", pattern: RegExp, expected: string) => {
+    const value = input[field];
+    if (value === undefined || value === null) return;
+    if (typeof value !== "string" || !pattern.test(value)) throw validationError(field, `${field} must be ${expected}`);
+    fields[field] = value;
+  };
+  take("dueDate", /^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD");
+  take("dueTime", /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/, "HH:MM");
+  take("sectionId", UUID_RE, "a uuid");
+  take("statusId", UUID_RE, "a uuid");
+  if (input.completed !== undefined) {
+    if (typeof input.completed !== "boolean") throw validationError("completed", "completed must be a boolean");
+    fields.completed = input.completed;
+  }
+  if (fields.dueTime && !fields.dueDate) throw validationError("dueTime", "dueTime needs a dueDate");
+  return fields;
 }
 
 /** Boundary validation: shapes, sizes and ids. Access is checked against the database later. */
@@ -50,13 +76,16 @@ export function normalizeImport(body: unknown): NormalizedImport {
     collectionId,
     parentTaskId,
     checklists,
+    ...cardFields(input),
   };
 }
 
 /** Same hash means the same request: same source bytes, destination and options. */
 export function importHash(input: NormalizedImport): string {
-  const { title, plan, task, collectionId, parentTaskId, checklists } = input;
-  return crypto.createHash("sha256").update(JSON.stringify({ title, plan, task, collectionId, parentTaskId, checklists })).digest("hex");
+  // Key order and omitted-when-unset fields keep hashes of earlier imports valid.
+  const { title, plan, task, collectionId, parentTaskId, checklists, dueDate, dueTime, sectionId, statusId, completed } = input;
+  const content = { title, plan, task, collectionId, parentTaskId, checklists, dueDate, dueTime, sectionId, statusId, completed };
+  return crypto.createHash("sha256").update(JSON.stringify(content)).digest("hex");
 }
 
 export interface BuiltImport {
@@ -65,8 +94,50 @@ export interface BuiltImport {
   warnings: string[];
 }
 
+/**
+ * Cut a build into cards of at most 200 subtasks each, between top-level
+ * checklist items, so every card keeps the prose around its own items.
+ */
+function splitBuild(built: BuiltImport): BuiltImport[] {
+  const byKey = new Map(built.tasks.map((task) => [task.key, task]));
+  const parts: BuiltImport[] = [{ blocks: [], tasks: [], warnings: built.warnings }];
+  let held = 0;
+  for (const block of built.blocks) {
+    const task = block.type === "taskReference" ? byKey.get(String(block.attrs?.key)) : undefined;
+    if (task) {
+      const size = countTasks([task]);
+      if (size > MAX_IMPORT_TASKS) throw validationError("plan", `One checklist item holds more than ${MAX_IMPORT_TASKS} subtasks`);
+      if (held + size > MAX_IMPORT_TASKS) {
+        parts.push({ blocks: [], tasks: [], warnings: built.warnings });
+        held = 0;
+      }
+      held += size;
+      parts.at(-1)!.tasks.push(task);
+    }
+    parts.at(-1)!.blocks.push(block);
+  }
+  return parts;
+}
+
+/** The cards an import makes: one, or several when `split` allows more than 200 subtasks. */
+export function buildCards(input: NormalizedImport, rootDepth: number, split: boolean): { input: NormalizedImport; built: BuiltImport }[] {
+  const built = buildImport(input, rootDepth);
+  const total = countTasks(built.tasks);
+  if (total <= MAX_IMPORT_TASKS) return [{ input, built }];
+  if (!split) throw validationError("plan", `An import creates at most ${MAX_IMPORT_TASKS} subtasks; this one has ${total}`);
+  const parts = splitBuild(built);
+  return parts.map((part, index) => ({
+    input: {
+      ...input,
+      sourcePath: index === 0 ? input.sourcePath : `${input.sourcePath}#${index + 1}`,
+      title: `${input.title.slice(0, 480)} (${index + 1}/${parts.length})`,
+    },
+    built: part,
+  }));
+}
+
 /** Parse plan.md and task.md into one document; task.md keeps its own heading. */
-export function buildImport(input: NormalizedImport, rootDepth: number): BuiltImport {
+function buildImport(input: NormalizedImport, rootDepth: number): BuiltImport {
   const maxDepth = MAX_DEPTH - rootDepth;
   const options = { checklists: input.checklists, maxDepth };
   const plan = parseMarkdown(input.plan, { ...options, keyPrefix: "p" });
@@ -80,8 +151,6 @@ export function buildImport(input: NormalizedImport, rootDepth: number): BuiltIm
     warnings.push(...task.warnings.map((warning) => `task.md: ${warning}`));
   }
   if (maxDepth < 1 && tasks.length > 0) throw validationError("parentTaskId", "The parent is too deep to hold imported subtasks");
-  const total = countTasks(tasks);
-  if (total > MAX_IMPORT_TASKS) throw validationError("plan", `An import creates at most ${MAX_IMPORT_TASKS} subtasks; this one has ${total}`);
   return { blocks, tasks, warnings: [...new Set(warnings)] };
 }
 
