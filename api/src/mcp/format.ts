@@ -4,6 +4,10 @@ import type { RecurrenceRule } from "../types/recurrence.js";
 
 export const MAX_LISTED = 100;
 
+export function moreLine(remaining: number, offset: number): string {
+  return `...and ${remaining} more. Call again with offset: ${offset}.`;
+}
+
 function recurrenceLabel(rule: Partial<RecurrenceRule>): string {
   let label = "recurring";
   if (rule.fromCompletion) label += " from completion";
@@ -40,6 +44,7 @@ export function formatTaskLine(task: McpTaskLike, collectionNames: Map<string, s
 
   const collection = task.collectionName ?? (task.collectionId ? collectionNames.get(task.collectionId) : undefined);
   if (collection) parts.push(`#${collection}`);
+  if (task.sectionName) parts.push(`section:${task.sectionName}`);
   if (task.statusName !== undefined) parts.push(formatStatusLabel(task.statusName));
 
   parts.push(`id:${task.id}`);
@@ -54,7 +59,7 @@ export function formatTaskList(
   if (tasks.length === 0) return empty;
   const lines = tasks.slice(0, MAX_LISTED).map((task) => formatTaskLine(task, collectionNames));
   if (tasks.length > MAX_LISTED) {
-    lines.push(`...and ${tasks.length - MAX_LISTED} more. Narrow it down with filter_tasks.`);
+    lines.push(moreLine(tasks.length - MAX_LISTED, MAX_LISTED));
   }
   return lines.join("\n");
 }

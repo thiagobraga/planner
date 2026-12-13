@@ -1,13 +1,46 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { createCollection, listCollections } from "../../services/collectionService.js";
+import {
+  archiveCollection,
+  createCollection,
+  deleteCollection,
+  describeCollectionDeletion,
+  listCollections,
+  updateCollection,
+} from "../../services/collectionService.js";
 import { listLabels } from "../../services/labelService.js";
 import type { McpAuthContext } from "../../types/mcp.js";
 import { listStatuses } from "../../services/statusService.js";
-import { resolveCollection } from "../resolve.js";
+import { confirmName, requireConfirm } from "../confirm.js";
+import { resolveCollection, ToolInputError } from "../resolve.js";
 import { runTool } from "../toolkit.js";
 
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false } as const;
+const EDIT = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
+const REMOVE = { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false } as const;
+
+const collectionRef = z.string().min(1).describe("Collection name or id");
+const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+
+/** Archived collections are hidden from names but still reachable by id. */
+async function findCollection(userId: string, ref: string) {
+  const collections = await listCollections(userId);
+  const byId = collections.find((c) => c.id === ref);
+  if (byId) return byId;
+  const { id } = await resolveCollection(userId, ref);
+  return collections.find((c) => c.id === id)!;
+}
+
+/** Sidebar order is per parent: renumber the siblings around the new place. */
+async function placeAmongSiblings(userId: string, collectionId: string, position: number) {
+  const owned = (await listCollections(userId)).filter((c) => c.userId === userId && !c.isArchived && !c.isInbox);
+  const moving = owned.find((c) => c.id === collectionId)!;
+  const siblings = owned.filter((c) => c.parentId === moving.parentId && c.id !== collectionId);
+  siblings.splice(position, 0, moving);
+  for (const [orderValue, sibling] of siblings.entries()) {
+    if (sibling.orderValue !== orderValue) await updateCollection(sibling.id, userId, { orderValue });
+  }
+}
 
 export function registerCollectionTools(server: McpServer, ctx: McpAuthContext): void {
   server.registerTool(
@@ -84,6 +117,74 @@ export function registerCollectionWriteTools(server: McpServer, ctx: McpAuthCont
         const parentId = parent === undefined ? undefined : (await resolveCollection(ctx.userId, parent)).id;
         const collection = await createCollection(ctx.userId, { name, color: color ?? "#c9483b", parentId, view });
         return `Created collection ${collection.name}${view ? ` (${view})` : ""} · id:${collection.id}`;
+      }),
+  );
+
+  server.registerTool(
+    "update_collection",
+    {
+      title: "Update collection",
+      description: "Rename or recolor a collection, move it inside another one (parent: null makes it a root collection), or reorder it among its siblings.",
+      inputSchema: {
+        collection: collectionRef,
+        name: z.string().trim().min(1).max(120).optional(),
+        color: hexColor.optional(),
+        parent: collectionRef.nullable().optional(),
+        position: z.number().int().min(0).optional().describe("Zero-based place among its siblings"),
+      },
+      annotations: EDIT,
+    },
+    ({ collection, name, color, parent, position }) =>
+      runTool(async () => {
+        const target = await findCollection(ctx.userId, collection);
+        if (name === undefined && color === undefined && parent === undefined && position === undefined) {
+          throw new ToolInputError("Pass a name, color, parent or position.");
+        }
+        if (name !== undefined || color !== undefined || parent !== undefined) {
+          const parentId = parent === undefined || parent === null ? parent : (await resolveCollection(ctx.userId, parent)).id;
+          await updateCollection(target.id, ctx.userId, { name, color, parentId });
+        }
+        if (position !== undefined) await placeAmongSiblings(ctx.userId, target.id, position);
+        return `Updated collection ${name ?? target.name} · id:${target.id}`;
+      }),
+  );
+
+  server.registerTool(
+    "archive_collection",
+    {
+      title: "Archive collection",
+      description: "Hide a collection while keeping its tasks. Prefer this over delete_collection. Unarchiving is done in the app.",
+      inputSchema: { collection: collectionRef },
+      annotations: REMOVE,
+    },
+    ({ collection }) =>
+      runTool(async () => {
+        const target = await findCollection(ctx.userId, collection);
+        await archiveCollection(target.id, ctx.userId);
+        return `Archived collection ${target.name}. Its tasks are kept.`;
+      }),
+  );
+
+  server.registerTool(
+    "delete_collection",
+    {
+      title: "Delete collection",
+      description: "Permanently delete a collection with its tasks, sections and subcollections.",
+      inputSchema: { collection: collectionRef, confirm: confirmName },
+      annotations: REMOVE,
+    },
+    ({ collection, confirm }) =>
+      runTool(async () => {
+        const target = await findCollection(ctx.userId, collection);
+        const losses = await describeCollectionDeletion(target.id, ctx.userId);
+        requireConfirm(losses.name, confirm, [
+          [losses.subcollections, "subcollection"],
+          [losses.tasks, "task"],
+          [losses.sections, "section"],
+          [losses.collaborators, "collaborator"],
+        ]);
+        await deleteCollection(target.id, ctx.userId);
+        return `Deleted collection ${losses.name}.`;
       }),
   );
 }

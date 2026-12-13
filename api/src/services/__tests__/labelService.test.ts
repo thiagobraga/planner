@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { forwardTo } from "./mockPool.js";
 
 const mockQuery = vi.fn();
 const mockClientQuery = vi.fn();
@@ -43,6 +44,7 @@ function makeRow(overrides: Record<string, unknown> = {}) {
 describe("labelService", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockClientQuery.mockImplementation(forwardTo(mockQuery));
   });
 
   describe("listLabels", () => {

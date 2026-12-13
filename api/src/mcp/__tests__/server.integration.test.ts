@@ -69,8 +69,8 @@ describe("Planner MCP server (real PostgreSQL + Redis)", () => {
     const writeNames = (await writer.listTools()).tools.map((t) => t.name).sort();
 
     expect(readNames).toEqual([
-      "filter_tasks", "get_collection", "get_inbox", "get_task", "get_task_document", "get_today", "get_upcoming",
-      "list_activity", "list_collections", "list_habits", "list_labels", "list_statuses", "list_task_comments", "search",
+      "filter_tasks", "get_collection", "get_habit_history", "get_inbox", "get_task", "get_task_document", "get_today", "get_upcoming",
+      "list_activity", "list_collections", "list_habits", "list_labels", "list_sections", "list_statuses", "list_task_comments", "search",
     ]);
     expect(writeNames).toEqual(
       [
@@ -78,6 +78,13 @@ describe("Planner MCP server (real PostgreSQL + Redis)", () => {
         "add_comment", "claim_task", "complete_task", "create_collection", "create_task", "create_tasks_batch",
         "delete_task", "import_markdown", "log_habit", "move_task", "release_task", "reopen_task",
         "reschedule_tasks", "save_task_document", "undo_import", "update_task",
+        "archive_habit", "archive_habit_group", "create_habit", "create_habit_group", "delete_habit",
+        "delete_habit_group", "update_habit", "update_habit_group",
+        "archive_collection", "delete_collection", "update_collection",
+        "create_label", "create_section", "create_status", "delete_label", "delete_section", "delete_status",
+        "update_label", "update_section", "update_status",
+        "bulk_update_tasks", "postpone_task",
+        "start_import_job", "get_import_job", "update_comment", "delete_comment",
       ].sort(),
     );
 
