@@ -106,3 +106,21 @@ describe("MCP task actions", () => {
     }
   });
 });
+
+describe("MCP comments", () => {
+  it("edits and deletes a comment, and keeps another author's comment from being edited", async () => {
+    const { agent, ids: [id] } = await agentInWork(["A"]);
+    const commentId = /comment id:([0-9a-f-]{36})/.exec(await h.ok(agent, "add_comment", { task_id: id, body: "draft" }))![1]!;
+    const friendId = await h.addUser();
+    await pool.query("INSERT INTO collaborators (collection_id, user_id) SELECT collection_id, $2 FROM tasks WHERE id = $1", [id, friendId]);
+    const friend = await h.connect(["read", "write"], friendId);
+
+    expect((await h.call(friend, "update_comment", { comment_id: commentId, body: "hijack" })).isError).toBe(true);
+    await h.ok(agent, "update_comment", { comment_id: commentId, body: "final" });
+    expect(await h.ok(agent, "list_task_comments", { task_id: id })).toContain("final");
+
+    expect((await h.call(friend, "delete_comment", { comment_id: commentId })).isError).toBe(true);
+    await h.ok(agent, "delete_comment", { comment_id: commentId });
+    expect(await h.ok(agent, "list_task_comments", { task_id: id })).toBe("No comments.");
+  });
+});

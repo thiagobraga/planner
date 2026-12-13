@@ -3,7 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { DocumentNode } from "../../contracts/document.js";
 import { withActor } from "../../middleware/requestContext.js";
 import { listActivity } from "../../services/activityService.js";
-import { createComment, listComments } from "../../services/commentService.js";
+import { createComment, deleteComment, listComments, updateComment } from "../../services/commentService.js";
 import { documentToPlainText } from "../../services/document/plainText.js";
 import { editTaskDocumentBlocks, type DocumentBlockOperation } from "../../services/document/editBlocks.js";
 import { getTaskDocument } from "../../services/documentService.js";
@@ -231,6 +231,44 @@ export function registerDocumentWriteTools(server: McpServer, ctx: McpAuthContex
           assertUuid(task_id, "task id");
           const comment = await createComment(task_id, ctx.userId, body);
           return `Added comment id:${comment.id} on task id:${task_id}.`;
+        }),
+      ),
+  );
+
+  const commentId = z.string().describe("Comment id (from list_task_comments)");
+
+  server.registerTool(
+    "update_comment",
+    {
+      title: "Edit comment",
+      description: "Replace the text of a comment you wrote.",
+      inputSchema: { comment_id: commentId, body: z.string().min(1).max(15_000) },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    },
+    ({ comment_id, body }) =>
+      runTool(() =>
+        withActor(ctx.actor, async () => {
+          assertUuid(comment_id, "comment id");
+          await updateComment(comment_id, ctx.userId, body);
+          return `Updated comment id:${comment_id}.`;
+        }),
+      ),
+  );
+
+  server.registerTool(
+    "delete_comment",
+    {
+      title: "Delete comment",
+      description: "Delete one comment you wrote, or any comment on your own task.",
+      inputSchema: { comment_id: commentId },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+    },
+    ({ comment_id }) =>
+      runTool(() =>
+        withActor(ctx.actor, async () => {
+          assertUuid(comment_id, "comment id");
+          await deleteComment(comment_id, ctx.userId);
+          return `Deleted comment id:${comment_id}.`;
         }),
       ),
   );
