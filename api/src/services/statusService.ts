@@ -104,6 +104,12 @@ export async function listStatuses(collectionId: string, userId: string): Promis
   return result.rows.map((row) => formatStatus(row as StatusRow));
 }
 
+export async function countStatusTasks(statusId: string, userId: string): Promise<number> {
+  await verifyStatusAccess(statusId, userId);
+  const result = await pool.query(`SELECT COUNT(*)::int AS count FROM tasks WHERE status_id = $1`, [statusId]);
+  return result.rows[0].count as number;
+}
+
 interface DefaultStatusName {
   name: string;
   isCompletionStatus?: boolean;

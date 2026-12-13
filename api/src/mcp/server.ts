@@ -7,6 +7,7 @@ import { registerHabitReadTools, registerHabitWriteTools } from "./tools/habits.
 import { registerTaskTools } from "./tools/tasks.js";
 import { registerDocumentReadTools, registerDocumentWriteTools } from "./tools/documents.js";
 import { registerImportTools } from "./tools/imports.js";
+import { registerOrganizeReadTools, registerOrganizeWriteTools } from "./tools/organize.js";
 
 const INSTRUCTIONS = [
   "Planner is the user's task manager (a bullet journal).",
@@ -28,6 +29,7 @@ export function buildMcpServer(ctx: McpAuthContext): McpServer {
   registerCollectionTools(server, ctx);
   registerHabitReadTools(server, ctx);
   registerDocumentReadTools(server, ctx);
+  registerOrganizeReadTools(server, ctx);
 
   if (ctx.scopes.includes("write")) {
     registerCollectionWriteTools(server, ctx);
@@ -35,6 +37,7 @@ export function buildMcpServer(ctx: McpAuthContext): McpServer {
     registerHabitWriteTools(server, ctx);
     registerDocumentWriteTools(server, ctx);
     registerImportTools(server, ctx);
+    registerOrganizeWriteTools(server, ctx);
   }
 
   return server;

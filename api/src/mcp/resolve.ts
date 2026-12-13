@@ -2,6 +2,7 @@ import { parseDuePhrase } from "../services/dateService.js";
 import { listCollections } from "../services/collectionService.js";
 import { listStatuses } from "../services/statusService.js";
 import { listLabels } from "../services/labelService.js";
+import { listSections } from "../services/sectionService.js";
 import { listGroups, listHabits } from "../services/habitService.js";
 import { localDateInTimezone } from "../services/viewService.js";
 import type { NamedRef, ResolvedDue } from "../types/mcp.js";
@@ -66,7 +67,7 @@ function pickByName<T extends NamedRef>(items: T[], ref: string, kind: "collecti
   if (matches.length > 1) {
     throw new ToolInputError(`More than one ${kind} is named "${ref}": ${listing(matches)}. Pass the id instead.`);
   }
-  const scope = kind === "status" ? " in the task's collection" : "";
+  const scope = kind === "status" ? " in the task's collection" : kind === "section" ? " in that collection" : "";
   throw new ToolInputError(
     items.length === 0
       ? `No ${kind} named "${ref}"${scope}. There are none yet.`
@@ -95,6 +96,14 @@ export async function resolveHabit(userId: string, ref: string): Promise<NamedRe
 
 export async function resolveHabitGroup(userId: string, ref: string): Promise<NamedRef> {
   return pickByName(await listGroups(userId), ref, "habit group");
+}
+
+export async function resolveLabel(userId: string, ref: string): Promise<NamedRef> {
+  return pickByName(await listLabels(userId), ref, "label");
+}
+
+export async function resolveSection(userId: string, collectionId: string, ref: string): Promise<NamedRef> {
+  return pickByName(await listSections(collectionId, userId), ref, "section");
 }
 
 export function assertUuid(value: string, what = "id"): void {

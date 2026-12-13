@@ -70,7 +70,7 @@ describe("Planner MCP server (real PostgreSQL + Redis)", () => {
 
     expect(readNames).toEqual([
       "filter_tasks", "get_collection", "get_habit_history", "get_inbox", "get_task", "get_task_document", "get_today", "get_upcoming",
-      "list_activity", "list_collections", "list_habits", "list_labels", "list_statuses", "list_task_comments", "search",
+      "list_activity", "list_collections", "list_habits", "list_labels", "list_sections", "list_statuses", "list_task_comments", "search",
     ]);
     expect(writeNames).toEqual(
       [
@@ -81,6 +81,8 @@ describe("Planner MCP server (real PostgreSQL + Redis)", () => {
         "archive_habit", "archive_habit_group", "create_habit", "create_habit_group", "delete_habit",
         "delete_habit_group", "update_habit", "update_habit_group",
         "archive_collection", "delete_collection", "update_collection",
+        "create_label", "create_section", "create_status", "delete_label", "delete_section", "delete_status",
+        "update_label", "update_section", "update_status",
       ].sort(),
     );
 

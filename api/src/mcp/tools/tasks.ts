@@ -12,14 +12,14 @@ import {
 } from "../../services/taskService.js";
 import { getAccessibleTask } from "../../services/task/access.js";
 import { formatTask } from "../../services/task/format.js";
-import { listSections } from "../../services/sectionService.js";
-import type { McpAuthContext, NamedRef } from "../../types/mcp.js";
+import type { McpAuthContext } from "../../types/mcp.js";
 import { formatTaskLine } from "../format.js";
 import {
   assertUuid,
   resolveCollection,
   resolveDue,
   resolveLabels,
+  resolveSection,
   resolveStatus,
   ToolInputError,
   withRecurrenceOptions,
@@ -41,16 +41,6 @@ const until = z
   .string()
   .optional()
   .describe(`With a repeating due: last day an occurrence may fall on. ${DATE_HINT}`);
-
-async function resolveSection(userId: string, collectionId: string, ref: string): Promise<NamedRef> {
-  const sections = (await listSections(collectionId, userId)) as NamedRef[];
-  const byId = sections.find((s) => s.id === ref);
-  if (byId) return byId;
-  const matches = sections.filter((s) => s.name.toLowerCase() === ref.trim().toLowerCase());
-  if (matches.length === 1) return matches[0]!;
-  const available = sections.map((s) => `${s.name} (id:${s.id})`).join(", ") || "none";
-  throw new ToolInputError(`No single section named "${ref}" in that collection. Available: ${available}.`);
-}
 
 async function describe(ctx: McpAuthContext, task: Parameters<typeof formatTaskLine>[0]): Promise<string> {
   return formatTaskLine(task, await collectionNameMap(ctx.userId));

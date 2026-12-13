@@ -173,6 +173,16 @@ export async function listLabels(userId: string) {
   return result.rows.map((row) => formatLabel(row as LabelRow));
 }
 
+export async function countLabelTasks(labelId: string, userId: string): Promise<number> {
+  const result = await pool.query(
+    `SELECT COUNT(*)::int AS count FROM task_labels tl
+     INNER JOIN labels l ON l.id = tl.label_id
+     WHERE tl.label_id = $1 AND l.user_id = $2`,
+    [labelId, userId],
+  );
+  return result.rows[0].count as number;
+}
+
 export async function createLabel(userId: string, input: CreateLabelInput) {
   const name = validateName(input.name);
   const color = validateColor(input.color);
