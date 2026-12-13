@@ -21,7 +21,8 @@ export function useCollectionView(id: string, includeCompleted: boolean, ready =
     queryFn: () => fetchCollectionView(id, { includeCompleted, columns }),
     // Loading more keeps the board on screen; another collection starts blank.
     placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[1] === id ? previous : undefined),
-    staleTime: 30_000,
+    // List and board cache apart, so an edit on one leaves the other's copy old.
+    staleTime: 0,
     enabled: !!id && ready,
     retry: (count, error) => !isCollectionUnavailable(error) && count < 1,
   });

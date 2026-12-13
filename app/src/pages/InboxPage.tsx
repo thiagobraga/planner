@@ -89,7 +89,7 @@ export function InboxPage() {
     queryKey: inboxKey,
     queryFn: () => fetchInboxTasks({ includeCompleted, columns }),
     placeholderData: keepPreviousData,
-    staleTime: 30_000 });
+    staleTime: 0 }); // List and board cache apart, so either copy can be old.
 
   const [syncedData, setSyncedData] = useState(data);
   if (data !== syncedData) {

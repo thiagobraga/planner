@@ -21,6 +21,8 @@ export function useDailyTasks(from: string, to: string, columns?: ColumnQuery) {
     placeholderData: keepPreviousData,
     // Sync events keep it fresh; a focus refetch would overwrite rows mid-edit.
     refetchOnWindowFocus: false,
+    // List and board cache apart, so an edit on one leaves the other's copy old.
+    staleTime: 0,
   });
 
   const refresh = useCallback(() => {
