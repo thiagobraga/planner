@@ -121,7 +121,7 @@ Add to `/etc/hosts`: `planner.local`, `api.planner.local`, `db.planner.local`, `
 - `services/sectionService.ts` - section CRUD
 - `services/commentService.ts` - comment CRUD
 - `services/documentService.ts` - rich task documents (`task_documents`): read (stored, or a revision 0 seed from the plain description) and compare-and-swap save that re-derives `tasks.description` as plain text in the same transaction. `services/document/` holds the node/mark allowlist validator (`validate.ts`, `schema.ts`), the plain-text projection (`plainText.ts`) and SQL (`store.ts`, including the `DOCUMENT_EXISTS` guard on legacy description writes)
-- `services/import/` - Markdown spec import: `markdownParse.ts` (bounded line parser; checklist items become task placeholders, unsupported constructs stay as text with warnings), `importBuild.ts` (validation, hash, plan.md + task.md into one document), `importService.ts` (dry-run preview, apply in one transaction with an `import_manifests` row, exact retry returns the earlier import, undo deletes only unchanged created tasks)
+- `services/import/` - Markdown spec import (`importJobs.ts` runs background batches, state in Redis): `markdownParse.ts` (bounded line parser; checklist items become task placeholders, unsupported constructs stay as text with warnings), `importBuild.ts` (validation, hash, plan.md + task.md into one document), `importService.ts` (dry-run preview, apply in one transaction with an `import_manifests` row, exact retry returns the earlier import, undo deletes only unchanged created tasks)
 - `services/reminderService.ts` - reminder CRUD
 - `services/searchService.ts` - full-text search
 - `services/activityService.ts` - activity feed; `recordActivity()` is the only writer to `activity_events` and stamps the acting token or OAuth grant (`actor_type`, `api_token_id` / `oauth_grant_id`, `actor_label`) from the request context
@@ -135,7 +135,7 @@ Add to `/etc/hosts`: `planner.local`, `api.planner.local`, `db.planner.local`, `
 - `db/pool.ts` - PostgreSQL pool (max 20); `db/redis.ts` - three clients (general, pub, sub)
 - `parsers/` - Peggy-based filter DSL and date parsers
 - `engines/recurrenceEngine.ts` - daily/weekly/monthly/yearly recurrence
-- `mcp/` - MCP server for AI agents: `server.ts` builds a per-request `McpServer` (write tools only for write tokens), `tools/*` call services directly, `resolve.ts` maps names/natural dates to ids/ISO in the user's timezone, `format.ts` renders compact task lines ending in `id:<uuid>`
+- `mcp/` - MCP server for AI agents: `server.ts` builds a per-request `McpServer` (write tools only for write tokens), `tools/*` call services directly (`confirm.ts` gates deletes; `__tests__/authorization.integration.test.ts` must list every tool), `resolve.ts` maps names/natural dates to ids/ISO in the user's timezone, `format.ts` renders compact task lines ending in `id:<uuid>`
 - `routes/index.ts` - Aggregates all routes under `/api/v1/`
 
 All routes under `/api/v1/`. Route files: `auth`, `apiTokens`, `mcp`, `oauth`, `tasks`, `collections`, `labels`, `sections`, `views`, `filters`, `search`, `reminders`, `comments`, `documents`, `imports`, `preferences`, `activity`, `collaboration`, `daily`, `habits`, `habitGroups`, `statuses`, `savedColors`, `adminUsers`, `adminStats`.
@@ -238,7 +238,7 @@ GET/POST/PATCH/DELETE  /projects   /labels   /sections   /filters   /reminders  
 GET               /search?q=
 GET/PATCH         /preferences
 GET/POST/DELETE   /api-tokens           (session only)
-POST              /mcp                  (API or OAuth token; stateless Streamable HTTP MCP)
+POST              /mcp                  (API or OAuth token; stateless Streamable HTTP MCP; 2 MB body, 600/min per credential)
 GET/POST          /oauth/requests/:id[/decision]   GET/DELETE /oauth/grants   (session only)
 
 # Outside /api/v1 (OAuth 2.1 for MCP clients; issuer = PUBLIC_BASE_URL, defaults to CORS_ORIGIN)
