@@ -80,6 +80,7 @@ describe("Planner MCP server (real PostgreSQL + Redis)", () => {
         "reschedule_tasks", "save_task_document", "undo_import", "update_task",
         "archive_habit", "archive_habit_group", "create_habit", "create_habit_group", "delete_habit",
         "delete_habit_group", "update_habit", "update_habit_group",
+        "archive_collection", "delete_collection", "update_collection",
       ].sort(),
     );
 

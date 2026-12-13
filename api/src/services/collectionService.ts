@@ -53,6 +53,39 @@ async function getCollectionDepth(collectionId: string): Promise<number> {
   return (result.rows[0]?.max_depth ?? 1) as number;
 }
 
+/** Levels in the subtree rooted here; 1 for a leaf. */
+async function getSubtreeHeight(collectionId: string): Promise<number> {
+  const result = await pool.query(
+    `WITH RECURSIVE subtree AS (
+       SELECT id, 1 AS level FROM collections WHERE id = $1
+       UNION ALL
+       SELECT c.id, s.level + 1 FROM collections c INNER JOIN subtree s ON c.parent_id = s.id
+     )
+     SELECT MAX(level) AS height FROM subtree`,
+    [collectionId],
+  );
+  return Number(result.rows[0]?.height ?? 1);
+}
+
+/** Everything that deleting this collection would take with it. */
+export async function describeCollectionDeletion(collectionId: string, userId: string) {
+  const collection = await verifyCollectionOwnership(collectionId, userId);
+  const result = await pool.query(
+    `WITH RECURSIVE subtree AS (
+       SELECT id FROM collections WHERE id = $1
+       UNION ALL
+       SELECT c.id FROM collections c INNER JOIN subtree s ON c.parent_id = s.id
+     )
+     SELECT (SELECT COUNT(*) - 1 FROM subtree)::int AS subcollections,
+            (SELECT COUNT(*) FROM tasks WHERE collection_id IN (SELECT id FROM subtree))::int AS tasks,
+            (SELECT COUNT(*) FROM sections WHERE collection_id IN (SELECT id FROM subtree))::int AS sections,
+            (SELECT COUNT(*) FROM collaborators WHERE collection_id IN (SELECT id FROM subtree))::int AS collaborators`,
+    [collectionId],
+  );
+  const counts = result.rows[0] as { subcollections: number; tasks: number; sections: number; collaborators: number };
+  return { name: collection.name, ...counts };
+}
+
 // True if candidateId equals targetId or is one of its descendants - used to block
 // reparenting cycles (a collection cannot be moved under itself or its own subtree).
 async function isSelfOrDescendant(candidateId: string, targetId: string): Promise<boolean> {
@@ -74,7 +107,10 @@ async function isSelfOrDescendant(candidateId: string, targetId: string): Promis
 async function assertValidParent(parentId: string | null, collectionId: string, userId: string): Promise<void> {
   if (parentId === null) return;
 
-  await verifyCollectionOwnership(parentId, userId);
+  const parent = await verifyCollectionOwnership(parentId, userId);
+  if (parent.is_inbox) {
+    throw new AppError({ code: 'VALIDATION_ERROR', message: 'Inbox cannot contain collections', statusCode: 400 });
+  }
   if (await isSelfOrDescendant(parentId, collectionId)) {
     throw new AppError({
       code: 'VALIDATION_ERROR',
@@ -82,7 +118,8 @@ async function assertValidParent(parentId: string | null, collectionId: string, 
       statusCode: 400,
     });
   }
-  if ((await getCollectionDepth(parentId)) >= 4) {
+  // The whole subtree moves, so its height counts against the cap too.
+  if ((await getCollectionDepth(parentId)) + (await getSubtreeHeight(collectionId)) > 4) {
     throw new AppError({
       code: 'MAX_DEPTH_EXCEEDED',
       message: 'Maximum collection nesting depth of 4 exceeded',
@@ -204,6 +241,10 @@ export async function createCollection(userId: string, input: CreateCollectionIn
 
 export async function updateCollection(collectionId: string, userId: string, input: UpdateCollectionInput) {
   const collection = await verifyCollectionOwnership(collectionId, userId);
+
+  if (collection.is_inbox && input.parentId !== undefined && input.parentId !== null) {
+    throw new AppError({ code: 'INBOX_PROTECTED', message: 'Inbox collection cannot be moved', statusCode: 400 });
+  }
 
   if (collection.is_inbox && input.name !== undefined) {
     throw new AppError({
