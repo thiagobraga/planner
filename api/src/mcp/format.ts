@@ -1,3 +1,4 @@
+import { printFilter } from "../parsers/filterPrinter.js";
 import type { McpTaskLike } from "../types/mcp.js";
 import type { RecurrenceRule } from "../types/recurrence.js";
 
@@ -18,7 +19,7 @@ export function dateKey(value: string | Date): string {
 }
 
 export function formatStatusLabel(name: string | null): string {
-  return name === null ? "no status" : `status:${name}`;
+  return name === null ? "no status" : printFilter({ type: "status", name });
 }
 
 /**

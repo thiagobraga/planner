@@ -162,7 +162,7 @@ describe("POST /api/v1/mcp (real PostgreSQL + Redis)", () => {
     });
 
     it("names only the task collection's options when a status is unknown or belongs elsewhere", async () => {
-      for (const status of ["Missing", foreignStatus]) {
+      for (const status of ["Missing", "#Backlog", foreignStatus]) {
         const result = await call(writeAuth, "update_task", { id: first, status });
         expect(result.isError).toBe(true);
         const message = result.content[0].text;
@@ -172,6 +172,55 @@ describe("POST /api/v1/mcp (real PostgreSQL + Redis)", () => {
         }
         expect(message).not.toContain("Elsewhere");
       }
+    });
+
+    it("uses literal status names for moves, including prefixes and spaces", async () => {
+      await pool.query(
+        `INSERT INTO task_statuses (collection_id, name)
+         SELECT collection_id, unnest($2::text[]) FROM tasks WHERE id = $1`,
+        [first, ["QA", "#QA", "@Review", " Ready ", "ΟΣ"]],
+      );
+
+      for (const [requested, expected] of [["#QA", "#QA"], ["@Review", "@Review"], [" Ready ", " Ready "], ["οσ", "ΟΣ"]]) {
+        const result = await call(writeAuth, "update_task", { id: first, status: requested });
+        expect(result.isError, result.content[0].text).toBeFalsy();
+        const { rows: [task] } = await pool.query(
+          "SELECT s.name FROM tasks t JOIN task_statuses s ON s.id = t.status_id WHERE t.id = $1", [first],
+        );
+        expect(task.name).toBe(expected);
+      }
+    });
+
+    it("returns a one-line status field that can be used as a filter", async () => {
+      const { rows: [status] } = await pool.query(
+        `INSERT INTO task_statuses (collection_id, name)
+         SELECT collection_id, $2 FROM tasks WHERE id = $1 RETURNING id`,
+        [first, "QA&\nReview"],
+      );
+      const move = await call(writeAuth, "update_task", { id: first, status: status.id });
+      expect(move.isError, move.content[0].text).toBeFalsy();
+      const field = 'status:"QA&\\nReview"';
+      const results = await Promise.all([
+        call(readAuth, "get_collection", { collection: "bulletplanner.org" }),
+        call(readAuth, "search", { query: "Status check first" }),
+        call(readAuth, "filter_tasks", { query: `#bulletplanner.org & ${field}` }),
+      ]);
+      for (const result of results) {
+        expect(result.isError, result.content[0].text).toBeFalsy();
+        const text: string = result.content[0].text;
+        const line = text.split("\n").find((row) => row.includes("Status check first"));
+        expect(line?.endsWith(` · ${field} · id:${first}`)).toBe(true);
+      }
+    });
+
+    it("filters by status in a hyphenated dotted collection", async () => {
+      await pool.query(
+        "UPDATE collections SET name = 'my-planner.org' WHERE user_id = $1 AND name = 'bulletplanner.org'", [userId],
+      );
+      const result = await call(readAuth, "filter_tasks", { query: "#my-planner.org & status:Ideas" });
+      expect(result.isError, result.content[0].text).toBeFalsy();
+      expect(result.content[0].text).toContain(`id:${first}`);
+      expect(result.content[0].text).not.toContain("Other idea");
     });
 
     it("rejects a status move with read scope and leaves the task in Ideas", async () => {

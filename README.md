@@ -232,9 +232,9 @@ Use `list_collections` before `create_collection`. The tool requires write scope
 
 ### Find and move tasks by status
 
-`get_collection` and `search` show the status next to each task. To list just the Ideas tasks, call `filter_tasks` with `#bulletplanner.org & status:Ideas`. Status names match exactly, ignoring case. Use quotes for names with spaces, for example `status:"A fazer"`.
+`get_collection` and `search` show the status next to each task. To list just the Ideas tasks, call `filter_tasks` with `#bulletplanner.org & status:Ideas`. Collection names can include dots and hyphens. Copy the `status:` field into a filter to match the full status name, ignoring case. Use quotes for names with spaces or operators, for example `status:"A fazer"`.
 
-Copy a task's `id:` value, then call `update_task` with only `id` and `status`, for example `{"id":"<task-id>","status":"Backlog"}`. This requires a read & write token. If the status is unknown, the error lists the valid names and IDs for the task's collection.
+Copy a task's `id:` value, then call `update_task` with only `id` and `status`, for example `{"id":"<task-id>","status":"Backlog"}`. Use the status name as stored, including any leading `#` or `@`, or use its ID. This requires a read & write token. If the status is unknown, the error lists the valid names and IDs for the task's collection.
 
 ### Agent workflow
 
