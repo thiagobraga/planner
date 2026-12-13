@@ -115,7 +115,7 @@ Add to `/etc/hosts`: `planner.local`, `api.planner.local`, `db.planner.local`, `
 - `repositories/dailyRepository.ts` - PostgreSQL query for Daily tasks; validation and view assembly stay in `dailyService.ts`
 - `services/filterService.ts` - saved filter CRUD + evaluation via Peggy DSL parser
 - `services/collectionService.ts` - collection (project) CRUD
-- `services/habitService.ts` - habit tracking, completions, streaks
+- `services/habitService.ts` - habit tracking, completions, streaks (groups, moves and shared helpers in `services/habit/`)
 - `services/preferencesService.ts` - user preferences (font, theme, etc.)
 - `services/labelService.ts` - label CRUD
 - `services/sectionService.ts` - section CRUD
@@ -126,7 +126,7 @@ Add to `/etc/hosts`: `planner.local`, `api.planner.local`, `db.planner.local`, `
 - `services/searchService.ts` - full-text search
 - `services/activityService.ts` - activity feed; `recordActivity()` is the only writer to `activity_events` and stamps the acting token or OAuth grant (`actor_type`, `api_token_id` / `oauth_grant_id`, `actor_label`) from the request context
 - `services/collaborationService.ts` - project collaboration
-- `services/statusService.ts` - task status CRUD (`task_statuses`)
+- `services/statusService.ts` - task status CRUD (`task_statuses`; defaults, delete and shared checks in `services/status/`)
 - `services/completionSync.ts` - reconciles task completion with the collection's completion status
 - `services/savedColorService.ts` - recently used color swatches (`user_saved_colors`), trimmed on every write
 - `services/passwordService.ts` - password validation, Argon2id hashing, reset tokens
