@@ -1,11 +1,13 @@
-import { Router, type Request, type Response, type NextFunction } from "express";
+import express, { Router, type Request, type Response, type NextFunction } from "express";
+import rateLimit from "express-rate-limit";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { buildMcpServer } from "../mcp/server.js";
 import { currentActor } from "../middleware/requestContext.js";
+import { DISABLE_RATE_LIMITS_IN_DEV, MCP_RATE_LIMIT_PER_MINUTE } from "../config.js";
 
 const router: ReturnType<typeof Router> = Router();
 
-router.post("/", async (req: Request, res: Response, next: NextFunction) => {
+function requireAgent(req: Request, res: Response, next: NextFunction) {
   // Agents only. Keeping browsers off this route means it never has to reason
   // about CSRF, which token requests skip.
   if (req.authMethod !== "token" && req.authMethod !== "oauth") {
@@ -14,7 +16,23 @@ router.post("/", async (req: Request, res: Response, next: NextFunction) => {
     });
     return;
   }
+  next();
+}
 
+const perCredential = rateLimit({
+  windowMs: 60 * 1000,
+  max: MCP_RATE_LIMIT_PER_MINUTE,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => DISABLE_RATE_LIMITS_IN_DEV,
+  keyGenerator: () => currentActor()!.credentialId,
+  message: { error: { code: "RATE_LIMITED", message: "Too many MCP requests. Retry after the time in the Retry-After header." } },
+});
+
+// Two spec files of 200k characters each, with room for JSON escaping.
+const body = express.json({ limit: "2mb" });
+
+router.post("/", requireAgent, perCredential, body, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const server = buildMcpServer({
       userId: req.userId!,
