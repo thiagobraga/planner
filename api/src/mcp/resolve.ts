@@ -6,6 +6,7 @@ import { listHabits } from "../services/habitService.js";
 import { localDateInTimezone } from "../services/viewService.js";
 import type { NamedRef, ResolvedDue } from "../types/mcp.js";
 import type { RecurrenceRule } from "../types/recurrence.js";
+import { statusNamePattern } from "../utils/statusName.js";
 
 /** A failure the agent can fix by changing its arguments; surfaced as a tool error, not a crash. */
 export class ToolInputError extends Error {}
@@ -49,8 +50,16 @@ function pickByName<T extends NamedRef>(items: T[], ref: string, kind: "collecti
   const byId = items.find((item) => item.id === ref);
   if (byId) return byId;
 
-  const wanted = ref.trim().replace(/^[#@]/, "").toLowerCase();
-  const matches = items.filter((item) => item.name.toLowerCase() === wanted);
+  let matches: T[];
+  if (kind === "status") {
+    const exact = items.find((item) => item.name === ref);
+    if (exact) return exact;
+    const pattern = statusNamePattern(ref);
+    matches = items.filter((item) => pattern.test(item.name));
+  } else {
+    const wanted = ref.trim().replace(/^[#@]/, "").toLowerCase();
+    matches = items.filter((item) => item.name.toLowerCase() === wanted);
+  }
   if (matches.length === 1) return matches[0]!;
 
   const listing = (list: T[]) => list.map((item) => `${item.name} (id:${item.id})`).join(", ");
