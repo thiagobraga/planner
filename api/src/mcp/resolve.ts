@@ -2,7 +2,7 @@ import { parseDuePhrase } from "../services/dateService.js";
 import { listCollections } from "../services/collectionService.js";
 import { listStatuses } from "../services/statusService.js";
 import { listLabels } from "../services/labelService.js";
-import { listHabits } from "../services/habitService.js";
+import { listGroups, listHabits } from "../services/habitService.js";
 import { localDateInTimezone } from "../services/viewService.js";
 import type { NamedRef, ResolvedDue } from "../types/mcp.js";
 import type { RecurrenceRule } from "../types/recurrence.js";
@@ -46,7 +46,7 @@ export function withRecurrenceOptions(
   return { ...due, recurrenceRule: rule };
 }
 
-function pickByName<T extends NamedRef>(items: T[], ref: string, kind: "collection" | "status" | "label" | "habit"): T {
+function pickByName<T extends NamedRef>(items: T[], ref: string, kind: "collection" | "status" | "label" | "habit" | "habit group" | "section"): T {
   const byId = items.find((item) => item.id === ref);
   if (byId) return byId;
 
@@ -91,6 +91,10 @@ export async function resolveLabels(userId: string, refs: string[]): Promise<str
 
 export async function resolveHabit(userId: string, ref: string): Promise<NamedRef> {
   return pickByName(await listHabits(userId), ref, "habit");
+}
+
+export async function resolveHabitGroup(userId: string, ref: string): Promise<NamedRef> {
+  return pickByName(await listGroups(userId), ref, "habit group");
 }
 
 export function assertUuid(value: string, what = "id"): void {
