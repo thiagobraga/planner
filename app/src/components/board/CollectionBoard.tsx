@@ -47,6 +47,8 @@ export function CollectionBoard(props: CollectionBoardProps) {
     if (props.groupBy !== 'status' || filed || seedRequested.current) return;
     seedRequested.current = true;
     apiSeedStatuses(props.collectionId)
+      // A first load still in flight predates the seed, and invalidate alone would reuse it.
+      .then(() => queryClient.cancelQueries({ queryKey: props.queryKey }))
       .then(() => queryClient.invalidateQueries({ queryKey: props.queryKey }))
       .catch(() => {
         seedRequested.current = false;
