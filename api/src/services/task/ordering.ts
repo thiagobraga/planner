@@ -166,6 +166,12 @@ export async function renumberOrderTableScope(
     membershipSql = `t.collection_id = $5 AND t.priority = $6`;
     membershipParams = [opts.collectionId, opts.priority];
   }
+  // Status and priority columns render by `position ?? order_value`; a move
+  // must splice into that same order or a card can land among hidden ones.
+  const orderSql =
+    opts.scopeType === 'day'
+      ? 'o.position ASC NULLS LAST, t.order_value ASC'
+      : 'COALESCE(o.position, t.order_value) ASC';
 
   const result = await client.query(
     `SELECT t.id AS task_id,
@@ -182,7 +188,7 @@ export async function renumberOrderTableScope(
      LEFT JOIN task_order o
        ON o.task_id = t.id AND o.scope_type = $2 AND o.scope_id = $3
      WHERE t.user_id = $1 AND t.id != $4 AND ${membershipSql}
-     ORDER BY o.position ASC NULLS LAST, t.order_value ASC, t.created_at ASC`,
+     ORDER BY ${orderSql}, t.created_at ASC`,
     [opts.userId, opts.scopeType, opts.scopeId, opts.movedTaskId, ...membershipParams],
   );
   const siblings = result.rows as {
