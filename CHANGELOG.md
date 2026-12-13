@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.43.0](https://github.com/thiagobraga/planner/compare/v0.42.0...v0.43.0) (2026-12-13)
+
+
+### Added
+
+* **mcp:** list and filter tasks by status ([b958ed8](https://github.com/thiagobraga/planner/commit/b958ed837b71f4c966acd480fdccce7670dcd79d))
+* **mcp:** list and move tasks by status ([1bb23b3](https://github.com/thiagobraga/planner/commit/1bb23b3ec52c78ee675d9310432a9076f08eeec0))
+
+
+### Fixed
+
+* **filters:** accept hyphenated collections and escaped status names ([8062086](https://github.com/thiagobraga/planner/commit/80620861dff9b83115dc8f560d377c238bd6ef3e))
+* **mcp:** keep each status listing on one filterable line ([3138a77](https://github.com/thiagobraga/planner/commit/3138a7712b143da15ec63c2fb3b8d4a3772b3a84))
+* **mcp:** match status names literally and by unicode case ([28b8010](https://github.com/thiagobraga/planner/commit/28b80101267aff33c589615ac40bcac6f2653428))
+
 ## [0.42.0](https://github.com/thiagobraga/planner/compare/v0.41.0...v0.42.0) (2026-12-09)
 
 
