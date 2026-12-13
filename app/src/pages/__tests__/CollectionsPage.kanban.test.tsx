@@ -107,7 +107,7 @@ describe('CollectionsPage kanban wiring', () => {
     expect(board).toHaveAttribute('data-presentation', 'kanban');
     expect(screen.queryByTestId('task-list')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Group: Priority' })).toBeInTheDocument();
-    expect(fetchCollectionView).toHaveBeenLastCalledWith(collectionId, { includeCompleted: false });
+    expect(fetchCollectionView).toHaveBeenLastCalledWith(collectionId, { includeCompleted: false, columns: { groupBy: 'priority', limits: {} } });
   });
 
   it('asks for completed tasks when the columns are grouped by status', async () => {
@@ -115,7 +115,7 @@ describe('CollectionsPage kanban wiring', () => {
     await renderPage();
 
     expect(await screen.findByTestId('collection-board')).toHaveAttribute('data-presentation', 'kanban-list');
-    expect(fetchCollectionView).toHaveBeenLastCalledWith(collectionId, { includeCompleted: true });
+    expect(fetchCollectionView).toHaveBeenLastCalledWith(collectionId, { includeCompleted: true, columns: { groupBy: 'status', limits: {} } });
     // Fetching before preferences load would ask once without completed tasks, then again with them.
     expect(fetchCollectionView).toHaveBeenCalledTimes(1);
   });

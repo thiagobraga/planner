@@ -1,4 +1,6 @@
 import { request } from './transport';
+import { viewPath } from './viewQuery';
+import type { ColumnQuery } from '../types/columns';
 import type { ApiCollection, ApiSection, ApiStatus, CollectionView } from '../types/api';
 
 // Collections ----------------------------------------------------------------
@@ -73,8 +75,8 @@ export async function apiArchiveCollection(id: string): Promise<ApiCollection> {
 }
 
 /** `includeCompleted` overrides the hide-completed preference (status boards fill their completion column). */
-export async function fetchCollectionView(id: string, options: { includeCompleted?: boolean } = {}): Promise<CollectionView> {
-  return request<CollectionView>(`/views/collection/${id}${options.includeCompleted ? '?include_completed=true' : ''}`);
+export async function fetchCollectionView(id: string, options: { includeCompleted?: boolean; columns?: ColumnQuery } = {}): Promise<CollectionView> {
+  return request<CollectionView>(viewPath(`/views/collection/${id}`, options));
 }
 
 // Statuses ------------------------------------------------------------------

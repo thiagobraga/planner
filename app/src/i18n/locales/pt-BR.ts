@@ -365,6 +365,7 @@ export const portugueseBrazilCatalog = {
   'board.preparing': 'Preparando quadro…',
   'board.dropHere': 'Solte o trabalho aqui',
   'board.addTaskFailed': 'Não foi possível adicionar a tarefa. Tente novamente.',
+  'board.loadMore': 'Carregar mais',
   'board.addColumn': 'Adicionar coluna',
   'board.completeTask': 'Concluir tarefa',
   'board.reopenTask': 'Reabrir tarefa',

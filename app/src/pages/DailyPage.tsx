@@ -24,10 +24,12 @@ import { useDailySync } from '../hooks/useDailySync';
 import { useDailyTaskActions } from '../hooks/useDailyTaskActions';
 import { useI18n } from '../i18n/I18nContext';
 import { fetchCollections, fetchCollectionView, apiMoveTask, apiMoveTaskToCollection } from '../api/client';
-import { apiToTask, buildSections, dateFromISO, dayLabel, flattenDaily, movedToCollection } from '../utils/dailySections';
+import { apiToTask, buildSections, dateFromISO, dayLabel, flattenDaily, movedToCollection, toReorganizeSections } from '../utils/dailySections';
+import { useColumnLimits } from '../hooks/useColumnLimits';
+import { useDailyColumns } from '../hooks/useDailyColumns';
 import { listDays } from '../utils/dailyListDays';
 import { useDailyView } from '../hooks/useDailyView';
-import type { DaySection } from '../types/daily';
+import type { ApiDailyView, DaySection } from '../types/daily';
 import type { ViewLayout } from '../types/view';
 import type { Task } from '../types/task';
 import { isNativeContextMenu } from '../utils/contextMenu';
@@ -51,26 +53,25 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
   const weekStart = prefs?.weekStart ?? 'sunday';
   // A List that includes today asks only from today on: earlier days arrive as overdue, in their own day.
   const fetchFrom = layout === 'list' && !monthLog && view.includesToday ? todayKey : view.from;
-  const { data: daily, isError: dailyFailed, refresh: refreshDaily } = useDailyTasks(fetchFrom, view.to);
+  const columnLimits = useColumnLimits(`${fetchFrom}:${view.to}`, layout === 'columns' ? 'day' : null);
+  const { data: daily, isError: dailyFailed, refresh: refreshDaily } = useDailyTasks(fetchFrom, view.to, columnLimits.query);
+
+  const toSections = useCallback(
+    (response: ApiDailyView) => buildSections(flattenDaily(response).map(apiToTask), locale, todayKey, dateFormat),
+    [locale, todayKey, dateFormat],
+  );
 
   // Rebuilt when preferences (locale/dateFormat) arrive after the data, so the
   // labels settle without another round trip. Local edits live in `sections`
   // until the next response replaces them.
   useEffect(() => {
-    if (daily) setSections(buildSections(flattenDaily(daily).map(apiToTask), locale, todayKey, dateFormat));
+    if (daily) setSections(toSections(daily));
     else if (dailyFailed) setSections(buildSections([], locale, todayKey, dateFormat));
-  }, [daily, dailyFailed, locale, todayKey, dateFormat]);
+  }, [daily, dailyFailed, toSections, locale, todayKey, dateFormat]);
 
   // Convert DaySection[] to ReorganizeSection[] for useReorganize hook
   const reorganizeSections = useMemo<ReorganizeSection[] | null>(
-    () =>
-      sections
-        .filter((s) => s.key <= todayKey)
-        .map((s) => ({
-          date: s.key,
-          label: s.label,
-          tasks: s.tasks,
-        })),
+    () => toReorganizeSections(sections, todayKey),
     [sections, todayKey],
   );
 
@@ -118,6 +119,7 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
     prefs,
     refreshDaily,
     setSections,
+    paged: layout === 'columns',
   });
 
   // Drag handling is lifted above the individual TaskLists so a task can move
@@ -183,7 +185,8 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
     },
     // Daily spans every collection, so a move here can reorder a list Inbox or a
     // Collection page is caching.
-    onMoved: () => {
+    onMoved: (input) => {
+      if (input.dueDate) columnLimits.grow(`day:${input.dueDate}`);
       qc.invalidateQueries({ queryKey: ['inbox'] });
       qc.invalidateQueries({ queryKey: ['collection'] });
     },
@@ -274,7 +277,21 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
     [sections, view.from, view.to, view.hideEmptyDays, todayKey, reorg.state, locale, dateFormat],
   );
 
-  const onReorganize = reorg.showButton && reorg.state !== 'preview' ? reorg.startPreview : undefined;
+  const columns = useDailyColumns({
+    daily,
+    from: fetchFrom,
+    to: view.to,
+    paged: layout === 'columns',
+    limits: columnLimits,
+    sections,
+    setSections,
+    toSections,
+    todayKey,
+    createCard: handleBoardCreate,
+    refreshDaily,
+    reorg,
+  });
+  const onReorganize = reorg.showButton && reorg.state !== 'preview' ? columns.organize : undefined;
   const taskListProps = {
     activeDragId,
     editingId,
@@ -324,7 +341,7 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
           <DailyReorganizeConfirm
             isVisible={reorg.state === 'preview'}
             onConfirm={reorg.confirmReorganize}
-            onCancel={reorg.cancelReorganize}
+            onCancel={columns.cancelOrganize}
           />
         }
       />
@@ -359,8 +376,10 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
           todayKey={todayKey}
           dateFormat={dateFormat}
           onToggle={handleToggle}
-          onCreate={handleBoardCreate}
+          onCreate={columns.createInColumn}
           onOrganize={onReorganize}
+          columnTotals={daily?.columnTotals}
+          onLoadMore={columnLimits.loadMore}
           presentation={view.style === 'cards' ? 'kanban' : 'kanban-list'}
           taskListProps={taskListProps}
         />

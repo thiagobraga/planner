@@ -1,6 +1,7 @@
 import { Fragment, useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { PlaceholderBullet } from '../components/ui/PlaceholderBullet';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useColumnLimits } from '../hooks/useColumnLimits';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { TaskList } from '../components/TaskList';
 import { SectionHeader } from '../components/SectionHeader';
@@ -77,10 +78,17 @@ export function InboxPage() {
   const inboxCollectionId = allCollections?.find((collection) => collection.isInbox)?.id ?? knownInboxId;
   const boardPreferences = useBoardPreferences(inboxCollectionId, preferences);
   const { includeCompleted } = boardPreferences;
-  const inboxKey = useMemo(() => (includeCompleted ? ['inbox', 'with-completed'] : ['inbox']), [includeCompleted]);
+  const onBoard = boardPreferences.view === 'kanban' || boardPreferences.view === 'kanban-list';
+  const columnLimits = useColumnLimits(`${inboxCollectionId}:${boardPreferences.groupBy}`, onBoard ? boardPreferences.groupBy : null);
+  const columns = columnLimits.query;
+  const inboxKey = useMemo(
+    () => ['inbox', ...(includeCompleted ? ['with-completed'] : []), ...(columns ? [columns] : [])],
+    [includeCompleted, columns],
+  );
   const { data } = useQuery({
     queryKey: inboxKey,
-    queryFn: () => fetchInboxTasks({ includeCompleted }),
+    queryFn: () => fetchInboxTasks({ includeCompleted, columns }),
+    placeholderData: keepPreviousData,
     staleTime: 30_000 });
 
   const [syncedData, setSyncedData] = useState(data);
@@ -188,6 +196,8 @@ export function InboxPage() {
             completionStatusId={data.completionStatusId}
             sections={data.sections}
             boardOrder={data.boardOrder}
+            columnTotals={data.columnTotals}
+            limits={columnLimits}
             onToggle={(taskId) => handleToggle(taskId)}
               presentation={boardPreferences.view === 'kanban-list' ? 'kanban-list' : 'kanban'}
             taskListProps={{

@@ -11,7 +11,8 @@ import {
   apiUpdateStatus,
 } from '../../api/client';
 import { useI18n } from '../../i18n/I18nContext';
-import { buildColumns } from '../../utils/boardColumns';
+import { buildColumns, withHidden } from '../../utils/boardColumns';
+import { columnScope } from '../../utils/boardMove';
 import type { BoardColumn as BoardColumnModel } from '../../types/board';
 import { useBoardColumnDrag } from '../../hooks/useBoardColumnDrag';
 import { useBoardDrag } from '../../hooks/useBoardDrag';
@@ -52,16 +53,20 @@ export function CollectionBoard(props: CollectionBoardProps) {
       });
   }, [props.collectionId, props.groupBy, props.queryKey, props.statuses.length, props.tasks, queryClient]);
 
-  const projectedColumns = useMemo(() => buildColumns({
-    groupBy: props.groupBy,
-    tasks: boardTasks,
-    statuses: props.statuses,
-    completionStatusId,
-    sections: props.sections,
-    boardOrder,
-    noSectionTitle: t('board.noSection'),
-    priorityTitle: (priority) => t('board.priority', { priority }),
-  }), [boardOrder, boardTasks, completionStatusId, props.groupBy, props.sections, props.statuses, t]);
+  const projectedColumns = useMemo(() => {
+    const build = (tasks: typeof boardTasks, order: typeof boardOrder) => buildColumns({
+      groupBy: props.groupBy,
+      tasks,
+      statuses: props.statuses,
+      completionStatusId,
+      sections: props.sections,
+      boardOrder: order,
+      noSectionTitle: t('board.noSection'),
+      priorityTitle: (priority) => t('board.priority', { priority }),
+    });
+    // Hidden counts come from what the server sent, so a drag keeps both totals right.
+    return withHidden(build(boardTasks, boardOrder), build(props.tasks, props.boardOrder), props.columnTotals);
+  }, [boardOrder, boardTasks, completionStatusId, props.boardOrder, props.columnTotals, props.groupBy, props.sections, props.statuses, props.tasks, t]);
   const [columns, setColumns] = useState(projectedColumns);
   useEffect(() => setColumns(projectedColumns), [projectedColumns]);
 
@@ -92,6 +97,7 @@ export function CollectionBoard(props: CollectionBoardProps) {
     setBoardOrder,
     onError: invalidate,
     onMoved: invalidate,
+    onCardEntered: props.limits?.grow,
   });
 
   const reportError = useCallback((error: unknown) => {
@@ -131,22 +137,24 @@ export function CollectionBoard(props: CollectionBoardProps) {
         priority: props.groupBy === 'priority' ? column.value as number : undefined,
         sectionId: props.groupBy === 'section' ? column.value as string | null : undefined,
       });
-      if (props.groupBy === 'status') {
-        const statusId = column.value as string;
+      // In a cut column the card goes right below the last one shown, or it stays unseen.
+      if (props.groupBy === 'status' || column.hidden) {
         await apiMoveTask(created.id, {
           parentTaskId: null,
           collectionId: props.collectionId,
-          statusId,
-          scope: { kind: 'status', collectionId: props.collectionId, statusId },
+          ...(props.groupBy === 'status' ? { statusId: column.value as string } : {}),
+          scope: columnScope(props.groupBy, props.collectionId, column.value),
           position: column.tasks.length,
+          ...(column.hidden ? { afterTaskId: column.tasks.at(-1)?.id ?? null } : {}),
         });
       }
+      props.limits?.grow(column.id);
       await invalidate();
     } catch (error) {
       reportError(error);
       throw error;
     }
-  }, [invalidate, props.collectionId, props.groupBy, reportError]);
+  }, [invalidate, props.collectionId, props.groupBy, props.limits, reportError]);
 
   const handleRenameColumn = useCallback((columnId: string, name: string) => {
     const column = columns.find((candidate) => candidate.id === columnId);
@@ -233,6 +241,7 @@ export function CollectionBoard(props: CollectionBoardProps) {
         onRecolorColumn={handleRecolorColumn}
         onMarkCompletion={handleMarkCompletion}
         onDeleteColumn={columnDrag.openDeleteColumn}
+        onLoadMore={props.limits?.loadMore}
         statuses={props.statuses}
         onUpdateStatusRoute={(statusId, patch) => {
           setBoardError(null);

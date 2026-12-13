@@ -132,6 +132,13 @@ export function buildSections(
     }));
 }
 
+/** Today and the overdue days, the only ones Reorganize redistributes. */
+export function toReorganizeSections(sections: DaySection[], todayKey: string) {
+  return sections
+    .filter((section) => section.key <= todayKey)
+    .map((section) => ({ date: section.key, label: section.label, tasks: section.tasks }));
+}
+
 export function addDaysISO(iso: string, days: number): string {
   const d = dateFromISO(iso);
   d.setDate(d.getDate() + days);

@@ -4,6 +4,21 @@ import { BoardColumn } from '../BoardColumn';
 import { PlannerDragProvider } from '../../../contexts/PlannerDragContext';
 
 describe('BoardColumn', () => {
+  it('counts held-back cards in the header and offers to load them', () => {
+    const onLoadMore = vi.fn();
+    const task = { id: 't1', title: 'First', priority: 4, collectionId: 'c', isCompleted: false, orderValue: 0, depth: 0 };
+    const column = { id: 'status:todo' as const, value: 'todo', title: 'Todo', tasks: [task], hidden: 12 };
+    const { container } = render(
+      <PlannerDragProvider>
+        <BoardColumn collectionId="collection-1" groupBy="status" column={column} allTasks={[task]} onLoadMore={onLoadMore} />
+      </PlannerDragProvider>,
+    );
+
+    expect(container.querySelector('.board-column-count')).toHaveTextContent('13');
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(onLoadMore).toHaveBeenCalledWith('status:todo');
+  });
+
   it('adds consecutive journal tasks with Enter and blur without opening a form or duplicating a task', async () => {
     const column = { id: 'status:todo' as const, value: 'todo', title: 'Todo', tasks: [] };
     const onCreate = vi.fn().mockResolvedValue(undefined);

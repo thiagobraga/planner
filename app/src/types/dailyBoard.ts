@@ -3,6 +3,25 @@ import type { Task } from './task';
 import type { TaskListCallbacks } from './task';
 import type { BoardViewMode } from './board';
 import type { DayColumn, WeekStart } from './utils';
+import type { ColumnLimits } from './columns';
+import type { ApiDailyView, DaySection } from './daily';
+import type { UseReorganizeReturn } from './hooks';
+
+export interface DailyColumnsOptions {
+  daily: ApiDailyView | undefined;
+  from: string;
+  to: string;
+  /** The board is showing cut columns. */
+  paged: boolean;
+  limits: ColumnLimits;
+  sections: DaySection[];
+  setSections: (sections: DaySection[]) => void;
+  toSections: (view: ApiDailyView) => DaySection[];
+  todayKey: string;
+  createCard: (title: string, dueDate?: string) => Promise<Task>;
+  refreshDaily: () => void;
+  reorg: UseReorganizeReturn;
+}
 
 export interface DailyBoardColumnProps {
   column: DayColumn;
@@ -13,6 +32,9 @@ export interface DailyBoardColumnProps {
   onToggle?: (taskId: string, completed: boolean) => void;
   onCreate: (title: string, dueDate?: string) => Promise<void>;
   onOrganize?: () => void;
+  /** Cards in this column including the ones not sent. */
+  total?: number;
+  onLoadMore?: (columnId: string) => void;
   presentation?: Exclude<BoardViewMode, 'list'>;
   taskListProps?: TaskListCallbacks & {
     editingId?: string;
@@ -42,6 +64,8 @@ export interface DailyWeekBoardProps {
   onToggle?: (taskId: string, completed: boolean) => void;
   onCreate: DailyBoardColumnProps['onCreate'];
   onOrganize?: DailyBoardColumnProps['onOrganize'];
+  columnTotals?: Record<string, number>;
+  onLoadMore?: DailyBoardColumnProps['onLoadMore'];
   presentation?: DailyBoardColumnProps['presentation'];
   taskListProps?: DailyBoardColumnProps['taskListProps'];
 }

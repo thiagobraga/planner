@@ -34,7 +34,7 @@ describe('useDailyTasks', () => {
     await waitFor(() => expect(result.current.data?.from).toBe('2026-10-05'));
 
     expect(mockFetchDaily).toHaveBeenCalledTimes(1);
-    expect(mockFetchDaily).toHaveBeenCalledWith('2026-10-05', '2026-10-11');
+    expect(mockFetchDaily).toHaveBeenCalledWith('2026-10-05', '2026-10-11', undefined);
     expect(client.getQueryData(['daily', '2026-10-05', '2026-10-11'])).toBeDefined();
   });
 
@@ -46,7 +46,7 @@ describe('useDailyTasks', () => {
 
     await waitFor(() => expect(result.current.data?.from).toBe('2026-10-12'));
     expect(mockFetchDaily).toHaveBeenCalledTimes(2);
-    expect(mockFetchDaily).toHaveBeenLastCalledWith('2026-10-12', '2026-10-18');
+    expect(mockFetchDaily).toHaveBeenLastCalledWith('2026-10-12', '2026-10-18', undefined);
   });
 
   it('turns a burst of refreshes into one refetch', async () => {

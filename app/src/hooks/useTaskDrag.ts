@@ -190,7 +190,7 @@ export function useTaskDrag({ enabled = true, tasks, setTasks, scope, onError, o
             });
           });
           announce(move.announcement);
-          onMoved?.();
+          onMoved?.(move.input);
         })
         .catch(() => {
           setTasks(() => before);
@@ -289,12 +289,19 @@ export function resolveMove({
 
   // Dropped on an empty day section: append to that date.
   if (over.kind === 'day') {
+    // Right below the day's last shown card: a cut column holds back more after it.
+    const last = rows
+      .filter(({ id, task }) => !task.parentTaskId && task.dueDate === over.date
+        && !active.subtreeIds.includes(id) && !id.startsWith('temp-'))
+      .sort((a, b) => a.task.orderValue - b.task.orderValue)
+      .at(-1);
     return {
       input: {
         parentTaskId: null,
         dueDate: over.date,
         scope: { kind: 'day', dueDate: over.date },
         position: Number.MAX_SAFE_INTEGER,
+        ...(last && { afterTaskId: last.id }),
       },
       parentTaskId: null,
       depth: 0,
