@@ -56,6 +56,19 @@ export interface McpTaskFields {
   duration_minutes?: number | null;
 }
 
+export interface McpImportItem {
+  source_path: string;
+  title: string;
+  plan: string;
+  task?: string;
+  parent_task_id?: string;
+  due?: string;
+  section?: string;
+  status?: string;
+  completed?: boolean;
+  checklists?: "tasks" | "text";
+}
+
 export interface McpTaskPlace {
   collection?: string;
   section?: string | null;

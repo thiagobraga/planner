@@ -84,6 +84,7 @@ describe("Planner MCP server (real PostgreSQL + Redis)", () => {
         "create_label", "create_section", "create_status", "delete_label", "delete_section", "delete_status",
         "update_label", "update_section", "update_status",
         "bulk_update_tasks", "postpone_task",
+        "start_import_job", "get_import_job",
       ].sort(),
     );
 
