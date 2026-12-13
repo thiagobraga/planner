@@ -24,13 +24,12 @@ export function parseColumnRequest(
   if (!groupBy) throw invalid("columns", `columns must be one of: ${allowed.join(", ")}`);
   if (limits !== undefined && typeof limits !== "string") throw invalid("limits", "limits must be one string");
 
-  const parsed: Record<string, number> = {};
-  for (const entry of limits ? limits.split(",") : []) {
+  const parsed = (limits ? limits.split(",") : []).map((entry): [string, number] => {
     const match = LIMIT_ENTRY.exec(entry);
     if (!match) throw invalid("limits", "limits must look like <columnId>=<count>");
-    parsed[match[1]] = Number(match[2]);
-  }
-  return { groupBy, limits: parsed };
+    return [match[1], Number(match[2])];
+  });
+  return { groupBy, limits: Object.fromEntries(parsed) };
 }
 
 const time = (value: unknown) => new Date(value as string | Date).getTime();
