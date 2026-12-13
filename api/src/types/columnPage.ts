@@ -1,3 +1,21 @@
+export type ColumnGroupBy = "status" | "section" | "priority" | "day";
+
+export interface ColumnRequest {
+  groupBy: ColumnGroupBy;
+  limits: Record<string, number>;
+}
+
+/** The task fields the column keys and card order read. */
+export interface BoardPageTask extends ColumnPageRow {
+  orderValue: number;
+  createdAt: unknown;
+  dueDate: unknown;
+  statusId: string | null;
+  sectionId: string | null;
+  priority: number;
+  isCompleted: boolean;
+}
+
 export interface ColumnPageRow {
   id: string;
   parentTaskId: string | null;
