@@ -1,3 +1,4 @@
+import { printFilter } from "../parsers/filterPrinter.js";
 import type { McpTaskLike } from "../types/mcp.js";
 import type { RecurrenceRule } from "../types/recurrence.js";
 
@@ -15,6 +16,10 @@ export function dateKey(value: string | Date): string {
   if (typeof value === "string") return value.slice(0, 10);
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+}
+
+export function formatStatusLabel(name: string | null): string {
+  return name === null ? "no status" : printFilter({ type: "status", name });
 }
 
 /**
@@ -35,6 +40,7 @@ export function formatTaskLine(task: McpTaskLike, collectionNames: Map<string, s
 
   const collection = task.collectionName ?? (task.collectionId ? collectionNames.get(task.collectionId) : undefined);
   if (collection) parts.push(`#${collection}`);
+  if (task.statusName !== undefined) parts.push(formatStatusLabel(task.statusName));
 
   parts.push(`id:${task.id}`);
   return parts.join(" · ");

@@ -4,6 +4,8 @@ import { printFilter } from '../filterPrinter.js';
 describe('filterPrinter', () => {
   it('prints leaf operands', () => {
     expect(printFilter({ type: 'collection', name: 'work' })).toBe('#work');
+    expect(printFilter({ type: 'status', name: 'Ideas' })).toBe('status:Ideas');
+    expect(printFilter({ type: 'status', name: 'A "fazer"' })).toBe('status:"A \\"fazer\\""');
     expect(printFilter({ type: 'label', name: 'urgent' })).toBe('@urgent');
     expect(printFilter({ type: 'priority', level: 2 })).toBe('p2');
     expect(printFilter({ type: 'today' })).toBe('today');
@@ -20,6 +22,11 @@ describe('filterPrinter', () => {
   it('escapes quotes and backslashes in text', () => {
     expect(printFilter({ type: 'text', value: 'a "b" c' })).toBe('"a \\"b\\" c"');
     expect(printFilter({ type: 'text', value: 'a \\ b' })).toBe('"a \\\\ b"');
+  });
+
+  it('quotes operators and escapes line breaks in status names', () => {
+    expect(printFilter({ type: 'status', name: 'QA&Review' })).toBe('status:"QA&Review"');
+    expect(printFilter({ type: 'status', name: 'QA\r\nReview\u2028Next' })).toBe('status:"QA\\r\\nReview\\u2028Next"');
   });
 
   it('prints binary operators without unnecessary parens', () => {

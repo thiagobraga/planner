@@ -6,6 +6,7 @@ import { listHabits } from "../services/habitService.js";
 import { localDateInTimezone } from "../services/viewService.js";
 import type { NamedRef, ResolvedDue } from "../types/mcp.js";
 import type { RecurrenceRule } from "../types/recurrence.js";
+import { statusNamePattern } from "../utils/statusName.js";
 
 /** A failure the agent can fix by changing its arguments; surfaced as a tool error, not a crash. */
 export class ToolInputError extends Error {}
@@ -45,22 +46,31 @@ export function withRecurrenceOptions(
   return { ...due, recurrenceRule: rule };
 }
 
-function pickByName<T extends NamedRef>(items: T[], ref: string, kind: string): T {
+function pickByName<T extends NamedRef>(items: T[], ref: string, kind: "collection" | "status" | "label" | "habit"): T {
   const byId = items.find((item) => item.id === ref);
   if (byId) return byId;
 
-  const wanted = ref.trim().replace(/^[#@]/, "").toLowerCase();
-  const matches = items.filter((item) => item.name.toLowerCase() === wanted);
+  let matches: T[];
+  if (kind === "status") {
+    const exact = items.find((item) => item.name === ref);
+    if (exact) return exact;
+    const pattern = statusNamePattern(ref);
+    matches = items.filter((item) => pattern.test(item.name));
+  } else {
+    const wanted = ref.trim().replace(/^[#@]/, "").toLowerCase();
+    matches = items.filter((item) => item.name.toLowerCase() === wanted);
+  }
   if (matches.length === 1) return matches[0]!;
 
   const listing = (list: T[]) => list.map((item) => `${item.name} (id:${item.id})`).join(", ");
   if (matches.length > 1) {
     throw new ToolInputError(`More than one ${kind} is named "${ref}": ${listing(matches)}. Pass the id instead.`);
   }
+  const scope = kind === "status" ? " in the task's collection" : "";
   throw new ToolInputError(
     items.length === 0
-      ? `No ${kind} named "${ref}". There are none yet.`
-      : `No ${kind} named "${ref}". Available: ${listing(items)}.`,
+      ? `No ${kind} named "${ref}"${scope}. There are none yet.`
+      : `No ${kind} named "${ref}"${scope}. Available: ${listing(items)}.`,
   );
 }
 
