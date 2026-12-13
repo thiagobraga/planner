@@ -24,6 +24,11 @@ describe('filterPrinter', () => {
     expect(printFilter({ type: 'text', value: 'a \\ b' })).toBe('"a \\\\ b"');
   });
 
+  it('quotes operators and escapes line breaks in status names', () => {
+    expect(printFilter({ type: 'status', name: 'QA&Review' })).toBe('status:"QA&Review"');
+    expect(printFilter({ type: 'status', name: 'QA\r\nReview\u2028Next' })).toBe('status:"QA\\r\\nReview\\u2028Next"');
+  });
+
   it('prints binary operators without unnecessary parens', () => {
     expect(printFilter({
       type: 'and',

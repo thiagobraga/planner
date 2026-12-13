@@ -43,10 +43,10 @@ Operand
   / TextTerm
 
 Collection
-  = "#" name:$((IdentChar / ".")+) { return { type: 'collection', name: name }; }
+  = "#" name:$((IdentChar / [.-])+) { return { type: 'collection', name: name }; }
 
 Status
-  = "status"i _ ":" _ name:(QuotedString / $([^ \t\r\n()&|!"\\]+)) { return { type: 'status', name: name }; }
+  = "status"i _ ":" _ name:(QuotedString / $([^\x00-\x20\u0085\u2028\u2029()&|!"\\]+)) { return { type: 'status', name: name }; }
 
 Label
   = "@" name:Identifier { return { type: 'label', name: name }; }
@@ -87,9 +87,11 @@ QuotedString
   = '"' chars:QuotedChar* '"' { return chars.join(''); }
 
 QuotedChar
-  = '\\\\' { return '\\'; }
-  / '\\"' { return '"'; }
+  = escape:$("\\" (["\\/bfnrt] / "u" HexDigit HexDigit HexDigit HexDigit)) { return JSON.parse('"' + escape + '"'); }
   / [^"\\]
+
+HexDigit
+  = [0-9a-fA-F]
 
 ISODate
   = digits:$([0-9][0-9][0-9][0-9] "-" [0-9][0-9] "-" [0-9][0-9]) { return digits; }
