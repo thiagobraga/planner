@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.44.0](https://github.com/thiagobraga/planner/compare/v0.43.0...v0.44.0) (2026-12-13)
+
+
+### Added
+
+* **api:** add a CLI that imports spec folders without a model reading them ([9123c5e](https://github.com/thiagobraga/planner/commit/9123c5e9b31dd02272cf9a30cca7460f01642e8a))
+* **api:** add MCP tools for sections, labels and statuses ([74a7b21](https://github.com/thiagobraga/planner/commit/74a7b216b1f14eb0dabdbdaecfad5fcca6813a8f))
+* **api:** add MCP tools to edit, archive and delete collections ([17f2553](https://github.com/thiagobraga/planner/commit/17f2553cc3c81f6ce90394b0ba58632edc9c4533))
+* **api:** add MCP tools to manage habits and habit groups ([3ef9e12](https://github.com/thiagobraga/planner/commit/3ef9e12f93bfd01dbdcd7d947cdbc7b20cee6ce8))
+* **api:** add task reorder, postpone and bulk update MCP tools ([d86a161](https://github.com/thiagobraga/planner/commit/d86a161f1e70d0735c0521854f36cc41bab008bd))
+* **api:** import many Markdown specs with card fields in one call ([1ad93b0](https://github.com/thiagobraga/planner/commit/1ad93b05c73e613b247ab39a9f47b448a1180f10))
+* **api:** let agents edit and delete comments ([d44ddc2](https://github.com/thiagobraga/planner/commit/d44ddc2d268b0a3f208ccdd6c9fe8e0736f28481))
+* **api:** let agents manage all Planner data and import in bulk ([fd959c9](https://github.com/thiagobraga/planner/commit/fd959c996cf24963338dc435d993e4e4c1d6e69e))
+* **api:** meter MCP per token and accept import-sized requests ([208d0db](https://github.com/thiagobraga/planner/commit/208d0dbff726bc559475ce156bcc6ae592dd1239))
+* **api:** record activity for habit, collection, label and status changes ([9c5fd24](https://github.com/thiagobraga/planner/commit/9c5fd24f17fadc469bf1a57dc7371a175730e9fc))
+* **app:** word the new activity events in the agent activity list ([b70bf57](https://github.com/thiagobraga/planner/commit/b70bf577b5be7358196c6c9fea1cd998ef194451))
+
+
+### Fixed
+
+* **api:** read imported spec files through one handle ([bc30008](https://github.com/thiagobraga/planner/commit/bc300087c83a1ba4c045f49a4f000578feb92345))
+
+
+### Changed
+
+* **api:** split the habit and status services below the line limit ([fd2760b](https://github.com/thiagobraga/planner/commit/fd2760b11b4f761db0cf55db7ca78c23d36dc7ff))
+
 ## [0.43.0](https://github.com/thiagobraga/planner/compare/v0.42.0...v0.43.0) (2026-12-13)
 
 
