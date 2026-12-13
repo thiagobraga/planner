@@ -4,6 +4,7 @@ import { AppError } from "../utils/AppError.js";
 import { validateColor } from "../utils/color.js";
 import { buildEvent, publishEvent } from "./syncService.js";
 import { syncCompletionToStatus } from "./completionSync.js";
+import { recordActivity } from "./activityService.js";
 import type { StatusRow, Status, CreateStatusInput, UpdateStatusInput, DeleteStatusOptions } from "../types/status.js";
 export type { Status } from "../types/status.js";
 
@@ -40,6 +41,10 @@ function publishStatusEvent(
       payload,
     }),
   ).catch((err) => console.error("[sync] publish failed", err));
+}
+
+function activity(userId: string, collectionId: string, eventType: string, entityId: string, title: string, details: object = {}) {
+  return { userId, collectionId, entityType: "status", entityId, eventType, afterData: { title, ...details } };
 }
 
 function invalidReassignment(message: string): AppError {
@@ -279,6 +284,7 @@ export async function createStatus(collectionId: string, userId: string, input: 
       );
     }
 
+    await recordActivity(client, activity(userId, collectionId, "status_created", id, name));
     await client.query("COMMIT");
   } catch (err) {
     await client.query("ROLLBACK");
@@ -409,6 +415,9 @@ export async function updateStatus(statusId: string, userId: string, input: Upda
       }
     }
 
+    if (setClauses.length > 0 || input.position !== undefined) {
+      await recordActivity(client, activity(userId, status.collection_id, "status_updated", statusId, input.name ?? status.name, { changes: input }));
+    }
     await client.query("COMMIT");
   } catch (err) {
     await client.query("ROLLBACK");
@@ -461,7 +470,8 @@ export async function setCollectionCompletionStatus(
       `SELECT * FROM task_statuses WHERE collection_id = $1 ORDER BY id FOR UPDATE`,
       [collectionId],
     );
-    if (!(statusesResult.rows as StatusRow[]).some((status) => status.id === statusId)) {
+    const chosen = (statusesResult.rows as StatusRow[]).find((status) => status.id === statusId);
+    if (!chosen) {
       throw new AppError({
         code: "VALIDATION_ERROR",
         message: "Validation failed",
@@ -505,6 +515,7 @@ export async function setCollectionCompletionStatus(
           collectionId,
         });
       }
+      await recordActivity(client, activity(userId, collectionId, "status_updated", statusId, chosen.name, { completionStatus: true }));
     }
 
     await client.query("COMMIT");
@@ -622,6 +633,9 @@ export async function deleteStatus(statusId: string, userId: string, options: De
 
     await client.query(`DELETE FROM task_statuses WHERE id = $1`, [statusId]);
 
+    await recordActivity(client, activity(userId, status.collection_id, "status_deleted", statusId, status.name, {
+      reassignedTasks: reassignedTasks.rows.length,
+    }));
     await client.query("COMMIT");
   } catch (err) {
     await client.query("ROLLBACK");

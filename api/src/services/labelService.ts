@@ -3,10 +3,15 @@ import type { Pool, PoolClient } from "pg";
 import pool from "../db/pool.js";
 import { AppError } from "../utils/AppError.js";
 import { validateColor } from "../utils/color.js";
+import { runMutation } from "./mutationRunner.js";
 import { buildEvent, publishEvent } from "./syncService.js";
 import type { CreateLabelInput, Label, LabelRow, UpdateLabelInput } from "../types/collections.js";
 
 const NAME_REGEX = /^[a-zA-Z0-9_]+$/;
+
+function activity(userId: string, eventType: string, entityId: string, title: string) {
+  return { userId, collectionId: null, entityType: "label", entityId, eventType, afterData: { title } };
+}
 
 function formatLabel(row: LabelRow): Label {
   return {
@@ -175,16 +180,18 @@ export async function createLabel(userId: string, input: CreateLabelInput) {
   await checkDuplicateName(userId, name);
 
   const id = uuidv4();
-  const result = await pool.query(
-    `INSERT INTO labels (id, user_id, name, color)
-     VALUES ($1, $2, $3, $4)
-     RETURNING *`,
-    [id, userId, name, color]
-  );
-
-  const label = formatLabel(result.rows[0] as LabelRow);
-  publishLabelEvent("created", label.id, userId, label);
-  return label;
+  return runMutation(async (tx) => {
+    const result = await tx.client.query(
+      `INSERT INTO labels (id, user_id, name, color)
+       VALUES ($1, $2, $3, $4)
+       RETURNING *`,
+      [id, userId, name, color],
+    );
+    const label = formatLabel(result.rows[0] as LabelRow);
+    await tx.recordActivity(activity(userId, "label_created", label.id, label.name));
+    tx.emit({ entityType: "label", eventType: "created", entityId: label.id, userId, payload: label });
+    return label;
+  });
 }
 
 export async function updateLabel(labelId: string, userId: string, input: UpdateLabelInput) {
@@ -226,16 +233,18 @@ export async function updateLabel(labelId: string, userId: string, input: Update
   values.push(labelId);
 
   const query = `UPDATE labels SET ${setClauses.join(", ")} WHERE id = $${paramIndex} RETURNING *`;
-  const result = await pool.query(query, values);
-
-  const label = formatLabel(result.rows[0] as LabelRow);
-  publishLabelEvent("updated", label.id, userId, label);
-  return label;
+  return runMutation(async (tx) => {
+    const result = await tx.client.query(query, values);
+    const label = formatLabel(result.rows[0] as LabelRow);
+    await tx.recordActivity(activity(userId, "label_updated", label.id, label.name));
+    tx.emit({ entityType: "label", eventType: "updated", entityId: label.id, userId, payload: label });
+    return label;
+  });
 }
 
 export async function deleteLabel(labelId: string, userId: string): Promise<{ success: true }> {
   const existing = await pool.query(
-    `SELECT id FROM labels WHERE id = $1 AND user_id = $2`,
+    `SELECT id, name FROM labels WHERE id = $1 AND user_id = $2`,
     [labelId, userId]
   );
 
@@ -247,24 +256,12 @@ export async function deleteLabel(labelId: string, userId: string): Promise<{ su
     });
   }
 
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-
+  await runMutation(async (tx) => {
     // Remove label associations from all tasks
-    await client.query(`DELETE FROM task_labels WHERE label_id = $1`, [labelId]);
-
-    // Delete the label itself
-    await client.query(`DELETE FROM labels WHERE id = $1`, [labelId]);
-
-    await client.query("COMMIT");
-  } catch (err) {
-    await client.query("ROLLBACK");
-    throw err;
-  } finally {
-    client.release();
-  }
-
-  publishLabelEvent("deleted", labelId, userId);
+    await tx.client.query(`DELETE FROM task_labels WHERE label_id = $1`, [labelId]);
+    await tx.client.query(`DELETE FROM labels WHERE id = $1`, [labelId]);
+    await tx.recordActivity(activity(userId, "label_deleted", labelId, existing.rows[0].name));
+    tx.emit({ entityType: "label", eventType: "deleted", entityId: labelId, userId });
+  });
   return { success: true };
 }

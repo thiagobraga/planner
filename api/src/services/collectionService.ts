@@ -3,27 +3,8 @@ import pool from '../db/pool.js';
 import { AppError } from '../utils/AppError.js';
 import { validate, type ValidationError } from '../utils/validate.js';
 import { validateColor } from '../utils/color.js';
-import { buildEvent, publishEvent } from './syncService.js';
 import { runMutation } from './mutationRunner.js';
 import type { CollectionRow, CreateCollectionInput, UpdateCollectionInput } from '../types/collections.js';
-
-function publishCollectionEvent(
-  eventType: 'created' | 'updated' | 'deleted',
-  entityId: string,
-  userId: string,
-  payload?: unknown,
-) {
-  publishEvent(
-    buildEvent({
-      entityType: 'collection',
-      eventType,
-      entityId,
-      userId,
-      collectionId: entityId,
-      payload,
-    }),
-  ).catch((err) => console.error('[sync] publish failed', err));
-}
 
 function formatCollection(row: CollectionRow) {
   return {
@@ -310,11 +291,17 @@ export async function updateCollection(collectionId: string, userId: string, inp
   values.push(collectionId);
 
   const query = `UPDATE collections SET ${setClauses.join(', ')} WHERE id = $${paramIndex} RETURNING *`;
-  const result = await pool.query(query, values);
-
-  const updated = formatCollection(result.rows[0] as CollectionRow);
-  publishCollectionEvent('updated', updated.id, userId, updated);
-  return updated;
+  return runMutation(async (tx) => {
+    const result = await tx.client.query(query, values);
+    const updated = formatCollection(result.rows[0] as CollectionRow);
+    await tx.recordActivity({
+      userId, collectionId, entityType: 'collection', entityId: collectionId, eventType: 'collection_updated',
+      beforeData: { name: collection.name, parentId: collection.parent_id, color: collection.color },
+      afterData: { title: updated.name, changes: input },
+    });
+    tx.emit({ entityType: 'collection', eventType: 'updated', entityId: updated.id, userId, collectionId, payload: updated });
+    return updated;
+  });
 }
 
 export async function deleteCollection(collectionId: string, userId: string): Promise<{ success: true }> {
@@ -328,28 +315,19 @@ export async function deleteCollection(collectionId: string, userId: string): Pr
     });
   }
 
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-
+  await runMutation(async (tx) => {
     // Cascade: delete tasks in this collection (sections cascade via FK)
-    await client.query(`DELETE FROM tasks WHERE collection_id = $1`, [collectionId]);
+    await tx.client.query(`DELETE FROM tasks WHERE collection_id = $1`, [collectionId]);
+    await tx.client.query(`DELETE FROM sections WHERE collection_id = $1`, [collectionId]);
+    await tx.client.query(`DELETE FROM collections WHERE id = $1`, [collectionId]);
 
-    // Delete sections
-    await client.query(`DELETE FROM sections WHERE collection_id = $1`, [collectionId]);
-
-    // Delete the collection itself
-    await client.query(`DELETE FROM collections WHERE id = $1`, [collectionId]);
-
-    await client.query('COMMIT');
-  } catch (err) {
-    await client.query('ROLLBACK');
-    throw err;
-  } finally {
-    client.release();
-  }
-
-  publishCollectionEvent('deleted', collectionId, userId);
+    // No collectionId: the row it would point at is gone.
+    await tx.recordActivity({
+      userId, collectionId: null, entityType: 'collection', entityId: collectionId, eventType: 'collection_deleted',
+      beforeData: { title: collection.name, parentId: collection.parent_id },
+    });
+    tx.emit({ entityType: 'collection', eventType: 'deleted', entityId: collectionId, userId, collectionId });
+  });
   return { success: true };
 }
 
@@ -364,12 +342,17 @@ export async function archiveCollection(collectionId: string, userId: string) {
     });
   }
 
-  const result = await pool.query(
-    `UPDATE collections SET is_archived = true, updated_at = NOW() WHERE id = $1 RETURNING *`,
-    [collectionId],
-  );
-
-  const archived = formatCollection(result.rows[0] as CollectionRow);
-  publishCollectionEvent('updated', archived.id, userId, archived);
-  return archived;
+  return runMutation(async (tx) => {
+    const result = await tx.client.query(
+      `UPDATE collections SET is_archived = true, updated_at = NOW() WHERE id = $1 RETURNING *`,
+      [collectionId],
+    );
+    const archived = formatCollection(result.rows[0] as CollectionRow);
+    await tx.recordActivity({
+      userId, collectionId, entityType: 'collection', entityId: collectionId, eventType: 'collection_archived',
+      afterData: { title: archived.name },
+    });
+    tx.emit({ entityType: 'collection', eventType: 'updated', entityId: archived.id, userId, collectionId, payload: archived });
+    return archived;
+  });
 }

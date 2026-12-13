@@ -3,11 +3,9 @@ import { AppError } from "../../utils/AppError.js";
 
 const mockQuery = vi.fn();
 
-vi.mock("../../db/pool.js", () => ({
-  default: {
-    query: (...args: unknown[]) => mockQuery(...args),
-  },
-}));
+vi.mock("../../db/pool.js", async () =>
+  (await import("./mockPool.js")).mockPool((...args: unknown[]) => mockQuery(...args)),
+);
 
 vi.mock("../syncService.js", () => ({
   buildEvent: (e: unknown) => e,
