@@ -5,7 +5,8 @@
 //     node planner-import.mjs --collection Work [--completed] .specs/<folder>...
 //
 // Each folder needs plan.md; task.md is optional. Reads nothing else, needs Node 20+.
-import { lstat, readFile } from "node:fs/promises";
+import { constants } from "node:fs";
+import { open } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
@@ -17,8 +18,14 @@ const POLL_MS = 500;
 
 /** The file's text, or null when it is missing or not a regular file (links are not followed). */
 async function readRegular(file) {
-  const stats = await lstat(file).catch(() => null);
-  return stats?.isFile() ? readFile(file, "utf8") : null;
+  // One handle for the check and the read, so the file cannot be swapped in between.
+  const handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK).catch(() => null);
+  if (!handle) return null;
+  try {
+    return (await handle.stat()).isFile() ? await handle.readFile("utf8") : null;
+  } finally {
+    await handle.close();
+  }
 }
 
 async function readFolder(folder, completed) {
