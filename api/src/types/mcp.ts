@@ -27,6 +27,40 @@ export interface McpTaskLike {
   labelNames?: string[];
   collectionName?: string;
   statusName?: string | null;
+  sectionName?: string;
+}
+
+export interface TaskPlacement {
+  sectionName: string | null;
+  statusName: string | null;
+}
+
+export interface McpTaskGroup {
+  heading?: string;
+  tasks: McpTaskLike[];
+  /** Shown when the group has no tasks; without it an empty group is omitted. */
+  empty?: string;
+}
+
+/** The task fields an agent can edit, as tool arguments. */
+export interface McpTaskFields {
+  title?: string;
+  notes?: string | null;
+  due?: string | null;
+  from_completion?: boolean;
+  until?: string;
+  deadline?: string | null;
+  priority?: number;
+  labels?: string[];
+  type?: "task" | "note" | "event";
+  duration_minutes?: number | null;
+}
+
+export interface McpTaskPlace {
+  collection?: string;
+  section?: string | null;
+  parent?: string | null;
+  position?: number;
 }
 
 export interface ResolvedDue {

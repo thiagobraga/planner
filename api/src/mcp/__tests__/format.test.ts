@@ -67,6 +67,6 @@ describe("MCP task formatting", () => {
     const many = Array.from({ length: MAX_LISTED + 3 }, (_, i) => ({ id: `t${i}`, title: `Task ${i}` }));
     const lines = formatTaskList(many, names).split("\n");
     expect(lines).toHaveLength(MAX_LISTED + 1);
-    expect(lines.at(-1)).toBe("...and 3 more. Narrow it down with filter_tasks.");
+    expect(lines.at(-1)).toBe("...and 3 more. Call again with offset: 100.");
   });
 });

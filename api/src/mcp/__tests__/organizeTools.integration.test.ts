@@ -29,6 +29,7 @@ describe("MCP section, label and status tools", () => {
 
     const taskId = h.idIn(await h.ok(agent, "create_task", { title: "Ship", collection: "Work" }));
     await h.ok(agent, "move_task", { id: taskId, collection: "Work", section: "Next" });
+    expect((await task(taskId)).section_id).toBe(second);
     await h.ok(agent, "delete_section", { collection: "Work", section: "Next" });
 
     expect(await section(second)).toBeUndefined();
