@@ -24,7 +24,7 @@ import { useDailySync } from '../hooks/useDailySync';
 import { useDailyTaskActions } from '../hooks/useDailyTaskActions';
 import { useI18n } from '../i18n/I18nContext';
 import { fetchCollections, fetchCollectionView, apiMoveTask, apiMoveTaskToCollection } from '../api/client';
-import { apiToTask, buildSections, dateFromISO, dayLabel, flattenDaily, movedToCollection, toReorganizeSections } from '../utils/dailySections';
+import { apiToTask, buildSections, dateFromISO, dayLabel, flattenDaily, movedToCollection, splitPreviewSections, toReorganizeSections } from '../utils/dailySections';
 import { useColumnLimits } from '../hooks/useColumnLimits';
 import { useDailyColumns } from '../hooks/useDailyColumns';
 import { listDays } from '../utils/dailyListDays';
@@ -242,23 +242,8 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
   );
 
   // Keep redistributed future dates visible even when they extend past this week.
-  const previewFutureSections = useMemo(
-    () =>
-      reorg.state === 'preview'
-        ? (reorg.previewSections ?? [])
-            .filter((s) => s.date > todayKey)
-            .map((s) => ({ key: s.date, label: s.label, tasks: s.tasks as Task[] }))
-        : null,
-    [reorg.state, reorg.previewSections, todayKey],
-  );
-  const previewTodaySections = useMemo(
-    () =>
-      reorg.state === 'preview'
-        ? (reorg.previewSections ?? [])
-            .filter((s) => s.date <= todayKey)
-            .map((s) => ({ key: s.date, label: s.label, tasks: s.tasks as Task[] }))
-            .reverse()
-        : null,
+  const preview = useMemo(
+    () => (reorg.state === 'preview' ? splitPreviewSections(reorg.previewSections ?? [], todayKey) : null),
     [reorg.state, reorg.previewSections, todayKey],
   );
 
@@ -386,10 +371,10 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
       ) : (
         <DailyList
           pastSections={pastDays}
-          futureSections={previewFutureSections ?? browsedDays ?? futureDays}
-          currentSections={previewTodaySections ?? (browsedDays ? [] : sections.filter((section) => section.key <= todayKey))}
+          futureSections={preview?.future ?? browsedDays ?? futureDays}
+          currentSections={preview?.current ?? (browsedDays ? [] : sections.filter((section) => section.key <= todayKey))}
           todayKey={todayKey}
-          isPreview={previewFutureSections !== null}
+          isPreview={preview !== null}
           todaySectionRef={todaySectionRef}
           inputRef={inputRef}
           input={input}
