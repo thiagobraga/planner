@@ -17,7 +17,7 @@ test.beforeEach(async ({ api, page }) => {
   errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
+    if (message.type() === 'error') errors.push(`${message.text()} ${message.location().url}`);
   });
 });
 // Every spec shares one user, so put the views back before judging this run.
@@ -99,8 +99,9 @@ test('a column pages by 10 and keeps added and dragged cards', async ({ api, pag
     await expect(loadMore).toBeVisible();
     await screenshots(page, 'collection-notebook');
   } finally {
-    await api.deleteCollection(collection.id);
-  }
+    // An open board would refetch the deleted collection and log a 404.
+    await page.close();
+    await api.deleteCollection(collection.id);  }
 });
 
 for (const board of ['daily', 'inbox'] as const) {
