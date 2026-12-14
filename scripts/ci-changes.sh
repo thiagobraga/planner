@@ -15,7 +15,7 @@ jq -rs '
 
   def docs_only:
     test("\\.md$") or test("^\\.(specs|claude|vscode)/")
-    or IN(".claudeignore", ".gitignore");
+    or . == ".gitignore";
 
   map(if type == "array" then .[] else . end) as $files
   | ($files | length > 0) and all($files[];
