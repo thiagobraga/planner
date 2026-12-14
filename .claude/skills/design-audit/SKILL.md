@@ -27,7 +27,7 @@ grep -rn "#fff\b\|#000\b\|#ffffff\|#000000" app/src/
 grep -rn "font-family" app/src/
 
 # Check accent usage - flag if used as bg or more than ~10% of visible surface
-grep -rn "#c0392b\|#e74c3c\|var(--color-accent)" app/src/
+grep -rn "#c9483b\|var(--color-accent)" app/src/
 
 # UPPERCASE / letter-spacing only on Label elements (11px/500/0.1em dividers)
 grep -rn "text-transform.*uppercase\|letterSpacing\|letter-spacing" app/src/
@@ -81,7 +81,7 @@ Everything else: flat. Use `1px solid var(--color-border)` for elevation.
 ```
 path/to/file.tsx:42: VIOLATION: box-shadow on card. Use 1px solid var(--color-border) instead.
 path/to/file.tsx:67: VIOLATION: font-family "Inter". Use "Lora", serif or var(--font-serif).
-path/to/file.tsx:91: VIOLATION: #fff background. Use var(--color-paper) or var(--color-sidebar).
+path/to/file.tsx:91: VIOLATION: #fff background. Use var(--color-cream) or var(--color-sidebar-bg).
 ```
 
 ## Don'ts Quick Reference

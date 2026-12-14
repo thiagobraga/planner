@@ -7,6 +7,7 @@ Interpret $ARGUMENTS as:
 - `app` → frontend tests only
 - `property` → property-based tests only (`*.property.test.ts`)
 - `integration` → integration/sync tests only
+- `e2e` → Playwright tests (`app/e2e/specs/`), optionally filtered by a following string
 - any other string → find and run matching test file(s)
 
 ## Commands
@@ -14,7 +15,7 @@ Interpret $ARGUMENTS as:
 **All tests:**
 
 ```bash
-cd /p/projects/planner && docker compose exec api npm test && docker compose exec app npm test
+docker compose exec api npm test && docker compose exec app npm test
 ```
 
 **API only:**
@@ -32,7 +33,7 @@ docker compose exec app npm test
 **Single file - find then run:**
 
 ```bash
-find /p/projects/planner -name "*$ARGUMENTS*.test.ts" -not -path "*/node_modules/*"
+find api/src app/src -name "*$ARGUMENTS*.test.ts" -not -path "*/node_modules/*"
 # then run the matched path, e.g.:
 docker compose exec api npm exec vitest run src/services/__tests__/taskService.test.ts
 docker compose exec app npm exec vitest run src/hooks/__tests__/useSync.test.ts
@@ -41,14 +42,21 @@ docker compose exec app npm exec vitest run src/hooks/__tests__/useSync.test.ts
 **Property tests only:**
 
 ```bash
-find /p/projects/planner -name "*.property.test.ts" -not -path "*/node_modules/*"
-docker compose exec api npm exec vitest run --reporter=verbose src/services/__tests__
+find api/src app/src -name "*.property.test.ts"
+docker compose exec api npm exec vitest run property
 ```
 
 **Integration/sync tests only:**
 
 ```bash
-find /p/projects/planner -name "*.integration.test.ts" -o -name "*.sync.test.ts" | grep -v node_modules
+docker compose exec api npm exec vitest run integration sync
+```
+
+**E2E:**
+
+```bash
+docker compose exec app npm run test:e2e
+docker compose exec app npm run test:e2e -- e2e/specs/changelog.spec.ts
 ```
 
 ## Test file locations

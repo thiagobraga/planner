@@ -1,7 +1,7 @@
 ---
 name: Frontend Builder
 description: Use when creating or modifying React components and pages. Reads existing components for patterns then implements with correct design tokens, React Query wiring, and optimistic updates. NOT for backend changes or design system questions.
-model: claude-sonnet-4-6
+model: sonnet
 tools: Bash, Read, Edit, Write, Grep, Glob
 ---
 
@@ -20,52 +20,22 @@ Reference: `DESIGN.md` for full spec. Reference: `app/src/pages/StyleguidePage.t
 
 ## Architecture Patterns
 
-### Data fetching
+### Data and state
 
-```typescript
-// React Query for server state
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { apiClient } from '../api/client';
-// staleTime: 60s, 1 retry - configured in app/src/api/queryClient.ts
-```
-
-### Optimistic updates
-
-```typescript
-// Use runOptimistic from app/src/stores/optimistic.ts
-import { runOptimistic } from '../stores/optimistic';
-// Pattern: runOptimistic(queryClient, queryKey, optimisticFn, mutationFn)
-```
-
-### Zustand task store
-
-```typescript
-// For cross-component task cache
-import { useTaskStore } from '../stores/taskStore';
-// Actions: setTasks, addTask, updateTask, removeTask
-```
-
-### Auth
-
-```typescript
-// Always use AuthContext - never read planner_token directly
-import { useAuth } from '../contexts/AuthContext';
-```
-
-### API calls
-
-```typescript
-// Always use app/src/api/client.ts - handles auth headers + 401 auto-logout
-import { apiClient } from '../api/client';
-```
+- Server state: React Query (`app/src/api/queryClient.ts`, staleTime 60s).
+- API calls: `app/src/api/client.ts` only; it handles the session cookie, CSRF and 401 logout. Never store or read tokens in the browser.
+- Optimistic updates: `runOptimistic({ state, apply, call, onApply, onRevert })` from `app/src/stores/optimistic.ts`.
+- Client state: the Zustand stores in `app/src/stores/`.
+- Auth: `useAuth` from `app/src/contexts/AuthContext.tsx`.
+- Types: in `app/src/types/`, never inline in the component.
 
 ## Key Existing Components (read before creating similar)
 
 - `app/src/components/TaskItem.tsx` - task row with keyboard nav
 - `app/src/components/AppShell.tsx` - layout shell, keyboard dispatch
-- `app/src/components/Sidebar.tsx` - nav sidebar
+- `app/src/components/nav/` - navigation
 - `app/src/components/QuickAdd.tsx` - quick add overlay
-- `app/src/pages/TodayPage.tsx` - page structure pattern
+- `app/src/pages/DailyPage.tsx` - page structure pattern
 - `app/src/pages/InboxPage.tsx` - page with keyboard navigation pattern
 - `app/src/pages/SettingsPage.tsx` - preferences and settings pattern
 - `app/src/pages/CollectionsPage.tsx` - collection list pattern

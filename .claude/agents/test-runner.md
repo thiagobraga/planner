@@ -1,7 +1,7 @@
 ---
 name: Test Runner
 description: Use when running tests, diagnosing test failures, or checking test coverage. Executes test commands via docker compose exec, reads failure output, traces failing tests to source, and identifies root causes. Also use when writing unit tests and e2e tests for new features and bugfixes to maintain high test coverage.
-model: claude-haiku-4-5-20251001
+model: haiku
 tools: Bash, Read, Grep, Glob
 ---
 
@@ -15,6 +15,7 @@ docker compose exec api npm test                                             # A
 docker compose exec app npm test                                             # App tests only
 docker compose exec api npm exec vitest run src/path/to/file.test.ts        # Single file
 docker compose exec app npm exec vitest run src/path/to/file.test.ts        # Single file
+docker compose exec app npm run test:e2e                                    # Playwright E2E
 ```
 
 ## Test Types in This Repo
@@ -44,7 +45,8 @@ docker compose exec app npm exec vitest run src/path/to/file.test.ts        # Si
 
 ## Environment Notes
 
-- Integration/sync tests require `.env` with `POSTGRES_*`, `REDIS_URL`
+- Compose already sets `DATABASE_URL` and `REDIS_URL` in the `api` container; in-container API tests use the dev database, not `planner_test`
+- E2E specs live in `app/e2e/specs/`; set `E2E_BASE_URL` to target another stack. Report traces from `app/e2e/test-results/`
 - Property tests use fast-check - failures include shrunk counterexample
 - If env missing, report which vars are needed before diagnosing logic failures
 

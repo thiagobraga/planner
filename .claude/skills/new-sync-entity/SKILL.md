@@ -7,49 +7,23 @@ description: Use when adding a new entity type to the real-time sync pipeline. T
 
 ## Overview
 
-Every new entity that needs real-time updates touches **5 locations** in a fixed order. Missing any one breaks sync silently.
+Every new entity that needs real-time updates touches these places in order. Missing one breaks sync silently.
 
-## Touch List (in order)
+## Touch List
 
-1. `api/src/services/syncService.ts` - extend `SyncEntityType`
-2. `api/src/services/$NAMEService.ts` - call `publishEvent` after each mutation
-3. `app/src/hooks/useSync.ts` - mirror the type extension
-4. `app/src/pages/$NAMEPage.tsx` (or component) - add `useSync` handler
-5. Verify both sides match
+1. `api/src/contracts/sync.ts` and `app/src/contracts/sync.ts`: add the literal to `SyncEntityType` in both. The files are byte-identical, type-only, with no imports.
+2. `api/src/services/<name>Service.ts`: publish after each mutation.
+3. The page or component showing the entity: handle it in `useSync`.
+4. Run `bash scripts/check-contracts.sh`.
 
----
+## Publish
 
-## Step 1 - Extend Backend Type
-
-`api/src/services/syncService.ts` line 10:
-
-```ts
-// Before
-export type SyncEntityType = 'task' | 'collection' | 'section' | 'label' | 'comment' | 'reminder' | 'preferences' | 'habit' | 'habit_completion' | 'habit_group';
-
-// After
-export type SyncEntityType =
-  | 'task'
-  | 'collection'
-  | 'section'
-  | 'label'
-  | 'comment'
-  | 'reminder'
-  | 'preferences'
-  | 'habit'
-  | 'habit_completion'
-  | 'habit_group'
-  | 'yourEntity';
-```
-
-## Step 2 - Emit in Service
-
-Call after every SQL INSERT / UPDATE / DELETE:
+Inside `runMutation`, queue with `tx.emit()`. Otherwise, after every INSERT, UPDATE or DELETE:
 
 ```ts
 import { publishEvent, buildEvent } from './syncService.js';
 
-publishEvent(
+await publishEvent(
   buildEvent({
     entityType: 'yourEntity',
     eventType: 'created', // 'updated' | 'deleted' | 'completed' | 'uncompleted'
@@ -58,79 +32,28 @@ publishEvent(
     collectionId: row.collection_id ?? null, // null for user-owned entities
     payload: formattedRow,
   }),
-).catch((err) => console.error('[sync] publish failed', err));
+);
 ```
 
-## Step 3 - Mirror Frontend Type
-
-`app/src/hooks/useSync.ts`:
+## Handle
 
 ```ts
-// Match the backend union exactly - string literals must be identical
-export type SyncEntityType =
-  | 'task'
-  | 'collection'
-  | 'section'
-  | 'label'
-  | 'comment'
-  | 'reminder'
-  | 'preferences'
-  | 'habit'
-  | 'habit_completion'
-  | 'habit_group'
-  | 'yourEntity';
-```
-
-## Step 4 - Handle in Page/Component
-
-```ts
-const invalidate = useCallback(() => qc.invalidateQueries({ queryKey: ['yourKey'] }), [qc]);
-
 useSync(
   useCallback(
     (event) => {
       if (event.entityType !== 'yourEntity') return;
-      if (event.eventType === 'deleted') {
-        setItems((prev) => prev.filter((x) => x.id !== event.entityId));
-      } else {
-        invalidate();
-      }
+      qc.invalidateQueries({ queryKey: ['yourKey'] });
     },
-    [invalidate],
+    [qc],
   ),
 );
 ```
 
-## SyncEvent Interface Reference
-
-```ts
-interface SyncEvent {
-  id: string;
-  entityType: SyncEntityType;
-  eventType: SyncEventType; // "created" | "updated" | "deleted" | "completed" | "uncompleted"
-  entityId: string;
-  userId: string;
-  collectionId?: string | null;
-  payload?: unknown;
-  emittedAt: string;
-}
-```
-
-## Verification
-
-```bash
-# Should appear in exactly syncService.ts + useSync.ts + your new service
-grep -rn "yourEntity" api/src/ app/src/
-
-# Run both test suites
-docker compose exec api npm test && docker compose exec app npm test
-```
-
 ## Common Mistakes
 
-| Mistake                                              | Effect                                             |
-| ---------------------------------------------------- | -------------------------------------------------- |
-| Omit `collectionId` on collection-scoped entity      | Collaborators never receive the event              |
-| String literal differs between backend/frontend      | TypeScript won't catch it; events silently ignored |
-| Handler not wrapped in `useCallback`                 | New subscription on every render → memory leak     |
-| Forget `publishEvent` on one mutation (e.g., delete) | Partial sync - other tabs stale after deletion     |
+| Mistake                                          | Effect                                    |
+| ------------------------------------------------ | ----------------------------------------- |
+| Omit `collectionId` on collection-scoped entity  | Collaborators never receive the event     |
+| Contracts differ between `api` and `app`         | `check-contracts.sh` fails                |
+| Handler not wrapped in `useCallback`             | New subscription on every render          |
+| Skip publish on one mutation (for example delete) | Other tabs stay stale                    |

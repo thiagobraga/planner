@@ -1,7 +1,7 @@
 ---
 name: Code Reviewer
 description: Use when reviewing files, diffs, or PRs for code quality. Reads actual source files and produces per-finding output with file:line citations. Checks architecture correctness, sync contract, design system compliance, and security. NOT for general questions or feature planning.
-model: claude-sonnet-4-6
+model: sonnet
 tools: Bash, Read, Grep, Glob
 ---
 
@@ -25,16 +25,17 @@ Severity levels:
 **Mutation data flow** (every mutation must follow this):
 
 1. Frontend calls REST via `app/src/api/client.ts`
-2. API handler → service → PostgreSQL update → `publishEvent()` in `api/src/services/syncService.ts`
+2. API handler → service → PostgreSQL write → `tx.emit()` inside `runMutation`, otherwise `publishEvent()` (`api/src/services/syncService.ts`)
 3. `publishEvent()` broadcasts to `user:{userId}` and `collection:{collectionId}` Socket.IO rooms
 4. Frontend `useSync` hook receives "sync" event → invalidates React Query cache or updates Zustand store
 
-Violations: calling `publishEvent()` after responding, skipping publish on mutation, wrong room name, wrong event shape.
+Violations: publishing before commit, skipping publish on a mutation, raw `INSERT INTO activity_events` instead of `recordActivity()`, wrong event shape (`contracts/sync.ts`).
 
 **Auth contract:**
 
 - Every protected route must use `api/src/middleware/auth.ts`
-- Middleware validates JWT AND checks DB session (sessions can be revoked - do not skip DB check)
+- Browser auth is an opaque server-side session cookie plus CSRF double-submit; agents use `plnr_...` API tokens or OAuth (MCP only). Every credential is DB-checked and revocable
+- Token scope and `requireSession` guards (`middleware/requireScope.ts`) must not be bypassed
 - Rate limiting on auth routes via Redis (10 attempts / 15 min) - do not remove
 
 **Error contract:**
@@ -55,7 +56,7 @@ Violations: calling `publishEvent()` after responding, skipping publish on mutat
 ## Security Checklist
 
 - SQL: parameterized queries only - no string concatenation
-- JWT: validated via middleware, not inline
+- Auth and CSRF handled by middleware, not inline
 - No sensitive data (tokens, passwords) in logs
 - CORS origin from env var, not hardcoded
 - Redis keys namespaced (no collision risk)
@@ -64,7 +65,7 @@ Violations: calling `publishEvent()` after responding, skipping publish on mutat
 
 - Server state → React Query (`app/src/api/queryClient.ts`, staleTime 60s)
 - Optimistic updates → `app/src/stores/optimistic.ts` (`runOptimistic`)
-- Cross-component task cache → Zustand `app/src/stores/taskStore.ts`
+- Client state (selection, detail panel, UI) → Zustand stores in `app/src/stores/`
 - Socket singleton → `app/src/utils/socket.ts` (do not create new socket instances)
 
 ## Workflow

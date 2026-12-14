@@ -1,13 +1,13 @@
 ---
 name: new-store
-description: Use when scaffolding a new Zustand store in app/src/stores/. Triggers: "add a store for X", "create XStore", any new cross-page client-side state not covered by taskStore or authStore.
+description: Use when scaffolding a new Zustand store in app/src/stores/. Triggers: "add a store for X", "create XStore", any new cross-page client-side state not covered by an existing store in app/src/stores/.
 ---
 
 # New Zustand Store
 
 ## Overview
 
-Stores hold cross-page client-side state. Server-fetched lists belong in React Query + local page state (see InboxPage pattern). Stores are for UI state shared between pages or entities that need instant cross-tab updates via useSync.
+Stores hold cross-page client-side state. Server-fetched lists belong in React Query. Put interfaces in `app/src/types/`. Stores are for UI state shared between pages or entities that need instant cross-tab updates via useSync.
 
 ## When Store vs React Query
 

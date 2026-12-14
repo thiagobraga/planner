@@ -12,7 +12,7 @@ Migrations are numbered SQL files in `api/src/db/migrations/`. They run once in 
 ## Naming
 
 ```bash
-ls api/src/db/migrations/ | sort | tail -1   # find current max (currently 025_)
+ls api/src/db/migrations/ | sort | tail -1   # find current max
 ```
 
 Next file: `NNN_snake_case_description.sql` where NNN = current max + 1.
@@ -34,7 +34,7 @@ CREATE INDEX idx_things_user ON things(user_id);
 **Common FK patterns:**
 
 - User-owned: `REFERENCES users(id) ON DELETE CASCADE`
-- Project-scoped: `REFERENCES projects(id) ON DELETE CASCADE`
+- Collection-scoped: `REFERENCES collections(id) ON DELETE CASCADE`
 - Optional parent: `REFERENCES x(id) ON DELETE SET NULL`
 
 ## Add Column
@@ -53,7 +53,7 @@ CREATE INDEX idx_things_user ON things(user_id);
 CREATE INDEX idx_things_user_active ON things(user_id) WHERE NOT is_completed;
 
 -- Composite
-CREATE INDEX idx_things_user_project ON things(user_id, project_id);
+CREATE INDEX idx_things_user_collection ON things(user_id, collection_id);
 
 -- Full-text search
 CREATE INDEX idx_things_search ON things USING gin(to_tsvector('english', title || ' ' || COALESCE(description, '')));
@@ -66,7 +66,7 @@ Naming convention: `idx_{table}_{columns}`.
 Migrations auto-apply on API start. To apply manually:
 
 ```bash
-docker compose exec api npm exec tsx src/db/migrate.ts
+docker compose restart api
 ```
 
 Verify: check that `schema_migrations` table contains the new filename.
@@ -90,4 +90,5 @@ Verify: check that `schema_migrations` table contains the new filename.
 - No `DELETE FROM` data tables in migrations
 - No `IF NOT EXISTS` on `CREATE TABLE` - migrations run once
 - No data backfills inside migrations (do in a separate script)
-- Transactions wrap automatically - don't add `BEGIN`/`COMMIT`
+- The runner wraps each file in a transaction: no `BEGIN`/`COMMIT`, no `CREATE INDEX CONCURRENTLY`
+- Production is blue-green: each migration must work with the previous app version

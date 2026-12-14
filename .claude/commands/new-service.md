@@ -9,9 +9,8 @@ Use $ARGUMENTS as the service name (e.g. "reminder" → reminderService).
 Follow this pattern (example uses "reminder" as the name):
 
 ```typescript
-import { pool } from '../db/pool';
-import { AppError } from '../utils/AppError';
-import { publishEvent } from './syncService';
+import pool from '../db/pool.js';
+import { buildEvent, publishEvent } from './syncService.js';
 
 export async function getAll(userId: string) {
   const { rows } = await pool.query(
@@ -26,86 +25,30 @@ export async function create(userId: string, data: { taskId: string; remindAt: D
     'INSERT INTO reminders (user_id, task_id, remind_at) VALUES ($1, $2, $3) RETURNING *',
     [userId, data.taskId, data.remindAt],
   );
-  await publishEvent({ entityType: 'reminder', eventType: 'created', entityId: rows[0].id, userId, payload: rows[0] });
+  await publishEvent(buildEvent({ entityType: 'reminder', eventType: 'created', entityId: rows[0].id, userId, payload: rows[0] }));
   return rows[0];
 }
 ```
 
-### 2. Route - `api/src/routes/$ARGUMENTSRoutes.ts`
+### 2. Route - `api/src/routes/$ARGUMENTS.ts`
 
-```typescript
-import { Router } from 'express';
-import { authenticate } from '../middleware/auth';
-import * as service from '../services/$ARGUMENTSService';
-
-const router = Router();
-router.use(authenticate);
-
-router.get('/', async (req, res, next) => {
-  try {
-    const items = await service.getAll(req.user!.id);
-    res.json(items);
-  } catch (err) {
-    next(err);
-  }
-});
-
-router.post('/', async (req, res, next) => {
-  try {
-    const item = await service.create(req.user!.id, req.body);
-    res.status(201).json(item);
-  } catch (err) {
-    next(err);
-  }
-});
-
-export default router;
-```
+Auth and CSRF are applied globally in `api/src/index.ts`; do not add them per router. Read `api/src/routes/labels.ts` and copy its shape (typed handlers, `req.userId`, validation, `next(err)`).
 
 ### 3. Register in `api/src/routes/index.ts`
 
-Add these two lines in the route aggregation block:
-
 ```typescript
-import $ARGUMENTSRoutes from './$ARGUMENTSRoutes';
+import $ARGUMENTSRoutes from './$ARGUMENTS.js';
 router.use('/$ARGUMENTS_PLURAL', $ARGUMENTSRoutes);
 ```
 
-### 4. Unit test - `api/src/services/__tests__/$ARGUMENTSService.test.ts`
+Writes that record activity go through `runMutation` with `tx.recordActivity()` and `tx.emit()` (`services/mutationRunner.ts`). Types go in `api/src/types/`.
 
-```typescript
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { pool } from '../../db/pool';
-import * as service from '../$ARGUMENTSService';
+### 4. Test
 
-vi.mock('../../db/pool', () => ({ pool: { query: vi.fn() } }));
-vi.mock('../syncService', () => ({ publishEvent: vi.fn() }));
-
-const mockPool = pool as { query: ReturnType<typeof vi.fn> };
-
-describe('$ARGUMENTSService', () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it('getAll returns rows for user', async () => {
-    mockPool.query.mockResolvedValueOnce({ rows: [{ id: '1' }] });
-    const result = await service.getAll('user-1');
-    expect(result).toEqual([{ id: '1' }]);
-  });
-
-  it('create inserts and publishes event', async () => {
-    const { publishEvent } = await import('../syncService');
-    mockPool.query.mockResolvedValueOnce({ rows: [{ id: 'r-1' }] });
-    const result = await service.create('user-1', { taskId: 't-1', remindAt: new Date() });
-    expect(result.id).toBe('r-1');
-    expect(publishEvent).toHaveBeenCalledWith(
-      expect.objectContaining({ type: expect.stringContaining('created') }),
-    );
-  });
-});
-```
+Write the failing test first: an integration test against real PostgreSQL and Redis, following `api/src/services/__tests__/commentService.integration.test.ts`. No mock-DB pattern.
 
 After generating the files, verify with:
 
 ```bash
-docker compose exec api npm exec vitest run src/services/__tests__/$ARGUMENTSService.test.ts
+docker compose exec api npm exec vitest run src/services/__tests__/$ARGUMENTSService.integration.test.ts
 ```

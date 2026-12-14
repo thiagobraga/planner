@@ -2,9 +2,9 @@ Review the code changes in this session (or $ARGUMENTS if provided) against thes
 
 ## Architecture Checks
 
-- Mutations follow the 5-step data flow: REST → service → PostgreSQL → `publishEvent()` → Socket.IO
-- `publishEvent()` in `api/src/services/syncService.ts` is called after every DB mutation that needs broadcasting
-- Auth middleware (`api/src/middleware/auth.ts`) used on all protected routes - validates JWT AND checks DB session
+- Mutations follow the flow in CLAUDE.md: REST → service → PostgreSQL → publish → Socket.IO
+- Every mutation publishes: `tx.emit()` inside `runMutation`, otherwise `publishEvent()`; activity goes through `recordActivity()`
+- Auth middleware (`api/src/middleware/auth.ts`) used on all protected routes - session cookie or token, always DB-checked; CSRF on cookie writes; token scopes enforced
 - New routes registered in `api/src/routes/index.ts` under `/api/v1/`
 
 ## Frontend Checks
@@ -32,7 +32,7 @@ Review the code changes in this session (or $ARGUMENTS if provided) against thes
 
 - No secrets/tokens in logs or error messages
 - Rate limiting in place for auth endpoints (10 attempts / 15 min via Redis)
-- JWT expiry is 7 days - no indefinite tokens
+- Sessions keep idle and absolute expiry; API and OAuth tokens stay revocable and hashed
 
 Report findings as: `path:line: <severity>: <problem>. <fix>.`
 Severities: BLOCKER, WARNING, NITPICK.

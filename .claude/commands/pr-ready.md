@@ -5,8 +5,8 @@ Execute these steps in order:
 ## Step 1 - Type-check
 
 ```bash
-docker compose exec api npm exec tsc --noEmit
-docker compose exec app npm exec tsc --noEmit
+docker compose exec api npm run typecheck
+docker compose exec app npm exec -- tsc -b
 ```
 
 Report: PASS or list of type errors with file:line.
@@ -16,6 +16,8 @@ Report: PASS or list of type errors with file:line.
 ```bash
 docker compose exec api npm run lint
 docker compose exec app npm run lint
+bash scripts/check-line-limits.sh
+bash scripts/check-contracts.sh
 ```
 
 Report: PASS or list of lint errors.

@@ -1,7 +1,7 @@
 ---
 name: Sync Debugger
 description: Use when real-time sync is broken, Socket.IO events are not arriving, Redis pub/sub is silent, or the useSync hook is not triggering updates. Autonomously traces the full mutation→publishEvent→Redis→Socket.IO→useSync chain to find where it breaks. NOT for general API bugs or database issues.
-model: claude-sonnet-4-6
+model: sonnet
 tools: Bash, Read, Grep, Glob
 ---
 
@@ -30,10 +30,10 @@ Frontend mutation
 
 ### Step 1: Verify publishEvent is called
 
-Grep for `publishEvent` calls in the service handling the mutation:
+Grep for `publishEvent` and `emit(` calls in the service handling the mutation:
 
 ```bash
-grep -n "publishEvent" api/src/services/<service>.ts
+grep -n "publishEvent\|emit(" api/src/services/<service>.ts
 ```
 
 Check: is it called AFTER the DB write, BEFORE the response? Is it in the right code path (not skipped by early return)?
@@ -42,8 +42,7 @@ Check: is it called AFTER the DB write, BEFORE the response? Is it in the right 
 
 Read `api/src/services/syncService.ts`. Verify:
 
-- Event has correct `type` field matching what `useSync` listens for
-- `resourceId` and `userId` are populated
+- Shape matches `contracts/sync.ts` (`entityType`, `eventType`, `entityId`, `userId`)
 - `collectionId` present when needed for collection room broadcast
 - Room names are `user:{userId}` and `collection:{collectionId}` (check for typos)
 
@@ -60,10 +59,9 @@ Read `app/src/hooks/useSync.ts`. Verify:
 
 Read `app/src/utils/socket.ts` and `app/src/contexts/AuthContext.tsx`:
 
-- Token passed via `socket.auth` (not headers)
-- Token stored as `planner_token` in localStorage
-- Socket connects AFTER auth, disconnects on logout
-- `api/src/index.ts` Socket.IO auth middleware validates JWT on connect
+- The socket authenticates with the session cookie (`withCredentials`); API tokens cannot open sockets
+- Socket connects after login, disconnects on logout
+- The `io.use` middleware in `api/src/services/syncService.ts` validates the session; a 60s sweep disconnects expired ones
 
 ### Step 5: Check Redis connectivity
 
@@ -76,11 +74,11 @@ grep REDIS .env
 
 ### Step 6: Check room join logic
 
-In `api/src/index.ts`, verify:
+In `api/src/services/syncService.ts` (`attachSyncServer`), verify:
 
-- Socket joins `user:{userId}` room on connect
-- Socket joins `collection:{collectionId}` room when appropriate
-- Room names match exactly what `publishEvent` targets
+- Socket joins `user:{userId}` and its `collection:{collectionId}` rooms on connect
+- `subscribe:collection` covers collections added later
+- Room names match what `publishEvent` targets
 
 ## Common Break Points
 
@@ -90,7 +88,7 @@ In `api/src/index.ts`, verify:
 | No update on other devices  | Socket not joining `user:{userId}` room               |
 | No update for collaborators | Socket not joining `collection:{collectionId}` room         |
 | Intermittent updates        | Race condition - publishEvent before DB commit        |
-| Updates then stops          | Socket disconnect on token expiry, no reconnect logic |
+| Updates then stops          | Session expired; check reconnect logic in `utils/socket.ts` |
 | Never worked                | Redis not running, wrong REDIS_URL, wrong room names  |
 
 ## Output Format
