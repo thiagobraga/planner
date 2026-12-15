@@ -12,8 +12,10 @@ export function useDailySync(opts: {
   prefs: Preferences | undefined;
   refreshDaily: () => void;
   setSections: Dispatch<SetStateAction<DaySection[]>>;
+  /** Columns are cut on the server, so patching rows in place would skew them. */
+  paged?: boolean;
 }) {
-  const { locale, todayKey, prefs, refreshDaily, setSections } = opts;
+  const { locale, todayKey, prefs, refreshDaily, setSections, paged } = opts;
   const qc = useQueryClient();
 
   const prefsRef = useRef(prefs);
@@ -44,7 +46,7 @@ export function useDailySync(opts: {
         // Another session moved a subtree. Its date, collection, depth and every
         // sibling's order may have changed at once, so patching the one row named by
         // the event would leave it in the section it just left. Refetch instead.
-        if (isStructuralMove(event) || prefs?.hideCompletedTasks || prefs?.showNotes === false) {
+        if (paged || isStructuralMove(event) || prefs?.hideCompletedTasks || prefs?.showNotes === false) {
           refreshDaily();
           return;
         }
@@ -89,7 +91,7 @@ export function useDailySync(opts: {
           );
         }
       },
-      [locale, qc, refreshDaily, prefs?.hideCompletedTasks, prefs?.showNotes, setSections, todayKey],
+      [locale, qc, paged, refreshDaily, prefs?.hideCompletedTasks, prefs?.showNotes, setSections, todayKey],
     ),
   );
 }

@@ -28,7 +28,22 @@ describe("daily routes", () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual(view);
-    expect(mockGetDailyView).toHaveBeenCalledWith("test-user", "2026-10-05", "2026-10-11");
+    expect(mockGetDailyView).toHaveBeenCalledWith("test-user", "2026-10-05", "2026-10-11", expect.any(Date), {
+      columns: undefined,
+    });
+  });
+
+  it("passes the column request through and rejects a bad one", async () => {
+    mockGetDailyView.mockResolvedValue({});
+
+    await request(app).get("/api/v1/daily/2026-10-05/2026-10-11?columns=day&limits=migrate=20");
+    expect(mockGetDailyView).toHaveBeenLastCalledWith("test-user", "2026-10-05", "2026-10-11", expect.any(Date), {
+      columns: { groupBy: "day", limits: { migrate: 20 } },
+    });
+
+    const res = await request(app).get("/api/v1/daily/2026-10-05/2026-10-11?columns=status");
+    expect(res.status).toBe(400);
+    expect(mockGetDailyView).toHaveBeenCalledTimes(1);
   });
 
   it.each([

@@ -66,15 +66,17 @@ export function useReorganize(
     return rootTaskCount > 0;
   }, [sections, todayDate]);
 
-  const startPreview = useCallback(() => {
-    if (!sections) return;
+  /** `override` previews rows the page has just fetched and not yet rendered. */
+  const startPreview = useCallback((override?: Section[]) => {
+    const source = override ?? sections;
+    if (!source) return;
 
     // Save original sections
-    savedSectionsRef.current = JSON.parse(JSON.stringify(sections));
+    savedSectionsRef.current = JSON.parse(JSON.stringify(source));
 
     // Collect root tasks from today + overdue sections, in display order
     const tasksToRedistribute: ApiTask[] = [];
-    for (const section of sections) {
+    for (const section of source) {
       if (section.date > todayDate) break; // stop at future dates
       for (const task of section.tasks) {
         if (!task.parentTaskId && task.type === 'task' && !task.isCompleted) {
@@ -119,7 +121,7 @@ export function useReorganize(
       return bucket;
     };
 
-    for (const section of sections) {
+    for (const section of source) {
       for (const task of section.tasks) {
         const assignment = assignments.get(task.id);
         if (!assignment) {
@@ -138,7 +140,7 @@ export function useReorganize(
     const previewSections: Section[] = Array.from(bucketsByDate.entries())
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
       .map(([date, tasks]) => {
-        const original = sections.find((s) => s.date === date);
+        const original = source.find((s) => s.date === date);
         const label = original?.label ?? formatLabel?.(date) ?? getDateLabel(date, todayDate);
         return { date, label, tasks };
       });

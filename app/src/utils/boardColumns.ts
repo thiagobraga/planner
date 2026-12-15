@@ -52,6 +52,15 @@ export function parseColumnId(columnId: string): { groupBy: BoardGroupBy; value:
   return null;
 }
 
+/** Marks what each column holds back: the server's total minus the cards it sent. */
+export function withHidden(columns: BoardColumn[], loaded: BoardColumn[], totals: Record<string, number> = {}): BoardColumn[] {
+  const sent = new Map(loaded.map((column) => [column.id, column.tasks.length]));
+  return columns.map((column) => {
+    const hidden = (totals[column.id] ?? 0) - (sent.get(column.id) ?? 0);
+    return hidden > 0 ? { ...column, hidden } : column;
+  });
+}
+
 function sortTasks(tasks: ApiTask[], positions?: Record<string, number>) {
   return [...tasks].sort((a, b) => {
     const aOrder = positions?.[a.id] ?? a.orderValue;

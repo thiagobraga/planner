@@ -363,6 +363,7 @@ export const englishCatalog = {
   'board.preparing': 'Preparing board…',
   'board.dropHere': 'Drop work here',
   'board.addTaskFailed': 'Could not add task. Try again.',
+  'board.loadMore': 'Load more',
   'board.addColumn': 'Add column',
   'board.completeTask': 'Complete task',
   'board.reopenTask': 'Reopen task',
