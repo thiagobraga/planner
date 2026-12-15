@@ -8,11 +8,11 @@ Planner is a task manager with a paper-journal aesthetic. `api/` (Express, Postg
 
 ## Rules
 
-- **Read before editing.** Inspect exact definitions, trace dataflows and check all callers before changing a signature. Keep searches and log output narrow.
-- **First principles.** Understand the root requirement; state assumptions and ask when ambiguous. Choose the simplest working solution, no premature abstraction.
-- **Surgical changes.** Change only what the task needs. Mention unrelated problems instead of fixing them.
+- **Read before editing.** Inspect definitions, trace dataflows, check all callers before changing a signature. Keep searches and log output narrow.
+- **First principles.** Understand the root requirement; state assumptions, ask when ambiguous. Simplest working solution, no premature abstraction.
+- **Surgical changes.** Change only what the task needs. Mention unrelated problems, don't fix them.
 - **No em dashes, no AI slop** in code, comments, docs, commits or chat. Use `-`. No filler, flattery, recaps, emojis or unsolicited next steps.
-- **Keep docs current** when a change affects `README.md`, `DESIGN.md`, `CLAUDE.md` or `.claude/docs/`.
+- **Keep docs current** when a change affects `README.md`, `DESIGN.md`, `CLAUDE.md` or `docs/`.
 
 ## Data and security
 
@@ -42,7 +42,7 @@ In-container API tests run against the dev database, not `planner_test`. Scope a
 
 Docker resources prefixed `planner` (including worktree stacks such as `planner-<slug>`) are disposable dev state. Remove the unused ones when asked to clean up.
 
-URLs (Traefik, `proxy` network; already mapped in the owner's `/etc/hosts`): `planner.local` (app, `/api`, `/socket.io`), `api.planner.local`, `site.planner.local`, `db.planner.local` (pgAdmin), `coverage.planner.local`.
+`/etc/hosts` URLs for this project: `planner.local` (app, `/api`, `/socket.io`) and its prefixes `api.`, `site.`, `db.` (pgAdmin), `coverage.`. Local SSL via mkcert, served by Traefik on the `proxy` network.
 
 ## Architecture
 
@@ -71,13 +71,13 @@ Boundaries:
 - Validate at system boundaries (user input, external APIs).
 - Keep hand-written code files under 420 lines, aim for 300. Split a file when you touch it, no mass refactor. Tests, e2e, migrations and generated files are exempt. `scripts/check-line-limits.sh` enforces this in CI and pre-push.
 
-[.claude/docs/coding-standards.md](.claude/docs/coding-standards.md) lists which standards a tool checks, which rely on review, and how to add a check.
+[docs/coding-standards.md](docs/coding-standards.md) lists which standards a tool checks, which rely on review, and how to add a check.
 
 ## Design
 
-`DESIGN.md` is the authority. Fix code that conflicts with it, and ask before changing the design on purpose. Colour rules below describe the default themes; Nord Light and Nord Dark are documented exceptions.
+`DESIGN.md` is the authority. Fix code that conflicts with it; ask before changing the design on purpose. Colour rules below describe the default themes; Nord Light and Nord Dark are documented exceptions.
 
-- Lora is the default typeface; Playpen Sans and Hubballi are the only user-selectable alternatives. Monospace only for keyboard shortcuts and, once Markdown support lands, code. No other fonts.
+- Lora is the default typeface; Playpen Sans and Hubballi are the other available user-selectable options. Monospace only for keyboard shortcuts and code. No other fonts.
 - Warm cream background with a dotted grid, one brick-red accent (at most 10% of a screen), ink text. Never pure `#fff` or `#000`.
 - Flat elevation: tint and 1px border, no shadow on cards (shadows only for overlays).
 - 24px vertical rhythm.
@@ -95,7 +95,7 @@ Boundaries:
 
 Before a feature or non-trivial fix, write a plan: what changes from the user's side (behavior, flows, intent), a checklist of steps, and the files involved. Plans are never committed to the repo. A "card" or "task" the user mentions is a Planner card. Use the first option that applies:
 
-1. **Planner MCP tools available:** the plan is a Planner card. Follow [.claude/docs/planner-workflow.md](.claude/docs/planner-workflow.md) for where to create it, how to track progress and when to complete it.
+1. **Planner MCP tools available:** the plan is a Planner card. Follow [docs/planner-workflow.md](docs/planner-workflow.md).
 2. **No Planner, GitHub available** (a remote and an authenticated `gh`): open a draft PR first and put the plan in its description. Tick the checklist as steps finish.
 3. **Neither:** use your own plan mode or keep the checklist in the conversation. Get the user's approval before coding and keep the checklist current.
 
@@ -107,7 +107,7 @@ Before a feature or non-trivial fix, write a plan: what changes from the user's 
 - Branches `type/short-kebab-slug`, same convention for PR titles. If a harness assigns a generic branch name, push a semantic one and open the PR from it unless told to keep the assigned name.
 - **Where to work.** Trivial change (docs, comments, config, copy; nothing to run): work in the main checkout, no question. Stash first if the tree is dirty (below), branch from `origin/main`, commit, push, open the PR, return to the previous branch. Anything else: a worktree in `.worktrees/<slug>` and a draft PR before developing. In a fresh clone with no dev stack (cloud or mobile session), a branch is enough.
 - **Dirty tree.** Before switching branch or pulling: `git stash push -u -m "<slug>"`. After: `git stash pop --index`, resolving conflicts so both sides keep their intent. Drop the stash only after a clean pop; if you cannot resolve, stop and tell the user where the stash is.
-- Each worktree has its own `.env` (`COMPOSE_PROJECT_NAME`, `APP_SUBDOMAIN`, ports) and `node_modules`; see [.claude/docs/worktrees.md](.claude/docs/worktrees.md). Never tear one down unless asked.
+- Each worktree has its own `.env` (`COMPOSE_PROJECT_NAME`, `APP_SUBDOMAIN`, ports) and `node_modules`; see [docs/worktrees.md](docs/worktrees.md). Never tear one down unless asked.
 - Every commit body ends with the trailer for the model that wrote it, on the last line:
   - Claude Code: `Co-Authored-By: Claude <model> <noreply@anthropic.com>`
   - Codex: `Co-Authored-By: Codex <model> <codex@openai.com>`
@@ -116,12 +116,14 @@ Before a feature or non-trivial fix, write a plan: what changes from the user's 
   - OpenCode: `Co-Authored-By: OpenCode <model> <noreply@opencode.ai>`
   - Antigravity: `Co-Authored-By: Antigravity <model> <noreply@antigravity.ai>`
 
-## Read when needed
+## Read only when the task matches
 
-- [.claude/docs/architecture.md](.claude/docs/architecture.md): before changing a service, hook, store or route and you need its responsibility.
-- [.claude/docs/api.md](.claude/docs/api.md): before adding or calling an endpoint, or handling its errors.
-- [.claude/docs/realtime.md](.claude/docs/realtime.md): before touching sync events, sockets or contracts.
-- [.claude/docs/worktrees.md](.claude/docs/worktrees.md): before creating or removing a worktree, including SSL for a new host.
-- [.claude/docs/deploy.md](.claude/docs/deploy.md): before touching compose production files, deploy, backup or rollback.
-- [.claude/docs/coding-standards.md](.claude/docs/coding-standards.md): before adding or changing a lint rule, test gate or CI check.
-- [.claude/docs/planner-workflow.md](.claude/docs/planner-workflow.md): before planning or starting a card (see Plans).
+- [docs/architecture.md](docs/architecture.md): before changing a service, hook, store or route and you need its responsibility.
+- [docs/api.md](docs/api.md): before adding or calling an endpoint, or handling its errors.
+- [docs/planner-workflow.md](docs/planner-workflow.md): before planning or starting a card (see Plans).
+- [docs/realtime.md](docs/realtime.md): before touching sync events, sockets or contracts, adding a synced entity, or debugging a broken sync.
+- [docs/migrations.md](docs/migrations.md): before adding or changing a database migration.
+- [docs/mcp.md](docs/mcp.md): before adding or changing an MCP tool.
+- [docs/coding-standards.md](docs/coding-standards.md): before adding or changing a lint rule, test gate or CI check.
+- [docs/worktrees.md](docs/worktrees.md): before creating or removing a worktree, including SSL for a new host.
+- [docs/deploy.md](docs/deploy.md): before touching compose production files, deploy, backup or rollback.

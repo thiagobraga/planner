@@ -41,4 +41,21 @@ Build events with `buildEvent()` (it fills `id`, `emittedAt`, `sourceId`, `actor
 
 ## Debugging
 
-`/debug-sync` walks the chain step by step. `docker compose ps redis` checks Redis.
+Check in order: the event is published after the commit, its shape matches `contracts/sync.ts`, the room names are exact, `useSync` handles the `entityType`, and the session cookie is valid. `docker compose ps redis` checks Redis.
+
+| Symptom | Likely cause |
+| --- | --- |
+| No update on the same device | `publishEvent` not called or wrong event type |
+| No update on other devices | socket not in `user:{userId}` |
+| No update for collaborators | socket not in `collection:{collectionId}` |
+| Intermittent | event published before the DB commit |
+| Works, then stops | session expired; check reconnect in `utils/socket.ts` |
+| Never worked | Redis down, wrong `REDIS_URL`, wrong room names |
+
+## Adding an entity
+
+1. Add the literal to `SyncEntityType` in `contracts/sync.ts` of both `api` and `app`, then run `bash scripts/check-contracts.sh`.
+2. Publish after every mutation of the entity, including delete (`tx.emit()` or `publishEvent()`).
+3. Handle it in `useSync`, with the handler wrapped in `useCallback`.
+
+A collection-scoped entity must set `collectionId`, or collaborators never receive the event.

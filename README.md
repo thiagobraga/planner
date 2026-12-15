@@ -25,7 +25,7 @@
 
 Planner is a minimalist task manager inspired by the Bullet Journal. It supports daily planning, monthly organization, habit tracking, collections, tags and filters through a clean, distraction-free interface.
 
-The design system is in [DESIGN.md](./DESIGN.md). Data flow is in [CLAUDE.md](./CLAUDE.md); services and real-time sync are in [.claude/docs/architecture.md](./.claude/docs/architecture.md) and [.claude/docs/realtime.md](./.claude/docs/realtime.md).
+The design system is in [DESIGN.md](./DESIGN.md). Data flow is in [CLAUDE.md](./CLAUDE.md); services and real-time sync are in [docs/architecture.md](./docs/architecture.md) and [docs/realtime.md](./docs/realtime.md).
 
 ## Features
 
