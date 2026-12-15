@@ -8,6 +8,7 @@ Planner is a task manager with a paper-journal aesthetic. `api/` (Express, Postg
 
 ## Rules
 
+- **Report only your own work.** Never mention files or changes you did not make, in summaries, commit reports or questions. Check status with `git status --short -- <your paths>`, so other changes never show up.
 - **Read before editing.** Inspect definitions, trace dataflows, check all callers before changing a signature. Keep searches and log output narrow.
 - **First principles.** Understand the root requirement; state assumptions, ask when ambiguous. Simplest working solution, no premature abstraction.
 - **Surgical changes.** Change only what the task needs. Mention unrelated problems, don't fix them.
@@ -101,7 +102,7 @@ Before a feature or non-trivial fix, write a plan: what changes from the user's 
 
 ## Git
 
-- **Only your own work.** Commit only what you changed, staging by explicit path (never `git add -A`, `git add .` or `git commit -a`). Other changes in the working tree, including ones already there when you started, are not your concern: do not list, warn about or explain them. Include them only when the user explicitly asks to commit or push everything. If a file you must commit already had changes you did not make, ask first.
+- **Only your own work.** Commit only what you changed, staging by explicit path (never `git add -A`, `git add .` or `git commit -a`). Include other changes only when the user explicitly asks to commit or push everything. If a file you must commit already had changes you did not make, ask first.
 - Shortcuts mean the work of the current task, never the rest of the working tree: `gcm`, `gcms`, `gcmsg`, `gc` or `commit` commit; `gcmp`, `gcmsgp`, `gcm e p`, `gcp` or `commit and push` commit and push; `gp` pushes.
 - Conventional Commits: `type(scope): summary`, lowercase imperative. Small commits per file or logical change.
 - Branches `type/short-kebab-slug`, same convention for PR titles. If a harness assigns a generic branch name, push a semantic one and open the PR from it unless told to keep the assigned name.
