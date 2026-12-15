@@ -27,7 +27,6 @@ What each service, hook and store is for. File names are easy to list; this reco
 - `filterService.ts` and `filterEvaluator.ts`: saved filters over the Peggy DSL.
 - `statusService.ts`: task statuses; `completionSync.ts` reconciles completion with the collection's completion status.
 - `emailService.ts`: Resend wrapper; prints reset links to the console when `RESEND_API_KEY` is unset.
-- The rest follow their names: `collection`, `section`, `label`, `comment`, `reminder`, `search`, `habit`, `preferences`, `savedColor`, `collaboration`, `account`, `date`, `password`, `rateLimit`, `adminUser`, `adminStats`.
 
 ### Other
 
@@ -62,4 +61,4 @@ What each service, hook and store is for. File names are easy to list; this reco
 
 ## Database
 
-PostgreSQL 18, pool max 20. Migrations in `api/src/db/migrations/` run at API start, each file inside its own transaction, tracked in `schema_migrations`. Read the migrations for the schema. `collections` was renamed from `projects`; MCP and UI text may still say "project".
+PostgreSQL 18. Migration rules are in `docs/migrations.md`; read the migrations for the schema. `collections` was renamed from `projects`; MCP and UI text may still say "project".

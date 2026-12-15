@@ -18,4 +18,4 @@ The `5. Backup` workflow repeats both daily and posts only metadata. `6. Rollbac
 
 ## PostgreSQL volume
 
-Production uses PostgreSQL 18 with the existing external `<shared-project>_pgdata18` volume. The cluster's `.planner-upgrade-ready` guard remains required; `deploy/.postgres-18-ready` is no longer used. Never recreate or rename the data volume during deployment.
+Production uses PostgreSQL 18 with the existing external `<shared-project>_pgdata18` volume. The cluster's `.planner-upgrade-ready` guard remains required. Never recreate or rename the data volume during deployment.

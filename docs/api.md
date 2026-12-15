@@ -6,35 +6,17 @@
 
 Route files are in `api/src/routes/`, aggregated by `routes/index.ts`; `/auth` is mounted in `index.ts`. Read the route file for exact paths.
 
-```
-POST   /auth/register | /auth/login | /auth/logout | /auth/reset-password | /auth/reset-password/confirm
-GET    /auth/me
+Non-obvious routes:
 
-GET/POST          /tasks
-PATCH/DELETE      /tasks/:id
-POST              /tasks/:id/complete | /tasks/:id/reopen
-POST              /tasks/:id/postpone   (recurring tasks: skip to the next occurrence)
-PATCH             /tasks/:id/reorder
-GET               /tasks/:id             (task, ancestors root first, all descendants incl. completed)
-GET/PUT           /tasks/:id/document    (PUT { content, baseRevision })
-POST              /imports/markdown/preview | /imports/markdown
-DELETE            /imports/:manifestId   (undo)
-
-GET               /daily/:from/:to       (YYYY-MM-DD, max 42 days; overdue plus one entry per day)
-GET               /views/inbox | /views/collection/:id
-
-/collections /labels /sections /statuses /filters /reminders /comments
-/habits /habit-groups /saved-colors
-GET               /search?q=
-GET               /dates/parse
-GET/PATCH         /preferences
-GET               /activity?collection_id=&cursor=&token_id=&source=token
-GET/DELETE        /account/export | /account   (session only)
-GET/POST/DELETE   /api-tokens                  (session only)
-POST              /mcp                         (API or OAuth token; stateless Streamable HTTP MCP)
-GET/POST          /oauth/requests/:id[/decision]   GET/DELETE /oauth/grants   (session only)
-/admin/users  /admin/stats                     (session and admin only)
-```
+- `POST /tasks/:id/complete`, `/reopen` and `/postpone` (recurring tasks: skip to the next occurrence); `PATCH /tasks/:id/reorder`.
+- `GET /tasks/:id`: the task, its ancestors (root first) and all descendants, completed included.
+- `GET/PUT /tasks/:id/document`: `PUT { content, baseRevision }`.
+- `POST /imports/markdown/preview` and `/imports/markdown`; `DELETE /imports/:manifestId` undoes an import.
+- `GET /daily/:from/:to`: `YYYY-MM-DD`, max 42 days; overdue plus one entry per day.
+- `GET /views/inbox` and `/views/collection/:id`.
+- `GET /activity?collection_id=&cursor=&token_id=&source=token`.
+- `POST /mcp`: API or OAuth token; stateless Streamable HTTP MCP.
+- Session only: `/account` (`GET /account/export`, `DELETE /account`), `/api-tokens`, `/oauth/requests/:id[/decision]`, `/oauth/grants`. Session and admin only: `/admin/users`, `/admin/stats`.
 
 Outside `/api/v1` (OAuth 2.1 for MCP clients; issuer is `PUBLIC_BASE_URL`, default `CORS_ORIGIN`):
 

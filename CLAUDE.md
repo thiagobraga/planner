@@ -105,8 +105,8 @@ Before a feature or non-trivial fix, write a plan: what changes from the user's 
 - Shortcuts mean the work of the current task, never the rest of the working tree: `gcm`, `gcms`, `gcmsg`, `gc` or `commit` commit; `gcmp`, `gcmsgp`, `gcm e p`, `gcp` or `commit and push` commit and push; `gp` pushes.
 - Conventional Commits: `type(scope): summary`, lowercase imperative. Small commits per file or logical change.
 - Branches `type/short-kebab-slug`, same convention for PR titles. If a harness assigns a generic branch name, push a semantic one and open the PR from it unless told to keep the assigned name.
-- **Where to work.** Trivial change (docs, comments, config, copy; nothing to run): work in the main checkout, no question. Stash first if the tree is dirty (below), branch from `origin/main`, commit, push, open the PR, return to the previous branch. Anything else: a worktree in `.worktrees/<slug>` and a draft PR before developing. In a fresh clone with no dev stack (cloud or mobile session), a branch is enough.
-- **Dirty tree.** Before switching branch or pulling: `git stash push -u -m "<slug>"`. After: `git stash pop --index`, resolving conflicts so both sides keep their intent. Drop the stash only after a clean pop; if you cannot resolve, stop and tell the user where the stash is.
+- **Where to work.** Trivial change (docs, comments, config, copy; nothing to run) on a clean tree: work in the main checkout, branch from `origin/main`, commit, push, open the PR, return to the previous branch. Anything else, or a dirty tree: a worktree in `.worktrees/<slug>` and a draft PR before developing. In a fresh clone with no dev stack (cloud or mobile session), a branch is enough.
+- **Dirty tree.** Never stash, reset or discard changes you did not make. To pull in a dirty main checkout, ask the user first.
 - Each worktree has its own `.env` (`COMPOSE_PROJECT_NAME`, `APP_SUBDOMAIN`, ports) and `node_modules`; see [docs/worktrees.md](docs/worktrees.md). Never tear one down unless asked.
 - Every commit body ends with the trailer for the model that wrote it, on the last line:
   - Claude Code: `Co-Authored-By: Claude <model> <noreply@anthropic.com>`

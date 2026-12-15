@@ -1,6 +1,6 @@
 # Worktree lifecycle
 
-Use when asked to work on a spec or task in isolation. `<name>` is a short unique name for the stack, normally your agent name in lowercase (`claude`, `codex`).
+Use for any non-trivial change (see Git in `CLAUDE.md`). `<name>` is a short unique name for the stack, normally your agent name in lowercase (`claude`, `codex`).
 
 ## 1. Create
 
@@ -35,11 +35,9 @@ docker compose up -d
 
 Never symlink or share `node_modules` between worktrees. Verify with the worktree's own stack or `npm ci` inside it. A push where `.hooks/pre-push` reports "skipped" checks was not verified: fix the environment, then push.
 
-Push the branch and open a **draft** pull request against `main` before starting development.
-
 ## 4. Develop
 
-Keep the app open in a browser at `https://<name>.planner.local`. Commit and push small Conventional Commits at each milestone.
+Keep the app open in a browser at `https://<name>.planner.local`.
 
 ## 5. Finish
 

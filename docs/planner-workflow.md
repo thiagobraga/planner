@@ -1,16 +1,10 @@
 # Planner workflow
 
-How an agent plans and tracks work through the Planner MCP. Read it when `CLAUDE.md` sends you here: plan mode, or the user mentions a card or task. Connecting an agent to Planner (creating a token, configuring the MCP client) is not covered here.
+How an agent plans and tracks work through the Planner MCP. To connect an agent (token, MCP client config), see [MCP Server in the README](../README.md#mcp-server).
 
-## Owner setup
+## Where to track
 
-The owner tracks this project in Planner:
-
-- Collection `bulletplanner.org`, id `5a0f4e37-e825-49b0-8844-30e0acbc9510`, inside the parent collection `dev`.
-- Sections: `Features`, `Bugs`, `chore`.
-- Statuses: `IDEAS`, `Backlog`, `A fazer`, `Fazendo`, `Concluído`.
-
-Another user has different ids: call `list_collections` and `list_sections` to find yours.
+Find your collection with `list_collections` and `list_sections`. The owner's ids are in `CLAUDE.local.md` (not committed).
 
 ## 1. Find or create the card
 
@@ -32,7 +26,7 @@ For each subtask, in order:
 4. `complete_task` once verified.
 5. `release_task` if you stop before it is done.
 
-Move new subtasks above the open PR subtask so the open ones stay last.
+Keep the open-PR subtask last: add new subtasks above it.
 
 ## 4. Status
 
