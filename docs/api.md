@@ -15,7 +15,7 @@ Non-obvious routes:
 - `GET /daily/:from/:to`: `YYYY-MM-DD`, max 42 days; overdue plus one entry per day.
 - `GET /views/inbox` and `/views/collection/:id`.
 - `GET /activity?collection_id=&cursor=&token_id=&source=token`.
-- `POST /mcp`: API or OAuth token; stateless Streamable HTTP MCP.
+- `POST /mcp`: API or OAuth token; stateless Streamable HTTP MCP; 2 MB body, 600/min per credential.
 - Session only: `/account` (`GET /account/export`, `DELETE /account`), `/api-tokens`, `/oauth/requests/:id[/decision]`, `/oauth/grants`. Session and admin only: `/admin/users`, `/admin/stats`.
 
 Outside `/api/v1` (OAuth 2.1 for MCP clients; issuer is `PUBLIC_BASE_URL`, default `CORS_ORIGIN`):

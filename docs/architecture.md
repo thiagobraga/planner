@@ -23,16 +23,16 @@ What each service, hook and store is for. File names are easy to list; this reco
 - `dailyService.ts`: `getDailyView(userId, from, to)`, the one range query behind every Daily view and the MCP `get_today` / `get_upcoming` tools. SQL is in `repositories/dailyRepository.ts`.
 - `viewService.ts`: inbox and collection views.
 - `documentService.ts` and `document/`: rich task documents: revision 0 is seeded from the plain description, saves are compare-and-swap and re-derive `tasks.description` in the same transaction. `validate.ts` and `schema.ts` hold the node allowlist.
-- `import/`: Markdown spec import: dry-run preview, one-transaction apply with an `import_manifests` row, exact retry returns the earlier import, undo deletes only unchanged tasks.
+- `import/`: Markdown spec import (`importJobs.ts` runs background batches, state in Redis): dry-run preview, one-transaction apply with an `import_manifests` row, exact retry returns the earlier import, undo deletes only unchanged tasks.
 - `filterService.ts` and `filterEvaluator.ts`: saved filters over the Peggy DSL.
-- `statusService.ts`: task statuses; `completionSync.ts` reconciles completion with the collection's completion status.
+- `statusService.ts`: task statuses (defaults, delete and shared checks in `status/`); `completionSync.ts` reconciles completion with the collection's completion status.
 - `emailService.ts`: Resend wrapper; prints reset links to the console when `RESEND_API_KEY` is unset.
 
 ### Other
 
 - `db/pool.ts`: PostgreSQL pool, max 20. `db/redis.ts`: three clients: `redisClient` (general and rate limits), `redisPubClient`, `redisSubClient`.
 - `parsers/`: Peggy filter DSL and date parsers. `engines/recurrenceEngine.ts`: daily to yearly recurrence.
-- `mcp/`: MCP server. `server.ts` builds a per-request `McpServer` (write tools only for write tokens), `tools/*` call services directly, `resolve.ts` maps names and natural dates in the user's timezone, `format.ts` renders task lines ending in `id:<uuid>`.
+- `mcp/`: MCP server. `server.ts` builds a per-request `McpServer` (write tools only for write tokens), `tools/*` call services directly (`confirm.ts` gates deletes), `resolve.ts` maps names and natural dates in the user's timezone, `format.ts` renders task lines ending in `id:<uuid>`.
 
 ## Frontend (`app/src/`)
 
