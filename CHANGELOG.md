@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.45.0](https://github.com/thiagobraga/planner/compare/v0.44.0...v0.45.0) (2026-12-15)
+
+
+### Added
+
+* **app:** load 10 cards per board column with Load more ([4939c72](https://github.com/thiagobraga/planner/commit/4939c725e1aca5d9a491af6772c4b74e71164773))
+* load 10 cards per Kanban column with Load more ([3473420](https://github.com/thiagobraga/planner/commit/3473420df620e44f4e21fa160923defaca656ebd))
+
+
+### Fixed
+
+* **api:** splice day moves in board order, tolerate unknown anchor cards ([3843663](https://github.com/thiagobraga/planner/commit/3843663bdf7370dc4c39df07afc030cad24b853c))
+* **app:** refetch a layout's view copy when it is shown again ([ee35f16](https://github.com/thiagobraga/planner/commit/ee35f16c7a56ae25b35d3a29b69683fe821280b2))
+* **app:** refetch after status seeding while the board is still loading ([31a91d7](https://github.com/thiagobraga/planner/commit/31a91d72a8ef7a50a33c4341ba7e6f3cd960e1ac))
+
+
+### Changed
+
+* **api:** build column limits without computed property writes ([7af36dc](https://github.com/thiagobraga/planner/commit/7af36dca2fb3a6378c163a96ef3622ce888236b2))
+* **app:** split drag apply and preview helpers under the line cap ([59649a4](https://github.com/thiagobraga/planner/commit/59649a4af4573b8af077f28e4482374e1b1b9a44))
+
+
+### Style
+
+* **app:** give Load more a full 24px row ([58f00e9](https://github.com/thiagobraga/planner/commit/58f00e925cd0c23bb657d6f11c253e2c02c7cf96))
+* **app:** use a centered large button for load more ([653853b](https://github.com/thiagobraga/planner/commit/653853befdef42034802d392cbc7115123375d2f))
+* **app:** widen load more button and give the list style more room ([6c53033](https://github.com/thiagobraga/planner/commit/6c53033fd0ba97b385507b5272698106a558a1b4))
+
 ## [0.44.0](https://github.com/thiagobraga/planner/compare/v0.43.0...v0.44.0) (2026-12-13)
 
 
