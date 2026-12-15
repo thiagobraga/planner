@@ -1,30 +1,24 @@
 # Agent Instructions
 
-`AGENTS.md`, `GEMINI.md`, and `.github/copilot-instructions.md` are symlinks to this file. Edit only `CLAUDE.md` and never replace a symlink.
-
-## Planner MCP (owner's tracker)
-
-The owner tracks this project in Planner. Use these by default with the Planner MCP.
-
-```
-collectionId: 5a0f4e37-e825-49b0-8844-30e0acbc9510
-collection: bulletplanner.org
-parent: dev
-```
+`AGENTS.md`, `GEMINI.md`, and `.github/copilot-instructions.md` are symlinks to `CLAUDE.md`. To change these instructions, edit `CLAUDE.md`; never replace a symlink with a regular file.
 
 ## Project
 
-Planner is a task manager with a paper-journal aesthetic (warm cream, Lora serif, dotted grid). Independent npm packages: `api/` (Express, PostgreSQL, Redis) and `app/` (React, Vite); `site/` is the marketing site. Real-time sync uses Socket.IO over Redis Pub/Sub. Browsers use opaque server-side sessions (HttpOnly cookie plus CSRF double-submit); scripts and agents use personal API tokens (`Authorization: Bearer plnr_...`).
+Planner is a task manager with a paper-journal aesthetic. `api/` (Express, PostgreSQL, Redis, MCP server), `app/` (React, Vite) and `site/` (marketing) are separate npm packages (Node 24 or newer, set in `engines`). Auth: browsers use opaque server-side sessions (HttpOnly cookie plus CSRF double-submit); scripts and agents use personal API tokens (`Authorization: Bearer plnr_...`) or OAuth access tokens.
 
 ## Rules
 
 - **Read before editing.** Inspect exact definitions, trace dataflows and check all callers before changing a signature. Keep searches and log output narrow.
-- **First principles.** Understand the root requirement, choose the simplest working solution, no premature abstraction.
+- **First principles.** Understand the root requirement; state assumptions and ask when ambiguous. Choose the simplest working solution, no premature abstraction.
+- **Surgical changes.** Change only what the task needs. Mention unrelated problems instead of fixing them.
 - **No em dashes, no AI slop** in code, comments, docs, commits or chat. Use `-`. No filler, flattery, recaps, emojis or unsolicited next steps.
-- **File size.** Keep hand-written code files under 420 lines, aim for 300. Split a file when you touch it, no mass refactor. Tests, e2e, migrations and generated files are exempt. `scripts/check-line-limits.sh` enforces this in CI and pre-push.
-- **Isolation.** If asked to write code with no spec or plan, ask first whether to use a worktree or a branch.
-- **Verify before claiming done.** Run the relevant tests, type checks, builds and integration checks. Report failures and anything unverified. Never claim a test passed without running it.
-- **Keep docs current** when a change affects `README.md`, `DESIGN.md`, `CLAUDE.md`, `docs/` or `.specs/`.
+- **Keep docs current** when a change affects `README.md`, `DESIGN.md`, `CLAUDE.md` or `.claude/docs/`.
+
+## Data and security
+
+- Never silently overwrite or delete user data. Validate inputs, handle conflicts explicitly, keep interrupted or failed operations recoverable. Production migrations stay backward-compatible.
+- Enforce authentication and authorization on every interface, checking each session or token against the database; prevent injection, path traversal, CSRF, credential exposure and unintended remote access.
+- Secrets live in environment variables. Store passwords as Argon2id hashes and random tokens as SHA-256 hashes; never put secrets in plain text in the database, logs, exports or client state. API, session and OAuth tokens are revocable credentials.
 
 ## Commands
 
@@ -34,24 +28,27 @@ docker compose up -d          # installs deps, runs migrations, starts api (4000
 bash .hooks/setup-hooks.sh    # once per clone; check with: git config --get core.hooksPath
 ```
 
-| Command | What it does |
-| ------- | ------------ |
-| `docker compose exec api npm run build` / `app` | Build |
-| `docker compose exec api npm run lint` / `app` | Lint |
-| `docker compose exec api npm run typecheck` | Type-check API (app: `build` runs `tsc -b`) |
-| `docker compose exec api npm test` / `app` | Tests (Vitest) |
-| `docker compose exec api npm exec vitest run src/path/to/file.test.ts` | Single test file (same for `app`) |
-| `docker compose exec app npm run test:e2e` | Playwright E2E |
+Run `docker compose exec <svc> npm run <script>`:
 
-In-container API tests use the container's `DATABASE_URL`, which is the dev database, not `planner_test`.
+| `<script>` | `<svc>` |
+| ---------- | ------- |
+| `build` (`app` type-checks here), `lint`, `test`, `coverage` | `api`, `app`, `site` |
+| `typecheck` | `api`, `site` |
+| `test:e2e` (Playwright) | `app`, `site` |
 
-Hosts (Traefik, `proxy` network, add to `/etc/hosts`): `planner.local` (app, `/api`, `/socket.io`), `api.planner.local`, `site.planner.local`, `db.planner.local` (pgAdmin), `coverage.planner.local`.
+Single test file: `docker compose exec <svc> npm exec vitest run src/path/to/file.test.ts`
+
+In-container API tests run against the dev database, not `planner_test`. Scope all test cleanup to rows the test created; never truncate.
+
+Docker resources prefixed `planner` (including worktree stacks such as `planner-<slug>`) are disposable dev state. Remove the unused ones when asked to clean up.
+
+URLs (Traefik, `proxy` network; already mapped in the owner's `/etc/hosts`): `planner.local` (app, `/api`, `/socket.io`), `api.planner.local`, `site.planner.local`, `db.planner.local` (pgAdmin), `coverage.planner.local`.
 
 ## Architecture
 
 Mutation flow:
 
-1. Frontend calls REST through `app/src/api/client.ts`.
+1. Frontend calls REST through `app/src/api/client.ts` (barrel of domain modules; HTTP lives in `transport.ts`).
 2. Route handler calls a service, the service writes to PostgreSQL.
 3. Every mutation publishes an event: `tx.emit()` inside `runMutation`, otherwise `publishEvent()` after the write (`services/syncService.ts`).
 4. Redis Pub/Sub feeds Socket.IO `"sync"` to `user:{userId}` and `collection:{collectionId}` rooms.
@@ -59,64 +56,72 @@ Mutation flow:
 
 Boundaries:
 
-- Business logic lives in `api/src/services/`; route handlers stay thin. Routes are under `/api/v1/`, registered in `routes/index.ts`.
+- Business logic lives in `api/src/services/`; route handlers stay thin. REST routes are under `/api/v1/`, registered in `routes/index.ts`; OAuth protocol endpoints sit at the root.
 - Activity is written only through `recordActivity()`, never a raw `INSERT INTO activity_events`, so agent changes stay attributed.
 - React Query holds server state, Zustand holds client state. Optimistic updates go through `stores/optimistic.ts` and roll back only on a real failure.
-- `api/src/contracts` and `app/src/contracts` are byte-identical, type-only wire types.
 - A new user-facing capability should consider an MCP tool in `api/src/mcp/tools/`.
 
 ## Conventions
 
 - TypeScript strict; no `any` without justification.
-- Interfaces and types live in dedicated files under `app/src/types/` or `api/src/types/`.
-- Comments only for non-obvious why, never what.
+- Shared types go in `app/src/types/` or `api/src/types/`; a type used by one module may stay with it.
+- Wire types (API request/response shapes) go in `api/src/contracts` and `app/src/contracts`: byte-identical, type-only; edit both, verify with `scripts/check-contracts.sh`.
+- Comments only when they add what the code cannot say: a non-obvious why, an external constraint, or a complex block. Never narrate the code, keep commented-out code, or write notes that go stale when the code changes. If code needs a comment to be understood, rename or restructure it first. Fix lint and type errors instead of suppressing them.
 - No backwards-compat shims for removed code; delete cleanly.
 - Validate at system boundaries (user input, external APIs).
-- Node 24 or newer.
+- Keep hand-written code files under 420 lines, aim for 300. Split a file when you touch it, no mass refactor. Tests, e2e, migrations and generated files are exempt. `scripts/check-line-limits.sh` enforces this in CI and pre-push.
+
+[.claude/docs/coding-standards.md](.claude/docs/coding-standards.md) lists which standards a tool checks, which rely on review, and how to add a check.
 
 ## Design
 
-`DESIGN.md` is the authority. Fix code that conflicts with it, and ask before changing the design on purpose.
+`DESIGN.md` is the authority. Fix code that conflicts with it, and ask before changing the design on purpose. Colour rules below describe the default themes; Nord Light and Nord Dark are documented exceptions.
 
-- Lora serif only, no sans-serif.
-- Warm cream background, one brick-red accent (at most 10% of a screen), ink text. Never blue as primary, never pure `#fff` or `#000`.
+- Lora is the default typeface; Playpen Sans and Hubballi are the only user-selectable alternatives. Monospace only for keyboard shortcuts and, once Markdown support lands, code. No other fonts.
+- Warm cream background with a dotted grid, one brick-red accent (at most 10% of a screen), ink text. Never pure `#fff` or `#000`.
 - Flat elevation: tint and 1px border, no shadow on cards (shadows only for overlays).
 - 24px vertical rhythm.
 - Accessible and responsive: semantic components, keyboard navigation, clear feedback; no clutter, needless nesting or duplicate components.
 
 ## Testing and verification
 
+- Verify before claiming done: run the relevant tests, type checks, builds and integration checks. Report failures and anything unverified. Never claim a test passed without running it.
 - TDD for every behavior change: failing test, make it pass, refactor. Regression test for every bug fix.
-- Unit tests, real DB/Redis integration tests (no mock-DB pattern) and Playwright E2E.
-- Await async work inside `act()`, `waitFor` or `findBy*`; no "not wrapped in act(...)" warnings.
-- UI changes: build, open the affected route in a browser, exercise the changed control, check console errors, and capture desktop and 390px views. Save to `./app/dist/screenshots/*.png` and show them as clickable markdown links.
+- Tests live next to the code as `*.test.ts(x)`; integration tests (real PostgreSQL and Redis, no mocked DB) are `*.integration.test.ts`; Playwright specs are `app/e2e/*.spec.ts`.
+- In `app` tests, await async work inside `act()`, `waitFor` or `findBy*`; no "not wrapped in act(...)" warnings.
+- UI changes: build, open the affected route in a browser, exercise the changed control, check console errors, and capture desktop and 390px views after the last build (a build clears `app/dist`). Save to `./app/dist/screenshots/*.png` and show them as clickable markdown links.
 
-## Data and security
+## Plans
 
-- Never silently overwrite or delete user data. Validate inputs, handle conflicts explicitly, keep interrupted or failed operations recoverable. Production migrations stay backward-compatible.
-- Enforce authentication and authorization on every interface, checking each session or token against the database; prevent injection, path traversal, CSRF, credential exposure and unintended remote access.
-- Secrets live only in environment variables or as Argon2id hashes, never in plain text, logs, exports or client state. API, session and OAuth tokens are revocable credentials.
+Before a feature or non-trivial fix, write a plan: what changes from the user's side (behavior, flows, intent), a checklist of steps, and the files involved. Plans are never committed to the repo. A "card" or "task" the user mentions is a Planner card. Use the first option that applies:
 
-## Specs
-
-In plan mode, create `.specs/yyyy-mm-dd-<kebab-slug>/plan.md`: a readable description of what the feature does from the user's side (behavior, flows, intent), a short checklist (`[ ]`, `[~]`, `[x]`) updated as work progresses, and a **Relevant Files** section.
+1. **Planner MCP tools available:** the plan is a Planner card. Follow [.claude/docs/planner-workflow.md](.claude/docs/planner-workflow.md) for where to create it, how to track progress and when to complete it.
+2. **No Planner, GitHub available** (a remote and an authenticated `gh`): open a draft PR first and put the plan in its description. Tick the checklist as steps finish.
+3. **Neither:** use your own plan mode or keep the checklist in the conversation. Get the user's approval before coding and keep the checklist current.
 
 ## Git
 
+- **Only your own work.** Commit only what you changed, staging by explicit path (never `git add -A`, `git add .` or `git commit -a`). Other changes in the working tree, including ones already there when you started, are not your concern: do not list, warn about or explain them. Include them only when the user explicitly asks to commit or push everything. If a file you must commit already had changes you did not make, ask first.
+- Shortcuts mean the work of the current task, never the rest of the working tree: `gcm`, `gcms`, `gcmsg`, `gc` or `commit` commit; `gcmp`, `gcmsgp`, `gcm e p`, `gcp` or `commit and push` commit and push; `gp` pushes.
 - Conventional Commits: `type(scope): summary`, lowercase imperative. Small commits per file or logical change.
 - Branches `type/short-kebab-slug`, same convention for PR titles. If a harness assigns a generic branch name, push a semantic one and open the PR from it unless told to keep the assigned name.
-- Worktrees go in `.worktrees/<slug>`, each with its own `.env` (`COMPOSE_PROJECT_NAME`, `APP_SUBDOMAIN`, ports) and `node_modules`. Open a draft PR before developing. Never tear one down unless asked.
-- Every commit body ends with the trailer for the model that wrote it:
-  - Claude Code: `Co-Authored-By: Claude (<model>) <noreply@anthropic.com>`
-  - Codex: `Co-Authored-By: Codex (<model and effort>) <codex@openai.com>`
-  - GitHub Copilot CLI: `Co-Authored-By: Copilot (<model and effort>) <copilot@github.com>`
-  - OpenCode: `Co-Authored-By: OpenCode (<model and effort>) <noreply@opencode.ai>`
-  - Antigravity: `Co-Authored-By: Antigravity (<model and effort>) <noreply@antigravity.ai>`
+- **Where to work.** Trivial change (docs, comments, config, copy; nothing to run): work in the main checkout, no question. Stash first if the tree is dirty (below), branch from `origin/main`, commit, push, open the PR, return to the previous branch. Anything else: a worktree in `.worktrees/<slug>` and a draft PR before developing. In a fresh clone with no dev stack (cloud or mobile session), a branch is enough.
+- **Dirty tree.** Before switching branch or pulling: `git stash push -u -m "<slug>"`. After: `git stash pop --index`, resolving conflicts so both sides keep their intent. Drop the stash only after a clean pop; if you cannot resolve, stop and tell the user where the stash is.
+- Each worktree has its own `.env` (`COMPOSE_PROJECT_NAME`, `APP_SUBDOMAIN`, ports) and `node_modules`; see [.claude/docs/worktrees.md](.claude/docs/worktrees.md). Never tear one down unless asked.
+- Every commit body ends with the trailer for the model that wrote it, on the last line:
+  - Claude Code: `Co-Authored-By: Claude <model> <noreply@anthropic.com>`
+  - Codex: `Co-Authored-By: Codex <model> <codex@openai.com>`
+  - Gemini: `Co-Authored-By: Gemini <model> <noreply@google.com>`
+  - GitHub Copilot CLI: `Co-Authored-By: Copilot <model> <copilot@github.com>`
+  - OpenCode: `Co-Authored-By: OpenCode <model> <noreply@opencode.ai>`
+  - Antigravity: `Co-Authored-By: Antigravity <model> <noreply@antigravity.ai>`
 
 ## Read when needed
 
-- [docs/architecture.md](docs/architecture.md): before changing a service, hook, store or route and you need its responsibility.
-- [docs/api.md](docs/api.md): before adding or calling an endpoint, or handling its errors.
-- [docs/realtime.md](docs/realtime.md): before touching sync events, sockets or contracts.
-- [docs/worktrees.md](docs/worktrees.md): before creating or removing a worktree, including SSL for a new host.
-- [docs/deploy.md](docs/deploy.md): before touching compose production files, deploy, backup or rollback.
+- [.claude/docs/architecture.md](.claude/docs/architecture.md): before changing a service, hook, store or route and you need its responsibility.
+- [.claude/docs/api.md](.claude/docs/api.md): before adding or calling an endpoint, or handling its errors.
+- [.claude/docs/realtime.md](.claude/docs/realtime.md): before touching sync events, sockets or contracts.
+- [.claude/docs/worktrees.md](.claude/docs/worktrees.md): before creating or removing a worktree, including SSL for a new host.
+- [.claude/docs/deploy.md](.claude/docs/deploy.md): before touching compose production files, deploy, backup or rollback.
+- [.claude/docs/coding-standards.md](.claude/docs/coding-standards.md): before adding or changing a lint rule, test gate or CI check.
+- [.claude/docs/planner-workflow.md](.claude/docs/planner-workflow.md): before planning or starting a card (see Plans).
