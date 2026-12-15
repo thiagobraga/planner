@@ -51,8 +51,6 @@ Violations: publishing before commit, skipping publish on a mutation, raw `INSER
 - Accent: brick-red (#c9483b / var(--color-accent)) - ≤10% of visible screen area
 - Elevation: flat - 1px border + tint only; NO box-shadow on cards/panels
 - Rhythm: 24px vertical baseline grid
-- Never use blue as primary color
-
 ## Security Checklist
 
 - SQL: parameterized queries only - no string concatenation

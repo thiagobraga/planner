@@ -7,8 +7,6 @@ Scaffold a new React component named $ARGUMENTS following the planner design sys
 - Accent: `var(--color-accent)` (brick-red) - use sparingly, ≤10% of visible area
 - Elevation: flat - tint + 1px border only; NO box-shadow on cards
 - Vertical rhythm: 24px baseline (`var(--spacing-6)`)
-- No blue as primary color
-
 ## File to create: `app/src/components/$ARGUMENTS.tsx`
 
 ```tsx

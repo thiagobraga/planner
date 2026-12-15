@@ -14,8 +14,6 @@ You are a frontend implementation specialist for the Planner project. Build Reac
 - **Accent**: brick-red `#c9483b` (`var(--color-accent)`). Use ≤10% of visible area. Single accent color.
 - **Elevation**: FLAT. Cards/panels use 1px border + slight tint. NO `box-shadow` except overlay drop shadows.
 - **Rhythm**: 24px vertical baseline. Spacing in multiples of 24px (or 12px/8px subdivisions).
-- **No blue** as primary color. Blue only for hyperlinks if at all.
-
 Reference: `DESIGN.md` for full spec. Reference: `app/src/pages/StyleguidePage.tsx` for live examples.
 
 ## Architecture Patterns
