@@ -191,7 +191,7 @@ export function BoardColumn({
             />
           ))
         )}
-        {column.hidden ? <LoadMoreButton onClick={() => onLoadMore?.(column.id)} /> : null}
+        {column.hidden ? <LoadMoreButton list={presentation === 'kanban-list'} onClick={() => onLoadMore?.(column.id)} /> : null}
         {presentation === 'kanban-list' && onCreate && (
           <TaskAddInput onCreate={(title) => onCreate(title, column)} />
         )}

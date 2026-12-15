@@ -139,7 +139,7 @@ export function DailyBoardColumn({ column, title, isToday, tasks, allTasks, onTo
             />
           ))
         )}
-        {(total ?? 0) > visibleTasks.length && <LoadMoreButton onClick={() => onLoadMore?.(column.id)} />}
+        {(total ?? 0) > visibleTasks.length && <LoadMoreButton list={presentation === 'kanban-list'} onClick={() => onLoadMore?.(column.id)} />}
         {presentation === 'kanban-list' && (
           <TaskAddInput onCreate={(title) => onCreate(title, column.iso ?? undefined)} />
         )}
