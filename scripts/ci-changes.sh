@@ -19,7 +19,7 @@ jq -rs '
 
   map(if type == "array" then .[] else . end) as $files
   | ($files | length > 0) and all($files[];
-      (.filename | IN(".release-manifest.json", "CHANGELOG.md"))
+      (.filename | IN("release-manifest.json", "CHANGELOG.md"))
       or (.filename | docs_only)
       or ((.filename | IN("package.json", "package-lock.json",
                           "api/package.json", "api/package-lock.json",
