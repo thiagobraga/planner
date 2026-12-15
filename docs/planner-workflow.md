@@ -13,7 +13,7 @@ Run `search` before creating anything. If the user gave a card, `get_task` it an
 ## 2. Write the plan
 
 - **Document** (`save_task_document`, pass `base_revision` when updating): goal from the user's side (behavior, flows, intent), decisions, scope and what is out, relevant files, done when. Keep it short.
-- **Checklist:** one subtask per step (`create_tasks_batch` with `parent`). The last subtask is always "Open the PR and complete this task after verified completion".
+- **Checklist:** one subtask per step (`create_tasks_batch` with `parent`). The last subtask is always "Open the PR; once it is merged, clean up and complete this card".
 - Show the plan to the user and wait for approval before coding.
 
 ## 3. Work the checklist
@@ -32,7 +32,7 @@ Keep the open-PR subtask last: add new subtasks above it.
 
 - `A fazer`: planned, not started.
 - `Fazendo`: set when you claim the first subtask.
-- `Concluído`: only after the work is verified and the PR is open. Send the status in its own `update_task` call, with only the id and the status.
+- `Concluído`: set on the main card once its PR is merged and the cleanup in `docs/worktrees.md` is done. Send the status in its own `update_task` call, with only the id and the status.
 
 ## 5. When things change
 
