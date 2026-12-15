@@ -102,3 +102,6 @@ app/e2e/playwright-report/
 app/e2e/storageState.json
 app/playwright-report/
 playwright-report/
+
+# Personal Claude Code instructions
+CLAUDE.local.md

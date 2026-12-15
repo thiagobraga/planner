@@ -13,7 +13,6 @@ backups/
 logs/
 
 # Files
-.claudeignore
 .dockerignore
 .env
 .env.example

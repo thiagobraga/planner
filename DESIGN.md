@@ -180,7 +180,7 @@ A short palette of warm, slightly aged neutrals with one brick-red anchor; every
 
 ### Named Rules
 
-**The One Voice Rule.** The brick-red accent (`#c0392b`) appears on ≤10% of any screen. Its rarity is the point: when it shows up, something needs the eye. Using it as a decorative trim, a hover state on something benign, or a hero color is forbidden.
+**The One Voice Rule.** The brick-red accent (`#c9483b`) appears on ≤10% of any screen. Its rarity is the point: when it shows up, something needs the eye. Using it as a decorative trim, a hover state on something benign, or a hero color is forbidden.
 
 **The No-Pure Rule.** No `#fff`, no `#000`. Every neutral is tinted toward the warm hue (yellow-red, around hue 60–70 in OKLCH). The body background is Cream Paper, not white. Text is Ink, not black.
 
