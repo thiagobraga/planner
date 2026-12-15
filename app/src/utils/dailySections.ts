@@ -1,5 +1,6 @@
 import type { ApiTask } from '../types/api';
 import type { ApiDailyView, DaySection } from '../types/daily';
+import type { Section as ReorganizeSection } from '../types/hooks';
 import { fmtISO, fmtISOInTimeZone } from './date';
 import { scheduleFieldsFromApi } from './taskTime';
 import type { Task } from '../types/task';
@@ -130,6 +131,22 @@ export function buildSections(
       label: dayLabel(dateFromISO(date), locale, dateFormat),
       tasks: (byDate.get(date) ?? []).sort((a, b) => a.orderValue - b.orderValue || (a.createdAt ?? '').localeCompare(b.createdAt ?? '')),
     }));
+}
+
+/** A reorganize preview the way the List renders it: today and overdue newest first, then the future. */
+export function splitPreviewSections(preview: ReorganizeSection[], todayKey: string) {
+  const sections: DaySection[] = preview.map((s) => ({ key: s.date, label: s.label, tasks: s.tasks as Task[] }));
+  return {
+    current: sections.filter((s) => s.key <= todayKey).reverse(),
+    future: sections.filter((s) => s.key > todayKey),
+  };
+}
+
+/** Today and the overdue days, the only ones Reorganize redistributes. */
+export function toReorganizeSections(sections: DaySection[], todayKey: string) {
+  return sections
+    .filter((section) => section.key <= todayKey)
+    .map((section) => ({ date: section.key, label: section.label, tasks: section.tasks }));
 }
 
 export function addDaysISO(iso: string, days: number): string {

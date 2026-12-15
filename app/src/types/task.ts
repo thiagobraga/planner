@@ -185,7 +185,7 @@ export interface UseTaskDragOptions {
    * page's list and joins one this page does not own; without this, navigating
    * there would serve a cache that never saw the move.
    */
-  onMoved?: () => void;
+  onMoved?: (input: TaskMoveInput) => void;
 }
 
 export interface ResolvedMove {

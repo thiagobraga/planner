@@ -166,7 +166,6 @@ export async function renumberOrderTableScope(
     membershipSql = `t.collection_id = $5 AND t.priority = $6`;
     membershipParams = [opts.collectionId, opts.priority];
   }
-
   const result = await client.query(
     `SELECT t.id AS task_id,
             t.collection_id,
@@ -182,7 +181,7 @@ export async function renumberOrderTableScope(
      LEFT JOIN task_order o
        ON o.task_id = t.id AND o.scope_type = $2 AND o.scope_id = $3
      WHERE t.user_id = $1 AND t.id != $4 AND ${membershipSql}
-     ORDER BY o.position ASC NULLS LAST, t.order_value ASC, t.created_at ASC`,
+     ORDER BY COALESCE(o.position, t.order_value) ASC, t.created_at ASC`,
     [opts.userId, opts.scopeType, opts.scopeId, opts.movedTaskId, ...membershipParams],
   );
   const siblings = result.rows as {
@@ -224,11 +223,11 @@ export async function renumberOrderTableScope(
     isCompleted,
   });
 
-  const clampedPosition = resolveInsertIndex(
-    siblings.map((sib) => sib.task_id),
-    opts.position,
-    opts.afterTaskId,
-  );
+  const siblingIds = siblings.map((sib) => sib.task_id);
+  // A shared board shows collaborators' cards, which are not in this user's scope;
+  // fall back to the index rather than refusing the move.
+  const afterTaskId = opts.afterTaskId && !siblingIds.includes(opts.afterTaskId) ? undefined : opts.afterTaskId;
+  const clampedPosition = resolveInsertIndex(siblingIds, opts.position, afterTaskId);
   const prevSibling = clampedPosition > 0 ? siblings[clampedPosition - 1] : null;
   const nextSibling = clampedPosition < siblings.length ? siblings[clampedPosition] : null;
   // Loose check: a real unseeded neighbor comes back as SQL NULL, but treat a

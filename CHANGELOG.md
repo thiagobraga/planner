@@ -1,5 +1,75 @@
 # Changelog
 
+## [0.45.0](https://github.com/thiagobraga/planner/compare/v0.44.0...v0.45.0) (2026-12-15)
+
+
+### Added
+
+* **app:** load 10 cards per board column with Load more ([4939c72](https://github.com/thiagobraga/planner/commit/4939c725e1aca5d9a491af6772c4b74e71164773))
+* load 10 cards per Kanban column with Load more ([3473420](https://github.com/thiagobraga/planner/commit/3473420df620e44f4e21fa160923defaca656ebd))
+
+
+### Fixed
+
+* **api:** splice day moves in board order, tolerate unknown anchor cards ([3843663](https://github.com/thiagobraga/planner/commit/3843663bdf7370dc4c39df07afc030cad24b853c))
+* **app:** refetch a layout's view copy when it is shown again ([ee35f16](https://github.com/thiagobraga/planner/commit/ee35f16c7a56ae25b35d3a29b69683fe821280b2))
+* **app:** refetch after status seeding while the board is still loading ([31a91d7](https://github.com/thiagobraga/planner/commit/31a91d72a8ef7a50a33c4341ba7e6f3cd960e1ac))
+
+
+### Changed
+
+* **api:** build column limits without computed property writes ([7af36dc](https://github.com/thiagobraga/planner/commit/7af36dca2fb3a6378c163a96ef3622ce888236b2))
+* **app:** split drag apply and preview helpers under the line cap ([59649a4](https://github.com/thiagobraga/planner/commit/59649a4af4573b8af077f28e4482374e1b1b9a44))
+
+
+### Style
+
+* **app:** give Load more a full 24px row ([58f00e9](https://github.com/thiagobraga/planner/commit/58f00e925cd0c23bb657d6f11c253e2c02c7cf96))
+* **app:** use a centered large button for load more ([653853b](https://github.com/thiagobraga/planner/commit/653853befdef42034802d392cbc7115123375d2f))
+* **app:** widen load more button and give the list style more room ([6c53033](https://github.com/thiagobraga/planner/commit/6c53033fd0ba97b385507b5272698106a558a1b4))
+
+## [0.44.0](https://github.com/thiagobraga/planner/compare/v0.43.0...v0.44.0) (2026-12-13)
+
+
+### Added
+
+* **api:** add a CLI that imports spec folders without a model reading them ([9123c5e](https://github.com/thiagobraga/planner/commit/9123c5e9b31dd02272cf9a30cca7460f01642e8a))
+* **api:** add MCP tools for sections, labels and statuses ([74a7b21](https://github.com/thiagobraga/planner/commit/74a7b216b1f14eb0dabdbdaecfad5fcca6813a8f))
+* **api:** add MCP tools to edit, archive and delete collections ([17f2553](https://github.com/thiagobraga/planner/commit/17f2553cc3c81f6ce90394b0ba58632edc9c4533))
+* **api:** add MCP tools to manage habits and habit groups ([3ef9e12](https://github.com/thiagobraga/planner/commit/3ef9e12f93bfd01dbdcd7d947cdbc7b20cee6ce8))
+* **api:** add task reorder, postpone and bulk update MCP tools ([d86a161](https://github.com/thiagobraga/planner/commit/d86a161f1e70d0735c0521854f36cc41bab008bd))
+* **api:** import many Markdown specs with card fields in one call ([1ad93b0](https://github.com/thiagobraga/planner/commit/1ad93b05c73e613b247ab39a9f47b448a1180f10))
+* **api:** let agents edit and delete comments ([d44ddc2](https://github.com/thiagobraga/planner/commit/d44ddc2d268b0a3f208ccdd6c9fe8e0736f28481))
+* **api:** let agents manage all Planner data and import in bulk ([fd959c9](https://github.com/thiagobraga/planner/commit/fd959c996cf24963338dc435d993e4e4c1d6e69e))
+* **api:** meter MCP per token and accept import-sized requests ([208d0db](https://github.com/thiagobraga/planner/commit/208d0dbff726bc559475ce156bcc6ae592dd1239))
+* **api:** record activity for habit, collection, label and status changes ([9c5fd24](https://github.com/thiagobraga/planner/commit/9c5fd24f17fadc469bf1a57dc7371a175730e9fc))
+* **app:** word the new activity events in the agent activity list ([b70bf57](https://github.com/thiagobraga/planner/commit/b70bf577b5be7358196c6c9fea1cd998ef194451))
+
+
+### Fixed
+
+* **api:** read imported spec files through one handle ([bc30008](https://github.com/thiagobraga/planner/commit/bc300087c83a1ba4c045f49a4f000578feb92345))
+
+
+### Changed
+
+* **api:** split the habit and status services below the line limit ([fd2760b](https://github.com/thiagobraga/planner/commit/fd2760b11b4f761db0cf55db7ca78c23d36dc7ff))
+
+## [0.43.0](https://github.com/thiagobraga/planner/compare/v0.42.0...v0.43.0) (2026-12-13)
+
+
+### Added
+
+* **mcp:** list and filter tasks by status ([b958ed8](https://github.com/thiagobraga/planner/commit/b958ed837b71f4c966acd480fdccce7670dcd79d))
+* **mcp:** list and move tasks by status ([1bb23b3](https://github.com/thiagobraga/planner/commit/1bb23b3ec52c78ee675d9310432a9076f08eeec0))
+
+
+### Fixed
+
+* **filters:** accept hyphenated collections and escaped status names ([8062086](https://github.com/thiagobraga/planner/commit/80620861dff9b83115dc8f560d377c238bd6ef3e))
+* **mcp:** keep each status listing on one filterable line ([3138a77](https://github.com/thiagobraga/planner/commit/3138a7712b143da15ec63c2fb3b8d4a3772b3a84))
+* **mcp:** match status names literally and by unicode case ([28b8010](https://github.com/thiagobraga/planner/commit/28b80101267aff33c589615ac40bcac6f2653428))
+
 ## [0.42.0](https://github.com/thiagobraga/planner/compare/v0.41.0...v0.42.0) (2026-12-09)
 
 

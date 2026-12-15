@@ -6,7 +6,7 @@ import type { BoardOrder } from '../types/api';
 import type { DropData, TaskDragData } from '../types/drag';
 import type { BoardMoveSnapshot, UseBoardDragOptions } from '../types/hooks';
 import { trackMove } from '../utils/moveEcho';
-import { applyBoardMoveLocally, resolveBoardMove } from '../utils/boardMove';
+import { applyBoardMoveLocally, enteredColumn, resolveBoardMove } from '../utils/boardMove';
 import { useI18n } from '../i18n/I18nContext';
 
 export function useBoardDrag({
@@ -22,6 +22,7 @@ export function useBoardDrag({
   setBoardOrder,
   onError,
   onMoved,
+  onCardEntered,
 }: UseBoardDragOptions) {
   const { t } = useI18n();
   const { setOverlay, announce } = usePlannerDrag();
@@ -176,6 +177,9 @@ export function useBoardDrag({
             });
           }
           announce(move.announcement);
+          // Only after the server has the card, or the wider refetch could miss it.
+          const entered = enteredColumn(groupBy, before.tasks, active.taskId, move.input);
+          if (entered) onCardEntered?.(entered);
           onMoved?.();
         })
         .catch(() => {
@@ -186,7 +190,7 @@ export function useBoardDrag({
         })
         .finally(untrack);
     },
-    [tasks, boardOrder, groupBy, collectionId, statuses, sections, completionStatusId, setTasks, setBoardOrder, announce, onError, onMoved, t],
+    [tasks, boardOrder, groupBy, collectionId, statuses, sections, completionStatusId, setTasks, setBoardOrder, announce, onError, onMoved, onCardEntered, t],
   );
 
   const handleDragCancel = useCallback(() => {

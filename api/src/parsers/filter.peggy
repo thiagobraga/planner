@@ -30,6 +30,7 @@ Atom
 
 Operand
   = Collection
+  / Status
   / Label
   / Priority
   / NoDate
@@ -42,7 +43,10 @@ Operand
   / TextTerm
 
 Collection
-  = "#" name:Identifier { return { type: 'collection', name: name }; }
+  = "#" name:$((IdentChar / [.-])+) { return { type: 'collection', name: name }; }
+
+Status
+  = "status"i _ ":" _ name:(QuotedString / $([^\x00-\x20\u0085\u2028\u2029()&|!"\\]+)) { return { type: 'status', name: name }; }
 
 Label
   = "@" name:Identifier { return { type: 'label', name: name }; }
@@ -77,12 +81,17 @@ Me
   = "me"i !IdentChar { return 'me'; }
 
 TextTerm
-  = '"' chars:QuotedChar* '"' { return { type: 'text', value: chars.join('') }; }
+  = value:QuotedString { return { type: 'text', value: value }; }
+
+QuotedString
+  = '"' chars:QuotedChar* '"' { return chars.join(''); }
 
 QuotedChar
-  = '\\\\' { return '\\'; }
-  / '\\"' { return '"'; }
+  = escape:$("\\" (["\\/bfnrt] / "u" HexDigit HexDigit HexDigit HexDigit)) { return JSON.parse('"' + escape + '"'); }
   / [^"\\]
+
+HexDigit
+  = [0-9a-fA-F]
 
 ISODate
   = digits:$([0-9][0-9][0-9][0-9] "-" [0-9][0-9] "-" [0-9][0-9]) { return digits; }

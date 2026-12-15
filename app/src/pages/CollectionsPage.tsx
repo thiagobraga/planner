@@ -21,6 +21,7 @@ import { usePreferences } from '../hooks/usePreferences';
 import { useBoardPreferences } from '../hooks/useBoardPreferences';
 import { useCollectionBreadcrumbs } from '../hooks/useCollectionBreadcrumbs';
 import { useCollectionSections } from '../hooks/useCollectionSections';
+import { useColumnLimits } from '../hooks/useColumnLimits';
 import { apiToTask, useCollectionTasks } from '../hooks/useCollectionTasks';
 import type { TaskIndentMenuContext, TaskListContextMenuHandler } from '../types/taskIndent';
 import { SectionDeleteModal } from '../components/SectionDeleteModal';
@@ -57,7 +58,9 @@ export function CollectionsPage({
   const boardPreferences = useBoardPreferences(id, preferences);
   const { includeCompleted } = boardPreferences;
   // includeCompleted depends on preferences; fetching earlier would load the view twice.
-  const { data, error, isError, refetch, viewKey } = useCollectionView(id, includeCompleted, !preferencesPending);
+  const onBoard = boardPreferences.view === 'kanban' || boardPreferences.view === 'kanban-list';
+  const columnLimits = useColumnLimits(`${id}:${boardPreferences.groupBy}`, onBoard ? boardPreferences.groupBy : null);
+  const { data, error, isError, refetch, viewKey } = useCollectionView(id, includeCompleted, !preferencesPending, columnLimits.query);
 
   useLayoutEffect(() => {
     if (data?.tasks) setTasks(data.tasks.map(apiToTask));
@@ -236,6 +239,8 @@ export function CollectionsPage({
             completionStatusId={data.completionStatusId}
             sections={data.sections}
             boardOrder={data.boardOrder}
+            columnTotals={data.columnTotals}
+            limits={columnLimits}
             onToggle={(taskId) => handleToggle(taskId)}
             presentation={boardPreferences.view === 'kanban-list' ? 'kanban-list' : 'kanban'}
             taskListProps={taskListProps}

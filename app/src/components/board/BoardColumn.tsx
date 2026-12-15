@@ -11,6 +11,7 @@ import type {
 } from '../../types/drag';
 import { buildSubtreeIndex, flattenTasks } from '../../utils/taskProjection';
 import { BoardCard } from './BoardCard';
+import { LoadMoreButton } from './LoadMoreButton';
 import { BoardColumnHeader } from './BoardColumnHeader';
 import { TaskAddInput } from '../TaskAddInput';
 import { useI18n } from '../../i18n/I18nContext';
@@ -52,6 +53,7 @@ export function BoardColumn({
   onRecolor,
   onMarkCompletion,
   onDelete,
+  onLoadMore,
   statuses,
   onUpdateStatusRoute,
   onCreate,
@@ -147,7 +149,7 @@ export function BoardColumn({
         columnId={column.id}
         groupBy={groupBy}
         title={column.title}
-        count={column.tasks.length}
+        count={column.tasks.length + (column.hidden ?? 0)}
         color={column.color}
         isCompletionStatus={column.isCompletionStatus}
         canEdit={canEdit}
@@ -189,6 +191,7 @@ export function BoardColumn({
             />
           ))
         )}
+        {column.hidden ? <LoadMoreButton list={presentation === 'kanban-list'} onClick={() => onLoadMore?.(column.id)} /> : null}
         {presentation === 'kanban-list' && onCreate && (
           <TaskAddInput onCreate={(title) => onCreate(title, column)} />
         )}

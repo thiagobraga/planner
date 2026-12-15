@@ -372,6 +372,7 @@ those same components rather than copying them.
 
 - **Page column:** Every page sits in one centered column, `--container-page` (720px), fluid below that. Boards scroll sideways inside it. No page sets its own max width. Planner menu > Full width (`v f`) sets `--container-page: 100%` on the shell, widening the column and the top bar row together.
 - **Board card width:** Daily, Inbox and Collections share 272px columns in every board presentation, including full-width pages. Columns shrink only when the containing pane is narrower; additional columns scroll inside the board instead of stretching cards.
+- **Column paging:** A board column shows 10 top-level cards, each with its subtasks. A small secondary Load more button below the last card adds 10 and disappears when nothing is held back. Header counts always show the column's full total. A card added or dragged into a column lands after the shown cards and stays visible. The limit resets on reload and when the collection, grouping or date range changes. List and calendar views show everything.
 - **Inbox focus:** Opening Inbox does not focus the new-task field. Clicking the field or the page background still starts typing.
 - **Date chips:** Visible task dates carry a small calendar icon so numeric dates cannot be mistaken for subtask progress. Time-only chips omit it.
 - **Card dates:** Due and completion dates use the user's numeric or text date preference. Their compact chips invert the page's ink and paper colors; a calendar marks due dates and a check marks completion dates.

@@ -170,6 +170,8 @@ export interface CollectionView {
   statuses: ApiStatus[];
   completionStatusId: string | null;
   boardOrder: BoardOrder;
+  /** Cards per column before the limit; present only when columns were requested. */
+  columnTotals?: Record<string, number>;
 }
 
 export interface BoardOrder {

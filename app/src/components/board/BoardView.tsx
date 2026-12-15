@@ -17,6 +17,7 @@ export function BoardView({
   onRecolorColumn,
   onMarkCompletion,
   onDeleteColumn,
+  onLoadMore,
   statuses,
   onUpdateStatusRoute,
   onCreateTask,
@@ -45,6 +46,7 @@ export function BoardView({
               onRecolor={onRecolorColumn}
               onMarkCompletion={onMarkCompletion}
               onDelete={onDeleteColumn}
+              onLoadMore={onLoadMore}
               statuses={statuses}
               onUpdateStatusRoute={onUpdateStatusRoute}
               onCreate={onCreateTask}

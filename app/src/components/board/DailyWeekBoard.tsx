@@ -43,7 +43,7 @@ function formatColumnDate(iso: string, locale: 'en' | 'pt-BR', format: string): 
   }
 }
 
-export function DailyWeekBoard({ tasks, from, to, todayKey, dateFormat, onToggle, onCreate, onOrganize, presentation, taskListProps }: DailyWeekBoardProps) {
+export function DailyWeekBoard({ tasks, from, to, todayKey, dateFormat, onToggle, onCreate, onOrganize, columnTotals, onLoadMore, presentation, taskListProps }: DailyWeekBoardProps) {
   const { locale, t } = useI18n();
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -91,6 +91,8 @@ export function DailyWeekBoard({ tasks, from, to, todayKey, dateFormat, onToggle
               onToggle={onToggle}
               onCreate={onCreate}
               onOrganize={column.id === 'migrate' ? onOrganize : undefined}
+              total={columnTotals?.[column.id]}
+              onLoadMore={onLoadMore}
               presentation={presentation}
               taskListProps={taskListProps}
             />
