@@ -279,6 +279,25 @@ export const TaskItem = memo(function TaskItem({
       role="button"
       tabIndex={isEditing ? -1 : 0}
     >
+      {!isEditing && onToggleSubtasks && (subtreeIds?.length ?? 0) > 1 && (
+        <button
+          type="button"
+          {...{ [NO_DRAG_ATTR]: '' }}
+          className="task-item-subtasks-toggle flex h-6 w-6 cursor-pointer items-center justify-center rounded-xs border-0 bg-transparent p-0 text-ink-light hover:text-ink"
+          aria-label={t(subtasksCollapsed ? 'task.expandSubtasks' : 'task.collapseSubtasks', { title: task.title })}
+          aria-expanded={!subtasksCollapsed}
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggleSubtasks(task.id);
+          }}
+          onDoubleClick={(event) => event.stopPropagation()}
+          onKeyDown={(event) => {
+            if (event.key === ' ' || event.key === 'Enter') event.stopPropagation();
+          }}
+        >
+          <ChevronRight aria-hidden="true" size={16} strokeWidth={1.5} className={subtasksCollapsed ? '' : 'rotate-90'} />
+        </button>
+      )}
       {task.type === 'note' ? (
         <span
           aria-hidden="true"
@@ -362,25 +381,6 @@ export const TaskItem = memo(function TaskItem({
         )}
         {debug && <DebugCard id={task.id} orderValue={task.orderValue} createdAt={task.createdAt} level={renderedDepth ?? task.indent ?? 0} parentId={task.parentTaskId} />}
       </span>
-      {!isEditing && onToggleSubtasks && (subtreeIds?.length ?? 0) > 1 && (
-        <button
-          type="button"
-          {...{ [NO_DRAG_ATTR]: '' }}
-          className="task-item-subtasks-toggle flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-xs border-0 bg-transparent p-0 text-ink-light hover:text-ink"
-          aria-label={t(subtasksCollapsed ? 'task.expandSubtasks' : 'task.collapseSubtasks', { title: task.title })}
-          aria-expanded={!subtasksCollapsed}
-          onClick={(event) => {
-            event.stopPropagation();
-            onToggleSubtasks(task.id);
-          }}
-          onDoubleClick={(event) => event.stopPropagation()}
-          onKeyDown={(event) => {
-            if (event.key === ' ' || event.key === 'Enter') event.stopPropagation();
-          }}
-        >
-          <ChevronRight aria-hidden="true" size={16} strokeWidth={1.5} className={subtasksCollapsed ? '' : 'rotate-90'} />
-        </button>
-      )}
     </div>
   );
 });
