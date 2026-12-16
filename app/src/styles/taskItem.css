@@ -42,10 +42,18 @@
   }
 }
 
+/* Sits in the left gutter like the collections caret, so it adds no row width or height. */
+.task-item-subtasks-toggle {
+  position: absolute;
+  top: 0;
+  inset-inline-start: -24px;
+}
+
 @media (pointer: coarse) {
-  .task-item-subtasks-toggle {
-    min-width: 44px;
-    min-height: 44px;
+  .task-item-subtasks-toggle::after {
+    content: '';
+    position: absolute;
+    inset: 0 -10px;
   }
 }
 /*
