@@ -88,6 +88,8 @@ describe("validatePreferences", () => {
     expect(() => validatePreferences({ showNotes: "yes" as unknown as boolean })).toThrow(AppError);
     expect(() => validatePreferences({ showCheckboxes: 1 as unknown as boolean })).toThrow(AppError);
     expect(() => validatePreferences({ agentChangeNotices: "yes" as unknown as boolean })).toThrow(AppError);
+    expect(() => validatePreferences({ moveCompletedToEnd: "yes" as unknown as boolean })).toThrow(AppError);
+    expect(() => validatePreferences({ moveCompletedToEnd: false })).not.toThrow();
   });
 
   it("rejects unsupported locale", () => {
