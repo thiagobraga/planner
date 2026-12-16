@@ -114,6 +114,7 @@ export function CollectionsPage({
     tasks,
     setTasks,
     scope: { kind: 'collection', collectionId: id },
+    completedLast,
     onError: () => {
       setIndentError(true);
       invalidate();
@@ -161,9 +162,9 @@ export function CollectionsPage({
   });
 
   const handleRightClick: TaskListContextMenuHandler = useCallback(
-    (taskId, position, visibleTasks, scope) => {
+    (taskId, position, visibleTasks, scope, listCompletedLast) => {
       setSelectedId(taskId);
-      setContextMenu({ taskId, position, visibleTasks, scope });
+      setContextMenu({ taskId, position, visibleTasks, scope, completedLast: listCompletedLast });
     },
     [setSelectedId],
   );

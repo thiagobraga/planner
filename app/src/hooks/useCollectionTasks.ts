@@ -300,8 +300,8 @@ export function useCollectionTasks(opts: {
   );
 
   const handleIndent: TaskIndentHandler = useCallback(
-    (taskId, dir, visibleTasks, scope) => {
-      const move = resolveTaskIndent(visibleTasks, taskId, dir, scope);
+    (taskId, dir, visibleTasks, scope, completedLast) => {
+      const move = resolveTaskIndent(visibleTasks, taskId, dir, scope, completedLast);
       if (!move) return;
       setIndentError(false);
       persistTaskIndent(taskId, move, tasks, setTasks, invalidate, () => {

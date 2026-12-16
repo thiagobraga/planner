@@ -236,9 +236,9 @@ export function TaskList({
               onEditCancel={onEditCancel}
               onDelete={onDelete}
               onAddBelow={onAddBelow}
-              onIndent={onIndent ? (id, direction) => onIndent(id, direction, visibleTasks, listScope(task, dayDate, sectionId, collectionId, dropData, separateDueDays)) : undefined}
+              onIndent={onIndent ? (id, direction) => onIndent(id, direction, visibleTasks, listScope(task, dayDate, sectionId, collectionId, dropData, separateDueDays), completedLast) : undefined}
               onConvertType={onConvertType}
-              onRightClick={onRightClick ? (id, position) => onRightClick(id, position, visibleTasks, listScope(task, dayDate, sectionId, collectionId, dropData, separateDueDays)) : undefined}
+              onRightClick={onRightClick ? (id, position) => onRightClick(id, position, visibleTasks, listScope(task, dayDate, sectionId, collectionId, dropData, separateDueDays), completedLast) : undefined}
             />
             {nestsOnHoveredRow && task.id === overId && (
               <div aria-hidden className="task-list-slot" style={{ marginLeft: projection.depth * INDENT_WIDTH }} />

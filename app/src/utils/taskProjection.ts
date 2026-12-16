@@ -23,7 +23,7 @@ export interface FlattenOptions {
 }
 
 /** Siblings order by their stored position; `createdAt` only breaks exact ties. */
-function compareSiblings<T extends TaskLike>(a: T, b: T, completedLast: boolean): number {
+export function compareSiblings<T extends TaskLike>(a: T, b: T, completedLast = false): number {
   if (completedLast) {
     const byCompleted = Number(a.isCompleted ?? false) - Number(b.isCompleted ?? false);
     if (byCompleted !== 0) return byCompleted;

@@ -179,6 +179,8 @@ export interface UseTaskDragOptions {
   setTasks: (updater: (prev: Task[]) => Task[]) => void;
   /** The ordering scope a drop in this page's own list belongs to. */
   scope: TaskOrderScope;
+  /** The list shows completed rows last, so drops are in display order. */
+  completedLast?: boolean;
   /** Called after a failed move so the page can refetch authoritative order. */
   onError?: () => void;
   /**

@@ -7,6 +7,7 @@ import type {
 import { usePlannerDrag, usePlannerDragHandlers } from '../contexts/usePlannerDrag';
 import { flattenTasks, projectTaskDrop, projectionFitsSubtree } from '../utils/taskProjection';
 import { applyMoveLocally, applyServerMove } from '../utils/taskDragApply';
+import { placeInStoredOrder } from '../utils/storedPlacement';
 import { apiMoveTask } from '../api/client';
 import type { TaskOrderScope } from '../types/drag';
 import { trackMove } from '../utils/moveEcho';
@@ -22,7 +23,7 @@ import type { FlatRow, ResolvedMove, Task, UseTaskDragOptions } from '../types/t
  * dropped it, because a silently-wrong order that survives reload is worse than
  * a visible snap-back.
  */
-export function useTaskDrag({ enabled = true, tasks, setTasks, scope, onError, onMoved }: UseTaskDragOptions) {
+export function useTaskDrag({ enabled = true, tasks, setTasks, scope, completedLast = false, onError, onMoved }: UseTaskDragOptions) {
   // `indentOffset` is the provider's own tracker, quantised to whole steps.
   // This hook deliberately keeps no tracker of its own: the preview renders
   // from the provider's state and the commit reads this, so the two cannot
@@ -33,7 +34,7 @@ export function useTaskDrag({ enabled = true, tasks, setTasks, scope, onError, o
   /** Last spoken hover target, so an unchanged projection is not repeated. */
   const lastPreview = useRef<string | null>(null);
 
-  const rows = flattenTasks(tasks);
+  const rows = flattenTasks(tasks, { completedLast });
 
   const handleDragStart = useCallback(
     (event: DragStartEvent) => {
@@ -84,13 +85,13 @@ export function useTaskDrag({ enabled = true, tasks, setTasks, scope, onError, o
         return;
       }
 
-      const move = resolveMove({ rows, active, over, offsetX: indentOffset(), scope });
+      const move = resolveMove({ rows, active, over, offsetX: indentOffset(), scope, completedLast });
       const message = move?.preview ?? 'That is not a valid place to drop this task.';
       if (lastPreview.current === message) return;
       lastPreview.current = message;
       announce(message);
     },
-    [rows, scope, announce, indentOffset],
+    [rows, scope, completedLast, announce, indentOffset],
   );
 
   const handleDragEnd = useCallback(
@@ -122,7 +123,7 @@ export function useTaskDrag({ enabled = true, tasks, setTasks, scope, onError, o
         return;
       }
 
-      const move = resolveMove({ rows, active, over, offsetX: indentOffset(), scope });
+      const move = resolveMove({ rows, active, over, offsetX: indentOffset(), scope, completedLast });
       if (!move) {
         announce('That is not a valid place to drop this task.');
         return;
@@ -152,7 +153,7 @@ export function useTaskDrag({ enabled = true, tasks, setTasks, scope, onError, o
         })
         .finally(untrack);
     },
-    [rows, tasks, scope, setTasks, announce, onError, onMoved, indentOffset],
+    [rows, tasks, scope, completedLast, setTasks, announce, onError, onMoved, indentOffset],
   );
 
   const handleDragCancel = useCallback(() => {
@@ -192,12 +193,15 @@ export function resolveMove({
   over,
   offsetX,
   scope,
+  completedLast = false,
 }: {
   rows: FlatRow<Task>[];
   active: TaskDragData;
   over: TaskDragData | DayDropData | NoDateDropData | CollectionDropData | SectionDropData;
   offsetX: number;
   scope: TaskOrderScope;
+  /** `rows` are in completed-last display order, which the server's stored order does not follow. */
+  completedLast?: boolean;
 }): ResolvedMove | null {
   // Dropped on the week-kanban's No-date column: clear the due date and file
   // back into the task's own collection ordering, same as the sidebar-collection
@@ -334,10 +338,18 @@ export function resolveMove({
   const orderSiblings = scopedRows.filter(
     (r) => r.parentId === projection.parentId && !active.subtreeIds.includes(r.id),
   );
+  const stored = completedLast
+    ? placeInStoredOrder(
+        orderSiblings.map((r) => r.task),
+        projection.position,
+        scopedRows.find((r) => r.id === active.taskId)?.task.isCompleted ?? false,
+      )
+    : null;
   const prevSibling = orderSiblings[projection.position - 1]?.task.orderValue;
   const nextSibling = orderSiblings[projection.position]?.task.orderValue;
-  const orderValue =
-    prevSibling !== undefined && nextSibling !== undefined
+  const orderValue = stored
+    ? stored.orderValue
+    : prevSibling !== undefined && nextSibling !== undefined
       ? Math.floor((prevSibling + nextSibling) / 2)
       : prevSibling !== undefined
         ? prevSibling + 1000
@@ -351,10 +363,12 @@ export function resolveMove({
       ...(crossesDay ? { dueDate: targetDay } : {}),
       ...(scope.kind === 'collection' ? { sectionId: targetSectionId } : {}),
       scope: targetDay ? { kind: 'day', dueDate: targetDay } : scope,
-      position: projection.position,
-      ...(scope.kind === 'collection'
-        ? { afterTaskId: orderSiblings[projection.position - 1]?.id ?? null }
-        : {}),
+      position: stored?.position ?? projection.position,
+      ...(stored
+        ? { afterTaskId: stored.afterTaskId }
+        : scope.kind === 'collection'
+          ? { afterTaskId: orderSiblings[projection.position - 1]?.id ?? null }
+          : {}),
     },
     parentTaskId: projection.parentId,
     depth: projection.depth,
