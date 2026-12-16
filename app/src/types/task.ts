@@ -259,6 +259,7 @@ export interface TaskLike {
   parentTaskId?: string | null;
   orderValue?: number;
   createdAt?: string;
+  isCompleted?: boolean;
 }
 
 export interface FlatRow<T extends TaskLike = TaskLike> {
