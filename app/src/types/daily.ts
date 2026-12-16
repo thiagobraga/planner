@@ -18,6 +18,7 @@ export interface ApiDailyView extends DailyRange {
   today: string;
   overdue: ApiTask[];
   days: { date: string; tasks: ApiTask[] }[];
+  columnTotals?: Record<string, number>;
 }
 
 export interface DaySection {

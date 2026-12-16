@@ -1,4 +1,5 @@
 import { waitFor } from '@testing-library/react';
+import { useQuery } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../../test/render';
 import { CollectionBoard } from '../CollectionBoard';
@@ -49,6 +50,25 @@ describe('CollectionBoard status seeding', () => {
   it('still seeds when a task has no status yet, so it gets filed into a column', async () => {
     renderBoard([status], [task(null)]);
     await waitFor(() => expect(apiSeedStatuses).toHaveBeenCalledWith('c1'));
+  });
+
+  // The board mounts on the List's copy while its own first fetch, older than the seed, is in flight.
+  it('refetches after seeding even while its first view load is in flight', async () => {
+    const fetchView = vi.fn(() => new Promise<never>(() => {}));
+    function LoadingView() {
+      useQuery({ queryKey: ['collection', 'c1'], queryFn: fetchView });
+      return null;
+    }
+    renderWithProviders(
+      <>
+        <LoadingView />
+        <PlannerDragProvider>
+          <CollectionBoard collectionId="c1" queryKey={['collection', 'c1']} groupBy="status" tasks={[task(null)]}
+            statuses={[status]} completionStatusId={null} sections={[]} boardOrder={{}} />
+        </PlannerDragProvider>
+      </>,
+    );
+    await waitFor(() => expect(fetchView).toHaveBeenCalledTimes(2));
   });
 
   it('does not post a seed, and refetch the view, when statuses exist and every task is filed', async () => {

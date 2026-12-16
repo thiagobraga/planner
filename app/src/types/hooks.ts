@@ -90,6 +90,7 @@ export interface UseBoardDragOptions {
   setBoardOrder: (updater: (prev: BoardOrder) => BoardOrder) => void;
   onError?: () => void;
   onMoved?: () => void;
+  onCardEntered?: (columnId: string) => void;
 }
 
 export interface ResolvedBoardMove {
@@ -127,7 +128,7 @@ export interface ReorganizePreview {
 export interface UseReorganizeReturn {
   showButton: boolean;
   state: ReorganizeState;
-  startPreview: () => void;
+  startPreview: (override?: Section[]) => void;
   confirmReorganize: () => Promise<void>;
   cancelReorganize: () => void;
   previewSections: Section[] | null;

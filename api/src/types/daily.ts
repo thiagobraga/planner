@@ -1,4 +1,5 @@
 import type { formatTask } from "../services/viewService.js";
+import type { ColumnRequest } from "./columnPage.js";
 
 export type DailyTask = ReturnType<typeof formatTask>;
 
@@ -32,6 +33,8 @@ export interface BoardOrderRow {
 export interface ViewOptions {
   /** A board grouped by status shows its completion column even when completed tasks are hidden. */
   includeCompleted?: boolean;
+  /** Limit each board column to its first cards. */
+  columns?: ColumnRequest;
 }
 
 export interface DailyDay {
@@ -48,4 +51,6 @@ export interface DailyView {
   overdue: DailyTask[];
   /** One entry per day of the range, empty days included. */
   days: DailyDay[];
+  /** Cards per column before the limit; present only with a column request. */
+  columnTotals?: Record<string, number>;
 }

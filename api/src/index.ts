@@ -9,7 +9,7 @@ import { errorHandler } from "./middleware/errorHandler.js";
 import { notFound } from "./middleware/notFound.js";
 import { connectRedis } from "./db/redis.js";
 import { attachSyncServer, publishVersionAnnouncement } from "./services/syncService.js";
-import { PORT, CORS_ORIGIN, DISABLE_RATE_LIMITS_IN_DEV, IS_PRODUCTION } from "./config.js";
+import { PORT, CORS_ORIGIN, DISABLE_RATE_LIMITS_IN_DEV, IS_PRODUCTION, MCP_RATE_LIMIT_PER_MINUTE } from "./config.js";
 import { csrfProtection } from "./middleware/csrf.js";
 import { requestContext } from "./middleware/requestContext.js";
 import { originCheck } from "./middleware/origin.js";
@@ -58,14 +58,14 @@ app.use((req, res, next) => {
   next();
 });
 
+// Agents share an IP (one office, or a hosted client), so /mcp is metered per
+// credential in its router; only a high per-IP ceiling applies here.
+const MCP_PATH = /^\/api\/v1\/mcp\/?$/i;
+
 if (!DISABLE_RATE_LIMITS_IN_DEV) {
-  const globalLimiter = rateLimit({
-    windowMs: 60 * 1000,
-    max: 100,
-    standardHeaders: true,
-    legacyHeaders: false,
-  });
-  app.use(globalLimiter);
+  const window = { windowMs: 60 * 1000, standardHeaders: true, legacyHeaders: false };
+  app.use(rateLimit({ ...window, max: 100, skip: (req) => MCP_PATH.test(req.path) }));
+  app.use(rateLimit({ ...window, max: MCP_RATE_LIMIT_PER_MINUTE * 10, skip: (req) => !MCP_PATH.test(req.path) }));
 }
 
 // Task documents carry up to 256 KB of editor JSON; every other body stays small.
@@ -76,6 +76,11 @@ const documentBody = express.json({ limit: "320kb" });
 const IMPORT_PATH = /^\/api\/v1\/imports\/markdown(\/preview)?\/?$/;
 const importBody = express.json({ limit: "1mb" });
 app.use((req, res, next) => {
+  // /mcp parses its own, larger body after the token has been checked.
+  if (MCP_PATH.test(req.path)) {
+    next();
+    return;
+  }
   const parser = DOCUMENT_PATH.test(req.path) ? documentBody : IMPORT_PATH.test(req.path) ? importBody : jsonBody;
   parser(req, res, next);
 });

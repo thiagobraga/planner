@@ -34,7 +34,7 @@ describe('useDailyTasks', () => {
     await waitFor(() => expect(result.current.data?.from).toBe('2026-10-05'));
 
     expect(mockFetchDaily).toHaveBeenCalledTimes(1);
-    expect(mockFetchDaily).toHaveBeenCalledWith('2026-10-05', '2026-10-11');
+    expect(mockFetchDaily).toHaveBeenCalledWith('2026-10-05', '2026-10-11', undefined);
     expect(client.getQueryData(['daily', '2026-10-05', '2026-10-11'])).toBeDefined();
   });
 
@@ -46,7 +46,26 @@ describe('useDailyTasks', () => {
 
     await waitFor(() => expect(result.current.data?.from).toBe('2026-10-12'));
     expect(mockFetchDaily).toHaveBeenCalledTimes(2);
-    expect(mockFetchDaily).toHaveBeenLastCalledWith('2026-10-12', '2026-10-18');
+    expect(mockFetchDaily).toHaveBeenLastCalledWith('2026-10-12', '2026-10-18', undefined);
+  });
+
+  // The board cuts its columns, so it caches apart from the list and either copy can go stale.
+  it('refetches when switching back to an already cached layout', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 60_000 } } });
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    const columns = { groupBy: 'day' as const, limits: {} };
+    const { result, rerender } = renderHook(
+      ({ cut }) => useDailyTasks('2026-10-05', '2026-10-11', cut ? columns : undefined),
+      { wrapper, initialProps: { cut: false } },
+    );
+    await waitFor(() => expect(result.current.isFetching).toBe(false));
+    rerender({ cut: true });
+    await waitFor(() => expect(result.current.isFetching).toBe(false));
+
+    rerender({ cut: false });
+
+    await waitFor(() => expect(mockFetchDaily).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(result.current.isFetching).toBe(false));
   });
 
   it('turns a burst of refreshes into one refetch', async () => {

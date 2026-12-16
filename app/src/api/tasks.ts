@@ -1,12 +1,15 @@
 import { request, ApiError } from './transport';
+import { viewPath } from './viewQuery';
+import type { ColumnQuery } from '../types/columns';
 import type { ApiDailyView } from '../types/daily';
 import type { ApiSection, ApiStatus, ApiTask, BoardOrder, ReorganizeMove, TaskMoveInput, TaskMoveResponse } from '../types/api';
 import type { ParsedDateInput, TaskSchedule } from '../types/task';
 
 // Tasks ---------------------------------------------------------------------
 
-export async function fetchInboxTasks(options: { includeCompleted?: boolean } = {}): Promise<{
+export async function fetchInboxTasks(options: { includeCompleted?: boolean; columns?: ColumnQuery } = {}): Promise<{
   tasks: ApiTask[];
+  columnTotals?: Record<string, number>;
   collectionId: string | null;
   inboxCollectionId?: string;
   sections: ApiSection[];
@@ -14,11 +17,11 @@ export async function fetchInboxTasks(options: { includeCompleted?: boolean } = 
   completionStatusId: string | null;
   boardOrder: BoardOrder;
 }> {
-  return request(`/views/inbox${options.includeCompleted ? '?include_completed=true' : ''}`);
+  return request(viewPath('/views/inbox', options));
 }
 
-export async function fetchDaily(from: string, to: string): Promise<ApiDailyView> {
-  return request(`/daily/${from}/${to}`);
+export async function fetchDaily(from: string, to: string, columns?: ColumnQuery): Promise<ApiDailyView> {
+  return request(viewPath(`/daily/${from}/${to}`, { columns }));
 }
 
 export async function apiParseDate(q: string, locale: 'en' | 'pt-BR', signal?: AbortSignal): Promise<ParsedDateInput | null> {

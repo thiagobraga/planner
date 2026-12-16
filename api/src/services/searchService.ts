@@ -43,12 +43,13 @@ export async function searchEntities(userId: string, query: string): Promise<Sea
   const pattern = `%${query.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
 
   const [tasksResult, collectionsResult, labelsResult] = await Promise.all([
-    pool.query(
-      `SELECT id, title AS text, description, updated_at
-       FROM tasks
-       WHERE (user_id = $1 OR collection_id IN (SELECT collection_id FROM collaborators WHERE user_id = $1))
-         AND (title ILIKE $2 OR COALESCE(description, '') ILIKE $2)
-       ORDER BY updated_at DESC
+    pool.query<{ id: string; text: string; description: string | null; updated_at: string; status_name: string | null }>(
+      `SELECT t.id, t.title AS text, t.description, t.updated_at, s.name AS status_name
+       FROM tasks t
+       LEFT JOIN task_statuses s ON s.id = t.status_id
+       WHERE (t.user_id = $1 OR t.collection_id IN (SELECT collection_id FROM collaborators WHERE user_id = $1))
+         AND (t.title ILIKE $2 OR COALESCE(t.description, '') ILIKE $2)
+       ORDER BY t.updated_at DESC
        LIMIT $3`,
       [userId, pattern, MAX_PER_TYPE],
     ),
@@ -73,8 +74,9 @@ export async function searchEntities(userId: string, query: string): Promise<Sea
   ]);
 
   return {
-    tasks: (tasksResult.rows as { id: string; text: string; description: string | null; updated_at: string }[])
-      .map((r) => ({ id: r.id, type: "task" as const, text: r.text, description: r.description, updatedAt: r.updated_at })),
+    tasks: tasksResult.rows.map((r) => ({
+      id: r.id, type: "task", text: r.text, description: r.description, updatedAt: r.updated_at, statusName: r.status_name,
+    })),
     collections: (collectionsResult.rows as { id: string; text: string; updated_at: string }[])
       .map((r) => ({ id: r.id, type: "collection" as const, text: r.text, updatedAt: r.updated_at })),
     labels: (labelsResult.rows as { id: string; text: string; updated_at: string }[])

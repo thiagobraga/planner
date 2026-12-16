@@ -3,31 +3,28 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
   createTask,
   updateTask,
-  moveTask,
   completeTask,
   reopenTask,
   deleteTask,
   type CreateTaskInput,
-  type UpdateTaskInput,
 } from "../../services/taskService.js";
-import { getAccessibleTask } from "../../services/task/access.js";
-import { formatTask } from "../../services/task/format.js";
-import { listSections } from "../../services/sectionService.js";
-import type { McpAuthContext, NamedRef } from "../../types/mcp.js";
-import { formatTaskLine } from "../format.js";
+import { postponeRecurringTask, previewPostponeDate } from "../../services/task/postpone.js";
+import { AppError } from "../../utils/AppError.js";
+import type { McpAuthContext } from "../../types/mcp.js";
+import { dateKey } from "../format.js";
+import { describeTask, placeTask, reloadTask, setCompleted, setFields, setStatus } from "../taskOps.js";
 import {
   assertUuid,
   resolveCollection,
   resolveDue,
   resolveLabels,
-  resolveStatus,
   ToolInputError,
   withRecurrenceOptions,
 } from "../resolve.js";
-import { collectionNameMap, getUserTimezone, runTool } from "../toolkit.js";
+import { getUserTimezone, runTool } from "../toolkit.js";
 
 const MAX_RESCHEDULE = 100;
-const END_OF_LIST = Number.MAX_SAFE_INTEGER;
+const MAX_BULK = 100;
 
 const DATE_HINT = 'Natural language in the user\'s timezone ("tomorrow", "next friday 3pm", "every monday") or YYYY-MM-DD.';
 
@@ -41,20 +38,6 @@ const until = z
   .string()
   .optional()
   .describe(`With a repeating due: last day an occurrence may fall on. ${DATE_HINT}`);
-
-async function resolveSection(userId: string, collectionId: string, ref: string): Promise<NamedRef> {
-  const sections = (await listSections(collectionId, userId)) as NamedRef[];
-  const byId = sections.find((s) => s.id === ref);
-  if (byId) return byId;
-  const matches = sections.filter((s) => s.name.toLowerCase() === ref.trim().toLowerCase());
-  if (matches.length === 1) return matches[0]!;
-  const available = sections.map((s) => `${s.name} (id:${s.id})`).join(", ") || "none";
-  throw new ToolInputError(`No single section named "${ref}" in that collection. Available: ${available}.`);
-}
-
-async function describe(ctx: McpAuthContext, task: Parameters<typeof formatTaskLine>[0]): Promise<string> {
-  return formatTaskLine(task, await collectionNameMap(ctx.userId));
-}
 
 export function registerTaskTools(server: McpServer, ctx: McpAuthContext): void {
   server.registerTool(
@@ -101,7 +84,7 @@ export function registerTaskTools(server: McpServer, ctx: McpAuthContext): void 
         if (args.collection) input.collectionId = (await resolveCollection(ctx.userId, args.collection)).id;
         if (args.labels) input.labelIds = await resolveLabels(ctx.userId, args.labels);
 
-        return `Created ${await describe(ctx, await createTask(ctx.userId, input))}`;
+        return `Created ${await describeTask(ctx, await createTask(ctx.userId, input))}`;
       }),
   );
 
@@ -121,53 +104,24 @@ export function registerTaskTools(server: McpServer, ctx: McpAuthContext): void 
         deadline: z.string().nullable().optional().describe(`${DATE_HINT} null clears it.`),
         priority: z.number().int().min(1).max(4).optional(),
         labels: z.array(z.string()).max(20).optional(),
+        type: z.enum(["task", "note", "event"]).optional(),
+        duration_minutes: z.number().int().min(1).max(1440).nullable().optional(),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     (args) =>
       runTool(async () => {
         assertUuid(args.id, "task id");
-        if (args.status !== undefined) {
-          const { id, status, ...otherFields } = args;
-          if (Object.values(otherFields).some((value) => value !== undefined)) {
+        const { id, status, ...fields } = args;
+        if (status === undefined) {
+          await setFields(ctx, id, fields);
+        } else {
+          if (Object.values(fields).some((value) => value !== undefined)) {
             throw new ToolInputError("Send status in a separate update_task call with only id and status.");
           }
-          const task = await getAccessibleTask(id, ctx.userId);
-          const statusId = status === null ? null : (await resolveStatus(ctx.userId, task.collection_id, status)).id;
-          if (task.status_id !== statusId) {
-            await moveTask(id, ctx.userId, {
-              parentTaskId: null,
-              statusId,
-              scope: { kind: "status", collectionId: task.collection_id, statusId },
-              position: END_OF_LIST,
-            }, { preserveParent: true });
-          }
-          return `Updated ${await describe(ctx, formatTask(await getAccessibleTask(id, ctx.userId)))}`;
+          await setStatus(ctx, id, status);
         }
-        const timeZone = await getUserTimezone(ctx.userId);
-        const input: UpdateTaskInput = {};
-        if (args.title !== undefined) input.title = args.title;
-        if (args.notes !== undefined) input.description = args.notes;
-        if (args.priority !== undefined) input.priority = args.priority;
-        if (typeof args.due !== "string" && (args.from_completion !== undefined || args.until !== undefined)) {
-          throw new ToolInputError('from_completion and until need a repeating due such as "every saturday".');
-        }
-        if (args.due === null) {
-          Object.assign(input, { dueDate: null, dueTime: null, recurrenceRule: null });
-        } else if (args.due !== undefined) {
-          const options = { fromCompletion: args.from_completion, until: args.until };
-          const due = withRecurrenceOptions(resolveDue(args.due, timeZone, ctx.now()), options, timeZone, ctx.now());
-          Object.assign(input, { dueDate: due.dueDate, dueTime: due.dueTime, recurrenceRule: due.recurrenceRule });
-        }
-        if (args.deadline === null) {
-          Object.assign(input, { deadlineDate: null, deadlineTime: null });
-        } else if (args.deadline !== undefined) {
-          const deadline = resolveDue(args.deadline, timeZone, ctx.now());
-          Object.assign(input, { deadlineDate: deadline.dueDate, deadlineTime: deadline.dueTime });
-        }
-        if (args.labels) input.labelIds = await resolveLabels(ctx.userId, args.labels);
-
-        return `Updated ${await describe(ctx, await updateTask(args.id, ctx.userId, input))}`;
+        return `Updated ${await describeTask(ctx, await reloadTask(ctx, id))}`;
       }),
   );
 
@@ -184,7 +138,7 @@ export function registerTaskTools(server: McpServer, ctx: McpAuthContext): void 
         assertUuid(id, "task id");
         const task = await completeTask(id, ctx.userId);
         const next = task.recurrenceRule ? " The next occurrence was scheduled." : "";
-        return `Completed ${await describe(ctx, task)}${next}`;
+        return `Completed ${await describeTask(ctx, task)}${next}`;
       }),
   );
 
@@ -199,7 +153,7 @@ export function registerTaskTools(server: McpServer, ctx: McpAuthContext): void 
     ({ id }) =>
       runTool(async () => {
         assertUuid(id, "task id");
-        return `Reopened ${await describe(ctx, await reopenTask(id, ctx.userId))}`;
+        return `Reopened ${await describeTask(ctx, await reopenTask(id, ctx.userId))}`;
       }),
   );
 
@@ -207,55 +161,89 @@ export function registerTaskTools(server: McpServer, ctx: McpAuthContext): void 
     "move_task",
     {
       title: "Move task",
-      description: "Move a task to another collection or section, or reparent its whole subtree. Use parent: null to promote it to the top level.",
+      description: "Move a task to another collection or section, reparent its whole subtree, or reorder it. Use parent: null to promote it to the top level.",
       inputSchema: {
         id: taskId,
         collection: z.string().optional().describe("Destination collection name or id"),
         section: z.string().nullable().optional().describe("Section name or id in the destination collection; null for no section"),
         parent: taskId.nullable().optional().describe("Parent task id; omit collection and section when setting a parent id."),
+        position: z.number().int().min(0).optional().describe("Zero-based place among its siblings"),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
-    (args) =>
+    ({ id, ...place }) =>
       runTool(async () => {
-        assertUuid(args.id, "task id");
-        if (args.collection === undefined && args.section === undefined && args.parent === undefined) {
-          throw new ToolInputError("Pass a collection, section, or parent.");
+        assertUuid(id, "task id");
+        await placeTask(ctx, id, place);
+        return `Moved ${await describeTask(ctx, await reloadTask(ctx, id))}`;
+      }),
+  );
+
+  server.registerTool(
+    "postpone_task",
+    {
+      title: "Postpone recurring task",
+      description: "Skip a recurring task to its next occurrence without completing it.",
+      inputSchema: { id: taskId },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    ({ id }) =>
+      runTool(async () => {
+        assertUuid(id, "task id");
+        const { dueDate } = await reloadTask(ctx, id);
+        if (!dueDate || !(await previewPostponeDate(id, ctx.userId, ctx.now()))) {
+          throw new ToolInputError("Only an open recurring task with a next occurrence can be postponed.");
         }
-        const input: UpdateTaskInput = {};
-        let collectionId: string | undefined;
-        if (args.collection !== undefined) {
-          collectionId = (await resolveCollection(ctx.userId, args.collection)).id;
-          input.collectionId = collectionId;
-          input.sectionId = null;
+        return `Postponed ${await describeTask(ctx, await postponeRecurringTask(id, ctx.userId, dateKey(dueDate), ctx.now()))}`;
+      }),
+  );
+
+  server.registerTool(
+    "bulk_update_tasks",
+    {
+      title: "Bulk update tasks",
+      description: `Apply the same change to up to ${MAX_BULK} tasks: move, reschedule, set priority, labels or status, complete or reopen. Each task succeeds or fails on its own.`,
+      inputSchema: {
+        ids: z.array(z.string()).min(1).max(MAX_BULK),
+        collection: z.string().optional().describe("Destination collection name or id"),
+        section: z.string().nullable().optional(),
+        due: z.string().nullable().optional().describe(`${DATE_HINT} null clears it.`),
+        deadline: z.string().nullable().optional(),
+        priority: z.number().int().min(1).max(4).optional(),
+        labels: z.array(z.string()).max(20).optional().describe("Replaces each task's labels"),
+        status: z.string().nullable().optional(),
+        completed: z.boolean().optional(),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    },
+    ({ ids, collection, section, status, completed, ...fields }) =>
+      runTool(async () => {
+        const moves = collection !== undefined || section !== undefined;
+        const edits = Object.values(fields).some((value) => value !== undefined);
+        if (!moves && !edits && status === undefined && completed === undefined) {
+          throw new ToolInputError("Pass at least one change.");
         }
-        if (args.section === null) {
-          input.sectionId = null;
-        } else if (args.section !== undefined) {
-          if (!collectionId) {
-            throw new ToolInputError("Give the collection too when moving into a section, so the section name is unambiguous.");
+        if (status !== undefined && completed !== undefined) {
+          throw new ToolInputError("Pass status or completed, not both: a completion status already completes the task.");
+        }
+        const lines: string[] = [];
+        let done = 0;
+        for (const id of ids) {
+          try {
+            assertUuid(id, "task id");
+            if (moves) await placeTask(ctx, id, { collection, section });
+            if (edits) await setFields(ctx, id, fields);
+            if (status !== undefined) await setStatus(ctx, id, status);
+            if (completed !== undefined) await setCompleted(ctx, id, completed);
+            lines.push(`ok ${await describeTask(ctx, await reloadTask(ctx, id))}`);
+            done++;
+          } catch (err) {
+            if (!(err instanceof ToolInputError || err instanceof AppError)) console.error("[mcp] bulk item failed:", err);
+            const reason = err instanceof ToolInputError || err instanceof AppError ? err.message : "internal error";
+            lines.push(`failed id:${id} · ${reason}`);
           }
-          input.sectionId = (await resolveSection(ctx.userId, collectionId, args.section)).id;
         }
-        if (args.parent !== undefined) {
-          if (args.parent !== null) {
-            if (args.collection !== undefined || args.section !== undefined) {
-              throw new ToolInputError("A parent sets the destination collection and section.");
-            }
-            assertUuid(args.parent, "parent task id");
-          }
-          const task = await getAccessibleTask(args.id, ctx.userId);
-          const destination = args.parent === null ? task : await getAccessibleTask(args.parent, ctx.userId);
-          await moveTask(args.id, ctx.userId, {
-            parentTaskId: args.parent,
-            collectionId: input.collectionId,
-            sectionId: input.sectionId,
-            scope: { kind: "collection", collectionId: input.collectionId ?? destination.collection_id },
-            position: END_OF_LIST,
-          });
-          return `Moved ${await describe(ctx, formatTask(await getAccessibleTask(args.id, ctx.userId)))}`;
-        }
-        return `Moved ${await describe(ctx, await updateTask(args.id, ctx.userId, input))}`;
+        return [`Changed ${done} of ${ids.length}.`, ...lines].join("\n");
       }),
   );
 

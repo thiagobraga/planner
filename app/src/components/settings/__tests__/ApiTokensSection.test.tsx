@@ -172,6 +172,20 @@ describe('ApiTokensSection', () => {
     expect(list).toHaveTextContent('Deleted "Old draft"');
   });
 
+  it('words habit, list and status changes instead of showing event names', async () => {
+    mockFetch.mockResolvedValue([token]);
+    const events = ['habit_completed', 'habit_moved', 'group_archived', 'collection_deleted', 'label_created', 'status_updated'];
+    mockActivity.mockResolvedValue({
+      events: events.map((type, index) => entry(`a${index}`, type, `item ${index}`, 'Cursor')),
+      nextCursor: null,
+    });
+    renderSection();
+
+    const list = await screen.findByRole('list', { name: 'Recent agent activity' });
+    ['Completed "item 0"', 'Moved "item 1"', 'Archived "item 2"', 'Deleted "item 3"', 'Created "item 4"', 'Edited "item 5"']
+      .forEach((line) => expect(list).toHaveTextContent(line));
+  });
+
   it("opens one token's own activity from its row", async () => {
     mockFetch.mockResolvedValue([token]);
     renderSection();

@@ -111,6 +111,7 @@ export function useDailyTaskCreate(opts: {
       setAllTasks((tasks) => [...tasks.filter((task) => task.id !== created.id), created]);
       qc.invalidateQueries({ queryKey: ['inbox'] });
       qc.invalidateQueries({ queryKey: ['collection'] });
+      return created;
     },
     [qc, setAllTasks],
   );

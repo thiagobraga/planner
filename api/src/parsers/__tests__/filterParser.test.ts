@@ -5,6 +5,18 @@ describe('filterParser', () => {
   describe('operands', () => {
     it('parses collection', () => {
       expect(parseFilter('#work')).toEqual({ type: 'collection', name: 'work' });
+      expect(parseFilter('#bulletplanner.org')).toEqual({ type: 'collection', name: 'bulletplanner.org' });
+      expect(parseFilter('#my-planner.org')).toEqual({ type: 'collection', name: 'my-planner.org' });
+    });
+
+    it('parses bare and quoted status names', () => {
+      expect(parseFilter('status:Ideas')).toEqual({ type: 'status', name: 'Ideas' });
+      expect(parseFilter('STATUS: "A fazer"')).toEqual({ type: 'status', name: 'A fazer' });
+      expect(parseFilter('status:Concluído')).toEqual({ type: 'status', name: 'Concluído' });
+      expect(parseFilter('status:"QA\\r\\nReview\\u2028Next"')).toEqual({
+        type: 'status', name: 'QA\r\nReview\u2028Next',
+      });
+      expect(() => parseFilter('status:')).toThrow();
     });
 
     it('parses label', () => {

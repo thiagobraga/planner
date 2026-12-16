@@ -1,7 +1,12 @@
+import { printFilter } from "../parsers/filterPrinter.js";
 import type { McpTaskLike } from "../types/mcp.js";
 import type { RecurrenceRule } from "../types/recurrence.js";
 
 export const MAX_LISTED = 100;
+
+export function moreLine(remaining: number, offset: number): string {
+  return `...and ${remaining} more. Call again with offset: ${offset}.`;
+}
 
 function recurrenceLabel(rule: Partial<RecurrenceRule>): string {
   let label = "recurring";
@@ -15,6 +20,10 @@ export function dateKey(value: string | Date): string {
   if (typeof value === "string") return value.slice(0, 10);
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+}
+
+export function formatStatusLabel(name: string | null): string {
+  return name === null ? "no status" : printFilter({ type: "status", name });
 }
 
 /**
@@ -35,6 +44,8 @@ export function formatTaskLine(task: McpTaskLike, collectionNames: Map<string, s
 
   const collection = task.collectionName ?? (task.collectionId ? collectionNames.get(task.collectionId) : undefined);
   if (collection) parts.push(`#${collection}`);
+  if (task.sectionName) parts.push(`section:${task.sectionName}`);
+  if (task.statusName !== undefined) parts.push(formatStatusLabel(task.statusName));
 
   parts.push(`id:${task.id}`);
   return parts.join(" · ");
@@ -48,7 +59,7 @@ export function formatTaskList(
   if (tasks.length === 0) return empty;
   const lines = tasks.slice(0, MAX_LISTED).map((task) => formatTaskLine(task, collectionNames));
   if (tasks.length > MAX_LISTED) {
-    lines.push(`...and ${tasks.length - MAX_LISTED} more. Narrow it down with filter_tasks.`);
+    lines.push(moreLine(tasks.length - MAX_LISTED, MAX_LISTED));
   }
   return lines.join("\n");
 }

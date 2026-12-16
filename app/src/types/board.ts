@@ -4,6 +4,7 @@ import type { BoardGroupBy } from './drag';
 import type { Task, TaskListCallbacks } from './task';
 import type { TaskList } from '../components/TaskList';
 import type { LeafProgress } from './detail';
+import type { ColumnLimits } from './columns';
 
 /** Presentation is local to a page; `kanban` remains the legacy card-board value. */
 export type BoardViewMode = 'list' | 'kanban-list' | 'kanban' | 'calendar';
@@ -17,6 +18,8 @@ export interface BoardColumn {
   color?: string;
   isCompletionStatus?: boolean;
   tasks: ApiTask[];
+  /** Cards of this column the server holds back until "Load more". */
+  hidden?: number;
 }
 
 export interface StatusListTask {
@@ -49,6 +52,7 @@ export interface BoardViewProps {
   onRecolorColumn?: (columnId: string, color: string) => void;
   onMarkCompletion?: (columnId: string) => void;
   onDeleteColumn?: (columnId: string) => void;
+  onLoadMore?: (columnId: string) => void;
   statuses?: ApiStatus[];
   onUpdateStatusRoute?: (statusId: string, patch: Partial<Pick<ApiStatus, 'nextStatusMode' | 'nextStatusId' | 'acceptStatusId' | 'rejectStatusId'>>) => void;
   onCreateTask?: (title: string, column: BoardColumn) => Promise<void>;
@@ -77,6 +81,8 @@ export interface CollectionBoardProps {
   completionStatusId: string | null;
   sections: ApiSection[];
   boardOrder: BoardOrder;
+  columnTotals?: Record<string, number>;
+  limits?: ColumnLimits;
   onToggle?: (taskId: string, completed: boolean) => void;
   presentation?: Exclude<BoardViewMode, 'list' | 'calendar'>;
   taskListProps?: TaskListCallbacks & { editingId?: string; activeDragId?: string | null };
@@ -116,6 +122,7 @@ export interface BoardColumnProps {
   onRecolor?: (columnId: string, color: string) => void;
   onMarkCompletion?: (columnId: string) => void;
   onDelete?: (columnId: string) => void;
+  onLoadMore?: (columnId: string) => void;
   statuses?: ApiStatus[];
   onUpdateStatusRoute?: (statusId: string, patch: Partial<Pick<ApiStatus, 'nextStatusMode' | 'nextStatusId' | 'acceptStatusId' | 'rejectStatusId'>>) => void;
   onCreate?: (title: string, column: BoardColumn) => Promise<void>;

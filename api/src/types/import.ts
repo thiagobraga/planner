@@ -31,6 +31,14 @@ export interface MarkdownImportInput {
   parentTaskId?: string | null;
   /** `tasks` (default) turns checklist items into subtasks; `text` keeps them as prose. */
   checklists?: "tasks" | "text";
+  /** Due date (YYYY-MM-DD) and time of the card. */
+  dueDate?: string | null;
+  dueTime?: string | null;
+  /** Section for the card and its subtasks, in the destination collection. */
+  sectionId?: string | null;
+  statusId?: string | null;
+  /** Check off the card and every subtask, as completing it in the app would. */
+  completed?: boolean;
 }
 
 export interface ImportPreview {
@@ -66,4 +74,27 @@ export interface UndoResult {
   deleted: string[];
   /** Changed since import (edited, completed, moved, commented, given children): kept. */
   kept: string[];
+}
+
+export interface ImportJobResult {
+  sourcePath: string;
+  outcome: "created" | "deduplicated" | "failed";
+  /** One per card the source became. */
+  rootTaskIds?: string[];
+  reason?: string;
+}
+
+export interface ImportJob {
+  id: string;
+  status: "running" | "finished" | "interrupted";
+  total: number;
+  results: ImportJobResult[];
+  updatedAt: number;
+}
+
+export interface ImportJobItem {
+  sourcePath: string;
+  run: () => Promise<Omit<ImportJobResult, "sourcePath">>;
+  /** True for errors whose message the caller should see. */
+  expected: (err: unknown) => boolean;
 }

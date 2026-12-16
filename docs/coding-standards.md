@@ -1,0 +1,35 @@
+# Coding standards and enforcement
+
+Which standards a tool checks, which are convention only, and how to add a check. Update this file when a check is added or removed. Hooks can be skipped, so CI is the authority.
+
+## Checked automatically
+
+| Standard | Check | Runs in |
+| -------- | ----- | ------- |
+| Lint (`@eslint/js` and `typescript-eslint` recommended, unused variables, React hooks rules in `app`) | `npm run lint` per package | pre-commit (packages you touched), pre-push, CI 2a Quality |
+| TypeScript strict | `npm run typecheck` (`api`, `site`), `tsc -b` inside the `app` build | pre-push build, CI |
+| Tests and coverage | `npm test`, `npm run coverage` | pre-push, CI |
+| Files under 420 lines (legacy files held by `scripts/line-limits-baseline.tsv`) | `scripts/check-line-limits.sh` | pre-push, CI |
+| Identical `api` and `app` contracts | `scripts/check-contracts.sh` | pre-push, CI |
+| Production edge headers | `scripts/production-edge.test.sh` | CI |
+
+Setup, once per clone: `bash .hooks/setup-hooks.sh`.
+
+## Convention only
+
+No tool checks these yet, so review has to:
+
+- Zero lint warnings (`--max-warnings 0` is not set).
+- Type-aware ESLint rules.
+- A formatter (no Prettier config is committed).
+- Import boundaries between layers and circular dependencies.
+- Design tokens instead of raw colors, fonts and spacing.
+- Every mutation records activity and publishes a sync event.
+- The comment rules in `CLAUDE.md`.
+
+## Adding a check
+
+1. Reuse an existing script or lint rule before writing a new one.
+2. Run it from `.hooks/pre-push` and CI, from the same command.
+3. Give a script a `.test.sh` next to it that proves a violation fails.
+4. List it in the first table and remove it from the second.

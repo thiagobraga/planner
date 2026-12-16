@@ -150,6 +150,9 @@ export const SESSION_TOUCH_INTERVAL_SECONDS = (() => {
 
 export const DISABLE_RATE_LIMITS_IN_DEV = !process.env.NODE_ENV || process.env.NODE_ENV === "development";
 
+/** MCP calls one API token or OAuth grant may make per minute. */
+export const MCP_RATE_LIMIT_PER_MINUTE = Number(process.env.MCP_RATE_LIMIT_PER_MINUTE) || 600;
+
 // Empty means "no provider configured": emailService falls back to logging
 // reset links to the console so the flow is testable without credentials.
 export const RESEND_API_KEY = readSecret("RESEND_API_KEY", "");

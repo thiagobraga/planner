@@ -12,7 +12,6 @@ on:
       - '**.md'
       - '.specs/**'
       - '.claude/**'
-      - '.claudeignore'
       - '.vscode/**'
       - '.gitignore'
   # No paths-ignore on PRs: the ruleset requires "CI gate", so it must always report.

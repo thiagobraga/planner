@@ -3,6 +3,7 @@ import pool from "../db/pool.js";
 import { AppError } from "../utils/AppError.js";
 import { listSections } from "./sectionService.js";
 import { attachLabels } from "./labelService.js";
+import { pageBoardTasks } from "./columnViews.js";
 import type { Status } from "../types/status.js";
 import { formatTimeFields } from "../utils/taskTime.js";
 import type { ViewTaskRow as TaskRow } from "../types/task.js";
@@ -154,13 +155,15 @@ export async function getInboxView(userId: string, now: Date = new Date(), optio
   );
 
   const sections = inboxCollection ? await listSections(inboxCollection.id, userId) : [];
-  const tasks = await attachLabels((result.rows as TaskRow[]).map(formatTask));
+  const allTasks = await attachLabels((result.rows as TaskRow[]).map(formatTask));
   const boardMetadata = inboxCollection
     ? await getBoardMetadata(inboxCollection.id, userId)
     : { statuses: [], completionStatusId: null, boardOrder: { status: {}, priority: {} } };
+  const page = options.columns && pageBoardTasks(allTasks, options.columns, boardMetadata.boardOrder);
 
   return {
-    tasks,
+    tasks: page ? page.rows : allTasks,
+    ...(page && { columnTotals: page.columnTotals }),
     collectionId: null,
     inboxCollectionId: inboxCollection?.id,
     sections,
@@ -195,8 +198,9 @@ export async function getCollectionView(userId: string, collectionId: string, no
   );
 
   const sections = await listSections(collectionId, userId);
-  const tasks = await attachLabels((result.rows as TaskRow[]).map(formatTask));
+  const allTasks = await attachLabels((result.rows as TaskRow[]).map(formatTask));
   const boardMetadata = await getBoardMetadata(collectionId, userId);
+  const page = options.columns && pageBoardTasks(allTasks, options.columns, boardMetadata.boardOrder);
 
   return {
     collection: {
@@ -205,7 +209,8 @@ export async function getCollectionView(userId: string, collectionId: string, no
       color: collection.color,
       isInbox: collection.is_inbox,
     },
-    tasks,
+    tasks: page ? page.rows : allTasks,
+    ...(page && { columnTotals: page.columnTotals }),
     collectionId,
     sections,
     ...boardMetadata,
