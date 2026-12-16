@@ -16,7 +16,8 @@ vi.mock("../syncService.js", () => ({
   publishEvent: (event: unknown) => mockPublishEvent(event),
 }));
 
-import { getPreferences, updatePreferences, validatePreferences } from "../preferencesService.js";
+import { getPreferences, updatePreferences } from "../preferencesService.js";
+import { validatePreferences } from "../preferencesValidation.js";
 
 beforeEach(() => {
   mockQuery.mockReset();
