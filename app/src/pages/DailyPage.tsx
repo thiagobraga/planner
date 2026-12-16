@@ -28,6 +28,7 @@ import { apiToTask, buildSections, dateFromISO, dayLabel, flattenDaily, movedToC
 import { useColumnLimits } from '../hooks/useColumnLimits';
 import { useDailyColumns } from '../hooks/useDailyColumns';
 import { listDays } from '../utils/dailyListDays';
+import { useCompletedLast } from '../hooks/useCompletedLast';
 import { useDailyView } from '../hooks/useDailyView';
 import type { ApiDailyView, DaySection } from '../types/daily';
 import type { ViewLayout } from '../types/view';
@@ -47,6 +48,7 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
   const [now, setNow] = useState(() => new Date());
   const todayKey = useMemo(() => fmtISOInTimeZone(now, prefs?.timeZone), [now, prefs?.timeZone]);
   const view = useDailyView(layout, prefs, todayKey);
+  const completedLast = useCompletedLast(layout);
   const monthLog = layout === 'list' && view.range === 'month';
 
   const dateFormat = prefs?.dateFormat ?? 'MMM DD ddd';
@@ -280,6 +282,7 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
   const taskListProps = {
     activeDragId,
     editingId,
+    completedLast,
     renderBadge,
     onStartEdit: handleStartEdit,
     onEditCommit: handleEditCommit,

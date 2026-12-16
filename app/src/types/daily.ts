@@ -51,6 +51,7 @@ export interface DailyListProps {
   taskListProps: TaskListCallbacks & {
     editingId?: string;
     activeDragId?: string | null;
+    completedLast?: boolean;
     renderBadge?: (task: Task) => ReactNode;
   };
 }

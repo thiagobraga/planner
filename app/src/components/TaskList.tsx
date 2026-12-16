@@ -58,6 +58,7 @@ export function TaskList({
   collectionId,
   dropData: dropDataProp,
   activeDragId,
+  completedLast = false,
   renderBadge,
   onTaskToggle,
   onStartEdit,
@@ -86,7 +87,7 @@ export function TaskList({
   // Derived from `tasks` alone, so it survives the renders a drag forces: every
   // change of projected depth or hovered row re-renders this list, and
   // reflattening the tree each time made the cost of a drag scale with the list.
-  const allRows = useMemo(() => flattenTasks(tasks), [tasks]);
+  const allRows = useMemo(() => flattenTasks(tasks, { completedLast }), [tasks, completedLast]);
   const visibleTasks = useMemo(() => allRows.map((row) => row.task), [allRows]);
   const subtreeIdsOf = useMemo(() => buildSubtreeIndex(allRows), [allRows]);
   const expandedRows = useMemo(() => {

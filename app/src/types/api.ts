@@ -98,6 +98,7 @@ export interface Preferences {
   dailyView?: DailyViewSettings;
   fullWidth?: boolean;
   alignTaskItemsRight?: boolean;
+  moveCompletedToEnd?: boolean;
   dateFormat?: string;
   dateDisplayFormat?: DateDisplayFormat;
 }

@@ -154,7 +154,7 @@ export interface SectionGroup {
 export interface CollectionTaskListProps {
   collectionId: string;
   inputRef: RefObject<HTMLDivElement | null>;
-  taskListProps: TaskListCallbacks & Pick<TaskListProps, 'activeDragId' | 'editingId'>;
+  taskListProps: TaskListCallbacks & Pick<TaskListProps, 'activeDragId' | 'editingId' | 'completedLast'>;
   onTaskToggle: (taskId: string) => void;
   topLevelGroup: SectionGroup;
   input: {
