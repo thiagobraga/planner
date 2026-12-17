@@ -56,7 +56,7 @@ describe('DailyList', () => {
 
     expect(onRightClick).toHaveBeenCalledWith(task.id, expect.anything(), [task], {
       kind: 'day', dueDate: overdue.key,
-    });
+    }, false);
   });
 
   it('shows only incomplete tasks in Migrate while keeping completed tasks in other days', () => {
