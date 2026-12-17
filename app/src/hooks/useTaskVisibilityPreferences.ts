@@ -21,8 +21,9 @@ export function useTaskVisibilityPreferences(preferences: Preferences | undefine
         queryClient.setQueryData(['preferences'], context.previous);
       }
     },
-    onSuccess: (nextPreferences) => {
+    onSuccess: (nextPreferences, { key }) => {
       queryClient.setQueryData(['preferences'], nextPreferences);
+      if (key === 'moveCompletedToEnd') return;
       queryClient.invalidateQueries({ queryKey: ['inbox'] });
       queryClient.invalidateQueries({ queryKey: ['collection'] });
       onUpdated?.();
