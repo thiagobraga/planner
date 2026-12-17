@@ -60,7 +60,6 @@ function formatPreferences(row: PreferencesRow) {
   };
 }
 
-
 export async function getPreferences(userId: string) {
   const result = await pool.query(
     `SELECT * FROM preferences WHERE user_id = $1`,

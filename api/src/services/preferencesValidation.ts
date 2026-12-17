@@ -35,6 +35,7 @@ function isValidBoardMode(value: unknown): boolean {
     && (style === undefined || VALID_STYLES.includes(style as ViewStyle))
     && (groupBy === undefined || VALID_GROUPINGS.includes(groupBy as BoardGroupBy));
 }
+
 export const VALID_DATE_FORMATS = [
   "MMM DD ddd",
   "DD/MM ddd",
