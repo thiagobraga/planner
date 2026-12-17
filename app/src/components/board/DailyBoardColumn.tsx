@@ -5,6 +5,7 @@ import type { DailyBoardColumnProps } from '../../types/dailyBoard';
 import type { DayDropData, NoDateDropData } from '../../types/drag';
 import { TaskList } from '../TaskList';
 import { BoardCard } from './BoardCard';
+import { LoadMoreButton } from './LoadMoreButton';
 import { Button } from '../ui/Button';
 import { TaskAddInput } from '../TaskAddInput';
 import { useI18n } from '../../i18n/I18nContext';
@@ -35,7 +36,7 @@ function columnTaskTree(roots: DailyBoardColumnProps['tasks'], allTasks: DailyBo
   return allTasks.filter((task) => ids.has(task.id)).map(asJournalTask);
 }
 
-export function DailyBoardColumn({ column, title, isToday, tasks, allTasks, onToggle, onCreate, onOrganize, presentation = 'kanban', taskListProps }: DailyBoardColumnProps) {
+export function DailyBoardColumn({ column, title, isToday, tasks, allTasks, onToggle, onCreate, onOrganize, total, onLoadMore, presentation = 'kanban', taskListProps }: DailyBoardColumnProps) {
   const { t } = useI18n();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
@@ -138,6 +139,7 @@ export function DailyBoardColumn({ column, title, isToday, tasks, allTasks, onTo
             />
           ))
         )}
+        {(total ?? 0) > visibleTasks.length && <LoadMoreButton list={presentation === 'kanban-list'} onClick={() => onLoadMore?.(column.id)} />}
         {presentation === 'kanban-list' && (
           <TaskAddInput onCreate={(title) => onCreate(title, column.iso ?? undefined)} />
         )}

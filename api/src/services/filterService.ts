@@ -3,7 +3,7 @@ import pool from "../db/pool.js";
 import { AppError } from "../utils/AppError.js";
 import { parseFilter } from "../parsers/filterParser.js";
 import { evaluateFilter } from "./filterEvaluator.js";
-import type { CreateFilterInput, EvalContext, EvalTask, FilterParseError, FilterRow, UpdateFilterInput } from "../types/filters.js";
+import type { CreateFilterInput, EvalContext, EvalTask, FilterExpr, FilterParseError, FilterRow, UpdateFilterInput } from "../types/filters.js";
 
 function formatFilter(row: FilterRow) {
   return {
@@ -150,28 +150,26 @@ export async function evaluateSavedFilter(filterId: string, userId: string, toda
   }
 
   const filterRow = filterResult.rows[0] as FilterRow;
-  return evaluateFilterQuery(userId, filterRow.query, today);
+  return evaluateTaskFilter(userId, parseFilter(filterRow.query), today);
 }
 
-/** Evaluate an ad-hoc filter expression; parse errors propagate to the caller. */
-export async function evaluateFilterQuery(userId: string, query: string, today: string): Promise<EvalTask[]> {
-  const expr = parseFilter(query);
-
-  // Load all tasks owned or shared with the user, with collection name and labels
+export async function evaluateTaskFilter(userId: string, expr: FilterExpr, today: string): Promise<EvalTask[]> {
   const tasksResult = await pool.query(
     `SELECT
        t.id, t.title, t.description, t.priority,
        t.due_date, t.is_completed,
        p.name AS collection_name,
+       s.name AS status_name,
        u.email AS assignee_email,
        COALESCE(array_agg(l.name) FILTER (WHERE l.id IS NOT NULL), '{}') AS label_names
      FROM tasks t
      JOIN collections p ON p.id = t.collection_id
+     LEFT JOIN task_statuses s ON s.id = t.status_id
      LEFT JOIN users u ON u.id = t.assignee_user_id
      LEFT JOIN task_labels tl ON tl.task_id = t.id
      LEFT JOIN labels l ON l.id = tl.label_id
      WHERE (t.user_id = $1 OR t.collection_id IN (SELECT collection_id FROM collaborators WHERE user_id = $1))
-     GROUP BY t.id, p.name, u.email`,
+     GROUP BY t.id, p.name, s.name, u.email`,
     [userId],
   );
 
@@ -183,6 +181,7 @@ export async function evaluateFilterQuery(userId: string, query: string, today: 
     due_date: string | null;
     is_completed: boolean;
     collection_name: string;
+    status_name: string | null;
     assignee_email: string | null;
     label_names: string[];
   }) => ({
@@ -193,6 +192,7 @@ export async function evaluateFilterQuery(userId: string, query: string, today: 
     dueDate: r.due_date,
     isCompleted: r.is_completed,
     collectionName: r.collection_name,
+    statusName: r.status_name,
     assigneeUser: r.assignee_email,
     labelNames: r.label_names ?? [],
   }));

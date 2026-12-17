@@ -2,10 +2,12 @@ import { parseDuePhrase } from "../services/dateService.js";
 import { listCollections } from "../services/collectionService.js";
 import { listStatuses } from "../services/statusService.js";
 import { listLabels } from "../services/labelService.js";
-import { listHabits } from "../services/habitService.js";
+import { listSections } from "../services/sectionService.js";
+import { listGroups, listHabits } from "../services/habitService.js";
 import { localDateInTimezone } from "../services/viewService.js";
 import type { NamedRef, ResolvedDue } from "../types/mcp.js";
 import type { RecurrenceRule } from "../types/recurrence.js";
+import { statusNamePattern } from "../utils/statusName.js";
 
 /** A failure the agent can fix by changing its arguments; surfaced as a tool error, not a crash. */
 export class ToolInputError extends Error {}
@@ -45,22 +47,31 @@ export function withRecurrenceOptions(
   return { ...due, recurrenceRule: rule };
 }
 
-function pickByName<T extends NamedRef>(items: T[], ref: string, kind: string): T {
+function pickByName<T extends NamedRef>(items: T[], ref: string, kind: "collection" | "status" | "label" | "habit" | "habit group" | "section"): T {
   const byId = items.find((item) => item.id === ref);
   if (byId) return byId;
 
-  const wanted = ref.trim().replace(/^[#@]/, "").toLowerCase();
-  const matches = items.filter((item) => item.name.toLowerCase() === wanted);
+  let matches: T[];
+  if (kind === "status") {
+    const exact = items.find((item) => item.name === ref);
+    if (exact) return exact;
+    const pattern = statusNamePattern(ref);
+    matches = items.filter((item) => pattern.test(item.name));
+  } else {
+    const wanted = ref.trim().replace(/^[#@]/, "").toLowerCase();
+    matches = items.filter((item) => item.name.toLowerCase() === wanted);
+  }
   if (matches.length === 1) return matches[0]!;
 
   const listing = (list: T[]) => list.map((item) => `${item.name} (id:${item.id})`).join(", ");
   if (matches.length > 1) {
     throw new ToolInputError(`More than one ${kind} is named "${ref}": ${listing(matches)}. Pass the id instead.`);
   }
+  const scope = kind === "status" ? " in the task's collection" : kind === "section" ? " in that collection" : "";
   throw new ToolInputError(
     items.length === 0
-      ? `No ${kind} named "${ref}". There are none yet.`
-      : `No ${kind} named "${ref}". Available: ${listing(items)}.`,
+      ? `No ${kind} named "${ref}"${scope}. There are none yet.`
+      : `No ${kind} named "${ref}"${scope}. Available: ${listing(items)}.`,
   );
 }
 
@@ -81,6 +92,18 @@ export async function resolveLabels(userId: string, refs: string[]): Promise<str
 
 export async function resolveHabit(userId: string, ref: string): Promise<NamedRef> {
   return pickByName(await listHabits(userId), ref, "habit");
+}
+
+export async function resolveHabitGroup(userId: string, ref: string): Promise<NamedRef> {
+  return pickByName(await listGroups(userId), ref, "habit group");
+}
+
+export async function resolveLabel(userId: string, ref: string): Promise<NamedRef> {
+  return pickByName(await listLabels(userId), ref, "label");
+}
+
+export async function resolveSection(userId: string, collectionId: string, ref: string): Promise<NamedRef> {
+  return pickByName(await listSections(collectionId, userId), ref, "section");
 }
 
 export function assertUuid(value: string, what = "id"): void {

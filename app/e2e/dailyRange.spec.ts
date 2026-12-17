@@ -7,7 +7,7 @@ const WEEK_NOTEBOOK = { style: 'notebook', range: 'week' };
 
 test.use({ storageState: STORAGE_STATE_PATH });
 
-const DAILY_RANGE = /\/api\/v1\/daily\/(\d{4}-\d{2}-\d{2})\/(\d{4}-\d{2}-\d{2})$/;
+const DAILY_RANGE = /\/api\/v1\/daily\/(\d{4}-\d{2}-\d{2})\/(\d{4}-\d{2}-\d{2})(?:\?|$)/;
 
 function rangeOf(path: string): { from: string; to: string } {
   const [, from, to] = path.match(/daily\/([\d-]+)\/([\d-]+)/)!;
@@ -48,17 +48,15 @@ test('each Daily layout shows its view and loads it with one range request', asy
     expect(new Date(`${list.to}T12:00:00Z`).getUTCDay()).toBe(6);
     await expect(page.getByRole('checkbox', { name: 'Next days', exact: true })).toHaveCount(0);
 
-    // On the first day of the week, List and Columns reuse the same cached range.
+    // Columns asks for its own copy of the week, with each column cut.
     dailyCalls.length = 0;
     await chooseView(page, { layout: 'Columns', style: 'Cards' });
     await expect(page).toHaveURL(/\/daily\/columns$/);
     await expectSavedDailyView(api, { style: 'cards' });
     await expect(page.getByTestId('daily-week-board')).toBeVisible();
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
-    const sameRange = new Date(`${today}T12:00:00Z`).getUTCDay() === 0;
-    if (!sameRange) await expect.poll(() => dailyCalls.length).toBe(1);
-    else expect(dailyCalls).toHaveLength(0);
-    const week = sameRange ? list : rangeOf(dailyCalls[0]!);
+    await expect.poll(() => dailyCalls.length).toBe(1);
+    const week = rangeOf(dailyCalls[0]!);
     expect(daysBetween(week.from, week.to)).toBe(6);
 
     // Another week asks for that range only.

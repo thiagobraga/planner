@@ -51,6 +51,11 @@ describe("MCP task formatting", () => {
     expect(line).toBe("- [ ] x · note · @a · #Work · id:t3");
   });
 
+  it("keeps a multiline status on the task's line and quotes filter operators", () => {
+    expect(formatTaskLine({ id: "t4", title: "Review", statusName: "QA&\nReview" }, names))
+      .toBe('- [ ] Review · status:"QA&\\nReview" · id:t4');
+  });
+
   it("reads node-postgres local-midnight Dates as calendar dates", () => {
     expect(dateKey(new Date(2026, 0, 5))).toBe("2026-01-05");
     expect(dateKey("2026-01-05T00:00:00.000Z")).toBe("2026-01-05");
@@ -62,6 +67,6 @@ describe("MCP task formatting", () => {
     const many = Array.from({ length: MAX_LISTED + 3 }, (_, i) => ({ id: `t${i}`, title: `Task ${i}` }));
     const lines = formatTaskList(many, names).split("\n");
     expect(lines).toHaveLength(MAX_LISTED + 1);
-    expect(lines.at(-1)).toBe("...and 3 more. Narrow it down with filter_tasks.");
+    expect(lines.at(-1)).toBe("...and 3 more. Call again with offset: 100.");
   });
 });

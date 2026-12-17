@@ -1,7 +1,8 @@
 import { findDailyTasks } from "../repositories/dailyRepository.js";
 import { AppError } from "../utils/AppError.js";
-import type { DailyView } from "../types/daily.js";
+import type { DailyView, ViewOptions } from "../types/daily.js";
 import { addDaysISO, formatTask, getViewPreferences } from "./viewService.js";
+import { isoDay, pageDailyTasks } from "./columnViews.js";
 
 /** Covers the month grid: six weeks. */
 export const MAX_DAILY_RANGE_DAYS = 42;
@@ -36,7 +37,13 @@ function validateRange(from: string, to: string): number {
   return length;
 }
 
-export async function getDailyView(userId: string, from: string, to: string, now: Date = new Date()): Promise<DailyView> {
+export async function getDailyView(
+  userId: string,
+  from: string,
+  to: string,
+  now: Date = new Date(),
+  options: Pick<ViewOptions, "columns"> = {},
+): Promise<DailyView> {
   const length = validateRange(from, to);
   const settings = await getViewPreferences(userId, now);
 
@@ -46,10 +53,11 @@ export async function getDailyView(userId: string, from: string, to: string, now
   const byDate = new Map<string, DailyView["overdue"]>();
   for (let i = 0; i < length; i++) byDate.set(addDaysISO(from, i), []);
 
-  for (const row of rows) {
-    const task = formatTask(row);
-    // pg hands DATE columns back as JS Dates; the day keys are plain strings.
-    const date = task.dueDate instanceof Date ? task.dueDate.toISOString().slice(0, 10) : String(task.dueDate).slice(0, 10);
+  const all = rows.map(formatTask);
+  const page = options.columns ? pageDailyTasks(all, options.columns, settings.todayDate) : undefined;
+
+  for (const task of page?.rows ?? all) {
+    const date = isoDay(task.dueDate);
     if (date < settings.todayDate) overdue.push(task);
     byDate.get(date)?.push(task);
   }
@@ -60,5 +68,6 @@ export async function getDailyView(userId: string, from: string, to: string, now
     today: settings.todayDate,
     overdue,
     days: Array.from(byDate, ([date, tasks]) => ({ date, tasks })),
+    ...(page && { columnTotals: page.columnTotals }),
   };
 }

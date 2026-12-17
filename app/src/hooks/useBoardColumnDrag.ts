@@ -81,7 +81,7 @@ export function useBoardColumnDrag({
             .filter((candidate) => candidate.id !== columnId && candidate.value !== null)
             .map((candidate) => ({ value: String(candidate.value), label: candidate.title }))
         : [];
-      setDraft({ columnId, title: column.title, taskCount: column.tasks.length });
+      setDraft({ columnId, title: column.title, taskCount: column.tasks.length + (column.hidden ?? 0) });
       setSelectedReassignToId(options[0]?.value ?? null);
       setErrorMessage(null);
     },

@@ -10,8 +10,9 @@ function precedence(e: FilterExpr): number {
   }
 }
 
-function escapeQuoted(s: string): string {
-  return s.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+function quote(value: string): string {
+  return JSON.stringify(value).replace(/[\u0085\u2028\u2029]/g, (char) =>
+    `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`);
 }
 
 function printBinary(parent: FilterExpr, opSymbol: string, left: FilterExpr, right: FilterExpr): string {
@@ -34,6 +35,11 @@ export function printFilter(e: FilterExpr): string {
     }
     case 'collection':
       return `#${e.name}`;
+    case 'status': {
+      const quoted = quote(e.name);
+      const bare = quoted === `"${e.name}"` && /^[^ ()&|!]+$/.test(e.name);
+      return `status:${bare ? e.name : quoted}`;
+    }
     case 'label':
       return `@${e.name}`;
     case 'priority':
@@ -53,6 +59,6 @@ export function printFilter(e: FilterExpr): string {
     case 'assignedTo':
       return `assigned to: ${e.user}`;
     case 'text':
-      return `"${escapeQuoted(e.value)}"`;
+      return quote(e.value);
   }
 }

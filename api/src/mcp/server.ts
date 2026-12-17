@@ -7,6 +7,7 @@ import { registerHabitReadTools, registerHabitWriteTools } from "./tools/habits.
 import { registerTaskTools } from "./tools/tasks.js";
 import { registerDocumentReadTools, registerDocumentWriteTools } from "./tools/documents.js";
 import { registerImportTools } from "./tools/imports.js";
+import { registerOrganizeReadTools, registerOrganizeWriteTools } from "./tools/organize.js";
 
 const INSTRUCTIONS = [
   "Planner is the user's task manager (a bullet journal).",
@@ -14,6 +15,8 @@ const INSTRUCTIONS = [
   "Dates are resolved by Planner in the user's own timezone, so pass phrases like \"tomorrow\" or \"next friday 3pm\" as-is instead of computing dates yourself.",
   "Every listing ends each line with id:<uuid>; pass that id to tools that act on a task.",
   "Use list_collections before filing a task into a specific collection.",
+  "Collections, sections, statuses, labels, habits and habit groups can be managed too. Deleting one needs confirm set to its exact name: ask the user first.",
+  "Long listings say which offset to pass next. To import many spec folders use start_import_job, then get_import_job.",
   "Parent tasks may carry a revisioned rich document and subtasks: use get_task or get_task_document before save_task_document, claim_task before working on a subtask, add_comment to record evidence, and release_task when done.",
 ].join(" ");
 
@@ -28,6 +31,7 @@ export function buildMcpServer(ctx: McpAuthContext): McpServer {
   registerCollectionTools(server, ctx);
   registerHabitReadTools(server, ctx);
   registerDocumentReadTools(server, ctx);
+  registerOrganizeReadTools(server, ctx);
 
   if (ctx.scopes.includes("write")) {
     registerCollectionWriteTools(server, ctx);
@@ -35,6 +39,7 @@ export function buildMcpServer(ctx: McpAuthContext): McpServer {
     registerHabitWriteTools(server, ctx);
     registerDocumentWriteTools(server, ctx);
     registerImportTools(server, ctx);
+    registerOrganizeWriteTools(server, ctx);
   }
 
   return server;

@@ -3,7 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { DocumentNode } from "../../contracts/document.js";
 import { withActor } from "../../middleware/requestContext.js";
 import { listActivity } from "../../services/activityService.js";
-import { createComment, listComments } from "../../services/commentService.js";
+import { createComment, deleteComment, listComments, updateComment } from "../../services/commentService.js";
 import { documentToPlainText } from "../../services/document/plainText.js";
 import { editTaskDocumentBlocks, type DocumentBlockOperation } from "../../services/document/editBlocks.js";
 import { getTaskDocument } from "../../services/documentService.js";
@@ -12,6 +12,7 @@ import { claimTask, getTaskClaim, releaseTaskClaim } from "../../services/task/c
 import { getTaskDetail } from "../../services/task/detail.js";
 import type { McpAuthContext } from "../../types/mcp.js";
 import { formatTaskLine } from "../format.js";
+import { withPlacement } from "../listing.js";
 import { assertUuid, resolveCollection, ToolInputError } from "../resolve.js";
 import { collectionNameMap, runTool } from "../toolkit.js";
 
@@ -23,11 +24,11 @@ export function registerDocumentReadTools(server: McpServer, ctx: McpAuthContext
     "get_task",
     {
       title: "Get task detail",
-      description: "Read a task or note in full: ancestors, rich document revision and content, descendant subtasks, active claim and comments.",
-      inputSchema: { id: taskId },
+      description: "Read a task or note in full: ancestors, rich document revision and content, descendant subtasks, active claim and comments. Pass summary to check a task without its text.",
+      inputSchema: { id: taskId, summary: z.boolean().default(false).describe("Only the task line and counts") },
       annotations: READ_ONLY,
     },
-    ({ id }) =>
+    ({ id, summary }) =>
       runTool(() =>
         withActor(ctx.actor, async () => {
           assertUuid(id, "task id");
@@ -38,9 +39,14 @@ export function registerDocumentReadTools(server: McpServer, ctx: McpAuthContext
             getTaskClaim(id, ctx.userId, ctx.now()),
             collectionNameMap(ctx.userId),
           ]);
+          const [placed] = await withPlacement([detail.task]);
+          if (summary) {
+            const done = detail.descendants.filter((d) => d.isCompleted).length;
+            return `${formatTaskLine(placed!, names)}\nSubtasks: ${detail.descendants.length} (${done} done). Comments: ${comments.length}.`;
+          }
           const titleMap = new Map<string, string>(detail.descendants.map((d) => [d.id, d.title]));
           const plain = documentToPlainText(doc.content, titleMap);
-          const lines: string[] = [formatTaskLine(detail.task, names)];
+          const lines: string[] = [formatTaskLine(placed!, names)];
           if (detail.ancestors.length > 0) {
             lines.push(`Ancestors: ${detail.ancestors.map((a) => `${a.title} (id:${a.id})`).join(" > ")}`);
           }
@@ -229,6 +235,44 @@ export function registerDocumentWriteTools(server: McpServer, ctx: McpAuthContex
       ),
   );
 
+  const commentId = z.string().describe("Comment id (from list_task_comments)");
+
+  server.registerTool(
+    "update_comment",
+    {
+      title: "Edit comment",
+      description: "Replace the text of a comment you wrote.",
+      inputSchema: { comment_id: commentId, body: z.string().min(1).max(15_000) },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    },
+    ({ comment_id, body }) =>
+      runTool(() =>
+        withActor(ctx.actor, async () => {
+          assertUuid(comment_id, "comment id");
+          await updateComment(comment_id, ctx.userId, body);
+          return `Updated comment id:${comment_id}.`;
+        }),
+      ),
+  );
+
+  server.registerTool(
+    "delete_comment",
+    {
+      title: "Delete comment",
+      description: "Delete one comment you wrote, or any comment on your own task.",
+      inputSchema: { comment_id: commentId },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+    },
+    ({ comment_id }) =>
+      runTool(() =>
+        withActor(ctx.actor, async () => {
+          assertUuid(comment_id, "comment id");
+          await deleteComment(comment_id, ctx.userId);
+          return `Deleted comment id:${comment_id}.`;
+        }),
+      ),
+  );
+
   server.registerTool(
     "create_tasks_batch",
     {
@@ -280,7 +324,7 @@ export function registerDocumentWriteTools(server: McpServer, ctx: McpAuthContex
           const verb = result.deduplicated ? "Deduplicated" : "Created";
           return [
             `${verb} ${result.tasks.length} tasks:`,
-            ...result.tasks.map((t) => formatTaskLine(t, names)),
+            ...(await withPlacement(result.tasks)).map((t) => formatTaskLine(t, names)),
           ].join("\n");
         }),
       ),

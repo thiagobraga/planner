@@ -3,10 +3,11 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { addDaysISO, getInboxView, getCollectionView } from "../../services/viewService.js";
 import { getDailyView } from "../../services/dailyService.js";
 import { searchEntities } from "../../services/searchService.js";
-import { evaluateFilterQuery } from "../../services/filterService.js";
+import { evaluateTaskFilter } from "../../services/filterService.js";
 import { parseFilter } from "../../parsers/filterParser.js";
 import type { McpAuthContext } from "../../types/mcp.js";
-import { formatTaskList } from "../format.js";
+import { formatStatusLabel } from "../format.js";
+import { offsetArg, renderTaskGroups } from "../listing.js";
 import { resolveCollection, todayFor, ToolInputError } from "../resolve.js";
 import { getUserTimezone, runTool } from "../toolkit.js";
 
@@ -19,21 +20,20 @@ export function registerViewTools(server: McpServer, ctx: McpAuthContext): void 
     {
       title: "Today",
       description: "Overdue tasks plus everything due today, in the user's timezone. Start here for 'what's on my plate'.",
+      inputSchema: { offset: offsetArg },
       annotations: READ_ONLY,
     },
-    () =>
+    ({ offset }) =>
       runTool(async () => {
         const today = todayFor(await getUserTimezone(ctx.userId), ctx.now());
         // Daily tasks carry their collection name, so no name map is needed.
         const view = await getDailyView(ctx.userId, today, today, ctx.now());
         const due = view.days[0]!.tasks;
-        return [
-          `Today is ${view.today}.`,
-          `Overdue (${view.overdue.length}):`,
-          formatTaskList(view.overdue, NO_NAMES, "Nothing overdue."),
-          `Due today (${due.length}):`,
-          formatTaskList(due, NO_NAMES, "Nothing due today."),
-        ].join("\n");
+        const listed = await renderTaskGroups([
+          { heading: `Overdue (${view.overdue.length}):`, tasks: view.overdue, empty: "Nothing overdue." },
+          { heading: `Due today (${due.length}):`, tasks: due, empty: "Nothing due today." },
+        ], NO_NAMES, offset);
+        return `Today is ${view.today}.\n${listed}`;
       }),
   );
 
@@ -42,18 +42,15 @@ export function registerViewTools(server: McpServer, ctx: McpAuthContext): void 
     {
       title: "Upcoming",
       description: "Tasks due over the next N days (default 7, max 30), grouped by day. Days with nothing due are skipped.",
-      inputSchema: { days: z.number().int().min(1).max(30).default(7) },
+      inputSchema: { days: z.number().int().min(1).max(30).default(7), offset: offsetArg },
       annotations: READ_ONLY,
     },
-    ({ days }) =>
+    ({ days, offset }) =>
       runTool(async () => {
         const today = todayFor(await getUserTimezone(ctx.userId), ctx.now());
         const view = await getDailyView(ctx.userId, today, addDaysISO(today, days - 1), ctx.now());
-        const sections = view.days
-          .map((day) => ({ date: day.date, tasks: day.tasks.filter((t) => !t.isCompleted) }))
-          .filter((day) => day.tasks.length > 0)
-          .map((day) => `${day.date}:\n${formatTaskList(day.tasks, NO_NAMES)}`);
-        return sections.length > 0 ? sections.join("\n") : `Nothing due in the next ${days} days.`;
+        const groups = view.days.map((day) => ({ heading: `${day.date}:`, tasks: day.tasks.filter((t) => !t.isCompleted) }));
+        return (await renderTaskGroups(groups, NO_NAMES, offset)) || `Nothing due in the next ${days} days.`;
       }),
   );
 
@@ -62,12 +59,13 @@ export function registerViewTools(server: McpServer, ctx: McpAuthContext): void 
     {
       title: "Inbox",
       description: "Tasks in the Inbox that have not been filed into a collection yet.",
+      inputSchema: { offset: offsetArg },
       annotations: READ_ONLY,
     },
-    () =>
+    ({ offset }) =>
       runTool(async () => {
         const view = await getInboxView(ctx.userId, ctx.now());
-        return formatTaskList(view.tasks, new Map(), "Inbox is empty.");
+        return renderTaskGroups([{ tasks: view.tasks, empty: "Inbox is empty." }], NO_NAMES, offset);
       }),
   );
 
@@ -75,24 +73,24 @@ export function registerViewTools(server: McpServer, ctx: McpAuthContext): void 
     "get_collection",
     {
       title: "Collection",
-      description: "Tasks in one collection, grouped by section. Accepts a collection name or id (see list_collections).",
-      inputSchema: { collection: z.string().min(1).describe("Collection name or id") },
+      description: "Tasks and their statuses in one collection, grouped by section. Accepts a collection name or id (see list_collections).",
+      inputSchema: { collection: z.string().min(1).describe("Collection name or id"), offset: offsetArg },
       annotations: READ_ONLY,
     },
-    ({ collection }) =>
+    ({ collection, offset }) =>
       runTool(async () => {
         const ref = await resolveCollection(ctx.userId, collection);
         const view = await getCollectionView(ctx.userId, ref.id, ctx.now());
-        const noName = new Map<string, string>();
+        const statusNames = new Map(view.statuses.map(({ id, name }) => [id, name]));
         const groups = [{ id: null as string | null, name: "No section" }, ...view.sections.map((s: { id: string; name: string }) => ({ id: s.id as string | null, name: s.name }))];
-        const lines = [`Collection "${view.collection.name}" (id:${view.collection.id}):`];
-        for (const group of groups) {
-          const tasks = view.tasks.filter((t) => (t.sectionId ?? null) === group.id);
-          if (tasks.length === 0) continue;
-          lines.push(`${group.name}${group.id ? ` (section id:${group.id})` : ""}:`, formatTaskList(tasks, noName));
-        }
-        if (lines.length === 1) lines.push("No tasks.");
-        return lines.join("\n");
+        const taskGroups = groups.map((group) => ({
+          heading: `${group.name}${group.id ? ` (section id:${group.id})` : ""}:`,
+          tasks: view.tasks
+            .filter((t) => (t.sectionId ?? null) === group.id)
+            .map((task) => ({ ...task, statusName: task.statusId ? statusNames.get(task.statusId) ?? null : null })),
+        }));
+        const listed = await renderTaskGroups(taskGroups, NO_NAMES, offset);
+        return `Collection "${view.collection.name}" (id:${view.collection.id}):\n${listed || "No tasks."}`;
       }),
   );
 
@@ -100,15 +98,22 @@ export function registerViewTools(server: McpServer, ctx: McpAuthContext): void 
     "search",
     {
       title: "Search",
-      description: "Case-insensitive text search across task titles and notes, collection names and label names.",
+      description: "Case-insensitive text search across task titles and notes, collection names and label names. Task results include their status.",
       inputSchema: { query: z.string().min(2).max(200) },
       annotations: READ_ONLY,
     },
     ({ query }) =>
       runTool(async () => {
         const results = await searchEntities(ctx.userId, query);
-        const block = (title: string, items: { id: string; text: string }[]) =>
-          items.length === 0 ? [] : [`${title}:`, ...items.map((item) => `- ${item.text} · id:${item.id}`)];
+        const block = (title: string, items: { id: string; text: string; statusName?: string | null }[]) =>
+          items.length === 0 ? [] : [
+            `${title}:`,
+            ...items.map(({ id, text, statusName }) => [
+              `- ${text}`,
+              ...(statusName === undefined ? [] : [formatStatusLabel(statusName)]),
+              `id:${id}`,
+            ].join(" · ")),
+          ];
         const lines = [
           ...block("Tasks", results.tasks),
           ...block("Collections", results.collections),
@@ -124,23 +129,25 @@ export function registerViewTools(server: McpServer, ctx: McpAuthContext): void 
       title: "Filter tasks",
       description: [
         "Run a filter query over all tasks the user can see. Syntax:",
-        "#Collection, @label, p1..p4, today, overdue, no date, due: YYYY-MM-DD, due before: YYYY-MM-DD,",
+        "#Collection, status:Ideas, @label, p1..p4, today, overdue, no date, due: YYYY-MM-DD, due before: YYYY-MM-DD,",
         'due after: YYYY-MM-DD, assigned to: me, "quoted text". Combine with & (and), | (or), ! (not) and parentheses.',
-        "Example: (today | overdue) & p1",
+        'Status names match exactly, ignoring case. Quote names with spaces: status:"A fazer".',
+        "Example: #bulletplanner.org & status:Ideas",
       ].join(" "),
-      inputSchema: { query: z.string().min(1).max(500) },
+      inputSchema: { query: z.string().min(1).max(500), offset: offsetArg },
       annotations: READ_ONLY,
     },
-    ({ query }) =>
+    ({ query, offset }) =>
       runTool(async () => {
+        let expr;
         try {
-          parseFilter(query);
+          expr = parseFilter(query);
         } catch (err) {
           throw new ToolInputError(`Invalid filter: ${(err as Error).message}`);
         }
         const today = todayFor(await getUserTimezone(ctx.userId), ctx.now());
-        const tasks = await evaluateFilterQuery(ctx.userId, query, today);
-        return formatTaskList(tasks, new Map(), "No tasks match.");
+        const tasks = await evaluateTaskFilter(ctx.userId, expr, today);
+        return renderTaskGroups([{ tasks, empty: "No tasks match." }], NO_NAMES, offset);
       }),
   );
 }

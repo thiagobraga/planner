@@ -25,6 +25,20 @@ describe('filterEvaluator', () => {
     expect(evaluateFilter(e, [task({ collectionName: 'work' }), task({ collectionName: 'home' })], ctx)).toHaveLength(1);
   });
 
+  it('matches the whole status name regardless of case and skips unassigned tasks', () => {
+    const ideas = task({ statusName: 'IDEAS' });
+    const tasks = [ideas, task({ statusName: 'More Ideas' }), task({ statusName: null })];
+    expect(evaluateFilter({ type: 'status', name: 'Ideas' }, tasks, ctx)).toEqual([ideas]);
+  });
+
+  it('matches Unicode case variants without treating punctuation as a pattern', () => {
+    const greek = task({ statusName: 'ΟΣ' });
+    const literal = task({ statusName: 'QA.?' });
+    const tasks = [greek, literal, task({ statusName: 'QA' }), task({ statusName: 'ΟΣ A' })];
+    expect(evaluateFilter({ type: 'status', name: 'οσ' }, tasks, ctx)).toEqual([greek]);
+    expect(evaluateFilter({ type: 'status', name: 'qa.?' }, tasks, ctx)).toEqual([literal]);
+  });
+
   it('label matches if task has the label', () => {
     const e: FilterExpr = { type: 'label', name: 'urgent' };
     expect(evaluateFilter(e, [task({ labelNames: ['urgent', 'home'] }), task({ labelNames: [] })], ctx)).toHaveLength(1);

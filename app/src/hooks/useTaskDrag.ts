@@ -5,26 +5,13 @@ import type {
   DragStartEvent,
 } from '@dnd-kit/core';
 import { usePlannerDrag, usePlannerDragHandlers } from '../contexts/usePlannerDrag';
-import { flattenTasks } from '../utils/taskProjection';
-import { applyMoveLocally, resolveMove } from '../utils/taskMoveResolution';
+import { flattenTasks, projectTaskDrop, projectionFitsSubtree } from '../utils/taskProjection';
+import { applyMoveLocally, applyServerMove } from '../utils/taskDragApply';
 import { apiMoveTask } from '../api/client';
+import type { TaskOrderScope } from '../types/drag';
 import { trackMove } from '../utils/moveEcho';
 import type { CollectionDropData, DayDropData, NoDateDropData, SectionDropData, TaskDragData } from '../types/drag';
-import type { Task, UseTaskDragOptions } from '../types/task';
-
-/**
- * Normalise an API date to the bare `YYYY-MM-DD` the page models use.
- *
- * The API returns a full timestamp (`2026-07-18T00:00:00.000Z`). Daily buckets
- * rows by matching the date against `^\d{4}-\d{2}-\d{2}$` and falls back to
- * *today* when it does not match, so patching a raw timestamp straight into a
- * task silently collapses it - and every sibling returned alongside it - into
- * today's section.
- */
-function toISODate(value: string | null | undefined): string | undefined {
-  if (!value) return undefined;
-  return value.slice(0, 10);
-}
+import type { FlatRow, ResolvedMove, Task, UseTaskDragOptions } from '../types/task';
 
 /**
  * Turns a drag gesture over a task list into a structural move.
@@ -161,43 +148,9 @@ export function useTaskDrag({ enabled = true, tasks, setTasks, scope, onError, o
 
       apiMoveTask(active.taskId, move.input)
         .then((res) => {
-          // Patch authoritative depth, parent, collection, date and order from
-          // the server - the projection is a prediction, not the source of truth.
-          setTasks((prev) => {
-            const byId = new Map([...res.moved, ...res.reordered].map((t) => [t.id, t]));
-            return prev.map((t) => {
-              const authoritative = byId.get(t.id);
-              if (!authoritative) return t;
-
-              const parentTaskId = authoritative.parentTaskId ?? undefined;
-              const dueDate = toISODate(authoritative.dueDate);
-              const indent = authoritative.depth ?? t.indent;
-
-              // Same reference when nothing actually changed, so TaskItem's
-              // React.memo can skip re-rendering this row - the trimmed payload
-              // is wasted if every patched task still gets a fresh reference.
-              if (
-                parentTaskId === t.parentTaskId &&
-                authoritative.collectionId === t.collectionId &&
-                dueDate === t.dueDate &&
-                authoritative.orderValue === t.orderValue &&
-                indent === t.indent
-              ) {
-                return t;
-              }
-
-              return {
-                ...t,
-                parentTaskId,
-                collectionId: authoritative.collectionId,
-                dueDate,
-                orderValue: authoritative.orderValue,
-                indent,
-              };
-            });
-          });
+          setTasks((prev) => applyServerMove(prev, res));
           announce(move.announcement);
-          onMoved?.();
+          onMoved?.(move.input);
         })
         .catch(() => {
           setTasks(() => before);
@@ -232,3 +185,193 @@ export function useTaskDrag({ enabled = true, tasks, setTasks, scope, onError, o
 
   return { activeDragId };
 }
+
+/**
+ * Translate a drop target into the move the API should perform.
+ *
+ * Exported for tests: the preview strings are the only thing a screen-reader
+ * user has to go on mid-drag, and jsdom gives dnd-kit zero-size rects, so a
+ * driven keyboard drag never resolves a target there.
+ */
+export function resolveMove({
+  rows,
+  active,
+  over,
+  offsetX,
+  scope,
+}: {
+  rows: FlatRow<Task>[];
+  active: TaskDragData;
+  over: TaskDragData | DayDropData | NoDateDropData | CollectionDropData | SectionDropData;
+  offsetX: number;
+  scope: TaskOrderScope;
+}): ResolvedMove | null {
+  // Dropped on the week-kanban's No-date column: clear the due date and file
+  // back into the task's own collection ordering, same as the sidebar-collection
+  // branch below but clearing the date instead of preserving it.
+  if (over.kind === 'no-date') {
+    return {
+      input: {
+        parentTaskId: null,
+        dueDate: null,
+        scope: { kind: 'collection', collectionId: active.collectionId },
+        position: Number.MAX_SAFE_INTEGER,
+      },
+      parentTaskId: null,
+      depth: 0,
+      orderValue: Number.MAX_SAFE_INTEGER,
+      announcement: 'Moved to No date.',
+      preview: 'Drop to clear the due date.',
+    };
+  }
+
+  // Dropped on a sidebar collection: file it there, promote to top level, and
+  // keep the due date so a dated task stays on its day and merely gains a
+  // collection. Omitting dueDate entirely is what preserves it server-side.
+  if (over.kind === 'collection') {
+    return {
+      input: {
+        parentTaskId: null,
+        collectionId: over.collectionId,
+        scope: { kind: 'collection', collectionId: over.collectionId },
+        position: Number.MAX_SAFE_INTEGER, // append; the server clamps
+      },
+      parentTaskId: null,
+      depth: 0,
+      // This page's `rows` cannot see the target collection's real ordering,
+      // so this is a rough "goes last" guess - overwritten by the response
+      // once it lands, same as every other branch here.
+      orderValue: Number.MAX_SAFE_INTEGER,
+      announcement: 'Moved to collection.',
+      preview: 'Drop to file in this collection.',
+    };
+  }
+
+  // Dropped on an empty day section: append to that date.
+  if (over.kind === 'day') {
+    // Right below the day's last shown card: a cut column holds back more after it.
+    const last = rows
+      .filter(({ id, task }) => !task.parentTaskId && task.dueDate === over.date
+        && !active.subtreeIds.includes(id) && !id.startsWith('temp-'))
+      .sort((a, b) => a.task.orderValue - b.task.orderValue)
+      .at(-1);
+    return {
+      input: {
+        parentTaskId: null,
+        dueDate: over.date,
+        scope: { kind: 'day', dueDate: over.date },
+        position: Number.MAX_SAFE_INTEGER,
+        ...(last && { afterTaskId: last.id }),
+      },
+      parentTaskId: null,
+      depth: 0,
+      orderValue: Number.MAX_SAFE_INTEGER,
+      announcement: `Moved to ${over.date}.`,
+      preview: `Drop to move to ${over.date}.`,
+    };
+  }
+
+  // Dropped into a section: move to top-level of that section, keep other fields.
+  if (over.kind === 'section') {
+    return {
+      input: {
+        parentTaskId: null,
+        sectionId: over.sectionId,
+        scope: { kind: 'section', sectionId: over.sectionId },
+        position: Number.MAX_SAFE_INTEGER, // append to end
+      },
+      parentTaskId: null,
+      depth: 0,
+      orderValue: Number.MAX_SAFE_INTEGER,
+      announcement: 'Moved to section.',
+      preview: 'Drop to move to this section.',
+    };
+  }
+
+  // Dropped on another task row.
+  if (over.taskId !== active.taskId && active.subtreeIds.includes(over.taskId)) return null;
+
+  // On Daily the row underneath defines which day's ordering applies, so the
+  // page's own scope is only a fallback for a target with no date of its own.
+  const targetDay = scope.kind === 'day' ? (over.dueDate ?? scope.dueDate) : null;
+  const crossesDay = targetDay !== null && targetDay !== active.dueDate;
+  const crossesList = active.containerId !== over.containerId ||
+    active.collectionId !== over.collectionId || active.sectionId !== over.sectionId;
+
+  const taskDateKey = (t: Task) =>
+    t.dueDate ? t.dueDate.slice(0, 10) : scope.kind === 'day' ? scope.dueDate : null;
+
+  // Inbox and Collections render every section's tasks in one flat array, so
+  // without this a row-to-row drop would resolve its position against the
+  // whole page - siblings from other sections included - instead of just the
+  // section the target row actually belongs to. Daily has no sections at all,
+  // so this only ever narrows anything on a `collection` scope.
+  const targetSectionId = scope.kind === 'collection' ? (over.sectionId ?? null) : null;
+
+  const scopedRows = targetDay
+    ? rows.filter(
+        (r) =>
+          r.task.dueDate === targetDay ||
+          taskDateKey(r.task) === targetDay ||
+          active.subtreeIds.includes(r.id),
+      )
+    : scope.kind === 'collection'
+      ? rows.filter(
+          (r) => (r.task.sectionId ?? null) === targetSectionId || active.subtreeIds.includes(r.id),
+        )
+      : rows;
+  if (!scopedRows.some((r) => r.id === over.taskId)) return null;
+
+  const projected = projectTaskDrop(scopedRows, active.taskId, over.taskId, offsetX);
+
+  // Moving to another date is a coarse gesture: it covers a lot of vertical
+  // distance, and the pointer drifts sideways on the way. Read as nesting
+  // intent, that drift parented tasks under whatever row happened to sit above
+  // the drop - a top-level parent landed as a child of a completed subtask on
+  // the destination day. Arriving on a new date puts the task there at top
+  // level; indenting it is a separate, deliberate drag afterwards.
+  const projection = crossesDay || crossesList
+    ? { parentId: null, depth: 0, position: projected.position }
+    : projected;
+  if (!projectionFitsSubtree(scopedRows, active.taskId, projection)) return null;
+
+  // Same-space estimate of the server's midpoint write: siblings under the
+  // projected parent, in the same scoped list the position was resolved
+  // against, with the dragged subtree excluded so it cannot bracket itself.
+  const orderSiblings = scopedRows.filter(
+    (r) => r.parentId === projection.parentId && !active.subtreeIds.includes(r.id),
+  );
+  const prevSibling = orderSiblings[projection.position - 1]?.task.orderValue;
+  const nextSibling = orderSiblings[projection.position]?.task.orderValue;
+  const orderValue =
+    prevSibling !== undefined && nextSibling !== undefined
+      ? Math.floor((prevSibling + nextSibling) / 2)
+      : prevSibling !== undefined
+        ? prevSibling + 1000
+        : nextSibling !== undefined
+          ? nextSibling - 1000
+          : 0;
+
+  return {
+    input: {
+      parentTaskId: projection.parentId,
+      ...(crossesDay ? { dueDate: targetDay } : {}),
+      ...(scope.kind === 'collection' ? { sectionId: targetSectionId } : {}),
+      scope: targetDay ? { kind: 'day', dueDate: targetDay } : scope,
+      position: projection.position,
+      ...(scope.kind === 'collection'
+        ? { afterTaskId: orderSiblings[projection.position - 1]?.id ?? null }
+        : {}),
+    },
+    parentTaskId: projection.parentId,
+    depth: projection.depth,
+    orderValue,
+    announcement: projection.parentId
+      ? `Moved under ${scopedRows.find((r) => r.id === projection.parentId)?.task.title ?? 'parent'}.`
+      : 'Moved to top level.',
+    preview: projection.parentId
+      ? `Drop to place under ${scopedRows.find((r) => r.id === projection.parentId)?.task.title ?? 'parent'}.`
+      : 'Drop to place at top level.',
+  };
+}
+

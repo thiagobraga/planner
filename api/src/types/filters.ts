@@ -3,6 +3,7 @@ export type FilterExpr =
   | { type: 'or'; left: FilterExpr; right: FilterExpr }
   | { type: 'not'; expr: FilterExpr }
   | { type: 'collection'; name: string }
+  | { type: 'status'; name: string }
   | { type: 'label'; name: string }
   | { type: 'priority'; level: 1 | 2 | 3 | 4 }
   | { type: 'today' }
@@ -42,6 +43,7 @@ export interface EvalTask {
   title: string;
   description?: string | null;
   collectionName: string;
+  statusName?: string | null;
   labelNames: string[];
   priority: 1 | 2 | 3 | 4;
   dueDate?: string | null;

@@ -2,7 +2,7 @@ import type { ApiSection, ApiStatus, ApiTask, BoardOrder, TaskMoveInput } from '
 import type { BoardGroupBy, DropData, TaskDragData, TaskOrderScope } from '../types/drag';
 import type { BoardA11yMessages, BoardMoveSnapshot, ResolvedBoardMove } from '../types/hooks';
 import { flattenTasks, getSubtreeBlock } from './taskProjection';
-import { parseColumnId } from './boardColumns';
+import { buildColumnId, parseColumnId } from './boardColumns';
 
 const defaultA11yMessages: BoardA11yMessages = {
   dropToColumn: (column) => `Drop to move to ${column}.`,
@@ -81,7 +81,16 @@ function parseTargetValue(
   return parsed.value;
 }
 
-function parseTargetScope(
+/** The column a top-level move takes the card into, or null when it stays in its own. */
+export function enteredColumn(groupBy: BoardGroupBy, tasks: ApiTask[], taskId: string, input: TaskMoveInput): string | null {
+  const task = tasks.find((candidate) => candidate.id === taskId);
+  if (!task || input.parentTaskId !== null) return null;
+  const target = groupBy === 'status' ? input.statusId : groupBy === 'priority' ? input.priority : input.sectionId;
+  if (target === undefined || target === getGroupValue(task, groupBy)) return null;
+  return buildColumnId(groupBy, target);
+}
+
+export function columnScope(
   groupBy: BoardGroupBy,
   collectionId: string,
   value: string | number | null,
@@ -194,7 +203,7 @@ export function resolveBoardMove({
     return {
       input: {
         parentTaskId: parent.id,
-        scope: parseTargetScope(groupBy, collectionId, getGroupValue(activeTask, groupBy)),
+        scope: columnScope(groupBy, collectionId, getGroupValue(activeTask, groupBy)),
         position: Number.MAX_SAFE_INTEGER,
       },
       announcement: a11y.movedToColumn(parent.title),
@@ -213,16 +222,17 @@ export function resolveBoardMove({
   if (sourceIndex !== -1) source.splice(sourceIndex, 1);
 
   let position: number;
+  let targetGroup: ApiTask[];
   if (over.kind === 'task') {
     const targetTask = tasks.find((task) => task.id === over.taskId);
     if (!targetTask || targetTask.id === activeTask.id || targetTask.parentTaskId) return null;
     const targetKey = groupKey(getGroupValue(targetTask, groupBy));
-    const targetGroup = targetKey === sourceKey ? source : [...(rootGroups.get(targetKey) ?? [])];
+    targetGroup = targetKey === sourceKey ? source : [...(rootGroups.get(targetKey) ?? [])];
     position = targetGroup.findIndex((task) => task.id === targetTask.id);
     if (position === -1) return null;
   } else {
     const targetKey = groupKey(targetValue);
-    const targetGroup = targetKey === sourceKey ? source : [...(rootGroups.get(targetKey) ?? [])];
+    targetGroup = targetKey === sourceKey ? source : [...(rootGroups.get(targetKey) ?? [])];
     position = targetGroup.length;
   }
   const targetLabel = getGroupLabel(groupBy, targetValue, statuses, sections);
@@ -230,6 +240,8 @@ export function resolveBoardMove({
   const input: TaskMoveInput = {
     parentTaskId: null,
     position,
+    // A column may hold back later cards, so name the neighbor instead of trusting the index.
+    afterTaskId: targetGroup[position - 1]?.id ?? null,
     scope: { kind: 'collection', collectionId },
   };
 
@@ -241,7 +253,7 @@ export function resolveBoardMove({
     input.scope = { kind: 'priority', collectionId, priority: targetValue as number };
   } else {
     input.sectionId = targetValue as string | null;
-    input.scope = parseTargetScope(groupBy, collectionId, targetValue);
+    input.scope = columnScope(groupBy, collectionId, targetValue);
   }
 
   const announcement = a11y.movedToColumn(targetLabel);
