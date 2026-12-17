@@ -5,7 +5,7 @@ import type {
   DragStartEvent,
 } from '@dnd-kit/core';
 import { usePlannerDrag, usePlannerDragHandlers } from '../contexts/usePlannerDrag';
-import { flattenTasks, projectTaskDrop, projectionFitsSubtree } from '../utils/taskProjection';
+import { flattenTasks, projectTaskDrop, projectionFitsSubtree, topLevelPosition } from '../utils/taskProjection';
 import { applyMoveLocally, applyServerMove } from '../utils/taskDragApply';
 import { placeInStoredOrder } from '../utils/storedPlacement';
 import { apiMoveTask } from '../api/client';
@@ -328,7 +328,7 @@ export function resolveMove({
   // the destination day. Arriving on a new date puts the task there at top
   // level; indenting it is a separate, deliberate drag afterwards.
   const projection = crossesDay || crossesList
-    ? { parentId: null, depth: 0, position: projected.position }
+    ? { parentId: null, depth: 0, position: topLevelPosition(scopedRows, active.taskId, over.taskId) }
     : projected;
   if (!projectionFitsSubtree(scopedRows, active.taskId, projection)) return null;
 

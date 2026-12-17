@@ -242,6 +242,15 @@ export function projectMove<T extends TaskLike>(
   return { parentId, depth, position };
 }
 
+/** Index among the top-level siblings of the slot `projectMove` would pick, whatever depth it projects. */
+export function topLevelPosition<T extends TaskLike>(
+  rows: FlatRow<T>[], activeId: string, overId: string | null,
+): number {
+  const { rest } = removeBlock(rows, activeId);
+  const at = resolveAt(rest, overId);
+  return rest.slice(0, at).filter((row) => row.parentId === null).length;
+}
+
 export function projectTaskDrop<T extends TaskLike>(
   rows: FlatRow<T>[], activeId: string, overId: string | null, offsetX: number,
 ): Projection {
