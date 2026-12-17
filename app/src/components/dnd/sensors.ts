@@ -1,5 +1,9 @@
-import { PointerSensor, KeyboardSensor } from '@dnd-kit/core';
-import type { PointerEvent as ReactPointerEvent, KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { MouseSensor, TouchSensor, KeyboardSensor } from '@dnd-kit/core';
+import type {
+  KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent as ReactMouseEvent,
+  TouchEvent as ReactTouchEvent,
+} from 'react';
 
 /**
  * Marks a subtree as never initiating a pointer drag. Put it on checkboxes,
@@ -16,42 +20,45 @@ function isWithin(target: EventTarget | null, attr: string): boolean {
 }
 
 /**
- * Press-and-move pointer drag.
+ * Press-and-move mouse drag.
  *
  * Distance-based, not delay-based: a drag only activates once the pointer has
  * actually travelled PRESS_ACTIVATION.distance while pressed, however long the
- * press is held. A stationary press - however long a deliberate click happens
- * to take, commonly well past 100ms for a real hand on a real mouse - never
- * activates, so it never competes with the row's own click handler.
- *
- * A delay-based constraint was tried first (hold N ms, regardless of movement,
- * to start a drag), but it made every click that happened to be held past the
- * delay activate dnd-kit's real drag lifecycle - complete with collision
- * detection landing on whatever the pointer was nearest, which for a click
- * held on the last row of a list could resolve to the day/collection
- * *container* rather than the row itself. dnd-kit's own click-suppression
- * (stopPropagation on the next document click, see AbstractPointerSensor
- * .handleStart in @dnd-kit/core) then ate the click that would have selected
- * the row, while the drag lifecycle it left running could still resolve to a
- * real, unintended move. Gating on movement instead of time removes the
- * ambiguity at the source: no movement, no drag, ever.
- *
- * dnd-kit doesn't call preventDefault() until a drag is fully activated (see
- * handleMove in @dnd-kit/core), so the browser's own scroll-gesture recognizer
- * still gets first look at any touchmove exactly as before - this constraint
- * changes when a drag activates, not that. Whole-row dragging is safe on a
- * mouse (there's no competing native gesture) but not on touch/pen, so those
- * are scoped to the handle, which is kept always visible and non-scrolling for
- * them - see the `(hover: none), (pointer: coarse)` rule for `.drag-handle` in
- * index.css.
+ * press is held. A stationary press never activates, so it never competes with
+ * the row's own click and double-click handling (a delay-based mouse
+ * constraint made every slow click start a real drag, and dnd-kit then
+ * swallowed the click that would have selected the row).
  */
-export class PlannerPointerSensor extends PointerSensor {
+export class PlannerMouseSensor extends MouseSensor {
   static activators = [
     {
-      eventName: 'onPointerDown' as const,
-      handler: ({ nativeEvent: event }: ReactPointerEvent) => {
+      eventName: 'onMouseDown' as const,
+      handler: ({ nativeEvent: event }: ReactMouseEvent) => {
         // Only the primary button drags; right-click opens context menus.
-        if (!event.isPrimary || event.button !== 0) return false;
+        if (event.button !== 0) return false;
+        if (isWithin(event.target, NO_DRAG_ATTR)) return false;
+        return true;
+      },
+    },
+  ];
+}
+
+/**
+ * Press-and-hold touch drag.
+ *
+ * A quick swipe still scrolls the page, a tap still selects, and holding a row
+ * for TOUCH_HOLD_ACTIVATION.delay picks it up. Moving more than the tolerance
+ * before the hold completes cancels the pending drag so scrolling wins. Touch
+ * events (not pointer events) are used because a pointer-event sequence is
+ * cancelled by the browser as soon as it starts panning, and the hold would
+ * need `touch-action: none` on every row to survive that.
+ */
+export class PlannerTouchSensor extends TouchSensor {
+  static activators = [
+    {
+      eventName: 'onTouchStart' as const,
+      handler: ({ nativeEvent: event }: ReactTouchEvent) => {
+        if (event.touches.length !== 1) return false;
         if (isWithin(event.target, NO_DRAG_ATTR)) return false;
         return true;
       },
@@ -74,5 +81,8 @@ export class PlannerKeyboardSensor extends KeyboardSensor {
   ];
 }
 
-/** Distance-based activation shared by every pointer drag in the app. */
+/** Distance-based activation for mouse drags. */
 export const PRESS_ACTIVATION = { distance: 6 } as const;
+
+/** Hold-to-pick-up activation for touch drags. */
+export const TOUCH_HOLD_ACTIVATION = { delay: 250, tolerance: 8 } as const;

@@ -30,13 +30,19 @@ describe('BoardCard: opening details', () => {
 
   afterEach(() => vi.useRealTimers());
 
-  it('opens the card on a plain click and the child on a click on its title', () => {
-    renderCard();
-    fireEvent.click(screen.getByText('Ship board'));
+  it('a single click shows the menu and a double click opens the card or the child', () => {
+    const { onTaskContextMenu } = renderCard();
+    fireEvent.click(screen.getByText('Ship board'), { clientX: 10, clientY: 20 });
     settle();
+    expect(onTaskContextMenu).toHaveBeenCalledWith('card-1', { x: 10, y: 20 });
+    expect(open).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText('Ship board'));
+    fireEvent.click(screen.getByText('Ship board'));
     expect(open).toHaveBeenLastCalledWith('card-1', false);
 
     useTaskDetailStore.setState({ taskId: 'card-1' });
+    fireEvent.click(screen.getByText('Write tests'));
     fireEvent.click(screen.getByText('Write tests'));
     expect(open).toHaveBeenLastCalledWith('child-1', true);
   });
@@ -56,7 +62,7 @@ describe('BoardCard: opening details', () => {
     fireEvent.click(screen.getByRole('button', { name: 'More options for Ship board' }));
     fireEvent.click(screen.getByText('Ship board'), { ctrlKey: true });
     settle();
-    expect(onTaskContextMenu).toHaveBeenCalled();
+    expect(onTaskContextMenu).toHaveBeenCalledTimes(1);
     expect(open).not.toHaveBeenCalled();
   });
 
