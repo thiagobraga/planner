@@ -23,6 +23,7 @@ export interface ExportedPreferences {
   locale: string;
   dateFormat: string;
   dateDisplayFormat: DateDisplayFormat;
+  moveCompletedToEnd: boolean;
 }
 
 export interface ExportedCollection {
