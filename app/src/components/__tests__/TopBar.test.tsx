@@ -4,12 +4,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TopBar } from '../nav/TopBar';
 import { MenuButton } from '../toolbar/MenuButton';
 import { isProduction } from '../../utils/environment';
+import { apiUpdatePreferences } from '../../api/client';
 
 vi.mock('../../utils/environment', () => ({ isProduction: vi.fn(() => false) }));
 
 const state = vi.hoisted(() => ({
   style: 'icon-left', mobile: false, admin: false, dragging: false,
-  mutate: vi.fn(), logout: vi.fn(), droppable: vi.fn(), visibility: vi.fn(), query: vi.fn(), hideCompleted: false, fullWidth: false, setFullWidth: vi.fn(),
+  mutate: vi.fn(), logout: vi.fn(), droppable: vi.fn(), visibility: vi.fn(), query: vi.fn(), hideCompleted: false, completedLast: undefined as boolean | undefined, fullWidth: false, setFullWidth: vi.fn(),
 }));
 vi.mock('../../hooks/useFullWidth', () => ({ useFullWidth: () => ({ fullWidth: state.fullWidth, setFullWidth: state.setFullWidth }) }));
 vi.mock('../../hooks/usePreferences', () => ({ usePreferences: () => ({ data: { navStyle: state.style } }) }));
@@ -20,7 +21,7 @@ vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({
 vi.mock('../../contexts/usePlannerDrag', () => ({ usePlannerDrag: () => ({ activeDrag: state.dragging ? { kind: 'task' } : null, overId: state.dragging ? 'topbar-inbox' : null }) }));
 vi.mock('@tanstack/react-query', () => ({
   useQuery: (options: { queryKey: string[]; enabled?: boolean }) => (state.query(options), {
-    data: options.queryKey[0] === 'preferences' ? { hideCompletedTasks: state.hideCompleted, showNotes: true, background: 'beige' } : [{ id: 'inbox-id', isInbox: true }],
+    data: options.queryKey[0] === 'preferences' ? { hideCompletedTasks: state.hideCompleted, moveCompletedToEnd: state.completedLast, showNotes: true, background: 'beige' } : [{ id: 'inbox-id', isInbox: true }],
   }),
   useQueryClient: () => ({ invalidateQueries: vi.fn(), cancelQueries: vi.fn(), getQueryData: vi.fn(), setQueryData: vi.fn() }),
   useMutation: ({ mutationFn }: { mutationFn: (value: unknown) => unknown }) => ({ isPending: false, mutate: (value: unknown) => { state.visibility(value); mutationFn(value); } }),
@@ -143,6 +144,30 @@ describe('TopBar', () => {
     expect(screen.getByRole('radiogroup', { name: 'Theme' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Completed tasks' }));
     expect(state.visibility).toHaveBeenCalledWith({ key: 'hideCompletedTasks', value: false });
+    state.hideCompleted = false;
+  });
+
+  it('toggles completed tasks last from the planner menu, on by default', () => {
+    renderBar();
+    fireEvent.click(screen.getByRole('button', { name: 'Planner menu' }));
+    const item = screen.getByRole('menuitemradio', { name: 'Completed tasks last' });
+    expect(item).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(item);
+    expect(state.visibility).toHaveBeenCalledWith({ key: 'moveCompletedToEnd', value: false });
+    expect(apiUpdatePreferences).toHaveBeenCalledWith({ moveCompletedToEnd: false });
+  });
+
+  it('shows completed tasks last unchecked when turned off, and disabled while completed tasks are hidden', () => {
+    state.completedLast = false;
+    const { unmount } = renderBar();
+    fireEvent.click(screen.getByRole('button', { name: 'Planner menu' }));
+    expect(screen.getByRole('menuitemradio', { name: 'Completed tasks last' })).toHaveAttribute('aria-checked', 'false');
+    unmount();
+    state.completedLast = undefined;
+    state.hideCompleted = true;
+    renderBar();
+    fireEvent.click(screen.getByRole('button', { name: 'Planner menu' }));
+    expect(screen.getByRole('menuitemradio', { name: 'Completed tasks last' })).toHaveAttribute('aria-disabled', 'true');
     state.hideCompleted = false;
   });
 
