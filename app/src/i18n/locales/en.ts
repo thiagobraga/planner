@@ -299,6 +299,7 @@ export const englishCatalog = {
   'contextMenu.deleteSection': 'Delete section',
   ...englishTaskDates,
   'visibility.completedTasks': 'Completed tasks',
+  'visibility.completedLast': 'Completed tasks last',
   'visibility.notes': 'Notes',
   'filter.placeholder': 'Filter: #collection @label p1 today overdue…',
   'filter.tasks': 'Filter tasks',

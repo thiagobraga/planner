@@ -377,7 +377,7 @@ those same components rather than copying them.
 - **Date chips:** Visible task dates carry a small calendar icon so numeric dates cannot be mistaken for subtask progress. Time-only chips omit it.
 - **Card dates:** Due and completion dates use the user's numeric or text date preference. Their compact chips invert the page's ink and paper colors; a calendar marks due dates and a check marks completion dates.
 - **Top-level:** One top bar with Daily, Inbox, Habits, Collections. The bar background and border span the window; its row aligns to the page column: `BulletPlanner` wordmark left, tabs centered, version, search and the Planner icon right.
-- **Planner menu:** The Planner icon opens the only menu: app name and version, account name and email, Show (completed tasks, notes), Theme swatches, Settings, Help, keyboard shortcuts (desktop), admin destinations (admins), the update notice when a new version is ready, and Logout. The icon shows the active tint on Settings, Help, Admin and Styleguide.
+- **Planner menu:** The Planner icon opens the only menu: app name and version, account name and email, Show (completed tasks, completed tasks last, notes), Theme swatches, Settings, Help, keyboard shortcuts (desktop), admin destinations (admins), the update notice when a new version is ready, and Logout. The icon shows the active tint on Settings, Help, Admin and Styleguide.
 - **Active state:** See Navigation Link.
 - **Style:** Account preference offers text only, icon left (default), or icon above. Settings > General and the bar's context menu change the same preference.
 - **Desktop:** 48px bar for text and icon-left, 64px for icon-above. The version shows only while the row has its full 720px.

@@ -28,6 +28,7 @@ import { buildSetDateMenuItem } from '../components/taskDateMenuItem';
 import type { StoreSection, Task } from '../types/task';
 import { buildTaskMenuActions } from '../utils/taskMenuActions';
 import { apiToTask, useInboxTaskRows } from '../hooks/useInboxTaskRows';
+import { useCompletedLast } from '../hooks/useCompletedLast';
 import { useInboxAdd } from '../hooks/useInboxAdd';
 import { useInboxSections } from '../hooks/useInboxSections';
 import { useCollectionSubmenu } from '../hooks/useCollectionSubmenu';
@@ -78,6 +79,7 @@ export function InboxPage() {
   const inboxCollectionId = allCollections?.find((collection) => collection.isInbox)?.id ?? knownInboxId;
   const boardPreferences = useBoardPreferences(inboxCollectionId, preferences);
   const { includeCompleted } = boardPreferences;
+  const completedLast = useCompletedLast(boardPreferences.layout);
   const onBoard = boardPreferences.view === 'kanban' || boardPreferences.view === 'kanban-list';
   const columnLimits = useColumnLimits(`${inboxCollectionId}:${boardPreferences.groupBy}`, onBoard ? boardPreferences.groupBy : null);
   const columns = columnLimits.query;
@@ -113,6 +115,7 @@ export function InboxPage() {
     tasks,
     setTasks,
     scope: { kind: 'collection', collectionId: data?.collectionId ?? '' },
+    completedLast,
     onError: () => { setIndentError(true); invalidate(); },
     // A task can be dropped onto a sidebar collection and leave Inbox entirely.
     onMoved: () => qc.invalidateQueries({ queryKey: ['collection'] }) });
@@ -148,9 +151,9 @@ export function InboxPage() {
     queryFn: () => fetchCollectionView(menuTask!.collectionId!),
     enabled: Boolean(contextMenu && menuTask?.collectionId && menuTask.collectionId !== data?.collectionId) });
 
-  const handleRightClick: TaskListContextMenuHandler = useCallback((taskId, position, visibleTasks, scope) => {
+  const handleRightClick: TaskListContextMenuHandler = useCallback((taskId, position, visibleTasks, scope, listCompletedLast) => {
     setSelectedId(taskId);
-    setContextMenu({ taskId, position, visibleTasks, scope });
+    setContextMenu({ taskId, position, visibleTasks, scope, completedLast: listCompletedLast });
   }, []);
 
   const {
@@ -225,6 +228,7 @@ export function InboxPage() {
               tasks={topLevelGroup.tasks}
               containerId="collection:inbox"
               activeDragId={activeDragId}
+              completedLast={completedLast}
               editingId={editingId}
               onTaskToggle={handleToggle}
               onStartEdit={handleStartEdit}
@@ -276,6 +280,7 @@ export function InboxPage() {
                       sectionId={group.section!.id}
                       collectionId={inboxCollectionId}
                       activeDragId={activeDragId}
+                      completedLast={completedLast}
                       editingId={editingId}
                       onTaskToggle={handleToggle}
                       onStartEdit={handleStartEdit}

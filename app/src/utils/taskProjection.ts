@@ -17,8 +17,17 @@ export const MAX_DEPTH = 5;
 /** The page grid. One indent step of horizontal drag is one nesting level. */
 export const INDENT_WIDTH = 24;
 
+export interface FlattenOptions {
+  /** Show completed siblings after the open ones. Display only: stored positions are untouched. */
+  completedLast?: boolean;
+}
+
 /** Siblings order by their stored position; `createdAt` only breaks exact ties. */
-function compareSiblings<T extends TaskLike>(a: T, b: T): number {
+export function compareSiblings<T extends TaskLike>(a: T, b: T, completedLast = false): number {
+  if (completedLast) {
+    const byCompleted = Number(a.isCompleted ?? false) - Number(b.isCompleted ?? false);
+    if (byCompleted !== 0) return byCompleted;
+  }
   const byOrder = (a.orderValue ?? 0) - (b.orderValue ?? 0);
   if (byOrder !== 0) return byOrder;
   return (a.createdAt ?? '').localeCompare(b.createdAt ?? '');
@@ -37,7 +46,8 @@ function compareSiblings<T extends TaskLike>(a: T, b: T): number {
  *   traversal cannot spin;
  * - every input task appears exactly once in the output.
  */
-export function flattenTasks<T extends TaskLike>(tasks: T[]): FlatRow<T>[] {
+export function flattenTasks<T extends TaskLike>(tasks: T[], options: FlattenOptions = {}): FlatRow<T>[] {
+  const completedLast = options.completedLast ?? false;
   const byId = new Map(tasks.map((t) => [t.id, t]));
   const childrenOf = new Map<string | null, T[]>();
 
@@ -68,7 +78,7 @@ export function flattenTasks<T extends TaskLike>(tasks: T[]): FlatRow<T>[] {
   const visit = (parentId: string | null, depth: number): void => {
     const children = childrenOf.get(parentId);
     if (!children) return;
-    for (const task of [...children].sort(compareSiblings)) {
+    for (const task of [...children].sort((a, b) => compareSiblings(a, b, completedLast))) {
       out.push({ task, id: task.id, parentId, depth });
       visit(task.id, depth + 1);
     }
@@ -230,6 +240,15 @@ export function projectMove<T extends TaskLike>(
   }
 
   return { parentId, depth, position };
+}
+
+/** Index among the top-level siblings of the slot `projectMove` would pick, whatever depth it projects. */
+export function topLevelPosition<T extends TaskLike>(
+  rows: FlatRow<T>[], activeId: string, overId: string | null,
+): number {
+  const { rest } = removeBlock(rows, activeId);
+  const at = resolveAt(rest, overId);
+  return rest.slice(0, at).filter((row) => row.parentId === null).length;
 }
 
 export function projectTaskDrop<T extends TaskLike>(

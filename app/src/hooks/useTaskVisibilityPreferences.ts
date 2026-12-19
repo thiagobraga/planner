@@ -7,10 +7,7 @@ export function useTaskVisibilityPreferences(preferences: Preferences | undefine
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: ({ key, value }: VisibilityPreferenceUpdate) =>
-      key === 'hideCompletedTasks'
-        ? apiUpdatePreferences({ hideCompletedTasks: value })
-        : apiUpdatePreferences({ showNotes: value }),
+    mutationFn: ({ key, value }: VisibilityPreferenceUpdate) => apiUpdatePreferences({ [key]: value }),
     onMutate: async ({ key, value }) => {
       await queryClient.cancelQueries({ queryKey: ['preferences'] });
       const previous = queryClient.getQueryData<Preferences>(['preferences']);
@@ -24,8 +21,9 @@ export function useTaskVisibilityPreferences(preferences: Preferences | undefine
         queryClient.setQueryData(['preferences'], context.previous);
       }
     },
-    onSuccess: (nextPreferences) => {
+    onSuccess: (nextPreferences, { key }) => {
       queryClient.setQueryData(['preferences'], nextPreferences);
+      if (key === 'moveCompletedToEnd') return;
       queryClient.invalidateQueries({ queryKey: ['inbox'] });
       queryClient.invalidateQueries({ queryKey: ['collection'] });
       onUpdated?.();
@@ -39,5 +37,7 @@ export function useTaskVisibilityPreferences(preferences: Preferences | undefine
       mutation.mutate({ key: 'hideCompletedTasks', value }),
     setShowNotes: (value: boolean) =>
       mutation.mutate({ key: 'showNotes', value }),
+    setMoveCompletedToEnd: (value: boolean) =>
+      mutation.mutate({ key: 'moveCompletedToEnd', value }),
   };
 }

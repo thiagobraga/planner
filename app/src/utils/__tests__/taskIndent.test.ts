@@ -64,4 +64,30 @@ describe('resolveTaskIndent', () => {
     expect(resolveTaskIndent(tasks, 'b', 1, { kind: 'priority', collectionId: 'c1', priority: 4 })?.input)
       .toMatchObject({ priority: 4, scope: { kind: 'priority', priority: 4 } });
   });
+
+  describe('with completed tasks shown last', () => {
+    it('indents an open task under the open task shown above, not a completed one stored above it', () => {
+      const tasks = [row('a', 0), row('done', 1000, { isCompleted: true }), row('b', 2000)];
+      expect(resolveTaskIndent(tasks, 'b', 1, scope)?.input.parentTaskId).toBe('done');
+      const move = resolveTaskIndent(tasks, 'b', 1, scope, true)!;
+      expect(move.input).toMatchObject({ parentTaskId: 'a', position: 0 });
+      expect(move.tasks.find((t) => t.id === 'b')).toMatchObject({ parentTaskId: 'a', indent: 1 });
+    });
+
+    it('refuses to indent the first open task even with completed tasks stored above it', () => {
+      const tasks = [row('done', 0, { isCompleted: true }), row('a', 1000)];
+      expect(resolveTaskIndent(tasks, 'a', 1, scope)).not.toBeNull();
+      expect(resolveTaskIndent(tasks, 'a', 1, scope, true)).toBeNull();
+    });
+
+    it('appends after the parent\'s stored children', () => {
+      const tasks = [
+        row('a', 0), row('a1', 0, { parentTaskId: 'a' }), row('a2', 1000, { parentTaskId: 'a', isCompleted: true }),
+        row('b', 1000),
+      ];
+      const move = resolveTaskIndent(tasks, 'b', 1, scope, true)!;
+      expect(move.input).toMatchObject({ parentTaskId: 'a', position: 2 });
+      expect(move.tasks.find((t) => t.id === 'b')?.orderValue).toBe(2000);
+    });
+  });
 });

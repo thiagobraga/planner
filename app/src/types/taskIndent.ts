@@ -12,6 +12,7 @@ export type TaskIndentHandler = (
   direction: 1 | -1,
   visibleTasks: Task[],
   scope: TaskOrderScope,
+  completedLast?: boolean,
 ) => void;
 
 export type TaskListContextMenuHandler = (
@@ -19,6 +20,7 @@ export type TaskListContextMenuHandler = (
   position: { x: number; y: number },
   visibleTasks?: Task[],
   scope?: TaskOrderScope,
+  completedLast?: boolean,
 ) => void;
 
 export interface TaskIndentMenuContext {
@@ -27,4 +29,6 @@ export interface TaskIndentMenuContext {
   /** Absent for Kanban cards and calendar entries, which have no indent tree. */
   visibleTasks?: Task[];
   scope?: TaskOrderScope;
+  /** The list showed completed tasks last when the menu opened. */
+  completedLast?: boolean;
 }

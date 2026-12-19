@@ -89,6 +89,20 @@ describe('useTaskDrag: a drop onto another date lands top-level', () => {
     expect(move!.input.parentTaskId).toBeNull();
   });
 
+  it('counts the position among top-level siblings, not among the children the drift implied', () => {
+    // "duloxetina" is the second child of "comprar". The drift alone would nest
+    // the task under "quetiapina" at index 0; at top level it goes after "comprar".
+    const move = resolveMove({
+      rows,
+      active,
+      over: dragData('duloxetina', '2026-07-18', ['duloxetina']),
+      offsetX: 240,
+      scope,
+    });
+
+    expect(move!.input).toMatchObject({ parentTaskId: null, position: 1 });
+  });
+
   it('leaves same-day nesting alone, where the gesture is deliberate', () => {
     // Dropping below "faxina" on its own date may still nest under it: no date
     // boundary was crossed, so horizontal intent is the user's actual intent.

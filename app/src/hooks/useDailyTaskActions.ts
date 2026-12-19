@@ -200,8 +200,8 @@ export function useDailyTaskActions(opts: {
   );
 
   const handleIndent: TaskIndentHandler = useCallback(
-    (id, dir, visibleTasks, scope) => {
-      const move = resolveTaskIndent(visibleTasks, id, dir, scope);
+    (id, dir, visibleTasks, scope, completedLast) => {
+      const move = resolveTaskIndent(visibleTasks, id, dir, scope, completedLast);
       if (!move) return;
       setIndentError(false);
       persistTaskIndent(

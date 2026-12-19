@@ -4,7 +4,7 @@ import { AppError } from '../utils/AppError.js';
 import { validate, type ValidationError } from '../utils/validate.js';
 import { isValidEmail } from '../utils/email.js';
 import { securityLog } from '../utils/securityLogger.js';
-import { isValidIanaTimezone } from './preferencesService.js';
+import { isValidIanaTimezone } from './preferencesValidation.js';
 import { validatePassword, hashPassword, verifyArgon2id } from './passwordService.js';
 import { createSession } from './sessionService.js';
 import { sendPasswordResetEmail } from './emailService.js';

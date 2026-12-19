@@ -23,11 +23,13 @@ export function TopBarMenus({ menu, mobile, navStyle, saving, onStyleChange, pho
   const visibility = useTaskVisibilityPreferences(prefs, () => queryClient.invalidateQueries({ queryKey: ['daily'] }));
   const hideCompleted = prefs?.hideCompletedTasks ?? false;
   const showNotes = prefs?.showNotes ?? true;
+  const completedLast = prefs?.moveCompletedToEnd ?? true;
   const { fullWidth, setFullWidth } = useFullWidth();
   // What every task page shows, and the color theme; they used to live in each page's toolbar popover.
   const display: ContextMenuItem[] = [
     { type: 'header', label: <span className="topbar-menu-section">{t('menu.show')}</span> },
     { type: 'item', label: t('visibility.completedTasks'), checked: !hideCompleted, disabled: !prefs, onClick: () => visibility.setHideCompletedTasks(!hideCompleted) },
+    { type: 'item', label: t('visibility.completedLast'), checked: completedLast, disabled: !prefs || hideCompleted, onClick: () => visibility.setMoveCompletedToEnd(!completedLast) },
     { type: 'item', label: t('visibility.notes'), checked: showNotes, disabled: !prefs, onClick: () => visibility.setShowNotes(!showNotes) },
     // Phones already use the whole width.
     ...(!mobile ? [{ type: 'item' as const, label: t('view.fullWidth'), shortcut: 'v f', checked: fullWidth, onClick: () => setFullWidth(!fullWidth) }] : []),

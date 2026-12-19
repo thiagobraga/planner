@@ -9,18 +9,18 @@ export function buildIndentMenuItems(
   context: TaskIndentMenuContext,
   onIndent: TaskIndentHandler,
 ): ContextMenuItem[] {
-  const { taskId, visibleTasks, scope } = context;
+  const { taskId, visibleTasks, scope, completedLast } = context;
   if (!visibleTasks || !scope) return [];
   return [
     {
       type: 'item', label: t('contextMenu.indent'), icon: <IndentIncrease size={14} />,
-      disabled: !resolveTaskIndent(visibleTasks, taskId, 1, scope),
-      onClick: () => onIndent(taskId, 1, visibleTasks, scope),
+      disabled: !resolveTaskIndent(visibleTasks, taskId, 1, scope, completedLast),
+      onClick: () => onIndent(taskId, 1, visibleTasks, scope, completedLast),
     },
     {
       type: 'item', label: t('contextMenu.unindent'), icon: <IndentDecrease size={14} />,
-      disabled: !resolveTaskIndent(visibleTasks, taskId, -1, scope),
-      onClick: () => onIndent(taskId, -1, visibleTasks, scope),
+      disabled: !resolveTaskIndent(visibleTasks, taskId, -1, scope, completedLast),
+      onClick: () => onIndent(taskId, -1, visibleTasks, scope, completedLast),
     },
   ];
 }

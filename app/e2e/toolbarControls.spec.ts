@@ -111,15 +111,26 @@ test.describe('Page toolbar', () => {
   test('completed tasks and notes are toggled from the planner menu', async ({ page }) => {
     await page.goto('/daily');
     await page.getByRole('button', { name: 'Planner menu', exact: true }).click();
-    const completed = page.getByRole('menuitemradio', { name: 'Completed tasks' });
+    const completed = page.getByRole('menuitemradio', { name: 'Completed tasks', exact: true });
     await expect(completed).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByRole('menuitemradio', { name: 'Notes' })).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByRole('radiogroup', { name: 'Theme' })).toBeVisible();
 
     await completed.click();
     await page.getByRole('button', { name: 'Planner menu', exact: true }).click();
-    await expect(page.getByRole('menuitemradio', { name: 'Completed tasks' })).toHaveAttribute('aria-checked', 'false');
+    await expect(page.getByRole('menuitemradio', { name: 'Completed tasks', exact: true })).toHaveAttribute('aria-checked', 'false');
     await expect(page.getByRole('menuitemradio', { name: 'Notes' })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('completed tasks last is toggled from the planner menu', async ({ page }) => {
+    await page.goto('/daily');
+    await page.getByRole('button', { name: 'Planner menu', exact: true }).click();
+    const item = page.getByRole('menuitemradio', { name: 'Completed tasks last', exact: true });
+    await expect(item).toHaveAttribute('aria-checked', 'true');
+    await item.click();
+    await page.getByRole('button', { name: 'Planner menu', exact: true }).click();
+    await expect(page.getByRole('menuitemradio', { name: 'Completed tasks last', exact: true })).toHaveAttribute('aria-checked', 'false');
+    await expect(page.getByRole('menuitemradio', { name: 'Completed tasks', exact: true })).toHaveAttribute('aria-checked', 'true');
   });
 
   test('phones get the toolbar in a bar above the navbar and a View sheet', async ({ page }) => {

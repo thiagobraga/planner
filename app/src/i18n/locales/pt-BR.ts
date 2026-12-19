@@ -303,6 +303,7 @@ export const portugueseBrazilCatalog = {
   'task.expandSubtasks': 'Expandir subtarefas de {{title}}',
   'task.list': 'Lista de tarefas',
   'visibility.completedTasks': 'Tarefas concluídas',
+  'visibility.completedLast': 'Concluídas por último',
   'visibility.notes': 'Notas',
   'filter.placeholder': 'Filtrar: #coleção @etiqueta p1 hoje atrasadas…',
   'filter.tasks': 'Filtrar tarefas',
