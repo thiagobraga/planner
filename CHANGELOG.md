@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.46.0](https://github.com/thiagobraga/planner/compare/v0.45.0...v0.46.0) (2026-12-19)
+
+
+### Added
+
+* **api:** add move_completed_to_end preference ([ccaebfc](https://github.com/thiagobraga/planner/commit/ccaebfcea9536c023537d59e80505e14f97f3e5b))
+* **app:** add completedLast option to flattenTasks ([4d7b289](https://github.com/thiagobraga/planner/commit/4d7b289638c614bac0e5db21a0110bd8507132ac))
+* **app:** drag and indent follow the completed-last display order ([f02b1ee](https://github.com/thiagobraga/planner/commit/f02b1eed4ef54e2a6102297de834f5cd851e5f83))
+* **app:** show completed tasks last in List layouts ([639b013](https://github.com/thiagobraga/planner/commit/639b013bb5f8f2e2e5f18dd7460a27c4891f0a4f))
+* **app:** show completed tasks last in List layouts ([b0a2447](https://github.com/thiagobraga/planner/commit/b0a24476cb3e06fce8eb561a0493d7f8a00dce23))
+* **app:** toggle completed tasks last from the planner menu ([01316fe](https://github.com/thiagobraga/planner/commit/01316feaacac900e676fa02f767b039021a793d1))
+
+
+### Fixed
+
+* **api:** include move_completed_to_end in the account export ([b9c9ae2](https://github.com/thiagobraga/planner/commit/b9c9ae2147dd363696bcce3ac345fe8b271e3c77))
+* **api:** type moveCompletedToEnd in the exported preferences ([462392a](https://github.com/thiagobraga/planner/commit/462392a311982f2b9e5bfe4e333f1fa47a5793dd))
+* **app:** count cross-list drop position among top-level siblings ([e119f67](https://github.com/thiagobraga/planner/commit/e119f676c924c07e24a09dc31561f250a3270eef))
+* **app:** skip list refetch when only the completed-last order changes ([512ef0f](https://github.com/thiagobraga/planner/commit/512ef0f836487dc245a1cdeafc13d82d71ff21fd))
+
+
+### Changed
+
+* **api:** move preferences validation to its own module ([e8df9af](https://github.com/thiagobraga/planner/commit/e8df9af5e668999d4f73bb929a1569f7f9f2d716))
+
+
+### Style
+
+* **api:** fix blank lines left by the preferences validation extraction ([39ef95c](https://github.com/thiagobraga/planner/commit/39ef95c64a6d019b54bc7ed1b7c6dc14173572aa))
+
 ## [0.45.0](https://github.com/thiagobraga/planner/compare/v0.44.0...v0.45.0) (2026-12-15)
 
 
