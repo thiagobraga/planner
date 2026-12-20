@@ -254,7 +254,7 @@ function CollectionsTree({
 
       <div className="h-6" />
 
-      <div className="collections-tree-list flex flex-col">
+      <div className="flex flex-col">
         {addingRoot && (
           <div
             className="collections-index-input-row grid h-6 items-center"
