@@ -92,10 +92,14 @@
     display: none;
   }
 
-  /* Keep root collapse toggles inside the mobile safe inset rather than flush at x = 0. */
   .collections-tree-pane {
     width: 100%;
-    padding-inline-start: 16px;
+  }
+
+  /* Indent the rows one dot cell so root collapse toggles stay inside the screen rather than
+     flush at x = 0, while the heading keeps the same left edge as every other page. */
+  .collections-tree-list {
+    padding-inline-start: 24px;
   }
 }
 
