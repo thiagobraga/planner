@@ -1,7 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import { expect, STORAGE_STATE_PATH, test } from './fixtures/api';
 
-test.use({ storageState: STORAGE_STATE_PATH });
+test.use({ storageState: STORAGE_STATE_PATH, hasTouch: true, isMobile: true, viewport: { width: 390, height: 780 } });
 
 test('collections tree heading and rows start on the dot grid at 390px', async ({ page, api }) => {
   const errors: string[] = [];
@@ -29,6 +29,9 @@ test('collections tree heading and rows start on the dot grid at 390px', async (
     };
     expect((await heading.boundingBox())!.x).toBeCloseTo(24, 0);
     expect(await onGrid(parentLink)).toBeCloseTo(0, 0);
+    const toggle = tree.getByRole('button', { name: `Collapse ${parentName}` });
+    await expect(toggle).toBeVisible();
+    expect((await toggle.boundingBox())!.x).toBeCloseTo(0, 0);
     const parentDot = tree.getByRole('button', { name: `Change color for ${parentName}` });
     expect((await parentDot.boundingBox())!.x).toBeCloseTo((await heading.boundingBox())!.x, 0);
     expect(await onGrid(childLink)).toBeCloseTo(0, 0);
@@ -39,4 +42,27 @@ test('collections tree heading and rows start on the dot grid at 390px', async (
     for (const id of createdIds) await api.deleteCollection(id).catch(() => {});
   }
   expect(errors).toEqual([]);
+});
+
+test('collections tree desktop view', async ({ browser, api }) => {
+  const suffix = Date.now().toString(36).slice(-4);
+  const parentName = `Grid parent ${suffix}`;
+  const createdIds: string[] = [];
+  const context = await browser.newContext({
+    storageState: STORAGE_STATE_PATH,
+    viewport: { width: 1280, height: 700 },
+  });
+  try {
+    const parent = await api.createCollection({ name: parentName, color: '#c9483b' });
+    createdIds.push(parent.id);
+    await api.createCollection({ name: `Grid child ${suffix}`, color: '#65788a', parentId: parent.id });
+    const page = await context.newPage();
+    await page.goto('/collections');
+    await expect(page.getByRole('link', { name: `Grid child ${suffix}` })).toBeVisible();
+    await mkdir('dist/screenshots', { recursive: true });
+    await page.screenshot({ path: 'dist/screenshots/collections-desktop-grid.png' });
+  } finally {
+    await context.close();
+    for (const id of createdIds) await api.deleteCollection(id).catch(() => {});
+  }
 });
