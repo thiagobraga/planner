@@ -2,10 +2,16 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BoardCard } from '../BoardCard';
 import { useTaskDetailStore } from '../../../stores/taskDetailStore';
+import { useBoardCardStore } from '../../../stores/boardCardStore';
 import { PlannerDragProvider } from '../../../contexts/PlannerDragContext';
 import { DateDisplayContext } from '../../../contexts/DateDisplayContext';
 
 vi.mock('../../../utils/detailPrefetch', () => ({ warmTaskDetail: vi.fn() }));
+
+// The checklist cases read an open card; the caret cases start from the closed default.
+beforeEach(() => {
+  useBoardCardStore.setState({ openIds: new Set(['task-1']) });
+});
 
 describe('BoardCard', () => {
   it.each(['numeric', 'text'] as const)('formats date chips using the %s preference', (format) => {
@@ -85,6 +91,88 @@ describe('BoardCard progress', () => {
   it('shows no progress without actionable subtasks', () => {
     renderCard([sub('n', { type: 'note' })]);
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+  });
+});
+
+describe('BoardCard subtask caret', () => {
+  const sub = (id: string, title: string, patch: Record<string, unknown> = {}) =>
+    ({ id, title, priority: 4, collectionId: 'collection-1', parentTaskId: 'task-1', isCompleted: false, orderValue: 0, type: 'task', ...patch }) as never;
+  const parent = {
+    id: 'task-1', title: 'Ship board', description: 'Cut the release notes', priority: 1, collectionId: 'collection-1',
+    isCompleted: false, orderValue: 0, type: 'task', labels: [{ id: 'label-1', name: 'feature', color: '#7dbfb2' }],
+    progress: { done: 0, total: 2 },
+  } as never;
+  const renderCard = (props: Record<string, unknown> = {}) => render(
+    <PlannerDragProvider>
+      <BoardCard
+        task={parent}
+        subtasks={[sub('a', 'Write tests', { isCompleted: true }), sub('b', 'Run browser')]}
+        progress={{ done: 1, total: 2 }}
+        {...props}
+      />
+    </PlannerDragProvider>,
+  );
+  const caret = () => screen.getByRole('button', { name: /subtasks of Ship board/ });
+
+  beforeEach(() => {
+    useBoardCardStore.setState({ openIds: new Set() });
+  });
+
+  it('starts closed with the title, labels, description and progress, but no subtasks', () => {
+    renderCard();
+    expect(caret()).toHaveAttribute('aria-expanded', 'false');
+    expect(caret()).toHaveAccessibleName('Expand subtasks of Ship board');
+    expect(screen.getByRole('heading', { name: 'Ship board' })).toBeInTheDocument();
+    expect(screen.getByText('feature')).toBeInTheDocument();
+    expect(screen.getByText('Cut the release notes')).toBeInTheDocument();
+    expect(screen.getByText('1 of 2')).toBeInTheDocument();
+    expect(screen.queryByText('Write tests')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Reopen task')).not.toBeInTheDocument();
+  });
+
+  it('keeps the live count after a check, over the older API count of the same leaves', () => {
+    renderCard({ progress: { done: 2, total: 2 } });
+    expect(screen.getByText('2 of 2')).toBeInTheDocument();
+  });
+
+  it('shows the API count when the board lacks some of the leaves', () => {
+    renderCard({ task: { ...(parent as object), progress: { done: 3, total: 5 } } });
+    expect(screen.getByText('3 of 5')).toBeInTheDocument();
+  });
+
+  it('shows the API count without a caret when no subtask is loaded', () => {
+    renderCard({ subtasks: [], progress: { done: 0, total: 0 }, task: { ...(parent as object), progress: { done: 3, total: 4 } } });
+    expect(screen.getByText('3 of 4')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /subtasks of/ })).not.toBeInTheDocument();
+  });
+
+  it('opens and closes the subtask list it controls', () => {
+    renderCard();
+    fireEvent.click(caret());
+    expect(caret()).toHaveAttribute('aria-expanded', 'true');
+    expect(caret()).toHaveAccessibleName('Collapse subtasks of Ship board');
+    const list = document.getElementById(caret().getAttribute('aria-controls') ?? '');
+    expect(list).toContainElement(screen.getByText('Write tests'));
+    expect(list).toContainElement(screen.getByText('Run browser'));
+    expect(screen.getByText('1 of 2')).toBeInTheDocument();
+
+    fireEvent.click(caret());
+    expect(caret()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Write tests')).not.toBeInTheDocument();
+  });
+
+  it('stays open when the card mounts again, as after a drag to another column', () => {
+    const { unmount } = renderCard();
+    fireEvent.click(caret());
+    unmount();
+    renderCard();
+    expect(caret()).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Write tests')).toBeInTheDocument();
+  });
+
+  it('has no caret without subtasks', () => {
+    renderCard({ subtasks: [], progress: undefined, task: { id: 'task-2', title: 'Ship board', priority: 1, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task' } });
+    expect(screen.queryByRole('button', { name: /subtasks of/ })).not.toBeInTheDocument();
   });
 });
 

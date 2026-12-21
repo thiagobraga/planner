@@ -75,8 +75,9 @@ test('a note and a parent plan with six subtasks among paragraphs', async ({ api
 
     await closePanel(page);
     const card = page.locator(`[data-card-id="${parent.id}"]`);
-    await expect(card.locator('.board-card-checklist-row')).toHaveCount(5);
     await expect(card.getByText('0 of 6')).toBeVisible();
+    await card.getByRole('button', { name: `Expand subtasks of ${parent.title}` }).click();
+    await expect(card.locator('.board-card-checklist-row')).toHaveCount(5);
 
     await card.getByRole('button', { name: 'Show all 6 subtasks' }).click();
     await expect(panel(page).getByRole('radio', { name: 'Only tasks' })).toBeChecked();
@@ -127,6 +128,7 @@ test('a subtask row on a card opens that subtask, not its parent', async ({ api,
     const parent = await api.createTask({ title: unique('Parent'), collectionId: collection.id });
     const child = await api.createTask({ title: 'Only the child', collectionId: collection.id, parentTaskId: parent.id });
     await openBoard(page, collection.id);
+    await page.getByRole('button', { name: `Expand subtasks of ${parent.title}` }).click();
 
     await page.locator(`[data-card-id="${parent.id}"]`).getByText('Only the child', { exact: true }).click();
     await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveValue('Only the child');

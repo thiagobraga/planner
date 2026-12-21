@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { LabelSummary, TaskMoveInput } from './api';
+import type { LeafProgress } from './detail';
 import type {
   BoardColumnDropData,
   DayDropData,
@@ -44,6 +45,8 @@ export interface Task {
   id: string;
   title: string;
   description?: string;
+  /** Board requests only; see ApiTask.progress. */
+  progress?: LeafProgress;
   priority: number;
   collectionId?: string;
   sectionId?: string;

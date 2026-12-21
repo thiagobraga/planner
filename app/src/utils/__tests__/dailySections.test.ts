@@ -9,6 +9,12 @@ function api(id: string, dueDate: string | undefined, extra: Partial<ApiTask> = 
 
 const TODAY = '2026-10-07';
 
+it('keeps the description and the board progress for Daily cards', () => {
+  const task = apiToTask(api('a', TODAY, { description: 'Book the venue', progress: { done: 3, total: 4 } }));
+  expect(task.description).toBe('Book the venue');
+  expect(task.progress).toEqual({ done: 3, total: 4 });
+});
+
 describe('joined collection and section names', () => {
   const named = apiToTask(api('a', TODAY, { sectionId: 's', collectionName: 'finance', collectionColor: '#c9483b', collectionIsInbox: false, sectionName: 'Bills' }));
 

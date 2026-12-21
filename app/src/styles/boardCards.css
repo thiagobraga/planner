@@ -122,6 +122,35 @@
   background: color-mix(in srgb, var(--color-border-subtle) 18%, transparent);
 }
 
+.board-card-progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24px;
+  gap: 8px;
+  align-items: center;
+  min-height: 24px;
+}
+
+.board-card-caret {
+  position: relative;
+  grid-column: 2;
+}
+
+/* Invisible hit area: 44px on touch, without growing the 24px row. */
+@media (pointer: coarse) {
+  .board-card-caret::before {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+}
+
+.board-card-checklist-list {
+  display: grid;
+}
+
 .board-card-checklist-count,
 .board-card-date {
   color: var(--color-ink-light);

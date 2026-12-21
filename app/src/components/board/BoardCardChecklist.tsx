@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react';
+import { useId } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -9,6 +10,8 @@ import type { BoardCardChecklistProps } from '../../types/board';
 import { useI18n } from '../../i18n/I18nContext';
 import { openTaskDetails } from '../../stores/taskDetailStore';
 import { ProgressBar } from '../ui/ProgressBar';
+import { SubtasksCaret } from '../ui/SubtasksCaret';
+import { useBoardCardStore } from '../../stores/boardCardStore';
 
 const PREVIEW_ROWS = 5;
 
@@ -71,9 +74,16 @@ function SortableChecklistRow({
 
 export function BoardCardChecklist({ parentTask, tasks, progress, childCounts, onToggle }: BoardCardChecklistProps) {
   const { t } = useI18n();
+  const listId = useId();
+  const open = useBoardCardStore((state) => state.openIds.has(parentTask.id));
+  const toggleOpen = useBoardCardStore((state) => state.toggleOpen);
   const completed = tasks.filter((task) => task.isCompleted).length;
   const actionable = tasks.filter((task) => task.type !== 'note');
-  const { done, total } = progress ?? { done: actionable.filter((task) => task.isCompleted).length, total: actionable.length };
+  const live = progress ?? { done: actionable.filter((task) => task.isCompleted).length, total: actionable.length };
+  // The live count follows checks at once but sees only loaded subtasks (Daily loads dated ones);
+  // the API counts every leaf as of the last load, so it wins only when it knows leaves the board lacks.
+  const { done, total } = parentTask.progress && parentTask.progress.total > live.total ? parentTask.progress : live;
+  const hasSummary = total > 0 || tasks.length > 0;
   const preview = tasks.slice(0, PREVIEW_ROWS);
   const dropData: CardSubtasksDropData = {
     kind: 'card-subtasks',
@@ -88,35 +98,54 @@ export function BoardCardChecklist({ parentTask, tasks, progress, childCounts, o
   return (
     <div
       ref={setNodeRef}
-      className={`board-card-checklist ${isOver ? 'is-over' : ''} ${tasks.length === 0 ? 'is-empty' : ''}`}
+      className={`board-card-checklist ${isOver ? 'is-over' : ''} ${hasSummary ? '' : 'is-empty'}`}
       aria-label={`${completed}/${tasks.length}`}
       data-testid={`card-subtasks-${parentTask.id}`}
     >
-      {total > 0 && <ProgressBar done={done} total={total} className="mb-2" />}
-      <SortableContext items={preview.map((task) => task.id)} strategy={verticalListSortingStrategy}>
-        {preview.map((task) => (
-          <SortableChecklistRow
-            key={task.id}
-            task={task}
-            parentTask={parentTask}
-            childCount={childCounts?.get(task.id) ?? 0}
-            onToggle={onToggle}
-          />
-        ))}
-      </SortableContext>
-      {tasks.length > PREVIEW_ROWS && (
-        <button
-          type="button"
-          className="board-card-show-all"
-          {...{ [NO_DRAG_ATTR]: '' }}
-          onClick={(event) => {
-            event.stopPropagation();
-            openTaskDetails(parentTask.id, { origin: event.currentTarget, mode: 'tasks', focusPanel: true });
-          }}
-        >
-          {t('board.showAll', { count: tasks.length })}
-        </button>
+      {hasSummary && (
+        <div className="board-card-progress">
+          {total > 0 && <ProgressBar done={done} total={total} />}
+          {tasks.length > 0 && (
+            <SubtasksCaret
+              className="board-card-caret"
+              expanded={open}
+              controls={listId}
+              label={t(open ? 'task.collapseSubtasks' : 'task.expandSubtasks', { title: parentTask.title })}
+              onToggle={() => toggleOpen(parentTask.id)}
+            />
+          )}
+        </div>
       )}
+      <div id={listId} className="board-card-checklist-list">
+        {open && (
+          <>
+            <SortableContext items={preview.map((task) => task.id)} strategy={verticalListSortingStrategy}>
+              {preview.map((task) => (
+                <SortableChecklistRow
+                  key={task.id}
+                  task={task}
+                  parentTask={parentTask}
+                  childCount={childCounts?.get(task.id) ?? 0}
+                  onToggle={onToggle}
+                />
+              ))}
+            </SortableContext>
+            {tasks.length > PREVIEW_ROWS && (
+              <button
+                type="button"
+                className="board-card-show-all"
+                {...{ [NO_DRAG_ATTR]: '' }}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  openTaskDetails(parentTask.id, { origin: event.currentTarget, mode: 'tasks', focusPanel: true });
+                }}
+              >
+                {t('board.showAll', { count: tasks.length })}
+              </button>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

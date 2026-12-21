@@ -29,6 +29,7 @@ test('dragging a subtask onto another card updates both checklists', async ({ ap
 
     await openBoard(page, collection.id);
     await expect(page.getByTestId(`card-subtasks-${source.id}`)).toHaveAttribute('aria-label', '0/1');
+    await page.getByRole('button', { name: `Expand subtasks of ${source.title}` }).click();
     await dragCard(
       page,
       page.locator(`[data-subtask-id="${child.id}"]`),
