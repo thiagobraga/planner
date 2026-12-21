@@ -35,7 +35,13 @@ const STATUS = { id: 'st1', name: 'In progress', color: '#7ea2d6' };
 
 const details: Record<string, TaskDetailDto> = {
   [ROOT]: {
-    task: openTask(ROOT, 'Plan the slice', null, { statusId: STATUS.id, sectionId: 'sec1' }),
+    task: openTask(ROOT, 'Plan the slice', null, {
+      statusId: STATUS.id, sectionId: 'sec1', priority: 1,
+      dueDate: '2026-12-22', dueTime: '09:30', endTime: '10:15', durationMinutes: 45,
+      deadlineDate: '2026-12-24', deadlineTime: '17:00',
+      recurrenceRule: { type: 'weekly', interval: 1, weekdays: [2] },
+      labels: [{ id: 'l1', name: 'urgent', color: '#d9534f' }],
+    }),
     collection: COLLECTION, section: { id: 'sec1', name: 'Backlog' }, status: STATUS,
     ancestors: [], claim: null,
     descendants: [
@@ -47,7 +53,7 @@ const details: Record<string, TaskDetailDto> = {
   },
   [CHILD]: { task: openTask(CHILD, 'Write tests', ROOT), collection: COLLECTION, section: null, status: null, ancestors: [{ id: ROOT, title: 'Plan the slice' }], claim: null, descendants: [item('c3', 'Unit level', CHILD)] },
   [CLAIMED]: {
-    task: openTask(CLAIMED, 'Agent work', null), collection: COLLECTION, section: null, status: null, ancestors: [], descendants: [],
+    task: openTask(CLAIMED, 'Agent work', null, { durationMinutes: 90 }), collection: COLLECTION, section: null, status: null, ancestors: [], descendants: [],
     claim: { label: 'Agent Alpha', actorType: 'token', claimedAt: '2026-11-20T12:00:00Z', expiresAt: '2099-01-01T12:30:00Z' },
   },
   [EMPTY]: { task: openTask(EMPTY, 'Lonely task', null), collection: COLLECTION, section: null, status: null, ancestors: [], claim: null, descendants: [] },
@@ -145,6 +151,9 @@ afterEach(() => {
   clearDocumentDrafts();
   useTaskDetailStore.setState({ taskId: null, navigator: null, origin: null, focusRequest: 0, leaveGuard: null });
 });
+
+const propertyValue = (properties: HTMLElement, term: string) =>
+  within(properties).getByText(term, { selector: 'dt' }).nextElementSibling as HTMLElement;
 
 async function loadedPanel(role: 'complementary' | 'dialog' = 'complementary') {
   await screen.findByRole('textbox', { name: 'Title' }, { timeout: 5000 });
@@ -373,6 +382,36 @@ describe('TaskDetailPanel', () => {
     const properties = within(await loadedPanel()).getByRole('region', { name: 'Properties' });
     const chip = within(properties).getByText('Work').closest('.ui-collection-chip') as HTMLElement;
     expect(chip.querySelector('.ui-collection-chip-section')).toBeNull();
+  });
+
+  it('shows every field at once with the same chips as the task list', async () => {
+    renderAt(ROOT);
+    const properties = within(await loadedPanel()).getByRole('region', { name: 'Properties' });
+    expect(within(properties).queryByRole('button', { name: 'More properties' })).not.toBeInTheDocument();
+    expect(propertyValue(properties, 'Type')).toHaveTextContent('Task');
+    const date = propertyValue(properties, 'Date');
+    expect(date.querySelector('.task-item-due-date svg')).toBeInTheDocument();
+    expect(date.querySelector('.task-item-time')).toHaveTextContent('09:30-10:15');
+    expect(propertyValue(properties, 'Repeat')).toHaveTextContent('Tue');
+    const deadline = propertyValue(properties, 'Deadline');
+    expect(deadline).toHaveTextContent('17:00');
+    expect(deadline.querySelector('.ui-meta-chip')).toHaveClass('text-danger-text');
+    expect(within(propertyValue(properties, 'Priority')).getByText('!1').closest('.ui-meta-chip')).toHaveClass('text-danger-text');
+    expect(propertyValue(properties, 'Labels')).toHaveTextContent('urgent');
+  });
+
+  it('shows the duration alone in Date when the task has no date or time', async () => {
+    renderAt(CLAIMED);
+    const properties = within(await loadedPanel()).getByRole('region', { name: 'Properties' });
+    expect(propertyValue(properties, 'Date').querySelector('.task-item-duration')).toHaveTextContent('1h 30m');
+  });
+
+  it('says Not set for every empty field', async () => {
+    renderAt(EMPTY);
+    const properties = within(await loadedPanel()).getByRole('region', { name: 'Properties' });
+    for (const term of ['Date', 'Repeat', 'Deadline', 'Priority', 'Labels']) {
+      expect(propertyValue(properties, term)).toHaveTextContent('Not set');
+    }
   });
 
   it('does not fetch collections or statuses when opening or switching cards', async () => {
