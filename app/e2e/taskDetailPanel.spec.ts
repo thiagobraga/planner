@@ -70,7 +70,9 @@ test('opens a collection board card without completing it', async ({ api, page }
 
     await page.locator(`[data-card-id="${parent.id}"] h3`).click();
     await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveValue(parent.title);
-    await expect(panel(page).getByText('0 of 1 tasks · 0%')).toBeVisible();
+    const properties = panel(page).getByRole('region', { name: 'Properties' });
+    await expect(properties.getByRole('progressbar', { name: 'Progress' })).toHaveAttribute('aria-valuemax', '1');
+    await expect(properties.getByText('0 of 1', { exact: true })).toBeVisible();
 
     await panel(page).getByRole('radio', { name: 'Only tasks' }).click();
     await panel(page).getByRole('button', { name: 'Open Child step' }).click();

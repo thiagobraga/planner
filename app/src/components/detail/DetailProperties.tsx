@@ -5,6 +5,7 @@ import { formatDueDate } from '../../utils/formatDueDate';
 import type { TaskDetailClaim, TaskDetailCollection, TaskDetailItem, TaskDetailSection, TaskDetailStatus } from '../../contracts/taskDetail';
 import type { TranslationKey } from '../../i18n/catalogs';
 import { CollectionChip } from '../ui/Chip';
+import { ProgressBar } from '../ui/ProgressBar';
 
 const TYPE_LABEL: Record<TaskDetailItem['type'], TranslationKey> = { task: 'detail.typeTask', note: 'detail.typeNote', event: 'detail.typeEvent' };
 
@@ -28,7 +29,6 @@ export function DetailProperties({
   const dateDisplayFormat = useContext(DateDisplayContext);
   const [expanded, setExpanded] = useState(false);
   const moreId = useId();
-  const percent = progress.total ? Math.round((progress.done / progress.total) * 100) : 0;
   const date = (value: string | null) => (value ? formatDueDate(value, locale, dateDisplayFormat) : <span className="detail-muted">{t('detail.notSet')}</span>);
 
   return (
@@ -45,7 +45,7 @@ export function DetailProperties({
         <dt>{t('detail.progress')}</dt>
         <dd>{progress.total === 0
           ? <span className="detail-muted">{t('detail.noSubtasks')}</span>
-          : t('detail.progressValue', { done: progress.done, total: progress.total, percent })}
+          : <ProgressBar done={progress.done} total={progress.total} />}
         </dd>
         {claim && (
           <>

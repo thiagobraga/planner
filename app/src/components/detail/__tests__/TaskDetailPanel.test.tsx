@@ -171,7 +171,11 @@ describe('TaskDetailPanel', () => {
 
     const panel = await loadedPanel();
     expect(within(panel).getByRole('textbox', { name: 'Title' })).toHaveValue('Plan the slice');
-    expect(within(panel).getByText('1 of 2 tasks · 50%')).toBeInTheDocument();
+    const properties = within(panel).getByRole('region', { name: 'Properties' });
+    const bar = within(properties).getByRole('progressbar', { name: 'Progress' });
+    expect(bar).toHaveAttribute('aria-valuenow', '1');
+    expect(bar).toHaveAttribute('aria-valuemax', '2');
+    expect(within(properties).getByText('1 of 2')).toBeInTheDocument();
     expect(within(panel).getByRole('heading', { name: 'Other subtasks' })).toBeInTheDocument();
     await screen.findByRole('textbox', { name: 'Description' });
 

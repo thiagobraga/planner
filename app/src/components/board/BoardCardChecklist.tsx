@@ -8,6 +8,7 @@ import { NO_DRAG_ATTR } from '../dnd/sensors';
 import type { BoardCardChecklistProps } from '../../types/board';
 import { useI18n } from '../../i18n/I18nContext';
 import { openTaskDetails } from '../../stores/taskDetailStore';
+import { ProgressBar } from '../ui/ProgressBar';
 
 const PREVIEW_ROWS = 5;
 
@@ -91,21 +92,7 @@ export function BoardCardChecklist({ parentTask, tasks, progress, childCounts, o
       aria-label={`${completed}/${tasks.length}`}
       data-testid={`card-subtasks-${parentTask.id}`}
     >
-      {total > 0 && (
-        <div className="board-card-progress">
-          <div
-            className="board-card-progress-bar"
-            role="progressbar"
-            aria-label={t('detail.progress')}
-            aria-valuemin={0}
-            aria-valuemax={total}
-            aria-valuenow={done}
-          >
-            <span style={{ width: `${Math.round((100 * done) / total)}%` }} />
-          </div>
-          <span>{t('board.progressCount', { done, total })}</span>
-        </div>
-      )}
+      {total > 0 && <ProgressBar done={done} total={total} className="mb-2" />}
       <SortableContext items={preview.map((task) => task.id)} strategy={verticalListSortingStrategy}>
         {preview.map((task) => (
           <SortableChecklistRow

@@ -60,6 +60,12 @@ export interface TaskMetaChipProps {
   title?: string;
 }
 
+export interface ProgressBarProps {
+  done: number;
+  total: number;
+  className?: string;
+}
+
 export interface CollectionChipProps {
   name: string;
   /** Literal CSS color value (hex/rgb(a)/hsl(a)); falls back to ink-light. */
