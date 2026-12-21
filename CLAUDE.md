@@ -91,6 +91,7 @@ Boundaries:
 - Tests live next to the code as `*.test.ts(x)`; integration tests (real PostgreSQL and Redis, no mocked DB) are `*.integration.test.ts`; Playwright specs are `app/e2e/*.spec.ts`.
 - In `app` tests, await async work inside `act()`, `waitFor` or `findBy*`; no "not wrapped in act(...)" warnings.
 - UI changes: build, open the affected route in a browser, exercise the changed control, check console errors, and capture desktop and 390px views after the last build (a build clears `app/dist`). Save to `./app/dist/screenshots/*.png` and show them as clickable markdown links.
+- PR evidence: post screenshots, GIFs or videos as a PR comment with `gh pr comment <n> --body-file <file> --attach "<path>#<alt text>"` (up to 50 files per command). First check `gh --version` is v2.99.0 or later; an older `gh` has no `--attach`, so ask the user to upgrade it and give the evidence paths instead. GitHub refuses images and GIFs over 10 MB: attach an MP4 instead. Check the posted comment renders every image once. On someone else's PR, ask first.
 
 ## Plans
 

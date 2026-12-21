@@ -92,11 +92,10 @@
     display: none;
   }
 
-  /* Keep root collapse toggles inside the mobile safe inset rather than flush at x = 0. */
   .collections-tree-pane {
     width: 100%;
-    padding-inline-start: 16px;
   }
+
 }
 
 @media (width >= 768px) {
@@ -114,7 +113,7 @@
     display: grid;
     height: 100%;
     min-height: 0;
-    grid-template-columns: 192px minmax(0, 1fr);
+    grid-template-columns: 240px minmax(0, 1fr);
   }
 
   .collections-tree-pane,
