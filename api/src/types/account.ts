@@ -23,6 +23,7 @@ export interface ExportedPreferences {
   locale: string;
   dateFormat: string;
   dateDisplayFormat: DateDisplayFormat;
+  moveCompletedToEnd: boolean;
 }
 
 export interface ExportedCollection {
@@ -170,6 +171,7 @@ export interface AccountPreferencesRow {
   locale: string;
   date_format: string | null;
   date_display_format: DateDisplayFormat;
+  move_completed_to_end: boolean;
 }
 
 export interface AccountCollectionRow {

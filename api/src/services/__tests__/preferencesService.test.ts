@@ -16,7 +16,8 @@ vi.mock("../syncService.js", () => ({
   publishEvent: (event: unknown) => mockPublishEvent(event),
 }));
 
-import { getPreferences, updatePreferences, validatePreferences } from "../preferencesService.js";
+import { getPreferences, updatePreferences } from "../preferencesService.js";
+import { validatePreferences } from "../preferencesValidation.js";
 
 beforeEach(() => {
   mockQuery.mockReset();
@@ -88,6 +89,8 @@ describe("validatePreferences", () => {
     expect(() => validatePreferences({ showNotes: "yes" as unknown as boolean })).toThrow(AppError);
     expect(() => validatePreferences({ showCheckboxes: 1 as unknown as boolean })).toThrow(AppError);
     expect(() => validatePreferences({ agentChangeNotices: "yes" as unknown as boolean })).toThrow(AppError);
+    expect(() => validatePreferences({ moveCompletedToEnd: "yes" as unknown as boolean })).toThrow(AppError);
+    expect(() => validatePreferences({ moveCompletedToEnd: false })).not.toThrow();
   });
 
   it("rejects unsupported locale", () => {

@@ -18,6 +18,7 @@ import { fetchCollections } from '../api/client';
 import { useTaskDrag } from '../hooks/useTaskDrag';
 import { useSectionDrag } from '../hooks/useSectionDrag';
 import { usePreferences } from '../hooks/usePreferences';
+import { useCompletedLast } from '../hooks/useCompletedLast';
 import { useBoardPreferences } from '../hooks/useBoardPreferences';
 import { useCollectionBreadcrumbs } from '../hooks/useCollectionBreadcrumbs';
 import { useCollectionSections } from '../hooks/useCollectionSections';
@@ -57,6 +58,7 @@ export function CollectionsPage({
   const { data: preferences, isPending: preferencesPending } = usePreferences();
   const boardPreferences = useBoardPreferences(id, preferences);
   const { includeCompleted } = boardPreferences;
+  const completedLast = useCompletedLast(boardPreferences.layout);
   // includeCompleted depends on preferences; fetching earlier would load the view twice.
   const onBoard = boardPreferences.view === 'kanban' || boardPreferences.view === 'kanban-list';
   const columnLimits = useColumnLimits(`${id}:${boardPreferences.groupBy}`, onBoard ? boardPreferences.groupBy : null);
@@ -112,6 +114,7 @@ export function CollectionsPage({
     tasks,
     setTasks,
     scope: { kind: 'collection', collectionId: id },
+    completedLast,
     onError: () => {
       setIndentError(true);
       invalidate();
@@ -159,9 +162,9 @@ export function CollectionsPage({
   });
 
   const handleRightClick: TaskListContextMenuHandler = useCallback(
-    (taskId, position, visibleTasks, scope) => {
+    (taskId, position, visibleTasks, scope, listCompletedLast) => {
       setSelectedId(taskId);
-      setContextMenu({ taskId, position, visibleTasks, scope });
+      setContextMenu({ taskId, position, visibleTasks, scope, completedLast: listCompletedLast });
     },
     [setSelectedId],
   );
@@ -169,6 +172,7 @@ export function CollectionsPage({
   const taskListProps = {
     activeDragId,
     editingId,
+    completedLast,
     onStartEdit: handleStartEdit,
     onEditCommit: handleEditCommit,
     onEditCancel: handleEditCancel,

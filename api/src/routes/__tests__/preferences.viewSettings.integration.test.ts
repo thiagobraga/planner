@@ -36,6 +36,13 @@ describe("view settings preferences (real PostgreSQL and Redis)", () => {
     expect(body.dailyView).toEqual({ style: "notebook", range: "week" });
     expect(body.fullWidth).toBe(false);
     expect(body.alignTaskItemsRight).toBe(false);
+    expect(body.moveCompletedToEnd).toBe(true);
+  });
+
+  it("persists the move completed to end preference", async () => {
+    await request(app).patch("/preferences").send({ moveCompletedToEnd: false }).expect(200);
+    const { body } = await request(app).get("/preferences").expect(200);
+    expect(body.moveCompletedToEnd).toBe(false);
   });
 
   it("persists the Daily view, full width and task item alignment", async () => {
@@ -73,6 +80,7 @@ describe("view settings preferences (real PostgreSQL and Redis)", () => {
     }
     expect((await request(app).patch("/preferences").send({ fullWidth: "yes" })).status).toBe(400);
     expect((await request(app).patch("/preferences").send({ alignTaskItemsRight: "yes" })).status).toBe(400);
+    expect((await request(app).patch("/preferences").send({ moveCompletedToEnd: "yes" })).status).toBe(400);
   });
 
   it("merges a board entry instead of replacing it or its siblings", async () => {

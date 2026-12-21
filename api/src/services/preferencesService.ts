@@ -1,10 +1,10 @@
 import type { Pool, PoolClient } from "pg";
-import type { BoardGroupBy, BoardViewModes, DailyView, DateDisplayFormat, NavStyle, ViewLayout, ViewRange, ViewStyle } from "../types/preferences.js";
+import type { BoardViewModes, DailyView, DateDisplayFormat, NavStyle } from "../types/preferences.js";
 import pool from "../db/pool.js";
 import { AppError } from "../utils/AppError.js";
 import { buildEvent, publishEvent } from "./syncService.js";
 import { runMutation } from "./mutationRunner.js";
-import { validate as isUuid } from "uuid";
+import { validatePreferences, type UpdatePreferencesInput } from "./preferencesValidation.js";
 
 interface PreferencesRow {
   user_id: string;
@@ -29,6 +29,7 @@ interface PreferencesRow {
   daily_view: DailyView;
   full_width: boolean;
   align_task_items_right: boolean;
+  move_completed_to_end: boolean;
 }
 
 function formatPreferences(row: PreferencesRow) {
@@ -55,200 +56,8 @@ function formatPreferences(row: PreferencesRow) {
     dailyView: row.daily_view,
     fullWidth: row.full_width,
     alignTaskItemsRight: row.align_task_items_right,
+    moveCompletedToEnd: row.move_completed_to_end,
   };
-}
-
-const VALID_NAV_STYLES = ["text", "icon-left", "icon-top"] as const;
-const VALID_WEEK_STARTS = ["sunday", "monday"] as const;
-const VALID_THEMES = ["light", "dark", "system"] as const;
-const VALID_FONTS = ["lora", "playpen", "hubballi"] as const;
-const VALID_BACKGROUNDS = ["beige", "white", "dark", "system", "nord-light", "nord-dark"] as const;
-const VALID_LOCALES = ["en", "pt-BR"] as const;
-const VALID_GROUPINGS: readonly BoardGroupBy[] = ["status", "section", "priority", "none", "collection"];
-const VALID_LAYOUTS: readonly ViewLayout[] = ["list", "columns", "table", "calendar"];
-const VALID_STYLES: readonly ViewStyle[] = ["notebook", "cards"];
-const VALID_RANGES: readonly ViewRange[] = [
-  "today", "tomorrow", "week", "next7", "upcoming", "month",
-  "d1", "d2", "d3", "d4", "d5", "d6", "w1", "w2", "w3",
-];
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isValidDailyView(value: unknown): value is DailyView {
-  return isPlainObject(value)
-    && Object.keys(value).length === 2
-    && VALID_STYLES.includes(value.style as ViewStyle)
-    && VALID_RANGES.includes(value.range as ViewRange);
-}
-
-function isValidBoardMode(value: unknown): boolean {
-  if (!isPlainObject(value)) return false;
-  const { layout, style, groupBy, ...rest } = value;
-  return Object.keys(rest).length === 0
-    && (layout === undefined || VALID_LAYOUTS.includes(layout as ViewLayout))
-    && (style === undefined || VALID_STYLES.includes(style as ViewStyle))
-    && (groupBy === undefined || VALID_GROUPINGS.includes(groupBy as BoardGroupBy));
-}
-export const VALID_DATE_FORMATS = [
-  "MMM DD ddd",
-  "DD/MM ddd",
-  "DD-MM-YYYY ddd",
-  "ddd MMM DD",
-  "YYYY-MM-DD",
-] as const;
-
-export function isValidIanaTimezone(tz: string): boolean {
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: tz });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export interface UpdatePreferencesInput {
-  timeZone?: string;
-  weekStart?: string;
-  theme?: string;
-  notificationsEnabled?: boolean;
-  font?: string;
-  showDots?: boolean;
-  background?: string;
-  smallCaps?: boolean;
-  hideCompletedTasks?: boolean;
-  showNotes?: boolean;
-  showCheckboxes?: boolean;
-  navStyle?: string;
-  agentChangeNotices?: boolean;
-  locale?: string;
-  dateFormat?: string;
-  dateDisplayFormat?: DateDisplayFormat;
-  collapsedCollectionIds?: string[];
-  /** Entries are merged into the stored ones, key by key. */
-  boardViewModes?: BoardViewModes;
-  dailyView?: DailyView;
-  fullWidth?: boolean;
-  alignTaskItemsRight?: boolean;
-}
-
-export function validatePreferences(input: UpdatePreferencesInput): UpdatePreferencesInput {
-  const errors: { field: string; message: string }[] = [];
-
-  if (input.timeZone !== undefined) {
-    if (typeof input.timeZone !== "string" || !isValidIanaTimezone(input.timeZone)) {
-      errors.push({ field: "timeZone", message: "Invalid IANA timezone" });
-    }
-  }
-
-  if (input.weekStart !== undefined && !VALID_WEEK_STARTS.includes(input.weekStart as (typeof VALID_WEEK_STARTS)[number])) {
-    errors.push({ field: "weekStart", message: "weekStart must be 'sunday' or 'monday'" });
-  }
-
-  if (input.theme !== undefined && !VALID_THEMES.includes(input.theme as (typeof VALID_THEMES)[number])) {
-    errors.push({ field: "theme", message: "theme must be 'light', 'dark', or 'system'" });
-  }
-
-  if (input.notificationsEnabled !== undefined && typeof input.notificationsEnabled !== "boolean") {
-    errors.push({ field: "notificationsEnabled", message: "notificationsEnabled must be a boolean" });
-  }
-
-  if (input.font !== undefined && !VALID_FONTS.includes(input.font as (typeof VALID_FONTS)[number])) {
-    errors.push({ field: "font", message: "font must be one of: lora, playpen, hubballi" });
-  }
-
-  if (input.showDots !== undefined && typeof input.showDots !== "boolean") {
-    errors.push({ field: "showDots", message: "showDots must be a boolean" });
-  }
-
-  if (input.background !== undefined && !VALID_BACKGROUNDS.includes(input.background as (typeof VALID_BACKGROUNDS)[number])) {
-    errors.push({ field: "background", message: `background must be one of: ${VALID_BACKGROUNDS.join(", ")}` });
-  }
-
-  if (input.smallCaps !== undefined && typeof input.smallCaps !== "boolean") {
-    errors.push({ field: "smallCaps", message: "smallCaps must be a boolean" });
-  }
-
-  if (input.hideCompletedTasks !== undefined && typeof input.hideCompletedTasks !== "boolean") {
-    errors.push({ field: "hideCompletedTasks", message: "hideCompletedTasks must be a boolean" });
-  }
-
-  if (input.showNotes !== undefined && typeof input.showNotes !== "boolean") {
-    errors.push({ field: "showNotes", message: "showNotes must be a boolean" });
-  }
-
-  if (input.showCheckboxes !== undefined && typeof input.showCheckboxes !== "boolean") {
-    errors.push({ field: "showCheckboxes", message: "showCheckboxes must be a boolean" });
-  }
-
-  if (input.navStyle !== undefined && !VALID_NAV_STYLES.includes(input.navStyle as NavStyle)) {
-    errors.push({ field: "navStyle", message: "navStyle must be one of: text, icon-left, icon-top" });
-  }
-
-  if (input.agentChangeNotices !== undefined && typeof input.agentChangeNotices !== "boolean") {
-    errors.push({ field: "agentChangeNotices", message: "agentChangeNotices must be a boolean" });
-  }
-
-  if (input.locale !== undefined && !VALID_LOCALES.includes(input.locale as (typeof VALID_LOCALES)[number])) {
-    errors.push({ field: "locale", message: "locale must be one of: en, pt-BR" });
-  }
-
-  if (input.dateFormat !== undefined && !VALID_DATE_FORMATS.includes(input.dateFormat as (typeof VALID_DATE_FORMATS)[number])) {
-    errors.push({ field: "dateFormat", message: `dateFormat must be one of: ${VALID_DATE_FORMATS.join(', ')}` });
-  }
-
-  if (input.dateDisplayFormat !== undefined && input.dateDisplayFormat !== "numeric" && input.dateDisplayFormat !== "text") {
-    errors.push({ field: "dateDisplayFormat", message: "dateDisplayFormat must be numeric or text" });
-  }
-
-  if (
-    input.collapsedCollectionIds !== undefined
-    && (!Array.isArray(input.collapsedCollectionIds)
-      || !input.collapsedCollectionIds.every((id) => typeof id === "string" && isUuid(id)))
-  ) {
-    errors.push({
-      field: "collapsedCollectionIds",
-      message: "collapsedCollectionIds must be an array of UUID strings",
-    });
-  }
-
-  if (input.boardViewModes !== undefined) {
-    const entries = isPlainObject(input.boardViewModes) ? Object.entries(input.boardViewModes) : null;
-    const validEntries = entries !== null
-      && entries.length <= 200
-      && entries.every(([collectionId, mode]) => isUuid(collectionId) && isValidBoardMode(mode));
-
-    if (!validEntries) {
-      errors.push({
-        field: "boardViewModes",
-        message: "boardViewModes must contain at most 200 UUID keys with valid layout, style and groupBy values",
-      });
-    }
-  }
-
-  if (input.dailyView !== undefined && !isValidDailyView(input.dailyView)) {
-    errors.push({ field: "dailyView", message: "dailyView must be { style, range } with known values" });
-  }
-
-  if (input.fullWidth !== undefined && typeof input.fullWidth !== "boolean") {
-    errors.push({ field: "fullWidth", message: "fullWidth must be a boolean" });
-  }
-
-  if (input.alignTaskItemsRight !== undefined && typeof input.alignTaskItemsRight !== "boolean") {
-    errors.push({ field: "alignTaskItemsRight", message: "alignTaskItemsRight must be a boolean" });
-  }
-
-  if (errors.length > 0) {
-    throw new AppError({
-      code: "VALIDATION_ERROR",
-      message: "Validation failed",
-      statusCode: 400,
-      details: errors,
-    });
-  }
-
-  return input;
 }
 
 export async function getPreferences(userId: string) {
@@ -363,6 +172,10 @@ export async function updatePreferences(userId: string, input: UpdatePreferences
   if (input.alignTaskItemsRight !== undefined) {
     setClauses.push(`align_task_items_right = $${paramIndex++}`);
     values.push(input.alignTaskItemsRight);
+  }
+  if (input.moveCompletedToEnd !== undefined) {
+    setClauses.push(`move_completed_to_end = $${paramIndex++}`);
+    values.push(input.moveCompletedToEnd);
   }
 
   if (setClauses.length === 0) {

@@ -167,8 +167,8 @@ export function useInboxTaskRows({
     if (!id.startsWith('temp-')) apiDeleteTask(id).catch(() => invalidate());
   }, [invalidate, setEditingId, setTasks, t, tasksRef]);
 
-  const handleIndent: TaskIndentHandler = useCallback((id, dir, visibleTasks, scope) => {
-    const move = resolveTaskIndent(visibleTasks, id, dir, scope);
+  const handleIndent: TaskIndentHandler = useCallback((id, dir, visibleTasks, scope, completedLast) => {
+    const move = resolveTaskIndent(visibleTasks, id, dir, scope, completedLast);
     if (!move) return;
     setIndentError(false);
     persistTaskIndent(id, move, tasksRef.current, setTasks, invalidate, () => {

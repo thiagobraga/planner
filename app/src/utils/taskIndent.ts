@@ -10,12 +10,14 @@ export function shareTaskNestingScope(a: Task, b: Task, datedList: boolean): boo
 }
 
 export function resolveTaskIndent(
-  visibleTasks: Task[], id: string, direction: 1 | -1, scope: TaskOrderScope,
+  visibleTasks: Task[], id: string, direction: 1 | -1, scope: TaskOrderScope, completedLast = false,
 ): TaskIndentMove | null {
   const task = visibleTasks.find((item) => item.id === id);
   if (!task) return null;
   const sameList = visibleTasks.filter((item) => shareTaskNestingScope(item, task, scope.kind === 'day'));
   const rows = flattenTasks(sameList);
+  // Tab nests under the sibling shown above, which completed-last moves; positions stay in stored order.
+  const shownRows = completedLast ? flattenTasks(sameList, { completedLast }) : rows;
   const index = rows.findIndex((row) => row.id === id);
   if (index < 0) return null;
   const current = rows[index]!;
@@ -24,7 +26,8 @@ export function resolveTaskIndent(
   let position: number;
 
   if (direction === 1) {
-    const previous = rows.slice(0, index).reverse().find((row) =>
+    const shownIndex = shownRows.findIndex((row) => row.id === id);
+    const previous = shownRows.slice(0, shownIndex).reverse().find((row) =>
       row.depth === current.depth && row.parentId === current.parentId,
     );
     if (!previous) return null;

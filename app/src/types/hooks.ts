@@ -12,7 +12,7 @@ import type { BoardGroupBy } from './drag';
 
 /** Hook and context value types, extracted from their implementations. */
 
-export type VisibilityPreferenceKey = 'hideCompletedTasks' | 'showNotes';
+export type VisibilityPreferenceKey = 'hideCompletedTasks' | 'showNotes' | 'moveCompletedToEnd';
 
 export interface VisibilityPreferenceUpdate {
   key: VisibilityPreferenceKey;

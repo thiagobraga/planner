@@ -23,11 +23,13 @@ import { usePreferences } from '../hooks/usePreferences';
 import { useDailySync } from '../hooks/useDailySync';
 import { useDailyTaskActions } from '../hooks/useDailyTaskActions';
 import { useI18n } from '../i18n/I18nContext';
-import { fetchCollections, fetchCollectionView, apiMoveTask, apiMoveTaskToCollection } from '../api/client';
-import { apiToTask, buildSections, dateFromISO, dayLabel, flattenDaily, movedToCollection, splitPreviewSections, toReorganizeSections } from '../utils/dailySections';
+import { fetchCollectionView } from '../api/client';
+import { apiToTask, buildSections, dateFromISO, dayLabel, flattenDaily, splitPreviewSections, toReorganizeSections } from '../utils/dailySections';
 import { useColumnLimits } from '../hooks/useColumnLimits';
 import { useDailyColumns } from '../hooks/useDailyColumns';
 import { listDays } from '../utils/dailyListDays';
+import { useCompletedLast } from '../hooks/useCompletedLast';
+import { useDailyMoveActions } from '../hooks/useDailyMoveActions';
 import { useDailyView } from '../hooks/useDailyView';
 import type { ApiDailyView, DaySection } from '../types/daily';
 import type { ViewLayout } from '../types/view';
@@ -47,6 +49,7 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
   const [now, setNow] = useState(() => new Date());
   const todayKey = useMemo(() => fmtISOInTimeZone(now, prefs?.timeZone), [now, prefs?.timeZone]);
   const view = useDailyView(layout, prefs, todayKey);
+  const completedLast = useCompletedLast(layout);
   const monthLog = layout === 'list' && view.range === 'month';
 
   const dateFormat = prefs?.dateFormat ?? 'MMM DD ddd';
@@ -179,6 +182,7 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
     tasks: allTasks,
     setTasks: setAllTasks,
     scope: { kind: 'day', dueDate: todayKey },
+    completedLast,
     onError: () => {
       setIndentError(true);
       refreshDaily();
@@ -192,12 +196,6 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
     },
   });
 
-  // Only the move submenu lists collections; rows name their own.
-  const { data: collections = [] } = useQuery({
-    queryKey: ['collections'],
-    queryFn: fetchCollections,
-    enabled: contextMenu !== null,
-  });
   // Daily spans collections, so each row states which one it belongs to.
   const renderBadge = useCallback((task: Task) => {
     if (!task.collectionName || task.collectionIsInbox) return null;
@@ -205,41 +203,16 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
   }, []);
 
   const handleRightClick: TaskListContextMenuHandler = useCallback(
-    (id, position, visibleTasks, scope) => {
+    (id, position, visibleTasks, scope, listCompletedLast) => {
       setSelectedId(id);
-      setContextMenu({ taskId: id, position, visibleTasks, scope });
+      setContextMenu({ taskId: id, position, visibleTasks, scope, completedLast: listCompletedLast });
     },
     [setSelectedId],
   );
 
-  const handleAssignCollection = useCallback(
-    (taskId: string, collectionId: string) => {
-      const [target, task] = [collections.find((c) => c.id === collectionId), allTasks.find((t) => t.id === taskId)];
-      if (!target || !task || task.collectionId === collectionId) return;
-      setAllTasks((prev) => prev.map((t) => (t.id === taskId ? movedToCollection(t, target) : t)));
-      void apiMoveTaskToCollection(task, collectionId).then(refreshDaily, refreshDaily); // refetch: subtasks move too
-    },
-    [allTasks, collections, refreshDaily, setAllTasks],
-  );
-
-  const handleMoveStatus = useCallback(
-    (task: Task, statusId: string | null) => {
-      if (!task.collectionId || task.parentTaskId) return;
-      apiMoveTask(task.id, {
-        parentTaskId: null,
-        collectionId: task.collectionId,
-        statusId,
-        scope: { kind: 'status', collectionId: task.collectionId, statusId },
-        position: Number.MAX_SAFE_INTEGER,
-      })
-        .then(() => {
-          refreshDaily();
-          qc.invalidateQueries({ queryKey: ['collection', task.collectionId] });
-        })
-        .catch(() => refreshDaily());
-    },
-    [qc, refreshDaily],
-  );
+  const { collections, handleAssignCollection, handleMoveStatus } = useDailyMoveActions({
+    menuOpen: contextMenu !== null, allTasks, setAllTasks, refreshDaily,
+  });
 
   // Keep redistributed future dates visible even when they extend past this week.
   const preview = useMemo(
@@ -280,6 +253,7 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
   const taskListProps = {
     activeDragId,
     editingId,
+    completedLast,
     renderBadge,
     onStartEdit: handleStartEdit,
     onEditCommit: handleEditCommit,

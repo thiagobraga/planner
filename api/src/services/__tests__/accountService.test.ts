@@ -82,6 +82,7 @@ describe("exportUserData", () => {
             locale: "pt-BR",
             date_format: "DD/MM ddd",
             date_display_format: "text",
+            move_completed_to_end: false,
           },
         ],
       })
@@ -248,6 +249,7 @@ describe("exportUserData", () => {
       locale: "pt-BR",
       dateFormat: "DD/MM ddd",
       dateDisplayFormat: "text",
+      moveCompletedToEnd: false,
     });
     expect(exported.collections).toHaveLength(1);
     expect(exported.collections[0]?.name).toBe("Inbox");
