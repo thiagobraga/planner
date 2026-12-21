@@ -5,7 +5,7 @@ import { renderWithProviders } from '../../../test/render';
 import { TaskDetailHost } from '../TaskDetailHost';
 import { clearDocumentDrafts } from '../../../hooks/useDocumentDraft';
 import { openTaskDetails, useTaskDetailStore } from '../../../stores/taskDetailStore';
-import type { TaskDetailDto, TaskDetailItem } from '../../../contracts/taskDetail';
+import type { TaskDetailDto, TaskDetailItem, TaskDetailTask } from '../../../contracts/taskDetail';
 
 vi.mock('../../../utils/socket', () => ({ getSocketId: () => 'socket-1', getSocket: () => ({ on: vi.fn(), off: vi.fn() }) }));
 vi.mock('../../../utils/authEvents', () => ({ notifyUnauthorized: () => {} }));
@@ -26,13 +26,17 @@ const item = (id: string, title: string, parentTaskId: string | null, extra: Par
   priority: 4, dueDate: null, deadlineDate: null, orderValue: 0, depth: 0, ...extra,
 });
 
-const COLLECTION = { id: 'col', name: 'Work' };
+const openTask = (id: string, title: string, parentTaskId: string | null, extra: Partial<TaskDetailTask> = {}): TaskDetailTask => ({
+  ...item(id, title, parentTaskId), dueTime: null, endTime: null, durationMinutes: null, deadlineTime: null, recurrenceRule: null, labels: [], ...extra,
+});
+
+const COLLECTION = { id: 'col', name: 'Work', color: '#7a9e7e' };
 const STATUS = { id: 'st1', name: 'In progress', color: '#7ea2d6' };
 
 const details: Record<string, TaskDetailDto> = {
   [ROOT]: {
-    task: item(ROOT, 'Plan the slice', null, { statusId: STATUS.id }),
-    collection: COLLECTION, status: STATUS,
+    task: openTask(ROOT, 'Plan the slice', null, { statusId: STATUS.id, sectionId: 'sec1' }),
+    collection: COLLECTION, section: { id: 'sec1', name: 'Backlog' }, status: STATUS,
     ancestors: [], claim: null,
     descendants: [
       item(CHILD, 'Write tests', ROOT, { orderValue: 1 }),
@@ -41,15 +45,15 @@ const details: Record<string, TaskDetailDto> = {
       item('n1', 'Context note', ROOT, { orderValue: 3, type: 'note' }),
     ],
   },
-  [CHILD]: { task: item(CHILD, 'Write tests', ROOT), collection: COLLECTION, status: null, ancestors: [{ id: ROOT, title: 'Plan the slice' }], claim: null, descendants: [item('c3', 'Unit level', CHILD)] },
+  [CHILD]: { task: openTask(CHILD, 'Write tests', ROOT), collection: COLLECTION, section: null, status: null, ancestors: [{ id: ROOT, title: 'Plan the slice' }], claim: null, descendants: [item('c3', 'Unit level', CHILD)] },
   [CLAIMED]: {
-    task: item(CLAIMED, 'Agent work', null), collection: COLLECTION, status: null, ancestors: [], descendants: [],
+    task: openTask(CLAIMED, 'Agent work', null), collection: COLLECTION, section: null, status: null, ancestors: [], descendants: [],
     claim: { label: 'Agent Alpha', actorType: 'token', claimedAt: '2026-11-20T12:00:00Z', expiresAt: '2099-01-01T12:30:00Z' },
   },
-  [EMPTY]: { task: item(EMPTY, 'Lonely task', null), collection: COLLECTION, status: null, ancestors: [], claim: null, descendants: [] },
-  [UNSUPPORTED]: { task: item(UNSUPPORTED, 'Future doc', null), collection: COLLECTION, status: null, ancestors: [], claim: null, descendants: [] },
+  [EMPTY]: { task: openTask(EMPTY, 'Lonely task', null), collection: COLLECTION, section: null, status: null, ancestors: [], claim: null, descendants: [] },
+  [UNSUPPORTED]: { task: openTask(UNSUPPORTED, 'Future doc', null), collection: COLLECTION, section: null, status: null, ancestors: [], claim: null, descendants: [] },
   [EMBED]: {
-    task: item(EMBED, 'Embedded plan', null), collection: COLLECTION, status: null,
+    task: openTask(EMBED, 'Embedded plan', null), collection: COLLECTION, section: null, status: null,
     ancestors: [], claim: null,
     descendants: [item(LINKED, 'Linked in prose', EMBED, { orderValue: 1 }), item(LOOSE, 'Loose subtask', EMBED, { orderValue: 2 })],
   },
@@ -349,6 +353,22 @@ describe('TaskDetailPanel', () => {
   it('explains a missing or forbidden item instead of rendering an empty panel', async () => {
     renderAt(MISSING);
     expect(await screen.findByRole('alert')).toHaveTextContent('does not exist or you do not have access');
+  });
+
+  it('shows the collection as a chip with its color and section, like the Daily list', async () => {
+    renderAt(ROOT);
+    const properties = within(await loadedPanel()).getByRole('region', { name: 'Properties' });
+    const name = within(properties).getByText('Work');
+    const chip = name.closest('.ui-collection-chip') as HTMLElement;
+    expect(within(chip).getByText('Backlog')).toBeInTheDocument();
+    expect(chip.querySelector('.ui-collection-chip-dot')).toHaveStyle({ backgroundColor: '#7a9e7e' });
+  });
+
+  it('shows the collection chip without a section part when the task has none', async () => {
+    renderAt(EMPTY);
+    const properties = within(await loadedPanel()).getByRole('region', { name: 'Properties' });
+    const chip = within(properties).getByText('Work').closest('.ui-collection-chip') as HTMLElement;
+    expect(chip.querySelector('.ui-collection-chip-section')).toBeNull();
   });
 
   it('does not fetch collections or statuses when opening or switching cards', async () => {

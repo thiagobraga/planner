@@ -2,8 +2,9 @@ import { useContext, useId, useState, type CSSProperties } from 'react';
 import { DateDisplayContext } from '../../contexts/DateDisplayContext';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatDueDate } from '../../utils/formatDueDate';
-import type { TaskDetailClaim, TaskDetailCollection, TaskDetailItem, TaskDetailStatus } from '../../contracts/taskDetail';
+import type { TaskDetailClaim, TaskDetailCollection, TaskDetailItem, TaskDetailSection, TaskDetailStatus } from '../../contracts/taskDetail';
 import type { TranslationKey } from '../../i18n/catalogs';
+import { CollectionChip } from '../ui/Chip';
 
 const TYPE_LABEL: Record<TaskDetailItem['type'], TranslationKey> = { task: 'detail.typeTask', note: 'detail.typeNote', event: 'detail.typeEvent' };
 
@@ -11,12 +12,14 @@ const TYPE_LABEL: Record<TaskDetailItem['type'], TranslationKey> = { task: 'deta
 export function DetailProperties({
   task,
   collection,
+  section,
   status,
   progress,
   claim,
 }: {
   task: TaskDetailItem;
   collection: TaskDetailCollection;
+  section: TaskDetailSection | null;
   status: TaskDetailStatus | null;
   progress: { done: number; total: number };
   claim: TaskDetailClaim | null;
@@ -38,7 +41,7 @@ export function DetailProperties({
           </>
         )}
         <dt>{t('detail.collection')}</dt>
-        <dd>{collection.name || <span className="detail-muted">…</span>}</dd>
+        <dd><CollectionChip name={collection.name} color={collection.color} section={section?.name} /></dd>
         <dt>{t('detail.progress')}</dt>
         <dd>{progress.total === 0
           ? <span className="detail-muted">{t('detail.noSubtasks')}</span>
