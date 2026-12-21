@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.46.1](https://github.com/thiagobraga/planner/compare/v0.46.0...v0.46.1) (2026-12-21)
+
+
+### Fixed
+
+* **collections:** align mobile tree rows with the heading edge ([5b1499d](https://github.com/thiagobraga/planner/commit/5b1499ddabe86f640857032cb3c39a9806e4b30e))
+* **collections:** keep mobile tree heading and rows on the dot grid ([f28ecc4](https://github.com/thiagobraga/planner/commit/f28ecc4a64857aabcf498ac455853a6391906b49))
+
+
+### Style
+
+* **collections:** widen sidebar column to 240px ([1c70732](https://github.com/thiagobraga/planner/commit/1c70732a815a0a21673572136590ff93316d6dd2))
+
 ## [0.46.0](https://github.com/thiagobraga/planner/compare/v0.45.0...v0.46.0) (2026-12-19)
 
 
