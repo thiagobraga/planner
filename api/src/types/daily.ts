@@ -1,7 +1,8 @@
 import type { formatTask } from "../services/viewService.js";
-import type { ColumnRequest } from "./columnPage.js";
+import type { ColumnRequest, LeafProgress } from "./columnPage.js";
 
-export type DailyTask = ReturnType<typeof formatTask>;
+/** `progress` comes with a column (board) request only. */
+export type DailyTask = ReturnType<typeof formatTask> & { progress?: LeafProgress };
 
 export interface ViewPreferencesRow {
   time_zone: string;

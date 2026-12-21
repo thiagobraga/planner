@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import crypto from "node:crypto";
 import pool from "../../db/pool.js";
 import { createTask } from "../taskService.js";
-import { getCollectionView } from "../viewService.js";
+import { getCollectionView, getInboxView } from "../viewService.js";
 import { getDailyView } from "../dailyService.js";
 import { parseColumnRequest } from "../columnViews.js";
 
@@ -71,6 +71,40 @@ describe("column limits on views (real PostgreSQL)", () => {
     expect(titles(view.overdue).sort()).toEqual(["done overdue", "recent"]);
     expect(titles(view.days[0].tasks)).toEqual(["today 1"]);
     expect(view.columnTotals).toEqual({ migrate: 2, "day:2026-12-13": 2 });
+  });
+
+  it("gives each board card its leaf progress, completed and nested leaves included", async () => {
+    const card = await add("Card", 0);
+    const done = await add("done leaf", 1000, { parentTaskId: card.id });
+    const branch = await add("branch", 2000, { parentTaskId: card.id });
+    const nestedDone = await add("nested done", 3000, { parentTaskId: branch.id });
+    await add("nested open", 4000, { parentTaskId: branch.id });
+    await add("a note", 5000, { parentTaskId: card.id, type: "note" });
+    await add("Lone card", 6000);
+    await pool.query(`UPDATE tasks SET is_completed = true WHERE id = ANY($1::uuid[])`, [[done.id, nestedDone.id]]);
+
+    const board = await getCollectionView(userId, collectionId, NOW, { columns: { groupBy: "section", limits: {} } });
+    const list = await getCollectionView(userId, collectionId, NOW);
+
+    const row = (title: string) => board.tasks.find((task) => task.title === title);
+    expect(row("Card")).toMatchObject({ progress: { done: 2, total: 3 } });
+    expect(row("Lone card")).toMatchObject({ progress: { done: 0, total: 0 } });
+    expect(list.tasks[0]).not.toHaveProperty("progress");
+
+    await pool.query(`UPDATE collections SET is_inbox = true WHERE id = $1`, [collectionId]);
+    const inbox = await getInboxView(userId, NOW, { columns: { groupBy: "section", limits: {} } });
+    expect(inbox.tasks.find((task) => task.title === "Card")).toMatchObject({ progress: { done: 2, total: 3 } });
+  });
+
+  it("counts a Daily card's undated subtasks the view leaves out", async () => {
+    const card = await add("dated card", 0, { dueDate: "2026-12-13" });
+    const done = await add("undated done", 1000, { parentTaskId: card.id });
+    await add("undated open", 2000, { parentTaskId: card.id });
+    await pool.query(`UPDATE tasks SET is_completed = true WHERE id = $1`, [done.id]);
+
+    const view = await getDailyView(userId, "2026-12-13", "2026-12-13", NOW, { columns: { groupBy: "day", limits: {} } });
+
+    expect(view.days[0].tasks.map((task) => [task.title, task.progress])).toEqual([["dated card", { done: 1, total: 2 }]]);
   });
 });
 

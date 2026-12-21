@@ -3,7 +3,7 @@ import pool from "../db/pool.js";
 import { AppError } from "../utils/AppError.js";
 import { listSections } from "./sectionService.js";
 import { attachLabels } from "./labelService.js";
-import { pageBoardTasks } from "./columnViews.js";
+import { pageBoardTasks, withLeafProgress } from "./columnViews.js";
 import type { Status } from "../types/status.js";
 import { formatTimeFields } from "../utils/taskTime.js";
 import type { ViewTaskRow as TaskRow } from "../types/task.js";
@@ -162,7 +162,7 @@ export async function getInboxView(userId: string, now: Date = new Date(), optio
   const page = options.columns && pageBoardTasks(allTasks, options.columns, boardMetadata.boardOrder);
 
   return {
-    tasks: page ? page.rows : allTasks,
+    tasks: page ? await withLeafProgress(page.rows) : allTasks,
     ...(page && { columnTotals: page.columnTotals }),
     collectionId: null,
     inboxCollectionId: inboxCollection?.id,
@@ -209,7 +209,7 @@ export async function getCollectionView(userId: string, collectionId: string, no
       color: collection.color,
       isInbox: collection.is_inbox,
     },
-    tasks: page ? page.rows : allTasks,
+    tasks: page ? await withLeafProgress(page.rows) : allTasks,
     ...(page && { columnTotals: page.columnTotals }),
     collectionId,
     sections,

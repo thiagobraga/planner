@@ -35,3 +35,9 @@ export interface ColumnPage<T> {
   /** Top-level rows per column before slicing. */
   columnTotals: Record<string, number>;
 }
+
+/** Done and total leaf tasks under a board card, completed ones included. */
+export interface LeafProgress {
+  done: number;
+  total: number;
+}
