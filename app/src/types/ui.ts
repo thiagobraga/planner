@@ -66,6 +66,15 @@ export interface ProgressBarProps {
   className?: string;
 }
 
+export interface SubtasksCaretProps {
+  expanded: boolean;
+  label: string;
+  onToggle: () => void;
+  /** Id of the list the caret shows and hides. */
+  controls?: string;
+  className?: string;
+}
+
 export interface CollectionChipProps {
   name: string;
   /** Literal CSS color value (hex/rgb(a)/hsl(a)); falls back to ink-light. */
