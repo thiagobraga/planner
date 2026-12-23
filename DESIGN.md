@@ -324,6 +324,7 @@ Mostly flat. Depth is carried first by three quiet mechanisms: (1) tint, by step
 
 Every field where a task is typed (`NaturalInputField`) shows what it understood while the user writes.
 
+- **Keys:** `#` introduces a tag, spelled as the task row shows it. `@` introduces a collection, which has no symbol on screen. A number alone (`#630`) and an unknown `@name` stay in the title.
 - **Tint:** Recognised words get Dot Grey at 70% alpha behind them, 3px radius. The text colour does not change, and neighbouring parts stay separate. The tint never moves the text or the caret.
 - **Slots:** A row of eight below the text, always in this order: date, time, duration, deadline, collection, tag, priority, repeat. Icons: `Calendar`, `Clock`, `Hourglass`, `AlarmClock`, `Folder`, `Tag`, `Flag`, `Repeat`. The row wraps when it does not fit.
 - **Empty slot:** The 12px icon alone, Ink Light at 45%.
