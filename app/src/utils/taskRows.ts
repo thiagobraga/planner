@@ -60,7 +60,7 @@ export function withoutSubtree(rows: Task[], id: string): Task[] {
 export function settleEditedRow(rows: Task[], before: Task, saved: Task): Task[] {
   const { dueDate, collectionId, collectionName, collectionColor, collectionIsInbox, sectionId, sectionName, statusId } = saved;
   const carried = {
-    ...(dueDate !== before.dueDate && { dueDate }),
+    ...(dueDate?.slice(0, 10) !== before.dueDate?.slice(0, 10) && { dueDate }),
     ...(collectionId !== before.collectionId && {
       collectionId, collectionName, collectionColor, collectionIsInbox, sectionId, sectionName, statusId,
     }),
