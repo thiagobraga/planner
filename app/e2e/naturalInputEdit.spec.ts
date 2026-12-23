@@ -55,10 +55,10 @@ test('a date and a tag typed into a title light their slots and land on the row'
   await page.goto(`/collection/${collection.id}`);
   const updates = updatesOf(page, rent);
   const tag = typedName('bills');
-  await typeAtTheEndOf(page, rent, ` tomorrow @${tag}`);
+  await typeAtTheEndOf(page, rent, ` tomorrow #${tag}`);
 
   const { iso, label } = tomorrow();
-  await expect(page.locator('mark')).toHaveText(['tomorrow', `@${tag}`]);
+  await expect(page.locator('mark')).toHaveText(['tomorrow', `#${tag}`]);
   await expect(slots(page)).toContainText(label);
   await expect(slots(page)).toContainText(tag);
   await page.keyboard.press('Enter');
@@ -90,8 +90,8 @@ test('a typed collection takes the row out of the list', async ({ api, page }) =
   const name = typedName('work');
   const other = await api.createCollection({ name, color: '#65788a' });
   await page.goto(`/collection/${collection.id}`);
-  await typeAtTheEndOf(page, rent, ` #${name}`);
-  await expect(page.locator('mark')).toHaveText([`#${name}`]);
+  await typeAtTheEndOf(page, rent, ` @${name}`);
+  await expect(page.locator('mark')).toHaveText([`@${name}`]);
   await page.keyboard.press('Enter');
   await expect(taskRow(page, rent)).toHaveCount(0);
 
@@ -105,7 +105,7 @@ test('a tag typed into a Daily title joins the tags that Daily does not load', a
   await api.patch(`/tasks/${rent.id}`, { dueDate: new Date().toISOString().slice(0, 10) });
   await page.goto('/daily/list');
   const tag = typedName('bills');
-  await typeAtTheEndOf(page, rent, ` @${tag}`);
+  await typeAtTheEndOf(page, rent, ` #${tag}`);
   await expect(slots(page)).toContainText(tag);
   await page.keyboard.press('Enter');
 
@@ -149,7 +149,7 @@ test('the title of the detail panel saves a date and a tag next to the tags of t
   const tag = typedName('bills');
   await title.click();
   await page.keyboard.press('End');
-  await page.keyboard.type(` tomorrow @${tag}`);
+  await page.keyboard.type(` tomorrow #${tag}`);
   await expect(slots(page)).toBeVisible();
   await page.keyboard.press('Enter');
 

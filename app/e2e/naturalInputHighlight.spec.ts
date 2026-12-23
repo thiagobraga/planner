@@ -4,7 +4,7 @@ import type { Preferences } from '../src/types/api';
 
 test.use({ storageState: STORAGE_STATE_PATH });
 
-const SENTENCE = 'review the yearly budget with anna every monday at 9am for 30min by fri @finance p1 and call Tomás';
+const SENTENCE = 'review the yearly budget with anna every monday at 9am for 30min by fri #finance p1 and call Tomás';
 
 /** The largest distance between a letter in the field and the same letter in the tint behind it. */
 function largestOffset(page: Page): Promise<number> {
