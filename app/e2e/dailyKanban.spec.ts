@@ -111,7 +111,7 @@ test('Daily board retains scheduled cards while keeping Migrate scoped to Daily 
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     const futureColumn = page.locator('[data-column-id^="day:"]').first();
     const futureDate = (await futureColumn.getAttribute('data-column-id'))!.slice(4);
-    const futureTitle = `Prepare next week ${suffix}`;
+    const futureTitle = `Prepare the offsite ${suffix}`;
     await futureColumn.getByRole('button', { name: 'New task…', exact: true }).click();
     await futureColumn.getByRole('textbox', { name: 'Task title' }).fill(futureTitle);
     const futureResponse = page.waitForResponse((response) => response.url().endsWith('/api/v1/tasks') && response.request().method() === 'POST');

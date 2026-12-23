@@ -71,7 +71,8 @@ export function BoardCardComposer({ onCreate }: Pick<TaskAddInputProps, 'onCreat
             />
           </div>
           {hasFailed && <p role="alert">{t('board.addTaskFailed')}</p>}
-          <div className="daily-board-editor-actions">
+          {/* Taking focus from the field would close its icon row and move these buttons from under the pointer. */}
+          <div className="daily-board-editor-actions" onMouseDown={(event) => event.preventDefault()}>
             <button className="daily-board-editor-save" type="submit" disabled={isSaving || !text.trim()}>{t('common.save')}</button>
             <button className="daily-board-editor-cancel" type="button" disabled={isSaving} onClick={close}>{t('common.cancel')}</button>
           </div>

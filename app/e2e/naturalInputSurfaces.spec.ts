@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, STORAGE_STATE_PATH, test } from './fixtures/api';
 import { chooseView } from './fixtures/view';
-import { setGroupBy, uniqueName } from './specs/board/helpers';
+import { openBoard, setGroupBy, uniqueName } from './specs/board/helpers';
 import type { ApiCollection, ApiTask } from '../src/api/client';
 
 test.use({ storageState: STORAGE_STATE_PATH });
@@ -11,7 +11,7 @@ const SENTENCE = 'pay rent tomorrow !!';
 let collection: ApiCollection;
 
 test.beforeEach(async ({ api }) => {
-  await api.patch('/preferences', { locale: 'en', timeZone: 'UTC' });
+  await api.patch('/preferences', { locale: 'en', timeZone: 'UTC', dateDisplayFormat: 'numeric' });
   collection = await api.createCollection({ name: uniqueName('Surfaces'), color: '#65788a' });
 });
 
@@ -72,6 +72,27 @@ test('a kanban column gives way to a typed priority', async ({ page }) => {
   const created = await typeTask(page, column(3).getByRole('textbox', { name: 'New task…' }));
   await expectDateAndPriority(column(2).locator(`[data-task-id="${created.id}"]`));
   await expect(column(3)).not.toContainText('pay rent');
+});
+
+test('the buttons of a new card answer the first click while the icon row is open', async ({ page }) => {
+  await openBoard(page, collection.id);
+  await setGroupBy(page, 'Priority');
+  const column = page.locator('[data-column-id="priority:3"]');
+  const field = column.getByRole('textbox', { name: 'Task title' });
+  const openCard = async () => {
+    await column.getByRole('button', { name: 'New task…', exact: true }).click();
+    await field.fill('pay rent tomorrow');
+    await expect(column.getByRole('group', { name: 'Recognized in the text' })).toBeVisible();
+  };
+
+  await openCard();
+  await column.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(field).toHaveCount(0);
+
+  await openCard();
+  await column.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(column.getByRole('heading', { name: 'pay rent', exact: true })).toBeVisible();
+  await expect(field).toHaveCount(0);
 });
 
 test('a subtask saves a typed date and priority', async ({ api, page }) => {
