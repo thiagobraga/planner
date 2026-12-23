@@ -1,4 +1,4 @@
-FROM node:26.14.0-alpine3.24 AS build
+FROM node:26.15.0-alpine3.24 AS build
 WORKDIR /app
 # Lockfile first so the npm ci layer survives source-only changes.
 COPY --chown=node:node app/package.json app/package-lock.json app/.npmrc ./
@@ -7,7 +7,7 @@ COPY --chown=node:node app ./
 COPY --chown=node:node CHANGELOG.md /CHANGELOG.md
 RUN npm run build && npm cache clean --force
 
-FROM node:26.14.0-alpine3.24 AS development
+FROM node:26.15.0-alpine3.24 AS development
 WORKDIR /app
 # Chromium for Playwright e2e tests (playwright.config.ts pins it via
 # PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH and always launches with --no-sandbox).
@@ -20,7 +20,7 @@ EXPOSE 5173
 ENTRYPOINT ["/entrypoint.sh"]
 CMD ["npm", "run", "dev"]
 
-FROM nginx:1.31.10-alpine AS production
+FROM nginx:1.31.11-alpine AS production
 # CI passes a fresh value per run so this layer is never served from the
 # buildx cache - otherwise the image keeps whatever Alpine patches existed
 # when the layer was first cached.

@@ -1,4 +1,4 @@
-FROM node:26.14.0-alpine3.24 AS build
+FROM node:26.15.0-alpine3.24 AS build
 WORKDIR /workspace/site
 COPY --chown=node:node site/package.json site/package-lock.json site/.npmrc ./
 RUN npm ci
@@ -8,7 +8,7 @@ ARG VITE_APP_URL=https://planner.thiagobraga.dev
 ENV VITE_APP_URL=$VITE_APP_URL
 RUN npm run build && npm cache clean --force
 
-FROM node:26.14.0-alpine3.24 AS development
+FROM node:26.15.0-alpine3.24 AS development
 WORKDIR /workspace/site
 RUN apk upgrade --no-cache && apk add --no-cache chromium \
     && mkdir -p node_modules && chown -R node:node /workspace
@@ -26,7 +26,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
 ENTRYPOINT ["/entrypoint.sh"]
 CMD ["npm", "run", "dev"]
 
-FROM nginx:1.31.10-alpine AS production
+FROM nginx:1.31.11-alpine AS production
 ARG APK_REFRESH
 RUN apk upgrade --no-cache
 COPY --from=build /workspace/site/dist /usr/share/nginx/html
