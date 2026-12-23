@@ -1,45 +1,16 @@
-import { useCallback, useState, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react';
+import { useCallback, useState, type Dispatch, type SetStateAction } from 'react';
 import { apiCreateTask, apiDeleteTask, apiToggleTask, apiUpdateTask } from '../api/client';
-import type { ApiTask } from '../types/api';
 import type { Task, TaskSchedule } from '../types/task';
 import type { TaskIndentHandler } from '../types/taskIndent';
-import { nextOrderValue } from '../utils/order';
 import { extractNaturalDate } from '../utils/date';
 import { resolveTaskIndent } from '../utils/taskIndent';
 import { persistTaskIndent } from '../utils/persistTaskIndent';
-import { applySchedule, scheduleFieldsFromApi, withTimeZones } from '../utils/taskTime';
-import { blurOnEscape } from '../utils/editableText';
+import { apiToTask, tempId } from '../utils/taskRows';
+import { applySchedule, withTimeZones } from '../utils/taskTime';
 import { confirmTaskDelete, holdsWork } from '../utils/deleteGuard';
 import { useI18n } from '../i18n/I18nContext';
 import { focusAfterDelete } from '../utils/focusAfterDelete';
-
-let tempCounter = 0;
-function tempId() {
-  return `temp-${++tempCounter}`;
-}
-
-export function apiToTask(t: ApiTask): Task {
-  return {
-    id: t.id,
-    title: t.title,
-    description: t.description,
-    priority: t.priority,
-    collectionId: t.collectionId,
-    sectionId: t.sectionId,
-    statusId: t.statusId,
-    parentTaskId: t.parentTaskId ?? undefined,
-    dueDate: t.dueDate ?? undefined,
-    ...scheduleFieldsFromApi(t),
-    isCompleted: t.isCompleted,
-    orderValue: t.orderValue,
-    labels: t.labels,
-    indent: t.depth,
-    type: t.type,
-    // Siblings with equal order values fall back to creation time; without it
-    // every tie resolves arbitrarily.
-    createdAt: t.createdAt,
-  };
-}
+import { useListTaskCreate } from './useListTaskCreate';
 
 function calculateMidpointOrder(taskList: Task[], index: number, type: 'above' | 'below') {
   const current = taskList[index].orderValue;
@@ -63,97 +34,11 @@ export function useCollectionTasks(opts: {
   const { id, locale, tasks, setTasks, hideCompletedTasks, includeCompleted, invalidate } = opts;
   const { t } = useI18n();
 
-  const [input, setInput] = useState('');
   const [editingId, setEditingId] = useState<string | undefined>();
-  const [sectionTaskInput, setSectionTaskInput] = useState<Record<string, string>>({});
   const [, setSelectedId] = useState<string>();
   const [indentError, setIndentError] = useState(false);
 
-  const handleAddAtEnd = useCallback(
-    (text: string) => {
-      const trimmed = text.trim();
-      if (!trimmed) return;
-      const tid = tempId();
-      setInput('');
-      const extracted = extractNaturalDate(trimmed, undefined, locale);
-
-      setTasks((prev) => [
-        ...prev,
-        { id: tid, title: extracted.title, priority: 4, isCompleted: false, orderValue: nextOrderValue(prev), type: 'task' },
-      ]);
-      apiCreateTask({
-        title: extracted.title,
-        priority: 4,
-        collectionId: id,
-        dueDate: extracted.dueDate,
-        recurrenceRule: extracted.recurrenceRule,
-      })
-        .then((created) => {
-          setTasks((prev) => prev.map((t) => (t.id === tid ? apiToTask(created) : t)));
-        })
-        .catch(() => {
-          setTasks((prev) => prev.filter((t) => t.id !== tid));
-          invalidate();
-        });
-    },
-    [id, invalidate, locale, setTasks],
-  );
-
-  const handleAddSectionTask = useCallback(
-    (sectionId: string, text: string) => {
-      const trimmed = text.trim();
-      if (!trimmed) return;
-      const tid = tempId();
-      setSectionTaskInput((prev) => ({ ...prev, [sectionId]: '' }));
-      const extracted = extractNaturalDate(trimmed, undefined, locale);
-
-      setTasks((prev) => [
-        ...prev,
-        { id: tid, title: extracted.title, priority: 4, isCompleted: false, orderValue: nextOrderValue(prev), type: 'task', sectionId },
-      ]);
-      apiCreateTask({
-        title: extracted.title,
-        priority: 4,
-        collectionId: id,
-        sectionId,
-        dueDate: extracted.dueDate,
-        recurrenceRule: extracted.recurrenceRule,
-      })
-        .then((created) => {
-          setTasks((prev) => prev.map((t) => (t.id === tid ? apiToTask(created) : t)));
-        })
-        .catch(() => {
-          setTasks((prev) => prev.filter((t) => t.id !== tid));
-          invalidate();
-        });
-    },
-    [id, invalidate, locale, setTasks],
-  );
-
-  /** A leading '-' opens a note instead of a task, as it does on Daily. */
-  const handleAddNoteKeyDown = useCallback(
-    (e: KeyboardEvent<HTMLDivElement>): boolean => {
-      blurOnEscape(e);
-      if (e.key !== '-' || input !== '') return false;
-      e.preventDefault();
-
-      const tid = tempId();
-      setTasks((prev) => [
-        ...prev,
-        {
-          id: tid,
-          title: '',
-          priority: 4,
-          isCompleted: false,
-          orderValue: nextOrderValue(prev),
-          type: 'note',
-        },
-      ]);
-      setEditingId(tid);
-      return true;
-    },
-    [input, setTasks],
-  );
+  const { handleAdd, handleAddNoteKeyDown } = useListTaskCreate({ collectionId: id, setTasks, setEditingId, invalidate });
 
   const handleAddBelow = useCallback(
     (afterId: string) => {
@@ -334,16 +219,11 @@ export function useCollectionTasks(opts: {
   );
 
   return {
-    input,
-    setInput,
     editingId,
-    sectionTaskInput,
-    setSectionTaskInput,
     setSelectedId,
     indentError,
     setIndentError,
-    handleAddAtEnd,
-    handleAddSectionTask,
+    handleAdd,
     handleAddNoteKeyDown,
     handleAddBelow,
     handleAddAbove,

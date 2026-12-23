@@ -75,8 +75,13 @@ export function NaturalInputChipRow({
   const captionKey = `naturalInput.newTag${newTagNames.length > 1 ? 's' : ''}${isEditing ? 'OnEdit' : ''}` as const;
 
   return (
-    // Focus stays in the text field: many fields submit on blur.
-    <div className={className} onMouseDown={(event) => event.preventDefault()}>
+    // Focus stays in the text field, because many fields submit on blur. A click must not reach
+    // the page either: the lists answer one by focusing their own field.
+    <div
+      className={className}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={(event) => event.stopPropagation()}
+    >
       <div
         role="group"
         aria-label={t('naturalInput.recognized')}

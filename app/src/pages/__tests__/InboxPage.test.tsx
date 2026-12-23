@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
 import { typeText } from '../../test/editableText';
 import { describe, it, expect, vi } from 'vitest';
@@ -13,7 +13,6 @@ import { sampleTasks, createdTask } from '../../test/render';
 import { renderPage, inboxList, inboxBeforeEach } from './helpers/inboxHarness';
 import {
   fetchInboxTasks,
-  apiCreateTask,
   apiUpdateTask,
   apiMoveTask,
   apiToggleTask,
@@ -25,6 +24,7 @@ import {
   fetchPreferences,
   fetchCollections,
 } from '../../api/client';
+import { apiCreateTask } from '../../api/tasks';
 import { TaskList } from '../../components/TaskList';
 import { useSync } from '../../hooks/useSync';
 import { useTaskDrag } from '../../hooks/useTaskDrag';
@@ -47,10 +47,14 @@ const mockUseSync = vi.mocked(useSync);
 const mockUseTaskDrag = vi.mocked(useTaskDrag);
 const mockUseSectionDrag = vi.mocked(useSectionDrag);
 
+vi.mock('../../api/tasks', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../api/tasks')>()),
+  apiCreateTask: vi.fn(),
+}));
+
 vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
   fetchInboxTasks: vi.fn(),
-  apiCreateTask: vi.fn(),
   apiUpdateTask: vi.fn(),
   apiMoveTask: vi.fn(),
   apiToggleTask: vi.fn(),
@@ -198,12 +202,7 @@ describe('InboxPage', () => {
       typeText(input, 'Buy groceries');
       fireEvent.keyDown(input, { key: 'Enter' });
 
-      expect(mockApiCreateTask).toHaveBeenCalledWith({
-        title: 'Buy groceries',
-        priority: 4,
-        dueDate: undefined,
-        recurrenceRule: undefined,
-      });
+      await waitFor(() => expect(mockApiCreateTask).toHaveBeenCalledWith({ title: 'Buy groceries', priority: 4 }));
       expect(await screen.findByTestId('task-item-created-1')).toBeInTheDocument();
       expect(input).toBeEmptyDOMElement();
     });
@@ -246,7 +245,8 @@ describe('InboxPage', () => {
       typeText(input, 'Doomed task');
       fireEvent.keyDown(input, { key: 'Enter' });
 
-      await waitFor(() => expect(screen.queryByText('Doomed task')).not.toBeInTheDocument());
+      await waitFor(() => expect(input).toHaveTextContent('Doomed task'));
+      expect(within(screen.getByTestId('task-list-collection:inbox')).queryByText('Doomed task')).not.toBeInTheDocument();
       expect(mockFetchInboxTasks.mock.calls.length).toBeGreaterThanOrEqual(2);
     });
 
@@ -268,7 +268,7 @@ describe('InboxPage', () => {
       typeText(input, 'Call mom');
       fireEvent.blur(input);
 
-      expect(mockApiCreateTask).toHaveBeenCalledWith(expect.objectContaining({ title: 'Call mom' }));
+      await waitFor(() => expect(mockApiCreateTask).toHaveBeenCalledWith(expect.objectContaining({ title: 'Call mom' })));
       expect(await screen.findByTestId('task-item-created-1')).toBeInTheDocument();
       expect(input).toBeEmptyDOMElement();
     });
@@ -290,10 +290,8 @@ describe('InboxPage', () => {
       fireEvent.keyDown(input, { key: 'Enter' });
       fireEvent.blur(input);
 
+      expect(await screen.findByTestId('task-item-created-1')).toBeInTheDocument();
       expect(mockApiCreateTask).toHaveBeenCalledTimes(1);
-      await act(async () => {
-        await mockApiCreateTask.mock.results[0].value;
-      });
     });
 
     it('creates a section task when the section field loses focus', async () => {
@@ -310,12 +308,10 @@ describe('InboxPage', () => {
       typeText(sectionInput, 'Section task');
       fireEvent.blur(sectionInput);
 
+      expect(await screen.findByTestId('task-item-created-1')).toBeInTheDocument();
       expect(mockApiCreateTask).toHaveBeenCalledWith(
         expect.objectContaining({ title: 'Section task', sectionId: 'section-1' }),
       );
-      await act(async () => {
-        await mockApiCreateTask.mock.results[0].value;
-      });
     });
 
     it('starts a note when the leading key is "-"', async () => {
@@ -388,7 +384,8 @@ describe('InboxPage', () => {
 
       typeText(sectionInput, 'Another');
       fireEvent.keyDown(sectionInput, { key: 'Enter' });
-      await waitFor(() => expect(screen.queryByText('Another')).not.toBeInTheDocument());
+      await waitFor(() => expect(sectionInput).toHaveTextContent('Another'));
+      expect(within(screen.getByTestId('task-list-section:section-1')).queryByText('Another')).not.toBeInTheDocument();
     });
 
     it('does nothing when submitting an empty section input', async () => {

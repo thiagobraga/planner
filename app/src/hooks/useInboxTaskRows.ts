@@ -1,39 +1,16 @@
 import { useCallback } from 'react';
 import { apiCreateTask, apiDeleteTask, apiToggleTask, apiUpdateTask } from '../api/client';
-import type { ApiTask } from '../types/api';
 import type { Task, TaskSchedule } from '../types/task';
 import type { TaskIndentHandler } from '../types/taskIndent';
 import { extractNaturalDate } from '../utils/date';
 import { resolveTaskIndent } from '../utils/taskIndent';
 import { persistTaskIndent } from '../utils/persistTaskIndent';
-import { applySchedule, scheduleFieldsFromApi, withTimeZones } from '../utils/taskTime';
+import { apiToTask, tempId } from '../utils/taskRows';
+import { applySchedule, withTimeZones } from '../utils/taskTime';
 import type { InboxTaskRowsOptions } from '../types/inbox';
 import { confirmTaskDelete, holdsWork } from '../utils/deleteGuard';
 import { useI18n } from '../i18n/I18nContext';
 import { focusAfterDelete } from '../utils/focusAfterDelete';
-
-export function apiToTask(t: ApiTask): Task {
-  return {
-    id: t.id,
-    title: t.title,
-    description: t.description,
-    priority: t.priority,
-    collectionId: t.collectionId,
-    sectionId: t.sectionId,
-    statusId: t.statusId,
-    parentTaskId: t.parentTaskId ?? undefined,
-    dueDate: t.dueDate ?? undefined,
-    ...scheduleFieldsFromApi(t),
-    isCompleted: t.isCompleted,
-    orderValue: t.orderValue,
-    labels: t.labels,
-    indent: t.depth,
-    type: t.type,
-    createdAt: t.createdAt };
-}
-
-let tempCounter = 0;
-export function tempId() { return `temp-${++tempCounter}`; }
 
 /** Row-level task actions for the Inbox list: add above/below, rename, convert, schedule, delete, indent, toggle. */
 export function useInboxTaskRows({

@@ -16,16 +16,6 @@ export interface InboxTaskRowsOptions {
   includeCompleted: boolean;
 }
 
-export interface InboxAddOptions {
-  input: string;
-  setInput: Setter<string>;
-  setSectionTaskInput: Setter<Record<string, string>>;
-  setTasks: Setter<Task[]>;
-  setEditingId: Setter<string | undefined>;
-  invalidate: () => Promise<void>;
-  locale: 'en' | 'pt-BR';
-}
-
 export interface InboxDeletingSection {
   id: string;
   name: string;
