@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ApiError,
-  apiCreateTask,
   apiCreateStatus,
   apiMoveTask,
   apiSetCollectionCompletionStatus,
@@ -10,10 +9,12 @@ import {
   apiUpdateSection,
   apiUpdateStatus,
 } from '../../api/client';
+import { createTaskFromDraft } from '../../api/naturalInputCreate';
 import { useI18n } from '../../i18n/I18nContext';
-import { buildColumns, withHidden } from '../../utils/boardColumns';
-import { columnScope } from '../../utils/boardMove';
+import { buildColumnId, buildColumns, columnDefaults, withHidden } from '../../utils/boardColumns';
+import { columnScope, getGroupValue } from '../../utils/boardMove';
 import type { BoardColumn as BoardColumnModel } from '../../types/board';
+import type { NaturalInputSubmission } from '../../types/naturalInput';
 import { useBoardColumnDrag } from '../../hooks/useBoardColumnDrag';
 import { useBoardDrag } from '../../hooks/useBoardDrag';
 import { ConfirmModal } from '../ConfirmModal';
@@ -130,33 +131,33 @@ export function CollectionBoard(props: CollectionBoardProps) {
       .catch(reportError);
   }, [invalidate, props.collectionId, reportError]);
 
-  const handleCreateTask = useCallback(async (title: string, column: BoardColumnModel) => {
+  const handleCreateTask = useCallback(async (submission: NaturalInputSubmission, { value }: BoardColumnModel) => {
+    const { collectionId, groupBy } = props;
     setBoardError(null);
     try {
-      const created = await apiCreateTask({
-        title,
-        collectionId: props.collectionId,
-        priority: props.groupBy === 'priority' ? column.value as number : undefined,
-        sectionId: props.groupBy === 'section' ? column.value as string | null : undefined,
-      });
+      const created = await createTaskFromDraft(submission, { collectionId, ...columnDefaults(groupBy, value) });
+      const landedIn = created.collectionId === collectionId
+        ? columns.find((column) => column.id === buildColumnId(groupBy, getGroupValue(created, groupBy)))
+        : undefined;
       // In a cut column the card goes right below the last one shown, or it stays unseen.
-      if (props.groupBy === 'status' || column.hidden) {
+      if (landedIn?.hidden) {
         await apiMoveTask(created.id, {
           parentTaskId: null,
-          collectionId: props.collectionId,
-          ...(props.groupBy === 'status' ? { statusId: column.value as string } : {}),
-          scope: columnScope(props.groupBy, props.collectionId, column.value),
-          position: column.tasks.length,
-          ...(column.hidden ? { afterTaskId: column.tasks.at(-1)?.id ?? null } : {}),
+          collectionId,
+          scope: columnScope(groupBy, collectionId, landedIn.value),
+          position: landedIn.tasks.length,
+          afterTaskId: landedIn.tasks.at(-1)?.id ?? null,
         });
       }
-      props.limits?.grow(column.id);
+      if (landedIn) props.limits?.grow(landedIn.id);
+      // Its own board can be open in the pane beside this one.
+      else void queryClient.invalidateQueries({ queryKey: ['collection', created.collectionId] });
       await invalidate();
     } catch (error) {
       reportError(error);
       throw error;
     }
-  }, [invalidate, props.collectionId, props.groupBy, props.limits, reportError]);
+  }, [columns, invalidate, props, queryClient, reportError]);
 
   const handleRenameColumn = useCallback((columnId: string, name: string) => {
     const column = columns.find((candidate) => candidate.id === columnId);

@@ -10,6 +10,7 @@ import type { Task } from '../../types/task';
 vi.mock('../../api/client', () => ({ apiMoveTask: vi.fn(), fetchDaily: vi.fn() }));
 
 const card = (id: string): Task => ({ id, title: id, priority: 4, isCompleted: false, orderValue: 0, type: 'task', dueDate: '2026-12-13' });
+const typed = { title: 'new', labelIds: [], newTagNames: [] };
 const full = [{ key: '2026-12-13', label: 'Today', tasks: [card('a'), card('b')] }];
 
 function setup(overrides: Partial<DailyColumnsOptions> = {}) {
@@ -43,7 +44,7 @@ describe('useDailyColumns', () => {
 
   it('places a card added to a cut column below the last one shown, then makes room', async () => {
     const { options, result } = setup();
-    await act(() => result.current.createInColumn('new', '2026-12-13'));
+    await act(() => result.current.createInColumn(typed, '2026-12-13'));
 
     expect(apiMoveTask).toHaveBeenCalledWith('new', expect.objectContaining({ afterTaskId: 'a', position: 1 }));
     expect(options.limits.grow).toHaveBeenCalledWith('day:2026-12-13');
@@ -51,8 +52,24 @@ describe('useDailyColumns', () => {
 
   it('does not move a card added to a column that shows everything', async () => {
     const { result } = setup({ daily: undefined });
-    await act(() => result.current.createInColumn('new', '2026-12-13'));
+    await act(() => result.current.createInColumn(typed, '2026-12-13'));
     expect(apiMoveTask).not.toHaveBeenCalled();
+  });
+
+  it('makes room in the column of the typed day, not the one it was typed into', async () => {
+    const { options, result } = setup({ from: '2026-12-12', createCard: vi.fn().mockResolvedValue(card('new')) });
+    await act(() => result.current.createInColumn(typed, '2026-12-12'));
+
+    expect(apiMoveTask).toHaveBeenCalledWith('new', expect.objectContaining({ dueDate: '2026-12-13', afterTaskId: 'a' }));
+    expect(options.limits.grow).toHaveBeenCalledWith('day:2026-12-13');
+  });
+
+  it('leaves the columns alone when the typed day is not on the board', async () => {
+    const { options, result } = setup({ createCard: vi.fn().mockResolvedValue({ ...card('new'), dueDate: '2026-12-20' }) });
+    await act(() => result.current.createInColumn(typed, '2026-12-13'));
+
+    expect(apiMoveTask).not.toHaveBeenCalled();
+    expect(options.limits.grow).not.toHaveBeenCalled();
   });
 
   it('reorganizes from the whole range, not only the shown cards', async () => {

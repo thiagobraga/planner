@@ -4,6 +4,7 @@ import type { TaskListCallbacks } from './task';
 import type { BoardViewMode } from './board';
 import type { DayColumn, WeekStart } from './utils';
 import type { ColumnLimits } from './columns';
+import type { NaturalInputSubmission } from './naturalInput';
 import type { ApiDailyView, DaySection } from './daily';
 import type { UseReorganizeReturn } from './hooks';
 
@@ -18,7 +19,7 @@ export interface DailyColumnsOptions {
   setSections: (sections: DaySection[]) => void;
   toSections: (view: ApiDailyView) => DaySection[];
   todayKey: string;
-  createCard: (title: string, dueDate?: string) => Promise<Task>;
+  createCard: (submission: NaturalInputSubmission, dueDate?: string) => Promise<Task>;
   refreshDaily: () => void;
   reorg: UseReorganizeReturn;
 }
@@ -30,7 +31,7 @@ export interface DailyBoardColumnProps {
   tasks: ApiTask[];
   allTasks: ApiTask[];
   onToggle?: (taskId: string, completed: boolean) => void;
-  onCreate: (title: string, dueDate?: string) => Promise<void>;
+  onCreate: (submission: NaturalInputSubmission, dueDate?: string) => Promise<void>;
   onOrganize?: () => void;
   /** Cards in this column including the ones not sent. */
   total?: number;

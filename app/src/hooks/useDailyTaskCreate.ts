@@ -8,8 +8,10 @@ import {
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { apiCreateTask } from '../api/client';
+import { createTaskFromDraft } from '../api/naturalInputCreate';
 import type { Preferences } from '../types/api';
 import type { DaySection } from '../types/daily';
+import type { NaturalInputSubmission } from '../types/naturalInput';
 import type { Task } from '../types/task';
 import { extractNaturalDate } from '../utils/date';
 import { nextOrderValue } from '../utils/order';
@@ -104,8 +106,8 @@ export function useDailyTaskCreate(opts: {
   );
 
   const handleBoardCreate = useCallback(
-    async (title: string, dueDate?: string) => {
-      const created = apiToTask(await apiCreateTask({ title, dueDate, priority: 4, type: 'task' }));
+    async (submission: NaturalInputSubmission, dueDate?: string) => {
+      const created = apiToTask(await createTaskFromDraft(submission, { dueDate, priority: 4, type: 'task' }));
       // An older board response must not replace the card we just saved.
       await qc.cancelQueries({ queryKey: ['daily'] });
       setAllTasks((tasks) => [...tasks.filter((task) => task.id !== created.id), created]);
