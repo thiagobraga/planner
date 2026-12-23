@@ -89,8 +89,7 @@ export function startOfDay(d: Date): Date {
   return x;
 }
 
-import type { MonthDay, ParsedDate, WeekDay, WeekStart } from '../types/utils';
-import { naturalDatePatterns } from './naturalDatePatterns';
+import type { MonthDay, WeekDay, WeekStart } from '../types/utils';
 
 const SUNDAY_FIRST_INITIALS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'] as const;
 const MONDAY_FIRST_INITIALS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] as const;
@@ -181,44 +180,6 @@ export function buildMonthDays(
       future: date.getTime() > today.getTime(),
     };
   });
-}
-
-export function parseNaturalDate(input: string, locale: 'en' | 'pt-BR' = 'en'): ParsedDate | null {
-  const lower = input.toLocaleLowerCase(locale);
-
-  for (const { re, resolve, recurrence } of naturalDatePatterns(locale, new Date())) {
-    const m = lower.match(re);
-    const date = m && resolve(m);
-    if (m && date) {
-      const recRule = recurrence?.(m);
-      return {
-        text: m[0],
-        preview: new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric' }).format(date)
-          + (recRule ? ` (${locale === 'pt-BR' ? 'Recorrente' : 'Recurring'})` : ''),
-        isoDate: fmtISO(date),
-        recurrenceRule: recRule,
-      };
-    }
-  }
-  return null;
-}
-
-export function extractNaturalDate(
-  input: string,
-  fallbackDueDate?: string,
-  locale: 'en' | 'pt-BR' = 'en',
-): { title: string; dueDate?: string; recurrenceRule?: object | null } {
-  const parsed = parseNaturalDate(input, locale);
-  if (!parsed) {
-    return { title: input, dueDate: fallbackDueDate };
-  }
-  const start = input.toLocaleLowerCase(locale).indexOf(parsed.text.toLocaleLowerCase(locale));
-  const stripped = `${input.slice(0, start)} ${input.slice(start + parsed.text.length)}`.replace(/\s+/g, ' ').trim();
-  return {
-    title: stripped || input,
-    dueDate: parsed.isoDate,
-    recurrenceRule: parsed.recurrenceRule,
-  };
 }
 
 /** Label for the date navigator: one day or a span, numeric, optionally compact for a tight toolbar. */

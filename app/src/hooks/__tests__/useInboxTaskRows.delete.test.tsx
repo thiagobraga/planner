@@ -21,7 +21,7 @@ function setup() {
   });
   const wrapper = ({ children }: { children: ReactNode }) => <I18nProvider>{children}</I18nProvider>;
   const hook = renderHook(() => useInboxTaskRows({
-    tasks, tasksRef: { current: tasks }, setTasks, setEditingId: vi.fn(), setSelectedId: vi.fn(), setIndentError: vi.fn(),
+    tasksRef: { current: tasks }, setTasks, setEditingId: vi.fn(), setSelectedId: vi.fn(), setIndentError: vi.fn(),
     invalidate: () => Promise.resolve(), hideCompletedTasks: false, includeCompleted: false,
   }), { wrapper });
   return { hook, rows: () => current };

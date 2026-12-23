@@ -70,6 +70,7 @@ describe('parseNaturalInput', () => {
     it.each([
       ['today', TODAY_ISO],
       ['tomorrow', TOMORROW_ISO],
+      ['yesterday', '2026-12-21'],
       ['friday', FRIDAY_ISO],
       ['on Friday', FRIDAY_ISO],
       ['next tuesday', '2026-12-29'],
@@ -85,9 +86,12 @@ describe('parseNaturalInput', () => {
     it.each([
       ['hoje', TODAY_ISO],
       ['amanhã', TOMORROW_ISO],
+      ['ontem', '2026-12-21'],
       ['na sexta', FRIDAY_ISO],
       ['na sexta-feira', FRIDAY_ISO],
       ['no sábado', SATURDAY_ISO],
+      ['próximo sábado', SATURDAY_ISO],
+      ['próxima segunda-feira', '2026-12-28'],
       ['na próxima semana', '2026-12-29'],
       ['em 3 dias', FRIDAY_ISO],
     ])('pt-BR: %s', (phrase, dueDate) => {
@@ -136,6 +140,8 @@ describe('parseNaturalInput', () => {
     it.each([
       ['todo dia', { type: 'daily', interval: 1 }, TODAY_ISO],
       ['todo dia 15', { type: 'monthly', interval: 1, dayOfMonth: 15 }, '2027-01-15'],
+      ['toda semana', { type: 'weekly', interval: 1 }, TODAY_ISO],
+      ['todo domingo', { type: 'weekly', interval: 1, weekdays: [0] }, '2026-12-27'],
       ['toda sexta', { type: 'weekly', interval: 1, weekdays: [5] }, FRIDAY_ISO],
       ['todo mês', { type: 'monthly', interval: 1 }, TODAY_ISO],
     ])('pt-BR: %s', (phrase, recurrenceRule, dueDate) => {
@@ -143,6 +149,18 @@ describe('parseNaturalInput', () => {
       expect(recognised(result)).toEqual([['repeat', phrase]]);
       expect(result.title).toBe('pagar');
       expect(result.fields).toEqual({ ...NOTHING, recurrenceRule, dueDate });
+    });
+
+    it('starts on the last day of a month that is shorter than the typed one', () => {
+      expect(parsePt('pagar todo dia 31', { today: new Date(2026, 3, 15) }).fields).toEqual({
+        ...NOTHING, recurrenceRule: { type: 'monthly', interval: 1, dayOfMonth: 31 }, dueDate: '2026-04-30',
+      });
+    });
+
+    it('reads a day no month has as every day', () => {
+      const result = parsePt('pagar todo dia 40');
+      expect(result.title).toBe('pagar 40');
+      expect(result.fields.recurrenceRule).toEqual({ type: 'daily', interval: 1 });
     });
 
     it('starts on a date typed next to it', () => {
