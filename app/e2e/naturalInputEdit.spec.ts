@@ -70,7 +70,7 @@ test('a date and a tag typed into a title light their slots and land on the row'
 
   await page.reload();
   for (const text of ['pay rent', label, tag, house.name]) await expect(row).toContainText(text);
-  const { labels } = await api.get<{ labels: LabelSummary[] }>(`/tasks/${rent.id}`);
+  const { task: { labels } } = await api.get<{ task: { labels: LabelSummary[] } }>(`/tasks/${rent.id}`);
   expect(labels.map(({ name }) => name).sort()).toEqual([house.name, tag].sort());
 });
 
@@ -110,7 +110,7 @@ test('a tag typed into a Daily title joins the tags that Daily does not load', a
   await page.keyboard.press('Enter');
 
   await expect(taskRow(page, rent)).toContainText(tag);
-  const { labels } = await api.get<{ labels: LabelSummary[] }>(`/tasks/${rent.id}`);
+  const { task: { labels } } = await api.get<{ task: { labels: LabelSummary[] } }>(`/tasks/${rent.id}`);
   expect(labels.map(({ name }) => name).sort()).toEqual([house.name, tag].sort());
 });
 
@@ -155,7 +155,7 @@ test('the title of the detail panel saves a date and a tag next to the tags of t
 
   await expect(title).toHaveText('pay rent');
   for (const text of [tomorrow().label, tag, house.name]) await expect(taskRow(page, rent)).toContainText(text);
-  const { labels } = await api.get<{ labels: LabelSummary[] }>(`/tasks/${rent.id}`);
+  const { task: { labels } } = await api.get<{ task: { labels: LabelSummary[] } }>(`/tasks/${rent.id}`);
   expect(labels.map(({ name }) => name).sort()).toEqual([house.name, tag].sort());
 
   await title.click();
