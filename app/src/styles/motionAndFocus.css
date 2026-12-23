@@ -8,6 +8,17 @@
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .ui-context-menu-panel,
+  .ui-context-menu-inline-panel {
+    animation: context-menu-in var(--motion-default, 200ms) ease-out;
+  }
+}
+
+@keyframes context-menu-in {
+  from { opacity: 0; }
+}
+
 .editable-text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
