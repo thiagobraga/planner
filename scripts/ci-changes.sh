@@ -14,7 +14,7 @@ jq -rs '
     | length > 0 and all(test("^[+-]\\s*\"version\": \"[0-9A-Za-z.+-]+\",?$"));
 
   def docs_only:
-    test("\\.md$") or test("^\\.(specs|claude|vscode)/")
+    test("\\.md$") or test("^\\.(claude|vscode)/")
     or . == ".gitignore";
 
   map(if type == "array" then .[] else . end) as $files
