@@ -13,13 +13,14 @@ import { isNativeContextMenu } from '../../utils/contextMenu';
 import { DateDisplayContext } from '../../contexts/DateDisplayContext';
 import { formatDueDate } from '../../utils/formatDueDate';
 import { scheduleTimeText } from '../../utils/taskTime';
-import { LabelChips, ScheduleChip } from '../TaskItemMeta';
+import { LabelChips, PriorityChip, ScheduleChip } from '../TaskItemMeta';
 import { TaskMetaChip } from '../ui/Chip';
 
 export function BoardCard({ task, subtasks, containerId = '', subtreeIds, progress, childCounts, onToggle, hideDueDate, onTaskContextMenu }: BoardCardProps) {
   const { locale, t } = useI18n();
   const dateFormat = useContext(DateDisplayContext);
   const cardDate = (task.completedAt ?? (!hideDueDate ? task.dueDate : null))?.slice(0, 10);
+  const markedPriority = task.priority >= 1 && task.priority <= 3 ? task.priority : undefined;
   const selected = useTaskDetailStore((state) => state.taskId === task.id);
   const dragData: TaskDragData = {
     kind: 'task',
@@ -43,6 +44,7 @@ export function BoardCard({ task, subtasks, containerId = '', subtreeIds, progre
       {...listeners}
       className={`board-card ${isDragging ? 'is-dragging' : ''} ${selected ? 'is-selected' : ''}`}
       data-card-id={task.id}
+      data-priority={markedPriority}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       onContextMenu={(event) => {
         if (isNativeContextMenu(event)) return;
@@ -100,8 +102,9 @@ export function BoardCard({ task, subtasks, containerId = '', subtreeIds, progre
 
       <BoardCardChecklist parentTask={task} tasks={subtasks} progress={progress} childCounts={childCounts} onToggle={onToggle} />
 
-      {(cardDate || scheduleTimeText(task) || Boolean(task.labels?.length)) && (
+      {(cardDate || scheduleTimeText(task) || markedPriority || Boolean(task.labels?.length)) && (
         <footer className="board-card-date">
+          {markedPriority && <PriorityChip priority={markedPriority} />}
           {task.completedAt ? (
             <TaskMetaChip primaryClassName="task-item-due-date">
               <Check size={12} aria-hidden="true" />

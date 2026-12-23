@@ -91,7 +91,7 @@ export function DeadlineChip({ date, time }: { date: string; time?: string | nul
 export function PriorityChip({ priority }: { priority: number }) {
   return (
     <span className="task-item-priority h-6 inline-flex items-center shrink-0">
-      <TaskMetaChip textClassName={`${priorityClasses[priority]} font-bold lining-nums`}>
+      <TaskMetaChip textClassName={`${priority === 2 ? 'text-priority-2-bright' : priorityClasses[priority]} font-bold lining-nums`}>
         <span className="text-[12px] tracking-[0.12em]">!{priority}</span>
       </TaskMetaChip>
     </span>

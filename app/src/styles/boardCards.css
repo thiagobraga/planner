@@ -7,10 +7,33 @@
   min-height: 48px;
   padding: 12px;
   border: 0;
-  border-radius: 6px;
-  background: var(--planner-card-bg);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-border-subtle) 50%, transparent);
+  border-radius: 3px;
+  --board-card-fill: var(--planner-card-bg);
+  background: var(--board-card-fill);
+  --board-card-border: color-mix(in srgb, var(--color-border-subtle) 50%, transparent);
+  box-shadow: inset 0 0 0 1px var(--board-card-border);
   box-sizing: border-box;
+}
+
+.board-card.is-selected {
+  --board-card-fill: color-mix(in srgb, var(--color-ink) 7%, var(--planner-card-bg));
+  --board-card-border: color-mix(in srgb, var(--color-ink) 22%, transparent);
+}
+
+.board-card[data-priority='1'] { --card-priority-color: var(--color-danger); }
+.board-card[data-priority='2'] { --card-priority-color: var(--color-priority-2-bright); }
+.board-card[data-priority='3'] { --card-priority-color: var(--color-priority-3); }
+
+.board-card[data-priority] {
+  --board-card-fill: color-mix(in srgb, var(--card-priority-color) 8%, var(--planner-card-bg));
+}
+
+.board-card[data-priority].is-selected {
+  --board-card-fill: color-mix(in srgb, var(--color-ink) 7%, color-mix(in srgb, var(--card-priority-color) 8%, var(--planner-card-bg)));
+}
+
+.board-card[data-priority] > .board-card-topline > .board-card-check:not(.is-complete) {
+  border: 1px solid color-mix(in srgb, var(--card-priority-color) 75%, var(--board-card-fill));
 }
 
 .board-card.is-dragging {
@@ -176,10 +199,6 @@
 /* Paper fill, so the list's translucent chips stand out from the tinted card. */
 .board-card-date .ui-meta-chip > span {
   background: var(--planner-page-bg);
-}
-
-.board-card.is-selected {
-  box-shadow: inset 0 0 0 1px var(--color-ink);
 }
 
 .board-card-checklist-meta {

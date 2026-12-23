@@ -342,6 +342,7 @@ exports[`application theme palette > preserves every palette and application the
     "--color-on-info": "var(--palette-neutral-50)",
     "--color-on-warning": "var(--palette-neutral-50)",
     "--color-priority-2": "var(--palette-warning-800)",
+    "--color-priority-2-bright": "var(--palette-warning-400)",
     "--color-priority-3": "var(--palette-info-700)",
     "--color-settings-aside": "var(--palette-neutral-900)",
     "--color-sidebar-bg": "var(--palette-neutral-200)",

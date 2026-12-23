@@ -37,6 +37,32 @@ describe('BoardCard', () => {
     expect(chips()).toEqual(['#garden']);
   });
 
+  it.each([1, 2, 3])('marks priority %i on the card and with the first footer chip', (priority) => {
+    const { container } = render(<PlannerDragProvider><BoardCard
+      task={{ id: 'p-1', title: 'Urgent', priority, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task', dueDate: '2027-08-14', labels: [{ id: 'l1', name: 'garden', color: '#3a7d44' }] }}
+      subtasks={[]}
+    /></PlannerDragProvider>);
+    expect(container.querySelector('.board-card')).toHaveAttribute('data-priority', String(priority));
+    expect([...container.querySelectorAll('footer .ui-meta-chip')].map((chip) => chip.textContent)).toEqual([`!${priority}`, '8/14/27', '#garden']);
+  });
+
+  it('shows the P2 chip in the bright orange, not the darker text shade', () => {
+    render(<PlannerDragProvider><BoardCard
+      task={{ id: 'p-2', title: 'Soon', priority: 2, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task' }}
+      subtasks={[]}
+    /></PlannerDragProvider>);
+    expect(screen.getByText('!2').closest('.ui-meta-chip')).toHaveClass('text-priority-2-bright');
+  });
+
+  it('leaves cards without a priority unmarked', () => {
+    const { container } = render(<PlannerDragProvider><BoardCard
+      task={{ id: 'p-4', title: 'Whenever', priority: 4, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task' }}
+      subtasks={[]}
+    /></PlannerDragProvider>);
+    expect(container.querySelector('.board-card')).not.toHaveAttribute('data-priority');
+    expect(container.querySelector('footer')).toBeNull();
+  });
+
   it('opens its task menu from the options button and keyboard', () => {
     const onTaskContextMenu = vi.fn();
     render(<PlannerDragProvider><BoardCard
