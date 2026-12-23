@@ -1,0 +1,89 @@
+import type {
+  NaturalInputContext,
+  NaturalInputDismissal,
+  NaturalInputFields,
+  NaturalInputKind,
+  NaturalInputParse,
+  NaturalInputSpan,
+} from '../types/naturalInput';
+import { isSameLabel } from './labelName';
+import {
+  matchCollection,
+  matchDate,
+  matchDeadline,
+  matchDuration,
+  matchPriority,
+  matchRepeat,
+  matchTag,
+  matchTime,
+  type Candidate,
+  type Matcher,
+} from './naturalInputMatchers';
+
+interface KindEntry {
+  kind: NaturalInputKind;
+  match: Matcher;
+  /** Every occurrence counts. Otherwise the first one typed is the only span. */
+  repeatable?: boolean;
+}
+
+type Claim = Candidate & NaturalInputSpan & Pick<KindEntry, 'repeatable'>;
+
+/** Order is precedence: where two kinds claim the same text, the earlier entry keeps it. */
+const KINDS: KindEntry[] = [
+  { kind: 'deadline', match: matchDeadline },
+  { kind: 'repeat', match: matchRepeat },
+  { kind: 'collection', match: matchCollection },
+  { kind: 'date', match: matchDate },
+  { kind: 'time', match: matchTime },
+  { kind: 'duration', match: matchDuration },
+  { kind: 'tag', match: matchTag, repeatable: true },
+  { kind: 'priority', match: matchPriority, repeatable: true },
+];
+
+export const dismissalKey = ({ kind, text }: NaturalInputDismissal) => `${kind}:${text.toLowerCase()}`;
+
+function claimText(input: string, ctx: NaturalInputContext): Claim[] {
+  const claims: Claim[] = [];
+  for (const { kind, match, repeatable } of KINDS) {
+    const longestFirst = match(input, ctx).sort((a, b) => b.end - b.start - (a.end - a.start) || a.start - b.start);
+    for (const candidate of longestFirst) {
+      if (claims.some(({ start, end }) => candidate.start < end && start < candidate.end)) continue;
+      claims.push({ ...candidate, kind, repeatable, text: input.slice(candidate.start, candidate.end) });
+    }
+  }
+  return claims;
+}
+
+function mergeFields(fields: NaturalInputFields, patch: Partial<NaturalInputFields> = {}): NaturalInputFields {
+  const newTags = (patch.tagNames ?? []).filter((name) => !fields.tagNames.some((known) => isSameLabel(known, name)));
+  return { ...fields, ...patch, tagNames: [...fields.tagNames, ...newTags] };
+}
+
+function titleWithout(input: string, spans: NaturalInputSpan[]): string {
+  const starts = [0, ...spans.map(({ end }) => end)];
+  const ends = [...spans.map(({ start }) => start), input.length];
+  return starts.map((start, i) => input.slice(start, ends[i])).join('').replace(/\s+/g, ' ').trim();
+}
+
+export function parseNaturalInput(input: string, ctx: NaturalInputContext): NaturalInputParse {
+  const dismissed = new Set(ctx.dismissed.map(dismissalKey));
+  // Dismissed claims are dropped only after overlaps are settled, so undoing
+  // "every friday" does not turn its "friday" into a date.
+  const open = claimText(input, ctx).filter((claim) => !dismissed.has(dismissalKey(claim)));
+  const inTextOrder = [...open]
+    .sort((a, b) => a.start - b.start)
+    .filter((claim, i, all) => claim.repeatable || all.findIndex(({ kind }) => kind === claim.kind) === i);
+  const inPrecedenceOrder = open.filter((claim) => inTextOrder.includes(claim));
+
+  const fallbacks = inPrecedenceOrder.reduceRight<NaturalInputFields>(
+    (fields, { fallback }) => mergeFields(fields, fallback),
+    { tagNames: [] },
+  );
+
+  return {
+    spans: inTextOrder.map(({ kind, start, end, text }) => ({ kind, start, end, text })),
+    title: titleWithout(input, inTextOrder),
+    fields: inTextOrder.reduce((fields, { patch }) => mergeFields(fields, patch), fallbacks),
+  };
+}
