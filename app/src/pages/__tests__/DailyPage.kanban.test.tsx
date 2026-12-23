@@ -5,6 +5,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DailyRoute } from '../DailyRoutes';
 import { runPageShortcut } from '../../stores/pageShortcutsStore';
 import { dailyView } from '../../test/dailyFixtures';
+import { queriesSettled } from '../../test/render';
 import { formatDueDate } from '../../utils/formatDueDate';
 import { I18nProvider } from '../../i18n/I18nContext';
 import { PlannerDragProvider } from '../../contexts/PlannerDragContext';
@@ -98,12 +99,12 @@ const noDateTask: ApiTask = {
   isCompleted: false, orderValue: 0, depth: 0, type: 'task',
 };
 
-function renderPage(slug = 'list') {
+async function renderPage(slug = 'list') {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
 
-  return render(
+  const view = render(
     <QueryClientProvider client={client}>
       <I18nProvider>
         <MemoryRouter initialEntries={[`/daily/${slug}`]}>
@@ -114,6 +115,8 @@ function renderPage(slug = 'list') {
       </I18nProvider>
     </QueryClientProvider>,
   );
+  await queriesSettled(client);
+  return view;
 }
 
 async function switchToColumnCards() {
@@ -139,7 +142,7 @@ beforeEach(() => {
 describe('DailyPage week kanban view', () => {
   it('opens an inline card and creates a task with the selected day', async () => {
     vi.mocked(apiCreateTask).mockResolvedValue({ ...todayTask, id: 'created', title: 'Plan the day' });
-    const { container } = renderPage();
+    const { container } = await renderPage();
     await screen.findByText('Today task');
     await switchToColumnCards();
     await screen.findByTestId('daily-week-board');
@@ -156,7 +159,7 @@ describe('DailyPage week kanban view', () => {
 
   it('cancels a draft without creating an empty task and keeps failed drafts for retry', async () => {
     vi.mocked(apiCreateTask).mockRejectedValue(new Error('Unavailable'));
-    const { container } = renderPage();
+    const { container } = await renderPage();
     await screen.findByText('Today task');
     await switchToColumnCards();
     await screen.findByTestId('daily-week-board');
@@ -175,7 +178,7 @@ describe('DailyPage week kanban view', () => {
   });
 
   it('switches to the day columns from the View menu, hiding the chronological list', async () => {
-    renderPage();
+    await renderPage();
     await screen.findByText('Today task');
 
     await switchToColumnCards();
@@ -185,7 +188,7 @@ describe('DailyPage week kanban view', () => {
   });
 
   it('keeps Migrate scoped to Daily tasks while still showing scheduled tasks in their day column', async () => {
-    const { container } = renderPage();
+    const { container } = await renderPage();
     await screen.findByText('Today task');
 
     await switchToColumnCards();
@@ -207,7 +210,7 @@ describe('DailyPage week kanban view', () => {
       today: [todayTask, completedToday],
     }));
 
-    const { container } = renderPage(view);
+    const { container } = await renderPage(view);
     await screen.findByTestId('daily-week-board');
     await screen.findByText('Overdue task');
 
@@ -219,7 +222,7 @@ describe('DailyPage week kanban view', () => {
   });
 
   it('hides the due date on day column cards but keeps it in Migrate', async () => {
-    const { container } = renderPage();
+    const { container } = await renderPage();
     await screen.findByText('Today task');
 
     await switchToColumnCards();
@@ -232,21 +235,21 @@ describe('DailyPage week kanban view', () => {
   });
 
   it('shows the week board on /daily/cards', async () => {
-    renderPage('cards');
+    await renderPage('cards');
 
     expect(await screen.findByTestId('daily-week-board')).toBeInTheDocument();
   });
 
   it('uses the selected date display in week column titles', async () => {
     mockFetchPreferences.mockResolvedValue({ ...basePreferences, dateFormat: 'YYYY-MM-DD' });
-    renderPage('cards');
+    await renderPage('cards');
 
     const heading = await screen.findByRole('heading', { name: `${todayKey} · Today`, exact: true });
     expect(heading).toHaveClass('daily-board-column-title');
   });
 
   it('opens page options when the empty Daily area is right-clicked', async () => {
-    const { container } = renderPage();
+    const { container } = await renderPage();
     await screen.findByText('Today task');
 
     fireEvent.contextMenu(container.querySelector('.daily-page')!, { clientX: 100, clientY: 100 });
@@ -260,7 +263,7 @@ describe('DailyPage week kanban view', () => {
   });
 
   it('moves the visible week forward when the next arrow is clicked', async () => {
-    const { container } = renderPage();
+    const { container } = await renderPage();
     await screen.findByText('Today task');
 
     await switchToColumnCards();
@@ -275,7 +278,7 @@ describe('DailyPage week kanban view', () => {
   });
 
   it('answers the view shortcuts: range by number, style by v s, layout by v l', async () => {
-    const { container } = renderPage('columns');
+    const { container } = await renderPage('columns');
     await screen.findByTestId('daily-week-board');
 
     act(() => runPageShortcut('view:range:3'));

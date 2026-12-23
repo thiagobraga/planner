@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DailyRoute } from '../DailyRoutes';
 import { dailyView } from '../../test/dailyFixtures';
+import { queriesSettled } from '../../test/render';
 import { typeText } from '../../test/editableText';
 import { I18nProvider } from '../../i18n/I18nContext';
 import { apiCreateTask, fetchDaily, fetchPreferences, fetchCollections } from '../../api/client';
@@ -139,7 +140,7 @@ const mockCollections: ApiCollection[] = [
   },
 ];
 
-function renderPage(slug = 'list') {
+async function renderPage(slug = 'list') {
   const client = new QueryClient({
     defaultOptions: {
       queries: { retry: false },
@@ -147,7 +148,7 @@ function renderPage(slug = 'list') {
     },
   });
 
-  return render(
+  const view = render(
     <QueryClientProvider client={client}>
       <I18nProvider>
         <MemoryRouter initialEntries={[`/daily/${slug}`]}>
@@ -156,6 +157,8 @@ function renderPage(slug = 'list') {
       </I18nProvider>
     </QueryClientProvider>,
   );
+  await queriesSettled(client);
+  return view;
 }
 
 beforeEach(() => {
@@ -169,7 +172,7 @@ beforeEach(() => {
 
 describe('DailyPage', () => {
   it('renders header with "Daily" title and controls', async () => {
-    renderPage();
+    await renderPage();
 
     const title = await screen.findByText('Daily');
     const header = title.closest('header');
@@ -190,14 +193,14 @@ describe('DailyPage', () => {
       overdue: [{ ...overdueTask, title: 'Last week task', dueDate: dateKey(lastWeek) }],
       today: [todayTask],
     }));
-    renderPage();
+    await renderPage();
 
     expect(await screen.findByText('Migrate')).toBeInTheDocument();
     expect(screen.queryByText(dayLabel(lastWeek))).not.toBeInTheDocument();
   });
 
   it('renders "Add task" input', async () => {
-    const { container } = renderPage();
+    const { container } = await renderPage();
     await screen.findByText('Today task');
 
     const todaySection = container.querySelector<HTMLElement>(`[data-day-date="${todayKey}"]`)!;
@@ -206,7 +209,7 @@ describe('DailyPage', () => {
 
   it('creates the typed task for today when the field loses focus', async () => {
     mockApiCreateTask.mockReturnValue(new Promise(() => {}));
-    const { container } = renderPage();
+    const { container } = await renderPage();
     await screen.findByText('Today task');
 
     const todaySection = container.querySelector<HTMLElement>(`[data-day-date="${todayKey}"]`)!;
@@ -219,7 +222,7 @@ describe('DailyPage', () => {
   });
 
   it('renders add-task fields as contenteditable text, not form inputs', async () => {
-    renderPage();
+    await renderPage();
 
     const inputs = await screen.findAllByRole('textbox', { name: 'New task…' });
     for (const input of inputs) expect(input).toHaveAttribute('contenteditable', 'plaintext-only');
@@ -236,7 +239,7 @@ describe('DailyPage', () => {
       today: [todayTask],
     }));
 
-    renderPage();
+    await renderPage();
 
     await screen.findByText('Overdue task');
     const overdueCall = taskListMock.mock.calls.find(([props]) =>
@@ -255,7 +258,7 @@ describe('DailyPage', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     try {
       vi.setSystemTime(today);
-      renderPage();
+      await renderPage();
 
       await screen.findByText('Today task');
       const callsBeforeMidnight = mockFetchDaily.mock.calls.length;
@@ -278,7 +281,7 @@ describe('DailyPage', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     try {
       vi.setSystemTime(today);
-      renderPage();
+      await renderPage();
       expect((await screen.findAllByRole('textbox', { name: 'New task…' })).length).toBeGreaterThan(0);
 
       const tomorrow = new Date(today);

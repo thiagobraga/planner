@@ -4,6 +4,8 @@ import { BoardCard } from '../BoardCard';
 import { PlannerDragProvider } from '../../../contexts/PlannerDragContext';
 import { OPEN_DELAY_MS, useTaskDetailStore } from '../../../stores/taskDetailStore';
 
+vi.mock('../../../utils/detailPrefetch', () => ({ warmTaskDetail: vi.fn() }));
+
 const open = vi.fn();
 const settle = () => act(() => { vi.advanceTimersByTime(OPEN_DELAY_MS + 10); });
 
@@ -41,7 +43,7 @@ describe('BoardCard: opening details', () => {
     fireEvent.click(screen.getByText('Ship board'));
     expect(open).toHaveBeenLastCalledWith('card-1', false);
 
-    useTaskDetailStore.setState({ taskId: 'card-1' });
+    act(() => useTaskDetailStore.setState({ taskId: 'card-1' }));
     fireEvent.click(screen.getByText('Write tests'));
     fireEvent.click(screen.getByText('Write tests'));
     expect(open).toHaveBeenLastCalledWith('child-1', true);
