@@ -61,7 +61,7 @@ describe.each([
     await settled();
     expect(rowOf(column('status:todo'), 'pay the rent')).toBeInTheDocument();
 
-    edit(column('status:todo'), 'pay the rent', 'pay the rent #work');
+    edit(column('status:todo'), 'pay the rent', 'pay the rent @work');
     await settled();
     expect(screen.queryByText('pay the rent')).not.toBeInTheDocument();
     expect(rowOf(column('status:todo'), 'call ana')).toBeInTheDocument();

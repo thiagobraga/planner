@@ -42,7 +42,7 @@ describe('AppShell quick add', () => {
     fireEvent.keyDown(window, { key: 'q' });
     const input = await screen.findByRole('textbox', { name: 'Task title' });
     await waitFor(() => expect(client.isFetching()).toBe(0));
-    typeText(input, 'call anna on friday at 6 pm #calls !!');
+    typeText(input, 'call anna on friday at 6 pm @calls !!');
     expect(screen.getByText('Dec 25')).toBeInTheDocument();
     fireEvent.keyDown(input, { key: 'Enter' });
 

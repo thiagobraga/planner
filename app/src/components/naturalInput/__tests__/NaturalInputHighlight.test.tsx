@@ -12,12 +12,12 @@ function renderHighlight(text: string) {
 
 describe('NaturalInputHighlight', () => {
   it('tints each recognised part on its own and leaves the other words alone', () => {
-    const { tinted } = renderHighlight('call anna on friday at 6 pm #calls !!');
-    expect(tinted).toEqual(['on friday', 'at 6 pm', '#calls', '!!']);
+    const { tinted } = renderHighlight('call anna on friday at 6 pm @calls !!');
+    expect(tinted).toEqual(['on friday', 'at 6 pm', '@calls', '!!']);
   });
 
   it('repeats the text character by character, so it wraps like the field', () => {
-    const text = '  call  anna tomorrow  with @mia ';
+    const text = '  call  anna tomorrow  with #mia ';
     expect(renderHighlight(text).container.textContent).toBe(text);
   });
 

@@ -68,7 +68,7 @@ describe('editing a title in the Daily list', () => {
     client.setQueryData(['collection', WORK.id], { tasks: [] });
     openTitle('pay rent');
     await settled();
-    typeText(field(), 'pay rent #work');
+    typeText(field(), 'pay rent @work');
     act(() => field().blur());
     await settled();
 
@@ -81,7 +81,7 @@ describe('editing a title in the Daily list', () => {
 
   it('keeps the tags of the task next to a typed one, though Daily does not load them', async () => {
     const { api, settled } = await openDaily();
-    edit('pay rent', 'pay rent @bills');
+    edit('pay rent', 'pay rent #bills');
     act(() => field().blur());
     await settled();
 

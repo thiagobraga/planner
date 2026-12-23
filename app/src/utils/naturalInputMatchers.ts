@@ -24,6 +24,8 @@ const TOKEN_END = "(?![\\p{L}\\p{M}\\p{N}_]|[@#/.:'’\\-][\\p{L}\\p{N}])";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const LABEL_NAME = /^[a-zA-Z0-9_]{1,60}$/;
+/** As in "PR #630". */
+const ISSUE_NUMBER = /^[\p{N}-]+$/u;
 const MAX_DURATION_MINUTES = 1440;
 
 const DATE_PREPOSITION: Record<Locale, string> = { en: '(?:on\\s+)?', 'pt-BR': '(?:n[ao]\\s+)?' };
@@ -150,7 +152,7 @@ function endOfName(input: string, start: number, name: string): number | null {
 }
 
 export const matchCollection: Matcher = (input, { locale, collectionNames }) => {
-  const introducer = new RegExp(`${TOKEN_START}(?:#(?=\\S)|${COLLECTION_KEYWORD[locale]}\\s+)`, 'giu');
+  const introducer = new RegExp(`${TOKEN_START}(?:@(?=\\S)|${COLLECTION_KEYWORD[locale]}\\s+)`, 'giu');
   return [...input.matchAll(introducer)].flatMap((m) =>
     collectionNames.flatMap((collectionName) => {
       const end = endOfName(input, m.index + m[0].length, collectionName);
@@ -160,8 +162,8 @@ export const matchCollection: Matcher = (input, { locale, collectionNames }) => 
 };
 
 export const matchTag: Matcher = (input) =>
-  scan(input, '@([\\p{L}\\p{M}\\p{N}_][\\p{L}\\p{M}\\p{N}_\\-]*)', (m) =>
-    LABEL_NAME.test(toLabelName(m[1])) ? { patch: { tagNames: [m[1]] } } : null,
+  scan(input, '#([\\p{L}\\p{M}\\p{N}_][\\p{L}\\p{M}\\p{N}_\\-]*)', (m) =>
+    !ISSUE_NUMBER.test(m[1]) && LABEL_NAME.test(toLabelName(m[1])) ? { patch: { tagNames: [m[1]] } } : null,
   );
 
 const PRIORITIES: Record<string, 1 | 2 | 3> = { '!!!': 1, p1: 1, '!!': 2, p2: 2, '!': 3, p3: 3 };

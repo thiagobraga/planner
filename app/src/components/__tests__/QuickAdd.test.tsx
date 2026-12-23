@@ -83,7 +83,7 @@ describe('QuickAdd', () => {
 
   it('Enter submits every recognised field', async () => {
     await renderQuickAdd();
-    typeText(input(), 'call anna on friday at 6 pm #calls !!');
+    typeText(input(), 'call anna on friday at 6 pm @calls !!');
     fireEvent.keyDown(input(), { key: 'Enter' });
 
     expect(onSubmit).toHaveBeenCalledExactlyOnceWith(

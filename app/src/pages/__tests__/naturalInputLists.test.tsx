@@ -24,9 +24,9 @@ const lists = () => screen.getAllByRole('list', { name: 'Task list' });
 const rowOf = (list: HTMLElement, title: string) => within(list).getByText(title).closest<HTMLElement>('[data-task-id]')!;
 
 describe.each([
-  { page: 'the Inbox', path: '/inbox', here: INBOX, away: WORK, awayTag: '#work' },
-  { page: 'a collection', path: `/collection/${HOME.id}`, here: HOME, away: WORK, awayTag: '#work' },
-])('typing a task into the list of $page', ({ path, here, away, awayTag }) => {
+  { page: 'the Inbox', path: '/inbox', here: INBOX, away: WORK, typedAway: '@work' },
+  { page: 'a collection', path: `/collection/${HOME.id}`, here: HOME, away: WORK, typedAway: '@work' },
+])('typing a task into the list of $page', ({ path, here, away, typedAway }) => {
   const open = async () => {
     const api = fakePlannerApi({
       sections: [section('bills', 'Bills', here.id)],
@@ -40,7 +40,7 @@ describe.each([
   it('saves every typed field and shows them on the row', async () => {
     const { api, settled } = await open();
     act(() => endOfList().focus());
-    typeText(endOfList(), `pay rent tomorrow #${here.name.toLowerCase()} !!`);
+    typeText(endOfList(), `pay rent tomorrow @${here.name.toLowerCase()} !!`);
     expect(screen.getByRole('group', { name: 'Recognized in the text' })).toHaveTextContent(here.name);
     fireEvent.keyDown(endOfList(), { key: 'Enter' });
     expect(within(lists()[0]).getByText('pay rent')).toBeInTheDocument();
@@ -66,7 +66,7 @@ describe.each([
   it('takes the row away when a typed collection files it elsewhere', async () => {
     const { api, client, settled } = await open();
     client.setQueryData(['collection', away.id], { tasks: [] });
-    enterText(endOfSection(), `pay rent tomorrow ${awayTag} !!`);
+    enterText(endOfSection(), `pay rent tomorrow ${typedAway} !!`);
     await settled();
 
     expect(api.created).toEqual([{ ...TYPED, collectionId: away.id }]);
@@ -130,7 +130,7 @@ describe.each([
     it('takes the row away when it lands elsewhere, without touching the next one', async () => {
       const { api, settled } = await open();
       openRowBelow('First task');
-      enterText(newRow(), `pay rent tomorrow ${awayTag} !!`);
+      enterText(newRow(), `pay rent tomorrow ${typedAway} !!`);
       typeText(newRow(), 'call anna');
       await settled();
 

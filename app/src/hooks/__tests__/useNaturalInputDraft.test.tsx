@@ -49,9 +49,9 @@ describe('useNaturalInputDraft', () => {
 
   it('resolves a typed sentence to a clean title and ids', async () => {
     const draft = await setup();
-    act(() => draft.current.setText('call anna on friday at 6 pm #calls !! @saúde @errand'));
+    act(() => draft.current.setText('call anna on friday at 6 pm @calls !! #saúde #errand'));
 
-    expect(draft.current.text).toBe('call anna on friday at 6 pm #calls !! @saúde @errand');
+    expect(draft.current.text).toBe('call anna on friday at 6 pm @calls !! #saúde #errand');
     expect(kinds(draft.current)).toEqual(['date', 'time', 'collection', 'priority', 'tag', 'tag']);
     expect(draft.current.submission()).toEqual({
       title: 'call anna',
@@ -132,7 +132,7 @@ describe('useNaturalInputDraft', () => {
 
   describe('started from an existing title', () => {
     it('leaves everything the title already says as plain text', async () => {
-      const title = 'call p1 clients friday or monday at 3pm #calls @saude @new';
+      const title = 'call p1 clients friday or monday at 3pm @calls #saude #new';
       const draft = await setup(title);
 
       expect(draft.current.text).toBe(title);
@@ -177,11 +177,11 @@ describe('useNaturalInputDraft', () => {
     });
 
     it('leaves a collection of the title alone when collections load after typing started', async () => {
-      const { draft, loaded } = render('plan #work');
-      act(() => draft.current.setText('plan the #work #calls'));
+      const { draft, loaded } = render('plan @work');
+      act(() => draft.current.setText('plan the @work @calls'));
       await loaded();
 
-      expect(draft.current.submission()).toMatchObject({ title: 'plan the #work', collectionId: 'col-calls' });
+      expect(draft.current.submission()).toMatchObject({ title: 'plan the @work', collectionId: 'col-calls' });
     });
 
     it('goes back to the title on reset', async () => {

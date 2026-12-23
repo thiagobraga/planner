@@ -22,7 +22,7 @@ export interface NaturalInputFields {
   deadlineTime?: string;
   /** The known collection name that matched, as given in the context. */
   collectionName?: string;
-  /** Typed names without '@', in typed order, no duplicates. */
+  /** Typed names without '#', in typed order, no duplicates. */
   tagNames: string[];
   priority?: 1 | 2 | 3;
   recurrenceRule?: RecurrenceRule;

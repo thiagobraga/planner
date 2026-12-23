@@ -15,7 +15,7 @@ vi.mock('../../../api/client', async (importOriginal) => ({
 
 const { NaturalInputField } = await import('../NaturalInputField');
 
-const SENTENCE = 'call anna on friday at 6 pm #calls !!';
+const SENTENCE = 'call anna on friday at 6 pm @calls !!';
 
 async function renderField(props: Partial<NaturalInputFieldProps> = {}) {
   const onSubmit = vi.fn<NaturalInputFieldProps['onSubmit']>();
@@ -56,7 +56,7 @@ describe('NaturalInputField', () => {
     const { type, tinted } = await renderField();
     await type(SENTENCE);
 
-    expect(tinted()).toEqual(['on friday', 'at 6 pm', '#calls', '!!']);
+    expect(tinted()).toEqual(['on friday', 'at 6 pm', '@calls', '!!']);
     const row = within(chipRow()!);
     ['12/25', '18:00', 'Calls', 'P2'].forEach((value) => expect(row.getByText(value)).toBeInTheDocument());
   });
@@ -98,7 +98,7 @@ describe('NaturalInputField', () => {
       fireEvent.click(remove('Remove date'));
 
       expect(field).toHaveTextContent(SENTENCE);
-      expect(tinted()).toEqual(['at 6 pm', '#calls', '!!']);
+      expect(tinted()).toEqual(['at 6 pm', '@calls', '!!']);
       expect(screen.queryByRole('button', { name: 'Remove date' })).not.toBeInTheDocument();
       fireEvent.keyDown(field, { key: 'Enter' });
       expect(onSubmit.mock.lastCall?.[0]).toMatchObject({ title: 'call anna on friday', dueTime: '18:00' });
@@ -149,7 +149,7 @@ describe('NaturalInputField', () => {
 
   it('shows a tag that no label has like any other, with no note about it', async () => {
     const { type } = await renderField();
-    await type('water the plants @garden');
+    await type('water the plants #garden');
     expect(screen.getByRole('button', { name: 'Remove tag garden' })).toBeInTheDocument();
     expect(screen.queryByText(/is new/)).not.toBeInTheDocument();
   });
@@ -281,15 +281,15 @@ describe('NaturalInputField', () => {
 
     it('recognises only what is added, and keeps the new title once submitted', async () => {
       const { field, type, tinted, leave, onSubmit } = await edit();
-      await type('lunch friday with anna at 1pm @garden');
-      expect(tinted()).toEqual(['at 1pm', '@garden']);
+      await type('lunch friday with anna at 1pm #garden');
+      expect(tinted()).toEqual(['at 1pm', '#garden']);
 
       fireEvent.keyDown(field, { key: 'Enter' });
       expect(onSubmit).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({ title: 'lunch friday with anna', dueTime: '13:00', newTagNames: ['garden'] }),
         'enter',
       );
-      expect(field).toHaveTextContent('lunch friday with anna at 1pm @garden');
+      expect(field).toHaveTextContent('lunch friday with anna at 1pm #garden');
       leave();
       expect(onSubmit).toHaveBeenCalledTimes(1);
     });

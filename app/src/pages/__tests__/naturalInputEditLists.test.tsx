@@ -47,7 +47,7 @@ describe.each([
 
   it('saves the fields typed into it, next to the tags it has, and shows them on the row', async () => {
     const { api, settled } = await open();
-    edit('pay rent', 'pay rent tomorrow at 9am !! @bills');
+    edit('pay rent', 'pay rent tomorrow at 9am !! #bills');
     expect(slots()).toHaveTextContent('09:00');
     fireEvent.keyDown(field(), { key: 'Enter' });
     expect(rowOf('pay rent')).toBeInTheDocument();
@@ -80,7 +80,7 @@ describe.each([
   it('takes the row and its subtasks away when a typed collection files it elsewhere', async () => {
     const { api, client, settled } = await open();
     client.setQueryData(['collection', WORK.id], { tasks: [] });
-    edit('pay rent', 'pay rent #work');
+    edit('pay rent', 'pay rent @work');
     fireEvent.keyDown(field(), { key: 'Enter' });
     typeText(field(), 'next one');
     await settled();
@@ -114,13 +114,13 @@ describe.each([
   it('keeps the row with its error when only the move was saved, and finishes on the next try', async () => {
     const { api, settled } = await open();
     api.failNextUpdate();
-    edit('pay rent', 'pay the rent #work');
+    edit('pay rent', 'pay the rent @work');
     act(() => field().blur());
     await settled();
     expect(rowOf('pay rent')).toBeInTheDocument();
-    expect(within(list()).getByRole('alert')).toHaveTextContent('pay the rent #work');
+    expect(within(list()).getByRole('alert')).toHaveTextContent('pay the rent @work');
 
-    edit('pay rent', 'pay the rent #work');
+    edit('pay rent', 'pay the rent @work');
     act(() => field().blur());
     await settled();
     expect(rowOf('pay rent')).not.toBeInTheDocument();

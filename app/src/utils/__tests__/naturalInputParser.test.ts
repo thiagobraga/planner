@@ -21,7 +21,7 @@ const NOTHING = { tagNames: [] };
 
 describe('parseNaturalInput', () => {
   it('recognises every part of a full sentence', () => {
-    const input = 'call anna on friday at 6 pm #calls !!';
+    const input = 'call anna on friday at 6 pm @calls !!';
     const result = parse(input, { collectionNames: ['Work', 'Calls'] });
 
     expect(result.title).toBe('call anna');
@@ -35,13 +35,13 @@ describe('parseNaturalInput', () => {
     expect(result.spans).toEqual([
       { kind: 'date', start: 10, end: 19, text: 'on friday' },
       { kind: 'time', start: 20, end: 27, text: 'at 6 pm' },
-      { kind: 'collection', start: 28, end: 34, text: '#calls' },
+      { kind: 'collection', start: 28, end: 34, text: '@calls' },
       { kind: 'priority', start: 35, end: 37, text: '!!' },
     ]);
   });
 
   it('recognises every part of a full sentence in Portuguese', () => {
-    const result = parsePt('Ligar para Ana na sexta às 15h30 por 1h em ligações @família p1', { collectionNames: ['Ligações'] });
+    const result = parsePt('Ligar para Ana na sexta às 15h30 por 1h em ligações #família p1', { collectionNames: ['Ligações'] });
 
     expect(result.title).toBe('Ligar para Ana');
     expect(result.fields).toEqual({
@@ -101,7 +101,7 @@ describe('parseNaturalInput', () => {
       expect(result.fields).toEqual({ ...NOTHING, dueDate });
     });
 
-    it.each(['fix mondays list', "review friday's notes", 'mail bob@today.com', 'read https://x.com/today', 'tag #friday later'])(
+    it.each(['fix mondays list', "review friday's notes", 'mail bob@today.com', 'read https://x.com/today', 'ask @friday later'])(
       'leaves "%s" alone',
       (input) => {
         expect(parse(input)).toEqual({ spans: [], title: input, fields: NOTHING });
@@ -305,13 +305,13 @@ describe('parseNaturalInput', () => {
     const collectionNames = ['My', 'My Project', 'Saúde', 'bulletplanner.org'];
 
     it.each([
-      ['#my-project', 'My Project'],
-      ['#myproject', 'My Project'],
+      ['@my-project', 'My Project'],
+      ['@myproject', 'My Project'],
       ['in my project', 'My Project'],
-      ['#MY_PROJECT', 'My Project'],
-      ['#my', 'My'],
-      ['#saude', 'Saúde'],
-      ['#bulletplanner.org', 'bulletplanner.org'],
+      ['@MY_PROJECT', 'My Project'],
+      ['@my', 'My'],
+      ['@saude', 'Saúde'],
+      ['@bulletplanner.org', 'bulletplanner.org'],
     ])('en: %s', (phrase, collectionName) => {
       const result = parse(`write spec ${phrase}`, { collectionNames });
       expect(recognised(result)).toEqual([['collection', phrase]]);
@@ -326,40 +326,75 @@ describe('parseNaturalInput', () => {
     });
 
     it('keeps an unknown collection in the title', () => {
-      expect(parse('call #nowhere in space', { collectionNames })).toEqual({
+      expect(parse('call @nowhere in space', { collectionNames })).toEqual({
         spans: [],
-        title: 'call #nowhere in space',
+        title: 'call @nowhere in space',
+        fields: NOTHING,
+      });
+    });
+
+    it('keeps a mention of a person in the title', () => {
+      expect(parse('ask @ana about rent', { collectionNames })).toEqual({
+        spans: [],
+        title: 'ask @ana about rent',
+        fields: NOTHING,
+      });
+    });
+
+    it.each(['email ana@example.com', 'email ana@example'])('does not read "%s" as a collection', (input) => {
+      expect(parse(input, { collectionNames: ['Example', 'example.com'] })).toEqual({
+        spans: [],
+        title: input,
         fields: NOTHING,
       });
     });
 
     it('does not match part of a longer word', () => {
-      expect(parse('call #mystery in mylar', { collectionNames }).spans).toEqual([]);
+      expect(parse('call @mystery in mylar', { collectionNames }).spans).toEqual([]);
     });
 
     it('uses the first one typed', () => {
-      const result = parse('call #my #saude', { collectionNames });
+      const result = parse('call @my @saude', { collectionNames });
       expect(result.fields.collectionName).toBe('My');
-      expect(result.title).toBe('call #saude');
+      expect(result.title).toBe('call @saude');
     });
   });
 
   describe('tag', () => {
     it.each(['en', 'pt-BR'] as const)('%s: takes every tag, known or not', (locale) => {
-      const result = parse('buy milk @home @loja_2, @follow-up', { locale });
-      expect(recognised(result)).toEqual([['tag', '@home'], ['tag', '@loja_2'], ['tag', '@follow-up']]);
+      const result = parse('buy milk #home #loja_2, #follow-up', { locale });
+      expect(recognised(result)).toEqual([['tag', '#home'], ['tag', '#loja_2'], ['tag', '#follow-up']]);
       expect(result.fields.tagNames).toEqual(['home', 'loja_2', 'follow-up']);
     });
 
     it('lists a repeated tag once, ignoring case and accents', () => {
-      const result = parse('run @Saúde @saude');
+      const result = parse('run #Saúde #saude');
       expect(result.spans).toHaveLength(2);
       expect(result.title).toBe('run');
       expect(result.fields.tagNames).toEqual(['Saúde']);
     });
 
-    it.each(['mail bob@example.com', 'meet @ noon', 'say @日本'])('leaves "%s" alone', (input) => {
+    it.each(['learn c# basics', 'rename a#b', 'meet # noon', 'say #日本'])('leaves "%s" alone', (input) => {
       expect(parse(input)).toEqual({ spans: [], title: input, fields: NOTHING });
+    });
+
+    it.each(['review PR #630', 'review #630-631', 'close #630, then rest'])('leaves the number in "%s" alone', (input) => {
+      expect(parse(input)).toEqual({ spans: [], title: input, fields: NOTHING });
+    });
+
+    it.each([
+      ['#q4', 'q4'],
+      ['#2fa', '2fa'],
+      ['#630_', '630_'],
+    ])('takes %s, which is more than a number', (phrase, tagName) => {
+      const result = parse(`plan ${phrase}`);
+      expect(recognised(result)).toEqual([['tag', phrase]]);
+      expect(result.fields.tagNames).toEqual([tagName]);
+    });
+
+    it('takes a word that is also a collection as a tag', () => {
+      const result = parse('buy milk #home', { collectionNames: ['Home'] });
+      expect(result.fields).toEqual({ tagNames: ['home'] });
     });
   });
 
@@ -396,7 +431,7 @@ describe('parseNaturalInput', () => {
       ['pay rent by friday', 'en', [['deadline', 'by friday']]],
       ['pagar toda sexta', 'pt-BR', [['repeat', 'toda sexta']]],
       ['pagar até sexta', 'pt-BR', [['deadline', 'até sexta']]],
-      ['meet @friday', 'en', [['tag', '@friday']]],
+      ['meet #friday', 'en', [['tag', '#friday']]],
     ] as const)('%s', (input, locale, expected) => {
       const result = parse(input, { locale });
       expect(recognised(result)).toEqual(expected);
@@ -444,9 +479,9 @@ describe('parseNaturalInput, "ter" in pt-BR', () => {
 
   it('reads "ter" as Tuesday when no word follows it', () => {
     expect(recognised(parsePt('entregar até ter'))).toEqual([['deadline', 'até ter']]);
-    expect(recognised(parsePt('entregar até ter #casa', { collectionNames: ['Casa'] }))).toEqual([
+    expect(recognised(parsePt('entregar até ter @casa', { collectionNames: ['Casa'] }))).toEqual([
       ['deadline', 'até ter'],
-      ['collection', '#casa'],
+      ['collection', '@casa'],
     ]);
   });
 });

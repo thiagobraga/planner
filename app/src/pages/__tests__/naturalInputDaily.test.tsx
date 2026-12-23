@@ -43,7 +43,7 @@ describe('typing a task into the Daily list', () => {
     const { api, settled, focus } = await openDaily();
     const field = addField(day(TODAY));
     await focus(field);
-    typeText(field, 'pay rent #work !! 9am');
+    typeText(field, 'pay rent @work !! 9am');
     expect(within(day(TODAY)).getByRole('group', { name: 'Recognized in the text' })).toHaveTextContent('Work');
     fireEvent.keyDown(field, { key: 'Enter' });
     expect(rowOf(TODAY, 'pay rent')).toBeInTheDocument();
@@ -63,7 +63,7 @@ describe('typing a task into the Daily list', () => {
     const { api, settled, focus } = await openDaily();
     const field = addField(day(TODAY));
     await focus(field);
-    enterText(field, 'pay rent tomorrow #home !!');
+    enterText(field, 'pay rent tomorrow @home !!');
     await settled();
 
     expect(rowOf(TODAY, 'pay rent')).not.toBeInTheDocument();
@@ -112,7 +112,7 @@ describe('typing a task into the Daily list', () => {
     const newRow = () => within(within(day(TODAY)).getByRole('list')).getByRole('textbox', { name: 'Task title' });
     fireEvent.keyDown(rowOf(TODAY, 'Standup')!, { key: 'Enter' });
     await settled();
-    enterText(newRow(), 'pay rent #work !!');
+    enterText(newRow(), 'pay rent @work !!');
     await settled();
     expect(rowOf(TODAY, 'pay rent')).toHaveTextContent('Work');
 
@@ -139,7 +139,7 @@ describe('typing a task into the Daily list', () => {
     const newRow = () => within(within(day(TODAY)).getByRole('list')).getByRole('textbox', { name: 'Task title' });
     fireEvent.keyDown(rowOf(TODAY, 'Buy boxes')!, { key: 'Enter' });
     await settled();
-    enterText(newRow(), 'pay rent #home !!');
+    enterText(newRow(), 'pay rent @home !!');
     await settled();
 
     expect(api.created).toEqual([expect.objectContaining({ title: 'pay rent', parentTaskId: 'move', depth: 1, collectionId: HOME.id })]);

@@ -51,7 +51,7 @@ async function openPanel() {
 describe('editing the title in the detail panel', () => {
   it('saves the fields typed into it, next to the tags the task has, and shows them in the list too', async () => {
     const { api, leave } = await openPanel();
-    type('pay rent tomorrow at 9am !! @bills');
+    type('pay rent tomorrow at 9am !! #bills');
     expect(within(panel()).getByRole('group', { name: 'Recognized in the text' })).toHaveTextContent('09:00');
     await leave();
 
@@ -76,10 +76,10 @@ describe('editing the title in the detail panel', () => {
       return answer(url, init);
     });
 
-    type('pay rent @bills');
+    type('pay rent #bills');
     act(() => title().blur());
     await waitFor(() => expect(api.requests.at(-1)).toMatch(/^GET \/views/));
-    type('pay rent @garden');
+    type('pay rent #garden');
     act(() => title().blur());
     release();
     await settled();
@@ -89,7 +89,7 @@ describe('editing the title in the detail panel', () => {
 
   it('files the task under a typed collection', async () => {
     const { api, leave } = await openPanel();
-    type('pay rent #work');
+    type('pay rent @work');
     await leave();
 
     expect(api.requests).toContain(`PATCH /tasks/${RENT}/move`);

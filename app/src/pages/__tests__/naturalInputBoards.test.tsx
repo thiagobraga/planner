@@ -11,7 +11,7 @@ vi.mock('../../utils/offlineQueue', async (importOriginal) => ({
   isOnline: () => true,
 }));
 
-const SENTENCE = 'pay rent tomorrow #home !!';
+const SENTENCE = 'pay rent tomorrow @home !!';
 const TYPED = { title: 'pay rent', dueDate: '2026-12-23', priority: 2, collectionId: HOME.id };
 
 const column = (id: string) => document.querySelector<HTMLElement>(`[data-column-id="${id}"]`)!;
@@ -77,7 +77,7 @@ describe('typing a task into a board column', () => {
 
   it('shows it in no column when a typed collection takes it away', async () => {
     const { api, settled } = await openBoard({ groupBy: 'status' });
-    enterText(addField(column('status:doing')), 'pay rent tomorrow #work !!');
+    enterText(addField(column('status:doing')), 'pay rent tomorrow @work !!');
 
     await waitFor(() => expect(api.created).toEqual([{ ...TYPED, collectionId: WORK.id }]));
     await settled();
@@ -152,7 +152,7 @@ describe('typing a task into the Daily board', () => {
     const { settled, focus } = await openPage('/daily/columns');
     const field = addField(column('day:2026-12-24'));
     await focus(field);
-    enterText(field, 'pay rent #work !! 9am');
+    enterText(field, 'pay rent @work !! 9am');
     await settled();
 
     expect(cards('day:2026-12-24')).toBe(1);
@@ -166,7 +166,7 @@ describe('typing a task into the Daily board', () => {
     const { settled, focus } = await openPage('/daily/columns');
     const field = addField(column('day:2026-12-22'));
     await focus(field);
-    enterText(field, 'pay rent tomorrow #home !!');
+    enterText(field, 'pay rent tomorrow @home !!');
     await settled();
 
     expect(cards('day:2026-12-23')).toBe(1);

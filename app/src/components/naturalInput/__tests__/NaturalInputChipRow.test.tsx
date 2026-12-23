@@ -34,7 +34,7 @@ describe('NaturalInputChipRow', () => {
   });
 
   it('fills every slot with the value the task row will show', () => {
-    const { row } = renderRow('review budget every monday at 9am for 30min by fri #work @finance p1');
+    const { row } = renderRow('review budget every monday at 9am for 30min by fri @work #finance p1');
 
     expect(readings(row)).toEqual([
       'Date: 12/28',
@@ -72,7 +72,7 @@ describe('NaturalInputChipRow', () => {
   });
 
   it('gives each tag its own pill, spelled as the label is stored', () => {
-    const { row } = renderRow('buy soap @home @bem-estar');
+    const { row } = renderRow('buy soap #home #bem-estar');
     expect(readings(row)).toEqual(expect.arrayContaining(['Tag: home', 'Tag: bem_estar']));
     expect(within(row).getByRole('button', { name: 'Remove tag home' })).toBeInTheDocument();
     expect(within(row).getByRole('button', { name: 'Remove tag bem_estar' })).toBeInTheDocument();
@@ -84,7 +84,7 @@ describe('NaturalInputChipRow', () => {
     ['call anna every friday', 'Remove date', ['every friday']],
     ['call anna tomorrow every friday', 'Remove date', ['tomorrow']],
     ['pay !! rent p1', 'Remove priority', ['!!', 'p1']],
-    ['buy soap @saude @home @Saúde', 'Remove tag saude', ['@saude', '@Saúde']],
+    ['buy soap #saude #home #Saúde', 'Remove tag saude', ['#saude', '#Saúde']],
   ])('"%s": %s hands back %j', (text, button, words) => {
     const { onRemove } = renderRow(text);
     fireEvent.click(screen.getByRole('button', { name: button }));
