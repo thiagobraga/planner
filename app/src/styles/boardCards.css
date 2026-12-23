@@ -83,19 +83,13 @@
 .board-card-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 2px;
   min-height: 24px;
   padding: 0 8px;
   border: 1px solid;
   border-radius: 999px;
   font-size: 10px;
   line-height: 22px;
-}
-
-.board-card-chip > span {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
 }
 
 .board-card-description {
@@ -164,9 +158,10 @@
   gap: 4px;
   padding: 0 6px;
   border-radius: 4px;
-  background: var(--color-ink);
-  color: var(--planner-page-bg);
-  line-height: 20px;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--planner-page-bg);
+  color: var(--color-ink);
+  line-height: 18px;
 }
 
 .board-card-checklist-row {

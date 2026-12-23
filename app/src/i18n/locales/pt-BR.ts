@@ -103,7 +103,7 @@ export const portugueseBrazilCatalog = {
   'search.minimum': 'Digite pelo menos 2 caracteres para buscar…',
   'search.tasks': 'Tarefas',
   'search.collections': 'Coleções',
-  'search.labels': 'Etiquetas',
+  'search.labels': 'Tags',
   'search.navigate': '↑↓ navegar',
   'search.select': '↵ selecionar',
   'search.closeHint': 'Esc fechar',

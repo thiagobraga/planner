@@ -26,11 +26,10 @@ export function DetailProperties({
   claim: TaskDetailClaim | null;
 }) {
   const { t, locale } = useI18n();
-  const notSet = <span className="detail-muted">{t('detail.notSet')}</span>;
-  const property = (label: TranslationKey, value: ReactNode) => (
+  const property = (label: TranslationKey, value: ReactNode, placeholder?: TranslationKey) => (
     <>
       <dt>{t(label)}</dt>
-      <dd>{value || notSet}</dd>
+      <dd>{value || (placeholder && <span className="detail-muted">{t(placeholder)}</span>)}</dd>
     </>
   );
 
@@ -43,11 +42,11 @@ export function DetailProperties({
           ? <span className="detail-muted">{t('detail.noSubtasks')}</span>
           : <ProgressBar done={progress.done} total={progress.total} className="flex-1" />)}
         {property('detail.type', t(TYPE_LABEL[task.type]))}
-        {property('detail.dueDate', (task.dueDate || scheduleTimeText(task)) && <ScheduleChip date={task.dueDate} task={task} />)}
-        {property('detail.recurrence', task.recurrenceRule && <RecurrenceChip rule={task.recurrenceRule} />)}
-        {property('detail.deadline', task.deadlineDate && <DeadlineChip date={task.deadlineDate} time={task.deadlineTime} />)}
-        {property('detail.priority', task.priority >= 1 && task.priority <= 3 && <PriorityChip priority={task.priority} />)}
-        {property('detail.labels', task.labels.length > 0 && <LabelChips labels={task.labels} />)}
+        {property('detail.dueDate', (task.dueDate || scheduleTimeText(task)) && <ScheduleChip date={task.dueDate} task={task} />, 'detail.noDate')}
+        {property('detail.recurrence', task.recurrenceRule && <RecurrenceChip rule={task.recurrenceRule} />, 'detail.noRecurrence')}
+        {property('detail.deadline', task.deadlineDate && <DeadlineChip date={task.deadlineDate} time={task.deadlineTime} />, 'detail.noDeadline')}
+        {property('detail.priority', task.priority >= 1 && task.priority <= 3 && <PriorityChip priority={task.priority} />, 'detail.noPriority')}
+        {property('detail.labels', task.labels.length > 0 && <LabelChips labels={task.labels} />, 'detail.noTags')}
         {claim && property('detail.claim', (
           <>
             <span className="detail-claim">{t('detail.claimedBy', { label: claim.label })}</span>

@@ -397,7 +397,7 @@ describe('TaskDetailPanel', () => {
     expect(deadline).toHaveTextContent('17:00');
     expect(deadline.querySelector('.ui-meta-chip')).toHaveClass('text-danger-text');
     expect(within(propertyValue(properties, 'Priority')).getByText('!1').closest('.ui-meta-chip')).toHaveClass('text-danger-text');
-    expect(propertyValue(properties, 'Labels')).toHaveTextContent('urgent');
+    expect(propertyValue(properties, 'Tags')).toHaveTextContent('#urgent');
   });
 
   it('shows the duration alone in Date when the task has no date or time', async () => {
@@ -406,11 +406,12 @@ describe('TaskDetailPanel', () => {
     expect(propertyValue(properties, 'Date').querySelector('.task-item-duration')).toHaveTextContent('1h 30m');
   });
 
-  it('says Not set for every empty field', async () => {
+  it('shows its own placeholder for every empty field', async () => {
     renderAt(EMPTY);
     const properties = within(await loadedPanel()).getByRole('region', { name: 'Properties' });
-    for (const term of ['Date', 'Repeat', 'Deadline', 'Priority', 'Labels']) {
-      expect(propertyValue(properties, term)).toHaveTextContent('Not set');
+    const placeholders = { Date: 'Someday', Repeat: 'Just once', Deadline: 'No rush', Priority: 'When you can', Tags: 'No tags yet' };
+    for (const [term, placeholder] of Object.entries(placeholders)) {
+      expect(propertyValue(properties, term)).toHaveTextContent(placeholder);
     }
   });
 

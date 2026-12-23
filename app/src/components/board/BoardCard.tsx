@@ -97,7 +97,7 @@ export function BoardCard({ task, subtasks, containerId = '', subtreeIds, progre
         <div className="board-card-labels">
           {task.labels.map((label) => (
             <span key={label.id} className="board-card-chip" style={{ borderColor: label.color }}>
-              <span aria-hidden="true" style={{ backgroundColor: label.color }} />
+              <span aria-hidden="true" style={{ color: label.color }}>#</span>
               {label.name}
             </span>
           ))}

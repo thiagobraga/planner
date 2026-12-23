@@ -91,8 +91,8 @@ export function DeadlineChip({ date, time }: { date: string; time?: string | nul
 export function PriorityChip({ priority }: { priority: number }) {
   return (
     <span className="task-item-priority h-6 inline-flex items-center shrink-0">
-      <TaskMetaChip textClassName={priorityClasses[priority]}>
-        !{priority}
+      <TaskMetaChip textClassName={`${priorityClasses[priority]} font-bold lining-nums`}>
+        <span className="text-[12px] tracking-[0.12em]">!{priority}</span>
       </TaskMetaChip>
     </span>
   );
@@ -104,12 +104,10 @@ export function LabelChips({ labels }: { labels: LabelSummary[] }) {
       {labels.map((label) => (
         <span key={label.id} className="h-6 inline-flex items-center shrink-0">
           <TaskMetaChip className="task-item-label-chip">
-            <span
-              aria-hidden="true"
-              className="w-1.75 h-1.75 rounded-full shrink-0 filter-[saturate(0.55)]"
-              style={{ backgroundColor: label.color }}
-            />
-            {label.name}
+            <span>
+              <span aria-hidden="true" className="filter-[saturate(0.55)]" style={{ color: label.color }}>#</span>
+              {label.name}
+            </span>
           </TaskMetaChip>
         </span>
       ))}
