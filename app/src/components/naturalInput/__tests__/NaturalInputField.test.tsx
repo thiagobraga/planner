@@ -27,14 +27,14 @@ async function renderField(props: Partial<NaturalInputFieldProps> = {}) {
     </>,
     client,
   );
-  await waitFor(() => expect(client.isFetching()).toBe(0));
   const field = screen.getByRole('textbox', { name: 'New task' });
   return {
     field,
     onSubmit,
     tinted: () => [...container.querySelectorAll('mark')].map((mark) => mark.textContent),
-    type: (text: string) => {
+    type: async (text: string) => {
       act(() => field.focus());
+      await waitFor(() => expect(client.isFetching()).toBe(0));
       typeText(field, text);
     },
     leave: () => act(() => screen.getByRole('button', { name: 'Elsewhere' }).focus()),
@@ -54,7 +54,7 @@ describe('NaturalInputField', () => {
 
   it('tints the recognised words and lights their slots while typing', async () => {
     const { type, tinted } = await renderField();
-    type(SENTENCE);
+    await type(SENTENCE);
 
     expect(tinted()).toEqual(['on friday', 'at 6 pm', '#calls', '!!']);
     const row = within(chipRow()!);
@@ -63,7 +63,7 @@ describe('NaturalInputField', () => {
 
   it('Enter submits the clean title with the fields, then clears the field', async () => {
     const { field, type, tinted, onSubmit } = await renderField();
-    type(SENTENCE);
+    await type(SENTENCE);
     fireEvent.keyDown(field, { key: 'Enter' });
 
     expect(onSubmit).toHaveBeenCalledExactlyOnceWith(
@@ -85,7 +85,7 @@ describe('NaturalInputField', () => {
 
   it('does not submit blank text', async () => {
     const { field, type, leave, onSubmit } = await renderField({ submitOnBlur: true });
-    type('   ');
+    await type('   ');
     fireEvent.keyDown(field, { key: 'Enter' });
     leave();
     expect(onSubmit).not.toHaveBeenCalled();
@@ -94,7 +94,7 @@ describe('NaturalInputField', () => {
   describe('removing a recognition', () => {
     it('returns the words to the title and empties the slot', async () => {
       const { field, type, tinted, onSubmit } = await renderField({ showChips: 'always' });
-      type(SENTENCE);
+      await type(SENTENCE);
       fireEvent.click(remove('Remove date'));
 
       expect(field).toHaveTextContent(SENTENCE);
@@ -107,7 +107,7 @@ describe('NaturalInputField', () => {
 
     it('does not submit a field that submits on blur, and keeps the field focused', async () => {
       const { field, type, onSubmit } = await renderField({ submitOnBlur: true });
-      type(SENTENCE);
+      await type(SENTENCE);
       const button = remove('Remove time');
       expect(fireEvent.mouseDown(button)).toBe(false);
       fireEvent.click(button);
@@ -118,7 +118,7 @@ describe('NaturalInputField', () => {
 
     it('works from the keyboard and goes back to the end of the text', async () => {
       const { field, type, onSubmit } = await renderField({ submitOnBlur: true });
-      type(SENTENCE);
+      await type(SENTENCE);
       act(() => remove('Remove priority').focus());
       expect(chipRow()).toBeInTheDocument();
       fireEvent.click(remove('Remove priority'));
@@ -133,9 +133,9 @@ describe('NaturalInputField', () => {
     it('focused: only with focus and something recognised', async () => {
       const { type, leave } = await renderField();
       expect(chipRow()).not.toBeInTheDocument();
-      type('call anna');
+      await type('call anna');
       expect(chipRow()).not.toBeInTheDocument();
-      type('call anna tomorrow');
+      await type('call anna tomorrow');
       expect(chipRow()).toBeInTheDocument();
       leave();
       expect(chipRow()).not.toBeInTheDocument();
@@ -149,16 +149,16 @@ describe('NaturalInputField', () => {
 
   it('says that a typed tag is new only when no label has its name', async () => {
     const { type } = await renderField();
-    type('water the plants @home');
+    await type('water the plants @home');
     expect(screen.queryByText(/is new/)).not.toBeInTheDocument();
-    type('water the plants @home @garden');
+    await type('water the plants @home @garden');
     expect(screen.getByText('The tag "garden" is new. It is created when you add the task.')).toBeInTheDocument();
   });
 
   describe('submitting on blur', () => {
     it('submits when focus leaves the field and its row', async () => {
       const { field, type, leave, onSubmit } = await renderField({ submitOnBlur: true });
-      type('call anna tomorrow');
+      await type('call anna tomorrow');
       leave();
       expect(onSubmit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title: 'call anna', dueDate: '2026-12-23' }), 'blur');
       expect(field).toBeEmptyDOMElement();
@@ -166,7 +166,7 @@ describe('NaturalInputField', () => {
 
     it('is off unless asked for', async () => {
       const { field, type, leave, onSubmit } = await renderField();
-      type('call anna');
+      await type('call anna');
       leave();
       expect(onSubmit).not.toHaveBeenCalled();
       expect(field).toHaveTextContent('call anna');
@@ -177,7 +177,7 @@ describe('NaturalInputField', () => {
         (document.activeElement as HTMLElement).blur();
       });
       const { field, type } = await renderField({ submitOnBlur: true, onSubmit });
-      type('call anna');
+      await type('call anna');
       fireEvent.keyDown(field, { key: 'Enter' });
       expect(onSubmit).toHaveBeenCalledTimes(1);
     });
@@ -188,7 +188,7 @@ describe('NaturalInputField', () => {
 
     it('keeps the row, so the click lands where it was aimed, and submits after it', async () => {
       const { type, leave, onSubmit } = await renderField({ submitOnBlur: true });
-      type('call anna tomorrow');
+      await type('call anna tomorrow');
       press('mouseDown');
       leave();
       expect(chipRow()).toBeInTheDocument();
@@ -201,7 +201,7 @@ describe('NaturalInputField', () => {
 
     it('stays open when the click gives focus back', async () => {
       const { field, type, leave, onSubmit } = await renderField({ submitOnBlur: true });
-      type('call anna tomorrow');
+      await type('call anna tomorrow');
       press('mouseDown');
       leave();
       act(() => field.focus());
@@ -214,7 +214,7 @@ describe('NaturalInputField', () => {
 
     it('submits at once when there is no row to close', async () => {
       const { type, leave, onSubmit } = await renderField({ submitOnBlur: true });
-      type('call anna');
+      await type('call anna');
       press('mouseDown');
       leave();
       expect(onSubmit).toHaveBeenCalledTimes(1);
@@ -225,9 +225,9 @@ describe('NaturalInputField', () => {
     it('brings the text back with what was undone in it', async () => {
       const onSubmit = vi.fn(() => Promise.reject(new Error('offline')));
       const { field, type, tinted } = await renderField({ onSubmit });
-      type('watch friday tomorrow');
+      await type('watch friday tomorrow');
       fireEvent.click(remove('Remove date'));
-      type('watch friday !!');
+      await type('watch friday !!');
       fireEvent.keyDown(field, { key: 'Enter' });
       expect(field).toBeEmptyDOMElement();
 
@@ -239,9 +239,9 @@ describe('NaturalInputField', () => {
       let fail = () => {};
       const onSubmit = vi.fn(() => new Promise<void>((_, reject) => { fail = () => reject(new Error('offline')); }));
       const { field, type } = await renderField({ onSubmit });
-      type('call anna');
+      await type('call anna');
       fireEvent.keyDown(field, { key: 'Enter' });
-      type('buy soap');
+      await type('buy soap');
       await act(async () => fail());
       expect(field).toHaveTextContent('buy soap');
     });
@@ -250,7 +250,7 @@ describe('NaturalInputField', () => {
   describe('for the surface around it', () => {
     it('hands over keys first, so an Escape can leave the field and save the draft', async () => {
       const { field, type, onSubmit } = await renderField({ submitOnBlur: true, onKeyDown: blurOnEscape });
-      type('call anna');
+      await type('call anna');
       fireEvent.keyDown(field, { key: 'Escape' });
       expect(field).not.toHaveFocus();
       expect(onSubmit).toHaveBeenCalledTimes(1);
@@ -260,7 +260,7 @@ describe('NaturalInputField', () => {
       const ref = createRef<NaturalInputFieldHandle>();
       const onTextChange = vi.fn();
       const { field, type, onSubmit } = await renderField({ ref, onTextChange });
-      type('- call anna');
+      await type('- call anna');
       act(() => ref.current?.setText('call anna'));
       expect(field).toHaveTextContent('call anna');
       act(() => ref.current?.submit());
@@ -282,7 +282,7 @@ describe('NaturalInputField', () => {
 
     it('recognises only what is added, and keeps the new title once submitted', async () => {
       const { field, type, tinted, leave, onSubmit } = await edit();
-      type('lunch friday with anna at 1pm @garden');
+      await type('lunch friday with anna at 1pm @garden');
       expect(tinted()).toEqual(['at 1pm', '@garden']);
       expect(screen.getByText(/It is created when you save the task/)).toBeInTheDocument();
 
@@ -298,7 +298,7 @@ describe('NaturalInputField', () => {
 
     it.each(['lunch friday with anna', ''])('submits "%s" on blur, so the surface can end the edit', async (text) => {
       const { type, leave, onSubmit } = await edit();
-      type(text);
+      await type(text);
       leave();
       expect(onSubmit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title: text }), 'blur');
     });
@@ -306,7 +306,7 @@ describe('NaturalInputField', () => {
     it('can be submitted again after a failure', async () => {
       const onSubmit = vi.fn(() => Promise.reject(new Error('offline')));
       const { field, type } = await edit({ onSubmit });
-      type('dinner');
+      await type('dinner');
       fireEvent.keyDown(field, { key: 'Enter' });
       await act(async () => {});
       fireEvent.keyDown(field, { key: 'Enter' });

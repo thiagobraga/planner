@@ -149,8 +149,10 @@ describe('typing a task into the Daily board', () => {
 
   it('saves every typed field on the day of the column', async () => {
     const api = fakePlannerApi();
-    const { settled } = await openPage('/daily/columns');
-    enterText(addField(column('day:2026-12-24')), 'pay rent #work !! 9am');
+    const { settled, focus } = await openPage('/daily/columns');
+    const field = addField(column('day:2026-12-24'));
+    await focus(field);
+    enterText(field, 'pay rent #work !! 9am');
     await settled();
 
     expect(cards('day:2026-12-24')).toBe(1);
@@ -161,8 +163,10 @@ describe('typing a task into the Daily board', () => {
 
   it('shows it on a typed day instead', async () => {
     const api = fakePlannerApi();
-    const { settled } = await openPage('/daily/columns');
-    enterText(addField(column('day:2026-12-22')), 'pay rent tomorrow #home !!');
+    const { settled, focus } = await openPage('/daily/columns');
+    const field = addField(column('day:2026-12-22'));
+    await focus(field);
+    enterText(field, 'pay rent tomorrow #home !!');
     await settled();
 
     expect(cards('day:2026-12-23')).toBe(1);

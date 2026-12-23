@@ -25,8 +25,10 @@ const day = (iso: string) => document.querySelector<HTMLElement>(`[data-day-date
 const rowOf = (iso: string, title: string) => within(day(iso)).queryByText(title)?.closest<HTMLElement>('[data-task-id]') ?? null;
 const field = () => screen.getByRole('textbox', { name: 'Task title' });
 
+const openTitle = (title: string) => fireEvent.keyDown(rowOf(TODAY, title)!, { key: 'Enter', shiftKey: true });
+
 function edit(title: string, text: string) {
-  fireEvent.keyDown(rowOf(TODAY, title)!, { key: 'Enter', shiftKey: true });
+  openTitle(title);
   typeText(field(), text);
 }
 
@@ -64,7 +66,9 @@ describe('editing a title in the Daily list', () => {
   it('keeps the row on its day under the name of a typed collection', async () => {
     const { client, settled } = await openDaily();
     client.setQueryData(['collection', WORK.id], { tasks: [] });
-    edit('pay rent', 'pay rent #work');
+    openTitle('pay rent');
+    await settled();
+    typeText(field(), 'pay rent #work');
     act(() => field().blur());
     await settled();
 

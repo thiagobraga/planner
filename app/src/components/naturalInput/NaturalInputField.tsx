@@ -28,7 +28,7 @@ export function NaturalInputField({
 }: NaturalInputFieldProps) {
   const isEditing = initialText !== undefined;
   const [hasFocus, setHasFocus] = useState(false);
-  const draft = useNaturalInputDraft({ initialText, isActive: hasFocus || !isEditing });
+  const draft = useNaturalInputDraft({ initialText, isActive: hasFocus });
   const isRowOpen = hasFocus && showChips === 'focused' && draft.parse.spans.length > 0;
   const runAfterPress = useAfterPress(isRowOpen);
   const rootRef = useRef<HTMLDivElement>(null);

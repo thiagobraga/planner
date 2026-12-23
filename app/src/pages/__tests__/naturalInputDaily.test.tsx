@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { typeText } from '../../test/editableText';
 import { fakePlannerApi, HOME, task, WORK } from '../../test/fakePlannerApi';
@@ -30,10 +30,19 @@ afterEach(() => {
 });
 
 describe('typing a task into the Daily list', () => {
+  it('asks for the names it can recognise when a field gets focus, not with the page', async () => {
+    const { api, focus } = await openDaily();
+    const lookups = () => api.requests.filter((request) => /collections|labels/.test(request));
+    expect(lookups()).toEqual([]);
+
+    await focus(addField(day(TODAY)));
+    expect(lookups().sort()).toEqual(['GET /collections', 'GET /labels']);
+  });
+
   it('saves every typed field on the day and shows them on the row', async () => {
-    const { api, settled } = await openDaily();
+    const { api, settled, focus } = await openDaily();
     const field = addField(day(TODAY));
-    act(() => field.focus());
+    await focus(field);
     typeText(field, 'pay rent #work !! 9am');
     expect(within(day(TODAY)).getByRole('group', { name: 'Recognized in the text' })).toHaveTextContent('Work');
     fireEvent.keyDown(field, { key: 'Enter' });
@@ -51,8 +60,10 @@ describe('typing a task into the Daily list', () => {
   });
 
   it('files it under a typed day instead', async () => {
-    const { api, settled } = await openDaily();
-    enterText(addField(day(TODAY)), 'pay rent tomorrow #home !!');
+    const { api, settled, focus } = await openDaily();
+    const field = addField(day(TODAY));
+    await focus(field);
+    enterText(field, 'pay rent tomorrow #home !!');
     await settled();
 
     expect(rowOf(TODAY, 'pay rent')).not.toBeInTheDocument();
@@ -100,6 +111,7 @@ describe('typing a task into the Daily list', () => {
     const { api, settled } = await openDaily();
     const newRow = () => within(within(day(TODAY)).getByRole('list')).getByRole('textbox', { name: 'Task title' });
     fireEvent.keyDown(rowOf(TODAY, 'Standup')!, { key: 'Enter' });
+    await settled();
     enterText(newRow(), 'pay rent #work !!');
     await settled();
     expect(rowOf(TODAY, 'pay rent')).toHaveTextContent('Work');
@@ -126,6 +138,7 @@ describe('typing a task into the Daily list', () => {
     const { settled } = await openPage('/daily/list');
     const newRow = () => within(within(day(TODAY)).getByRole('list')).getByRole('textbox', { name: 'Task title' });
     fireEvent.keyDown(rowOf(TODAY, 'Buy boxes')!, { key: 'Enter' });
+    await settled();
     enterText(newRow(), 'pay rent #home !!');
     await settled();
 

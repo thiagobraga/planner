@@ -30,8 +30,13 @@ export async function openPage(path: string) {
     client,
     [path],
   );
+  /** Focus loads the names a field can recognise. */
+  const focus = async (field: HTMLElement) => {
+    act(() => field.focus());
+    await settled();
+  };
   await settled();
-  return { client, settled };
+  return { client, settled, focus };
 }
 
 export function enterText(field: HTMLElement, text: string) {

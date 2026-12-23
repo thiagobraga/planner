@@ -100,6 +100,7 @@ describe('editing a title in a notebook column of Daily', () => {
     });
     const { settled } = await openPage('/daily/columns');
     fireEvent.keyDown(rowOf(column('day:2026-12-22'), 'pay rent')!, { key: 'Enter', shiftKey: true });
+    await settled();
     typeText(field(), 'pay rent tomorrow');
     fireEvent.keyDown(field(), { key: 'Enter' });
     typeText(field(), 'next one');
