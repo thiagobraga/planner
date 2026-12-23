@@ -93,11 +93,11 @@ export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = 
     boardOrder: { status: {}, priority: {} },
   });
 
-  /** Only the Daily view joins the collection and section names in. */
+  /** The Daily view joins the collection and section names in, and leaves the labels out. */
   const named = (row: ApiTask): ApiTask => {
     const { name, color, isInbox } = [INBOX, HOME, WORK].find(({ id }) => id === row.collectionId)!;
     const sectionName = sections.find(({ id }) => id === row.sectionId)?.name;
-    return { ...row, collectionName: name, collectionColor: color, collectionIsInbox: isInbox, sectionName };
+    return { ...row, collectionName: name, collectionColor: color, collectionIsInbox: isInbox, sectionName, labels: undefined };
   };
 
   const daily = (from: string, to: string) => {

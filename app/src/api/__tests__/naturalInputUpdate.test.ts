@@ -130,14 +130,25 @@ describe('updateTaskFromDraft', () => {
     expect(writes).toEqual([[TASK, { title: 'call anna', labelIds: ['label-home'] }]]);
   });
 
-  it('writes nothing rather than drop tags it does not know about', async () => {
-    const unknownLabels = task({ labels: undefined });
+  describe('when the row does not know the tags of its task', () => {
+    const row = task({ labels: undefined });
 
-    await expect(updateTaskFromDraft(unknownLabels, draft({ newTagNames: ['errand'] }))).rejects.toThrow();
-    expect(writes).toEqual([]);
+    it('asks for them, and keeps them next to a typed one', async () => {
+      replies['GET /tasks/task-1'] = () => ({ labels: [home] });
+      await updateTaskFromDraft(row, draft({ labelIds: ['label-family'] }));
+      expect(writes).toEqual([[TASK, { title: 'call anna', labelIds: ['label-home', 'label-family'] }]]);
+    });
 
-    await updateTaskFromDraft(unknownLabels, draft());
-    expect(writes).toEqual([[TASK, { title: 'call anna' }]]);
+    it('writes nothing rather than drop them when they cannot be read', async () => {
+      replies['GET /tasks/task-1'] = fail(failure);
+      await expect(updateTaskFromDraft(row, draft({ newTagNames: ['errand'], collectionId: 'calls' }))).rejects.toBe(failure);
+      expect(writes).toEqual([]);
+    });
+
+    it('does not ask when no tag was typed', async () => {
+      await updateTaskFromDraft(row, draft());
+      expect(writes).toEqual([[TASK, { title: 'call anna' }]]);
+    });
   });
 
   it('moves the task to a typed collection', async () => {

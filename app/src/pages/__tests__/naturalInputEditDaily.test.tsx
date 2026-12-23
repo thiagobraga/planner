@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { typeText } from '../../test/editableText';
-import { fakePlannerApi, HOME, section, task, WORK } from '../../test/fakePlannerApi';
+import { fakePlannerApi, HOME, label, section, task, WORK } from '../../test/fakePlannerApi';
 import { openPage } from '../../test/renderPage';
 
 vi.mock('../../utils/socket', () => ({ getSocketId: () => 'socket-1', getSocket: () => ({ on: vi.fn(), off: vi.fn() }) }));
@@ -33,8 +33,9 @@ function edit(title: string, text: string) {
 async function openDaily() {
   const api = fakePlannerApi({
     sections: [section('bills', 'Bills', HOME.id)],
+    labels: [label('house')],
     tasks: [
-      task('rent', 'pay rent', { dueDate: TODAY, sectionId: 'bills' }),
+      task('rent', 'pay rent', { dueDate: TODAY, sectionId: 'bills', labels: [label('house')] }),
       task('receipt', 'keep the receipt', { dueDate: TODAY, parentTaskId: 'rent', depth: 1, sectionId: 'bills' }),
       task('standup', 'Standup', { dueDate: TODAY, orderValue: 1000 }),
     ],
@@ -72,6 +73,17 @@ describe('editing a title in the Daily list', () => {
       expect(rowOf(TODAY, title)).not.toHaveTextContent('Bills');
     }
     expect(client.getQueryState(['collection', WORK.id])?.isInvalidated).toBe(true);
+  });
+
+  it('keeps the tags of the task next to a typed one, though Daily does not load them', async () => {
+    const { api, settled } = await openDaily();
+    edit('pay rent', 'pay rent @bills');
+    act(() => field().blur());
+    await settled();
+
+    expect(api.updated).toEqual([{ id: 'rent', title: 'pay rent', labelIds: ['label-house', 'label-bills'] }]);
+    expect(rowOf(TODAY, 'pay rent')).toHaveTextContent('bills');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('sends one rename when only words changed', async () => {

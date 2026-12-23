@@ -101,6 +101,19 @@ test('a typed collection takes the row out of the list', async ({ api, page }) =
   await api.deleteCollection(other.id);
 });
 
+test('a tag typed into a Daily title joins the tags that Daily does not load', async ({ api, page }) => {
+  await api.patch(`/tasks/${rent.id}`, { dueDate: new Date().toISOString().slice(0, 10) });
+  await page.goto('/daily/list');
+  const tag = typedName('bills');
+  await typeAtTheEndOf(page, rent, ` @${tag}`);
+  await expect(slots(page)).toContainText(tag);
+  await page.keyboard.press('Enter');
+
+  await expect(taskRow(page, rent)).toContainText(tag);
+  const { labels } = await api.get<{ labels: LabelSummary[] }>(`/tasks/${rent.id}`);
+  expect(labels.map(({ name }) => name).sort()).toEqual([house.name, tag].sort());
+});
+
 test('a notebook column gives way to a typed priority', async ({ page }) => {
   await page.goto(`/collection/${collection.id}`);
   await chooseView(page, { layout: 'Columns', style: 'Notebook' });

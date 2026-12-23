@@ -2,6 +2,7 @@ import type { ApiTask } from '../types/api';
 import type { NaturalInputSubmission } from '../types/naturalInput';
 import type { Task } from '../types/task';
 import { getDetectedTimeZone } from '../utils/date';
+import { fetchTaskDetail } from './details';
 import { apiMoveTaskToCollection, apiUpdateTask } from './tasks';
 import { createTypedLabels } from './typedLabels';
 
@@ -15,10 +16,9 @@ export function hasTypedFields(submission: NaturalInputSubmission): boolean {
 }
 
 /** The whole set the task ends up with, because the API replaces it. */
-async function labelIdsWith(typed: TypedLabels, { labels }: EditedTask): Promise<string[]> {
-  // A row patched by a sync event can lack its labels. Sending only the typed
-  // ones would delete the others.
-  if (!labels) throw new Error('The labels this task has are unknown');
+async function labelIdsWith(typed: TypedLabels, task: EditedTask): Promise<string[]> {
+  // Daily loads its rows without labels, and sending only the typed ones would delete the others.
+  const labels = task.labels ?? (await fetchTaskDetail(task.id)).labels;
   return [...new Set([...labels.map(({ id }) => id), ...(await createTypedLabels(typed))])];
 }
 
