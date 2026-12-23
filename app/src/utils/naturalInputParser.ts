@@ -55,6 +55,23 @@ function claimText(input: string, ctx: NaturalInputContext): Claim[] {
   return claims;
 }
 
+/** Every run of whole words in `text`, itself included. */
+function wordRuns(text: string): string[] {
+  const words = [...text.matchAll(/\S+/g)];
+  return words.flatMap(({ index }, i) => words.slice(i).map((last) => text.slice(index, last.index + last[0].length)));
+}
+
+/**
+ * Dismissals that keep all of `input` plain text while it is edited. They cover
+ * the readings left when a phrase is cut short: "every friday" holds "friday".
+ */
+export function dismissalsFor(input: string, ctx: NaturalInputContext): NaturalInputDismissal[] {
+  return claimText(input, ctx)
+    .flatMap(({ text }) => wordRuns(text))
+    .flatMap((run) => claimText(run, ctx))
+    .map(({ kind, text }) => ({ kind, text }));
+}
+
 function mergeFields(fields: NaturalInputFields, patch: Partial<NaturalInputFields> = {}): NaturalInputFields {
   const newTags = (patch.tagNames ?? []).filter((name) => !fields.tagNames.some((known) => isSameLabel(known, name)));
   return { ...fields, ...patch, tagNames: [...fields.tagNames, ...newTags] };

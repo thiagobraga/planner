@@ -2,41 +2,72 @@ import { useCallback, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { fetchCollections, fetchLabels, LABELS_KEY } from '../api/client';
 import { useI18n } from '../i18n/I18nContext';
-import type { NaturalInputDismissal, NaturalInputDraft, NaturalInputSubmission } from '../types/naturalInput';
+import type {
+  NaturalInputDismissal,
+  NaturalInputDraft,
+  NaturalInputDraftOptions,
+  NaturalInputSubmission,
+} from '../types/naturalInput';
 import { isSameLabel } from '../utils/labelName';
-import { parseNaturalInput } from '../utils/naturalInputParser';
+import { dismissalsFor, parseNaturalInput } from '../utils/naturalInputParser';
 
-/** Text being typed for a new task, what was recognised in it, and what to submit. */
-export function useNaturalInputDraft(): NaturalInputDraft {
+const isIn = (text: string) => {
+  const lower = text.toLowerCase();
+  return (dismissal: NaturalInputDismissal) => lower.includes(dismissal.text.toLowerCase());
+};
+
+/** Text being typed for a task, what was recognised in it, and what to submit. */
+export function useNaturalInputDraft({ initialText = '' }: NaturalInputDraftOptions = {}): NaturalInputDraft {
   const { locale } = useI18n();
-  const [text, setTextState] = useState('');
+  const [startText, setStartText] = useState(initialText);
+  const [text, setTextState] = useState(initialText);
   const [dismissed, setDismissed] = useState<NaturalInputDismissal[]>([]);
+  /** Texts of `startText` that were deleted at some point, so typing them again counts. */
+  const [deleted, setDeleted] = useState<ReadonlySet<string>>(new Set());
   const { data: allCollections } = useQuery({ queryKey: ['collections'], queryFn: fetchCollections });
   const { data: labels } = useQuery({ queryKey: LABELS_KEY, queryFn: fetchLabels });
   const collections = useMemo(() => (allCollections ?? []).filter(({ isArchived }) => !isArchived), [allCollections]);
+
+  const collectionNames = useMemo(() => collections.map(({ name }) => name), [collections]);
+
+  // Derived, not stored with `dismissed`: collections can load after typing started.
+  const startDismissals = useMemo(
+    () => dismissalsFor(startText, { locale, today: new Date(), collectionNames, dismissed: [] }),
+    [startText, locale, collectionNames],
+  );
 
   const parse = useMemo(
     () =>
       parseNaturalInput(text, {
         locale,
         today: new Date(),
-        collectionNames: collections.map(({ name }) => name),
-        dismissed,
+        collectionNames,
+        dismissed: [...startDismissals.filter((dismissal) => !deleted.has(dismissal.text)), ...dismissed],
       }),
-    [text, locale, collections, dismissed],
+    [text, locale, collectionNames, startDismissals, deleted, dismissed],
   );
 
-  const setText = useCallback((next: string) => {
-    const lower = next.toLowerCase();
-    setTextState(next);
-    setDismissed((prev) => prev.filter((dismissal) => lower.includes(dismissal.text.toLowerCase())));
-  }, []);
+  const setText = useCallback(
+    (next: string) => {
+      const staysIn = isIn(next);
+      const gone = startDismissals.filter((dismissal) => !staysIn(dismissal));
+      setTextState(next);
+      setDismissed((prev) => prev.filter(staysIn));
+      setDeleted((prev) => new Set([...prev, ...gone.map((dismissal) => dismissal.text)]));
+    },
+    [startDismissals],
+  );
 
   const dismiss = useCallback(({ kind, text: spanText }: NaturalInputDismissal) => {
     setDismissed((prev) => [...prev, { kind, text: spanText }]);
   }, []);
 
-  const reset = useCallback(() => setText(''), [setText]);
+  const reset = useCallback(() => {
+    setStartText(initialText);
+    setTextState(initialText);
+    setDismissed([]);
+    setDeleted(new Set());
+  }, [initialText]);
 
   const submission = useCallback((): NaturalInputSubmission => {
     const { collectionName, tagNames, dueDate, ...fields } = parse.fields;

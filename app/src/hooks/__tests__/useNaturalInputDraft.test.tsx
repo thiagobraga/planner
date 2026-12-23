@@ -20,13 +20,21 @@ vi.mock('../../api/client', async (importOriginal) => ({
 
 const { useNaturalInputDraft } = await import('../useNaturalInputDraft');
 
-/** The draft once collections and labels have loaded. */
-async function setup() {
+function render(initialText?: string) {
   const client = createTestQueryClient();
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-  const { result } = renderHook(() => useNaturalInputDraft(), { wrapper });
-  await waitFor(() => expect(client.isFetching()).toBe(0));
-  return result;
+  const { result, rerender } = renderHook((title?: string) => useNaturalInputDraft({ initialText: title }), {
+    wrapper,
+    initialProps: initialText,
+  });
+  return { draft: result, rerender, loaded: () => waitFor(() => expect(client.isFetching()).toBe(0)) };
+}
+
+/** The draft once collections and labels have loaded. */
+async function setup(initialText?: string) {
+  const { draft, loaded } = render(initialText);
+  await loaded();
+  return draft;
 }
 
 const kinds = (draft: ReturnType<typeof useNaturalInputDraft>) => draft.parse.spans.map(({ kind }) => kind);
@@ -114,5 +122,84 @@ describe('useNaturalInputDraft', () => {
     const draft = await setup();
     act(() => draft.current.setText(' friday '));
     expect(draft.current.submission()).toMatchObject({ title: 'friday', dueDate: '2026-12-25' });
+  });
+
+  describe('started from an existing title', () => {
+    it('leaves everything the title already says as plain text', async () => {
+      const title = 'call p1 clients friday or monday at 3pm #calls @saude @new';
+      const draft = await setup(title);
+
+      expect(draft.current.text).toBe(title);
+      expect(kinds(draft.current)).toEqual([]);
+      expect(draft.current.submission()).toEqual({ title, labelIds: [], newTagNames: [] });
+    });
+
+    it('recognises only what is typed during the edit', async () => {
+      const draft = await setup('lunch friday');
+      act(() => draft.current.setText('lunch with anna friday at 1pm p1'));
+
+      expect(kinds(draft.current)).toEqual(['time', 'priority']);
+      expect(draft.current.submission()).toEqual({
+        title: 'lunch with anna friday',
+        dueTime: '13:00',
+        impliedDueDate: '2026-12-22',
+        priority: 1,
+        labelIds: [],
+        newTagNames: [],
+      });
+    });
+
+    it('recognises a word of the title that is deleted and typed again', async () => {
+      const draft = await setup('call p1 clients');
+      act(() => draft.current.setText('call clients'));
+      act(() => draft.current.setText('call p1 clients'));
+
+      expect(draft.current.submission()).toMatchObject({ title: 'call clients', priority: 1 });
+    });
+
+    it.each([
+      ['standup every friday', 'standup friday'],
+      ['lunch on friday', 'lunch friday'],
+      ['report by friday 5pm', 'report by friday'],
+      ['report by friday 5pm', 'report 5pm'],
+    ])('recognises nothing when "%s" is cut to "%s"', async (title, shorter) => {
+      const draft = await setup(title);
+      act(() => draft.current.setText(shorter));
+
+      expect(kinds(draft.current)).toEqual([]);
+      expect(draft.current.submission().title).toBe(shorter);
+    });
+
+    it('leaves a collection of the title alone when collections load after typing started', async () => {
+      const { draft, loaded } = render('plan #work');
+      act(() => draft.current.setText('plan the #work #calls'));
+      await loaded();
+
+      expect(draft.current.submission()).toMatchObject({ title: 'plan the #work', collectionId: 'col-calls' });
+    });
+
+    it('goes back to the title on reset', async () => {
+      const draft = await setup('call p1 clients');
+      act(() => draft.current.setText('clients'));
+      act(() => draft.current.setText('clients p1 friday'));
+      act(() => draft.current.reset());
+
+      expect(draft.current.text).toBe('call p1 clients');
+      expect(kinds(draft.current)).toEqual([]);
+    });
+
+    it('keeps the edit going when the title changes elsewhere, and resets to the new one', async () => {
+      const { draft, rerender, loaded } = render('call p1 clients');
+      await loaded();
+      act(() => draft.current.setText('call p1 clients back'));
+      rerender('call !! clients');
+
+      expect(draft.current.text).toBe('call p1 clients back');
+      expect(kinds(draft.current)).toEqual([]);
+
+      act(() => draft.current.reset());
+      expect(draft.current.text).toBe('call !! clients');
+      expect(kinds(draft.current)).toEqual([]);
+    });
   });
 });

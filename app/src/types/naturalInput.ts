@@ -64,11 +64,17 @@ export interface NaturalInputSubmission
   newTagNames: string[];
 }
 
+export interface NaturalInputDraftOptions {
+  /** The title of the task being edited. Only what is typed after it is recognised. */
+  initialText?: string;
+}
+
 export interface NaturalInputDraft {
   text: string;
   setText: (text: string) => void;
   parse: NaturalInputParse;
   dismiss: (span: NaturalInputDismissal) => void;
+  /** Back to `initialText`, or to an empty text without one. */
   reset: () => void;
   submission: () => NaturalInputSubmission;
 }
