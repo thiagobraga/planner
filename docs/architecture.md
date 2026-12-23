@@ -45,6 +45,7 @@ What each service, hook and store is for. File names are easy to list; this reco
 - `hooks/shortcuts.ts`: pure chord-aware matcher. `hooks/keySequence.ts`: multi-key sequences (`wasd` toggles debug mode).
 - `stores/optimistic.ts`: `runOptimistic`, `applyOptimistic`, `revertOptimistic`: undoes only its own change, only on real failure, no timer.
 - `components/detail/`: task detail panel. `TaskDetailHost` reads `?task=<id>` and lazy-loads the Tiptap editor. `stores/taskDetailStore.ts` is the imperative bridge (open, close, focus return, unsaved-draft guard). `utils/detailOpen.ts` decides which clicks and keys open it.
+- `hooks/useNaturalInputDraft.ts`: draft of a task typed as text. `utils/naturalInputParser.ts` recognises the fields (one table of kinds, in order of precedence); `api/naturalInputCreate.ts` creates the task and holds the rule that typed values win over the place's defaults.
 - `hooks/useDocumentDraft.ts`: 800ms debounced save on `baseRevision`; a 409 keeps the draft; remote updates never replace a dirty draft.
 
 ### State layers
