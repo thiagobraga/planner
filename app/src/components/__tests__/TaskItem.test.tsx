@@ -2,7 +2,8 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { SortableContext } from '@dnd-kit/sortable';
 import { getCaret, setCaret } from '../../utils/editableText';
 import { typeText } from '../../test/editableText';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderWithProviders } from '../../test/render';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { TaskItem } from '../TaskItem';
 import { CollectionChip } from '../ui/Chip';
 import { PlannerDragProvider } from '../../contexts/PlannerDragContext';
@@ -475,5 +476,56 @@ describe('TaskItem - debug mode', () => {
     const card = screen.getByTestId('debug-card');
     expect(card).toHaveTextContent('Level: 0');
     expect(card).toHaveTextContent('Parent: -');
+  });
+});
+
+describe('TaskItem - a new row', () => {
+  beforeEach(() => vi.stubGlobal('fetch', () => new Promise(() => {})));
+  afterEach(() => vi.unstubAllGlobals());
+
+  const renderNewRow = (props: Partial<React.ComponentProps<typeof TaskItem>>) => {
+    renderWithProviders(
+      <PlannerDragProvider>
+        <SortableContext items={['temp-1']}>
+          <TaskItem task={{ ...baseTask, id: 'temp-1' }} isEditing {...props} />
+        </SortableContext>
+      </PlannerDragProvider>,
+    );
+    return screen.getByRole('textbox');
+  };
+
+  it('leaves a marker the mobile keyboard typed out of the title', () => {
+    const onConvertType = vi.fn();
+    const onCreateRow = vi.fn(() => Promise.resolve());
+    const input = renderNewRow({ onConvertType, onCreateRow });
+
+    typeText(input, '- buy milk !!');
+    expect(input).toHaveTextContent('buy milk !!');
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(onConvertType).toHaveBeenCalledWith('temp-1', 'note');
+    expect(onCreateRow).toHaveBeenCalledWith('temp-1', expect.objectContaining({ title: 'buy milk', priority: 2 }));
+  });
+
+  it('turns a marker before the text into the type of the row', () => {
+    const onConvertType = vi.fn();
+    const onCreateRow = vi.fn(() => Promise.resolve());
+    const input = renderNewRow({ onConvertType, onCreateRow });
+
+    typeText(input, '(dentist tomorrow');
+    setCaret(input, 1);
+    fireEvent.keyDown(input, { key: ' ' });
+    fireEvent.blur(input);
+
+    expect(onConvertType).toHaveBeenCalledWith('temp-1', 'event');
+    expect(onCreateRow).toHaveBeenCalledTimes(1);
+    expect(onCreateRow).toHaveBeenCalledWith('temp-1', expect.objectContaining({ title: 'dentist', dueDate: expect.any(String) }));
+  });
+
+  it('cannot be renamed while it is being saved', () => {
+    const onStartEdit = vi.fn();
+    renderTaskItem({ ...baseTask, id: 'temp-1', title: 'buy milk' }, { isEditing: false, onStartEdit });
+    fireEvent.keyDown(screen.getByText('buy milk').closest('[data-task-id]')!, { key: 'Enter', shiftKey: true });
+    expect(onStartEdit).not.toHaveBeenCalled();
   });
 });

@@ -4,14 +4,12 @@ import type { StoreSection, Task } from './task';
 type Setter<T> = Dispatch<SetStateAction<T>>;
 
 export interface InboxTaskRowsOptions {
-  tasks: Task[];
   tasksRef: MutableRefObject<Task[]>;
   setTasks: Setter<Task[]>;
   setEditingId: Setter<string | undefined>;
   setSelectedId: Setter<string | undefined>;
   setIndentError: Setter<boolean>;
   invalidate: () => Promise<void>;
-  locale: 'en' | 'pt-BR';
   hideCompletedTasks: boolean;
   includeCompleted: boolean;
 }

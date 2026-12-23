@@ -45,7 +45,7 @@ export function CollectionsPage({
   isSecondaryPane?: boolean;
   onNavigateCollection?: (targetId: string) => void;
 } = {}) {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   const params = useParams();
   const id = collectionId ?? params.id ?? '';
   const onSplit = useCollectionSplit();
@@ -84,6 +84,7 @@ export function CollectionsPage({
     indentError,
     setIndentError,
     handleAdd,
+    handleCreateRow,
     handleAddNoteKeyDown,
     handleAddBelow,
     handleAddAbove,
@@ -97,7 +98,6 @@ export function CollectionsPage({
     handleToggle,
   } = useCollectionTasks({
     id,
-    locale,
     tasks,
     setTasks,
     hideCompletedTasks: preferences?.hideCompletedTasks ?? false,
@@ -170,6 +170,7 @@ export function CollectionsPage({
     editingId,
     completedLast,
     onStartEdit: handleStartEdit,
+    onCreateRow: handleCreateRow,
     onEditCommit: handleEditCommit,
     onEditCancel: handleEditCancel,
     onDelete: handleDelete,

@@ -31,19 +31,6 @@ export function patchDailyTask(
   }));
 }
 
-export function replaceTempRowWithCreated(
-  sections: DaySection[],
-  tempId: string,
-  createdTask: Task,
-): DaySection[] {
-  return sections.map((s) => ({
-    ...s,
-    tasks: s.tasks
-      .filter((t) => t.id !== createdTask.id || t.id === tempId)
-      .map((t) => (t.id === tempId ? createdTask : t)),
-  }));
-}
-
 export function insertAdjacentDailyRow(
   sections: DaySection[],
   anchorId: string,

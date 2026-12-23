@@ -537,21 +537,6 @@ describe('InboxPage', () => {
       expect(screen.getByTestId('task-item-task-1')).toBeInTheDocument();
     });
 
-    it('blank-committing a temp task removes it without any API call', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
-      renderPage();
-
-      await screen.findByText('Buy groceries');
-      fireEvent.click(screen.getByTestId('add-below-task-1'));
-      const temp = await screen.findByTestId(/^task-item-temp-/);
-      const tempId = temp.dataset.taskId!;
-
-      fireEvent.click(screen.getByTestId(`commit-blank-${tempId}`));
-      expect(screen.queryByTestId(`task-item-${tempId}`)).not.toBeInTheDocument();
-      expect(mockApiCreateTask).not.toHaveBeenCalled();
-      expect(mockApiDeleteTask).not.toHaveBeenCalled();
-    });
-
     it('cancelling an edit on a temp task removes the row', async () => {
       mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
       renderPage();

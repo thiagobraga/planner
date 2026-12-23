@@ -1,4 +1,4 @@
-import { useId, useRef, useEffect, memo } from 'react';
+import { useId, memo } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { NO_DRAG_ATTR } from './dnd/sensors';
@@ -8,29 +8,17 @@ import { useTaskSelectionStore } from '../stores/taskSelectionStore';
 import { usePlannerDrag } from '../contexts/usePlannerDrag';
 import { priorityClasses } from './taskPriorityClasses';
 import type { TaskItemProps } from '../types/task';
-import { getCaret, getText, setCaret } from '../utils/editableText';
-import { EditableText } from './ui/EditableText';
 import { DebugCard } from './DebugCard';
 import { useCheckboxStore } from '../stores/checkboxStore';
 import { Checkbox } from './ui/Checkbox';
 import { SubtasksCaret } from './ui/SubtasksCaret';
 import { TaskItemMeta } from './TaskItemMeta';
+import { TaskTitleEditor } from './TaskTitleEditor';
 import { useDebugStore } from '../stores/debugStore';
 import { isOpenDetailsClick, isOpenDetailsKey } from '../utils/detailOpen';
 import { cancelPendingOpen, handleRowClick, openTaskDetails } from '../stores/taskDetailStore';
 import { isNativeContextMenu, isTouchContextMenu } from '../utils/contextMenu';
-
-/**
- * Markdown-style prefixes that switch a row's type when typed at the start of
- * the line, mirroring how the same characters read in the journal itself.
- */
-const CONVERSION_MARKERS: Record<string, 'task' | 'note' | 'event'> = {
-  '-': 'note',
-  '[': 'task',
-  ']': 'task',
-  '*': 'task',
-  '(': 'event',
-};
+import { isTempId } from '../utils/taskRows';
 
 export const TaskItem = memo(function TaskItem({
   task,
@@ -48,6 +36,7 @@ export const TaskItem = memo(function TaskItem({
   collectionBadge,
   onToggle,
   onStartEdit,
+  onCreateRow,
   onEditCommit,
   onEditCancel,
   onDelete,
@@ -80,16 +69,6 @@ export const TaskItem = memo(function TaskItem({
     data: dragData,
   });
 
-  const editRef = useRef<HTMLDivElement>(null);
-  const committedRef = useRef(false);
-
-  useEffect(() => {
-    if (isEditing && editRef.current) {
-      editRef.current.focus();
-      setCaret(editRef.current, getText(editRef.current).length);
-    }
-  }, [isEditing]);
-
   const depth = projectedDepth ?? renderedDepth ?? task.indent ?? 0;
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -111,7 +90,8 @@ export const TaskItem = memo(function TaskItem({
     } else if (e.key === 'Enter' && e.shiftKey) {
       e.preventDefault();
       cancelPendingOpen();
-      onStartEdit?.(task.id);
+      // A row still being saved has no task to rename yet.
+      if (!isTempId(task.id)) onStartEdit?.(task.id);
     } else if (e.key === 'Enter') {
       e.preventDefault();
       cancelPendingOpen();
@@ -129,80 +109,6 @@ export const TaskItem = memo(function TaskItem({
       cancelPendingOpen();
       onToggle?.(task.id);
     }
-  };
-
-  const handleEditEnter = (title: string) => {
-    committedRef.current = true;
-    onEditCommit?.(task.id, title);
-    onAddBelow?.(task.id);
-  };
-
-  const handleEditKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const value = getText(e.currentTarget);
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      committedRef.current = true;
-      onEditCancel?.(task.id);
-    } else if (e.key === 'Backspace' && value === '') {
-      e.preventDefault();
-      committedRef.current = true;
-      onDelete?.(task.id);
-    } else if (e.key === '-' && value === '' && task.type !== 'note') {
-      e.preventDefault();
-      onConvertType?.(task.id, 'note');
-    } else if (e.key === '(' && value === '' && task.type !== 'event') {
-      e.preventDefault();
-      onConvertType?.(task.id, 'event');
-    } else if (
-      (e.key === '[' || e.key === ']' || e.key === '*') &&
-      value === '' &&
-      task.type !== 'task'
-    ) {
-      e.preventDefault();
-      onConvertType?.(task.id, 'task');
-    } else if (e.key === ' ') {
-      // Same conversion, but on a row that already has text: the marker only
-      // counts as a prefix when it is the whole of what precedes the caret.
-      const el = e.currentTarget;
-      const target = CONVERSION_MARKERS[value[0]];
-      const caret = getCaret(el);
-      if (caret.start === 1 && caret.end === 1 && target && task.type !== target) {
-        e.preventDefault();
-        el.textContent = value.slice(1);
-        setCaret(el, 0);
-        onConvertType?.(task.id, target);
-      }
-    } else if (e.key === 'Tab') {
-      e.preventDefault();
-      const caret = getCaret(e.currentTarget);
-      onIndent?.(task.id, e.shiftKey ? -1 : 1);
-      requestAnimationFrame(() => {
-        const el = editRef.current;
-        if (!el) return;
-        el.focus();
-        setCaret(el, caret.start, caret.end);
-      });
-    }
-  };
-
-  // Mobile virtual keyboards often send keydown as key: 'Unidentified' (or skip
-  // it) for '-', '*', '(', so the char lands in the input untouched; this
-  // catches it after the fact and applies the same marker conversion.
-  const handleEditChange = (value: string, el: HTMLDivElement) => {
-    const match = value.match(/^([-*(]|\[|\])(\s|$)/);
-    const target = match ? CONVERSION_MARKERS[match[1]] : undefined;
-    if (match && target && task.type !== target) {
-      el.textContent = value.slice(match[0].length);
-      setCaret(el, 0);
-      onConvertType?.(task.id, target);
-    }
-  };
-
-  const handleEditBlur = (e: React.FocusEvent<HTMLDivElement>) => {
-    if (!committedRef.current) {
-      onEditCommit?.(task.id, getText(e.currentTarget));
-    }
-    committedRef.current = false;
   };
 
   return (
@@ -326,17 +232,15 @@ export const TaskItem = memo(function TaskItem({
 
       <span id={labelId} className="task-item-title-area flex-1 flex flex-wrap items-center min-w-0">
         {isEditing ? (
-          <EditableText
-            ref={editRef}
-            {...{ [NO_DRAG_ATTR]: '' }}
-            defaultValue={task.title}
-            aria-label={t('quickAdd.taskTitle')}
-            className="task-item-title-input task-input flex-1 w-full min-h-6 leading-6 text-sm text-ink bg-transparent border-0 outline-none p-0"
-            spellCheck={false}
-            onKeyDown={handleEditKeyDown}
-            onValueChange={handleEditChange}
-            onEnter={handleEditEnter}
-            onBlur={handleEditBlur}
+          <TaskTitleEditor
+            task={task}
+            onCreateRow={onCreateRow}
+            onEditCommit={onEditCommit}
+            onEditCancel={onEditCancel}
+            onDelete={onDelete}
+            onAddBelow={onAddBelow}
+            onIndent={onIndent}
+            onConvertType={onConvertType}
           />
         ) : (
           <>

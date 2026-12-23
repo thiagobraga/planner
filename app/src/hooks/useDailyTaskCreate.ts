@@ -8,8 +8,9 @@ import type { Task, TaskPlaceDefaults } from '../types/task';
 import { nextOrderValue } from '../utils/order';
 import { apiToTask, withCollectionName } from '../utils/dailySections';
 import { blurOnEscape, getText } from '../utils/editableText';
-import { insertAdjacentDailyRow, nextDailyTempId } from '../utils/dailyTaskMutations';
+import { insertAdjacentDailyRow, nextDailyTempId, patchDailyTask } from '../utils/dailyTaskMutations';
 import { settleRow } from '../utils/taskRows';
+import { getParentCandidate } from '../utils/taskTree';
 
 export function useDailyTaskCreate(opts: {
   todayKey: string;
@@ -60,19 +61,49 @@ export function useDailyTaskCreate(opts: {
     [setEditingId, setSelectedId, updateSections],
   );
 
-  /** Adds a task at the end of a day. */
-  const handleAdd = useCallback(
-    async (dueDate: string, submission: NaturalInputSubmission) => {
-      const row = appendRow(dueDate, { title: submission.title, type: 'task' });
+  const saveRow = useCallback(
+    async (rowId: string, submission: NaturalInputSubmission, place: TaskPlaceDefaults) => {
       try {
-        const created = await createTask(submission, { dueDate, orderValue: row.orderValue });
-        setAllTasks((prev) => settleRow(prev, row.id, created));
+        const created = await createTask(submission, place);
+        setAllTasks((prev) => settleRow(prev, rowId, created));
       } catch (error) {
-        setAllTasks((prev) => settleRow(prev, row.id));
+        setAllTasks((prev) => settleRow(prev, rowId));
         throw error;
       }
     },
-    [appendRow, createTask, setAllTasks],
+    [createTask, setAllTasks],
+  );
+
+  /** Adds a task at the end of a day. */
+  const handleAdd = useCallback(
+    (dueDate: string, submission: NaturalInputSubmission) => {
+      const row = appendRow(dueDate, { title: submission.title, type: 'task' });
+      return saveRow(row.id, submission, { dueDate, orderValue: row.orderValue });
+    },
+    [appendRow, saveRow],
+  );
+
+  /** Saves the task typed into a row that was opened empty. The row belongs to the day it was opened under, not to today. */
+  const handleCreateRow = useCallback(
+    async (rowId: string, submission: NaturalInputSubmission) => {
+      setEditingId(undefined);
+      const day = sectionsRef.current.find(({ tasks }) => tasks.some(({ id }) => id === rowId));
+      if (!day) return;
+      const index = day.tasks.findIndex(({ id }) => id === rowId);
+      const row = day.tasks[index];
+      const depth = row.indent ?? 0;
+      const parentTaskId = getParentCandidate(day.tasks, index, depth) ?? undefined;
+      updateSections((prev) => patchDailyTask(prev, rowId, { title: submission.title }));
+      await saveRow(rowId, submission, {
+        dueDate: day.key,
+        collectionId: day.tasks.find(({ id }) => id === parentTaskId)?.collectionId,
+        parentTaskId,
+        depth,
+        type: row.type,
+        orderValue: row.orderValue,
+      });
+    },
+    [saveRow, sectionsRef, setEditingId, updateSections],
   );
 
   const handleBoardCreate = useCallback(
@@ -99,5 +130,5 @@ export function useDailyTaskCreate(opts: {
     [appendRow, setEditingId, todayKey],
   );
 
-  return { handleAddBelow, handleAddAbove, handleAdd, handleBoardCreate, handleAddTodayKeyDown };
+  return { handleAddBelow, handleAddAbove, handleAdd, handleCreateRow, handleBoardCreate, handleAddTodayKeyDown };
 }

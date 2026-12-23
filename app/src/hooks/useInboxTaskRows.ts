@@ -1,8 +1,7 @@
 import { useCallback } from 'react';
-import { apiCreateTask, apiDeleteTask, apiToggleTask, apiUpdateTask } from '../api/client';
+import { apiDeleteTask, apiToggleTask, apiUpdateTask } from '../api/client';
 import type { Task, TaskSchedule } from '../types/task';
 import type { TaskIndentHandler } from '../types/taskIndent';
-import { extractNaturalDate } from '../utils/date';
 import { resolveTaskIndent } from '../utils/taskIndent';
 import { persistTaskIndent } from '../utils/persistTaskIndent';
 import { apiToTask, tempId } from '../utils/taskRows';
@@ -14,7 +13,7 @@ import { focusAfterDelete } from '../utils/focusAfterDelete';
 
 /** Row-level task actions for the Inbox list: add above/below, rename, convert, schedule, delete, indent, toggle. */
 export function useInboxTaskRows({
-  tasks, tasksRef, setTasks, setEditingId, setSelectedId, setIndentError, invalidate, locale, hideCompletedTasks, includeCompleted }: InboxTaskRowsOptions) {
+  tasksRef, setTasks, setEditingId, setSelectedId, setIndentError, invalidate, hideCompletedTasks, includeCompleted }: InboxTaskRowsOptions) {
   const { t } = useI18n();
   const calculateMidpointOrder = (taskList: Task[], index: number, type: 'above' | 'below') => {
     const current = taskList[index].orderValue;
@@ -82,38 +81,12 @@ export function useInboxTaskRows({
       // Clearing a title never takes subtasks or notes with it; the rename is dropped instead.
       if (holdsWork(tasksRef.current.find((t) => t.id === id), tasksRef.current)) return;
       setTasks((prev) => prev.filter((t) => t.id !== id));
-      if (!id.startsWith('temp-')) apiDeleteTask(id).catch(() => invalidate());
+      apiDeleteTask(id).catch(() => invalidate());
       return;
     }
     setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, title: trimmed } : t)));
-    if (id.startsWith('temp-')) {
-      const currentTask = tasks.find((t) => t.id === id);
-      const parentTaskId = currentTask?.parentTaskId ?? undefined;
-      const currentIndent = currentTask?.indent ?? 0;
-
-      const extracted = extractNaturalDate(trimmed, undefined, locale);
-
-      // was a new row - create it, keeping whichever type it was opened as
-      apiCreateTask({
-        title: extracted.title,
-        priority: 4,
-        sectionId: currentTask?.sectionId,
-        parentTaskId,
-        depth: currentIndent,
-        type: currentTask?.type ?? 'task',
-        dueDate: extracted.dueDate,
-        recurrenceRule: extracted.recurrenceRule,
-        orderValue: currentTask?.orderValue ?? 0 })
-        .then((created) => {
-          setTasks((prev) => prev.map((t) => (t.id === id ? { ...apiToTask(created), orderValue: t.orderValue } : t)));
-        })
-        .catch(() => {
-          setTasks((prev) => prev.filter((t) => t.id !== id));
-        });
-    } else {
-      apiUpdateTask(id, { title: trimmed }).catch(() => invalidate());
-    }
-  }, [tasks, invalidate, locale, setEditingId, setTasks, tasksRef]);
+    apiUpdateTask(id, { title: trimmed }).catch(() => invalidate());
+  }, [invalidate, setEditingId, setTasks, tasksRef]);
 
   const handleConvertType = useCallback((taskId: string, type: 'task' | 'note' | 'event') => {
     setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, type } : t)));

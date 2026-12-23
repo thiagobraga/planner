@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import type { Preferences, ApiCollection, ApiSection, ApiStatus } from '../../types/api';
-import type { Task } from '../../../types/task';
+import type { Task, TaskItemProps } from '../../../types/task';
 import type { TaskOrderScope } from '../../types/drag';
 
 export const basePreferences: Preferences = {
@@ -76,6 +76,7 @@ export const taskListMock = vi.fn(
     editingId,
     onTaskToggle,
     onStartEdit,
+    onCreateRow,
     onEditCommit,
     onEditCancel,
     onDelete,
@@ -89,6 +90,7 @@ export const taskListMock = vi.fn(
     editingId?: string;
     onTaskToggle?: (id: string) => void;
     onStartEdit?: (id: string) => void;
+    onCreateRow?: TaskItemProps['onCreateRow'];
     onEditCommit?: (id: string, title: string) => void;
     onEditCancel?: (id: string) => void;
     onDelete?: (id: string) => void;
@@ -126,7 +128,11 @@ export const taskListMock = vi.fn(
           </button>
           <button
             data-testid={`commit-${task.id}`}
-            onClick={() => onEditCommit?.(task.id, 'Edited title')}
+            onClick={() =>
+              task.id.startsWith('temp-')
+                ? void onCreateRow?.(task.id, { title: 'Edited title', labelIds: [], newTagNames: [] })?.catch(() => {})
+                : onEditCommit?.(task.id, 'Edited title')
+            }
           >
             commit
           </button>

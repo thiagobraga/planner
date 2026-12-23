@@ -9,6 +9,10 @@ export function tempId() {
   return `temp-${++tempCounter}`;
 }
 
+export function isTempId(id: string): boolean {
+  return id.startsWith('temp-');
+}
+
 export function apiToTask(t: ApiTask): Task {
   return {
     id: t.id,

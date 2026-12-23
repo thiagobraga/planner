@@ -7,6 +7,7 @@ import { dailyView } from '../../test/dailyFixtures';
 import { fetchDaily, fetchPreferences, fetchCollections } from '../../api/client';
 import { apiCreateTask } from '../../api/tasks';
 import type { ApiTask, Preferences, ApiCollection } from '../../types/api';
+import type { TaskItemProps } from '../../types/task';
 
 const mockFetchDaily = vi.mocked(fetchDaily);
 const mockFetchPreferences = vi.mocked(fetchPreferences);
@@ -52,11 +53,11 @@ vi.mock('../../components/TaskList', () => ({
   TaskList: ({
     tasks,
     onAddBelow,
-    onEditCommit,
+    onCreateRow,
   }: {
     tasks: { id: string; title: string }[];
     onAddBelow?: (id: string) => void;
-    onEditCommit?: (id: string, title: string) => void;
+    onCreateRow?: TaskItemProps['onCreateRow'];
   }) => (
     <div data-testid="task-list">
       {tasks.map((t) => (
@@ -67,7 +68,7 @@ vi.mock('../../components/TaskList', () => ({
           </button>
           <button
             data-testid={`commit-${t.id}`}
-            onClick={() => onEditCommit?.(t.id, 'Written under this day')}
+            onClick={() => void onCreateRow?.(t.id, { title: 'Written under this day', labelIds: [], newTagNames: [] })}
           >
             commit
           </button>

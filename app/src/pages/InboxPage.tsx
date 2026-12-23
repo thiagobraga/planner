@@ -52,7 +52,7 @@ function buildSectionGroups(tasks: Task[], sections: StoreSection[]) {
 }
 
 export function InboxPage() {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   const qc = useQueryClient();
   const cachedInbox = qc.getQueryData<Awaited<ReturnType<typeof fetchInboxTasks>>>(['inbox']);
   const [tasks, setTasks] = useState<Task[]>(() => cachedInbox?.tasks.map(apiToTask) ?? []);
@@ -133,13 +133,13 @@ export function InboxPage() {
     refreshSoon();
   }, [refreshSoon, qc]));
 
-  const { handleAdd, handleAddNoteKeyDown } = useListTaskCreate({
-    collectionId: inboxCollectionId, setTasks, setEditingId, invalidate });
+  const { handleAdd, handleCreateRow, handleAddNoteKeyDown } = useListTaskCreate({
+    collectionId: inboxCollectionId, tasks, setTasks, setEditingId, invalidate });
 
   const {
     handleAddBelow, handleAddAbove, handleStartEdit, handleEditCommit, handleConvertType,
     handleEditCancel, handleSetSchedule, handleDelete, handleIndent, handleToggle } = useInboxTaskRows({
-    tasks, tasksRef, setTasks, setEditingId, setSelectedId, setIndentError, invalidate, locale,
+    tasksRef, setTasks, setEditingId, setSelectedId, setIndentError, invalidate,
     hideCompletedTasks: preferences?.hideCompletedTasks ?? false, includeCompleted });
 
   const { data: collections = [] } = useQuery({ queryKey: ['collections'], queryFn: fetchCollections });
@@ -205,6 +205,7 @@ export function InboxPage() {
               activeDragId,
               editingId,
               onStartEdit: handleStartEdit,
+              onCreateRow: handleCreateRow,
               onEditCommit: handleEditCommit,
               onEditCancel: handleEditCancel,
               onDelete: handleDelete,
@@ -230,6 +231,7 @@ export function InboxPage() {
               editingId={editingId}
               onTaskToggle={handleToggle}
               onStartEdit={handleStartEdit}
+              onCreateRow={handleCreateRow}
               onEditCommit={handleEditCommit}
               onEditCancel={handleEditCancel}
               onDelete={handleDelete}
@@ -268,6 +270,7 @@ export function InboxPage() {
                       editingId={editingId}
                       onTaskToggle={handleToggle}
                       onStartEdit={handleStartEdit}
+                      onCreateRow={handleCreateRow}
                       onEditCommit={handleEditCommit}
                       onEditCancel={handleEditCancel}
                       onDelete={handleDelete}

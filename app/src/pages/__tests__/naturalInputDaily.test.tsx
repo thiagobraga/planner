@@ -95,4 +95,40 @@ describe('typing a task into the Daily list', () => {
     fireEvent.keyDown(addField(day(TODAY)), { key: '-' });
     expect(within(within(day(TODAY)).getByRole('list')).getByRole('textbox')).toBeInTheDocument();
   });
+
+  it('saves a new row between the others on its day, or on a typed one', async () => {
+    const { api, settled } = await openDaily();
+    const newRow = () => within(within(day(TODAY)).getByRole('list')).getByRole('textbox', { name: 'Task title' });
+    fireEvent.keyDown(rowOf(TODAY, 'Standup')!, { key: 'Enter' });
+    enterText(newRow(), 'pay rent #work !!');
+    await settled();
+    expect(rowOf(TODAY, 'pay rent')).toHaveTextContent('Work');
+
+    enterText(newRow(), 'call anna tomorrow p1');
+    await settled();
+    expect(rowOf(TODAY, 'call anna')).not.toBeInTheDocument();
+    expect(rowOf(TOMORROW, 'call anna')).toHaveTextContent('!1');
+    expect(newRow()).toHaveFocus();
+
+    expect(api.created).toEqual([
+      expect.objectContaining({ title: 'pay rent', dueDate: TODAY, priority: 2, collectionId: WORK.id }),
+      expect.objectContaining({ title: 'call anna', dueDate: TOMORROW, priority: 1 }),
+    ]);
+  });
+
+  it('keeps a new row under its parent when the typed collection is the one of the parent', async () => {
+    const api = fakePlannerApi({
+      tasks: [
+        task('move', 'Move house', { dueDate: TODAY }),
+        task('boxes', 'Buy boxes', { dueDate: TODAY, parentTaskId: 'move', depth: 1, orderValue: 1000 }),
+      ],
+    });
+    const { settled } = await openPage('/daily/list');
+    const newRow = () => within(within(day(TODAY)).getByRole('list')).getByRole('textbox', { name: 'Task title' });
+    fireEvent.keyDown(rowOf(TODAY, 'Buy boxes')!, { key: 'Enter' });
+    enterText(newRow(), 'pay rent #home !!');
+    await settled();
+
+    expect(api.created).toEqual([expect.objectContaining({ title: 'pay rent', parentTaskId: 'move', depth: 1, collectionId: HOME.id })]);
+  });
 });

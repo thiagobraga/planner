@@ -107,4 +107,69 @@ describe.each([
     fireEvent.keyDown(endOfList(), { key: '-' });
     expect(within(lists()[0]).getByRole('textbox')).toBeInTheDocument();
   });
+
+  describe('in a new row between the others', () => {
+    const newRow = () => within(lists()[0]).getByRole('textbox', { name: 'Task title' });
+    const openRowBelow = (title: string) => fireEvent.keyDown(rowOf(lists()[0], title), { key: 'Enter' });
+
+    it('saves every typed field at that spot and opens the next row', async () => {
+      const { api, settled } = await open();
+      openRowBelow('First task');
+      expect(newRow()).toHaveFocus();
+      typeText(newRow(), 'pay rent tomorrow !!');
+      expect(within(lists()[0]).getByRole('group', { name: 'Recognized in the text' })).toBeInTheDocument();
+      fireEvent.keyDown(newRow(), { key: 'Enter' });
+      await settled();
+
+      expect(api.created).toEqual([{ ...TYPED, collectionId: here.id, type: 'task', depth: 0, orderValue: 1000 }]);
+      expect(rowOf(lists()[0], 'pay rent')).toHaveTextContent('!2');
+      expect(newRow()).toBeEmptyDOMElement();
+      expect(newRow()).toHaveFocus();
+    });
+
+    it('takes the row away when it lands elsewhere, without touching the next one', async () => {
+      const { api, settled } = await open();
+      openRowBelow('First task');
+      enterText(newRow(), `pay rent tomorrow ${awayTag} !!`);
+      typeText(newRow(), 'call anna');
+      await settled();
+
+      expect(api.created).toEqual([{ ...TYPED, collectionId: away.id, type: 'task' }]);
+      expect(screen.queryByText('pay rent')).not.toBeInTheDocument();
+      expect(newRow()).toHaveTextContent('call anna');
+    });
+
+    it('keeps the note marker and saves when the row loses focus', async () => {
+      const { api, settled } = await open();
+      openRowBelow('First task');
+      fireEvent.keyDown(newRow(), { key: '-' });
+      typeText(newRow(), 'bring the receipt');
+      act(() => newRow().blur());
+      await settled();
+
+      expect(api.created).toEqual([expect.objectContaining({ title: 'bring the receipt', type: 'note' })]);
+      expect(within(lists()[0]).queryByRole('textbox')).not.toBeInTheDocument();
+    });
+
+    it.each(['Escape', 'Enter'])('leaves nothing behind when it is closed empty with %s', async (key) => {
+      const { api, settled } = await open();
+      openRowBelow('First task');
+      fireEvent.keyDown(newRow(), { key });
+      await settled();
+
+      expect(api.created).toEqual([]);
+      expect(within(lists()[0]).getAllByRole('listitem')).toHaveLength(1);
+    });
+
+    it('drops the text on Escape', async () => {
+      const { api, settled } = await open();
+      openRowBelow('First task');
+      typeText(newRow(), 'pay rent');
+      fireEvent.keyDown(newRow(), { key: 'Escape' });
+      await settled();
+
+      expect(api.created).toEqual([]);
+      expect(screen.queryByText('pay rent')).not.toBeInTheDocument();
+    });
+  });
 });

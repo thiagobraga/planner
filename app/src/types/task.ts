@@ -8,6 +8,7 @@ import type {
   SectionDropData,
   TaskOrderScope,
 } from './drag';
+import type { NaturalInputSubmission } from './naturalInput';
 import type { TaskIndentHandler, TaskListContextMenuHandler } from './taskIndent';
 
 /** Mirrors api/src/types/recurrence.ts. */
@@ -138,7 +139,10 @@ export interface TaskItemProps {
   collectionBadge?: ReactNode;
   onToggle?: (id: string) => void;
   onStartEdit?: (id: string) => void;
+  /** Saves the title of an existing task. */
   onEditCommit?: (id: string, title: string) => void;
+  /** Saves the task typed into a row that was opened empty. */
+  onCreateRow?: (id: string, submission: NaturalInputSubmission) => Promise<void>;
   onEditCancel?: (id: string) => void;
   onDelete?: (id: string) => void;
   onAddBelow?: (id: string) => void;
@@ -147,9 +151,14 @@ export interface TaskItemProps {
   onRightClick?: (id: string, position: { x: number; y: number }) => void;
 }
 
+export type TaskTitleEditorProps = Pick<
+  TaskItemProps,
+  'task' | 'onCreateRow' | 'onEditCommit' | 'onEditCancel' | 'onDelete' | 'onAddBelow' | 'onIndent' | 'onConvertType'
+>;
+
 export type TaskListCallbacks = Pick<
   TaskItemProps,
-  'onStartEdit' | 'onEditCommit' | 'onEditCancel' | 'onDelete' | 'onAddBelow' | 'onConvertType'
+  'onStartEdit' | 'onCreateRow' | 'onEditCommit' | 'onEditCancel' | 'onDelete' | 'onAddBelow' | 'onConvertType'
 > & { onIndent?: TaskIndentHandler; onRightClick?: TaskListContextMenuHandler };
 
 export interface TaskListProps extends TaskListCallbacks {

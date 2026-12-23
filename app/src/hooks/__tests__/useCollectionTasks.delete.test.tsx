@@ -25,7 +25,7 @@ function setup(tasks: Task[]) {
     <QueryClientProvider client={client}><I18nProvider>{children}</I18nProvider></QueryClientProvider>
   );
   const hook = renderHook(() => useCollectionTasks({
-    id: 'col', locale: 'en', tasks, setTasks, hideCompletedTasks: false, includeCompleted: false, invalidate: () => Promise.resolve(),
+    id: 'col', tasks, setTasks, hideCompletedTasks: false, includeCompleted: false, invalidate: () => Promise.resolve(),
   }), { wrapper });
   return { hook, rows: () => current };
 }
