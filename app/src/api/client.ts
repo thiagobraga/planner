@@ -8,4 +8,3 @@ export * from './labels';
 export * from './habits';
 export * from './admin';
 export * from './details';
-export * from './naturalInputCreate';

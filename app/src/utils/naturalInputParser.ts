@@ -41,7 +41,7 @@ const KINDS: KindEntry[] = [
   { kind: 'priority', match: matchPriority, repeatable: true },
 ];
 
-export const dismissalKey = ({ kind, text }: NaturalInputDismissal) => `${kind}:${text.toLowerCase()}`;
+const dismissalKey = ({ kind, text }: NaturalInputDismissal) => `${kind}:${text.toLowerCase()}`;
 
 function claimText(input: string, ctx: NaturalInputContext): Claim[] {
   const claims: Claim[] = [];
