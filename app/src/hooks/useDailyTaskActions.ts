@@ -7,22 +7,24 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { apiDeleteTask, apiToggleTask, apiUpdateTask } from '../api/client';
-import type { Preferences } from '../types/api';
+import type { ApiCollection, ApiTask, Preferences } from '../types/api';
 import type { DaySection } from '../types/daily';
 import type { Task, TaskSchedule } from '../types/task';
 import type { TaskIndentHandler } from '../types/taskIndent';
 import { resolveTaskIndent } from '../utils/taskIndent';
 import { persistTaskIndent } from '../utils/persistTaskIndent';
 import { applySchedule, withTimeZones } from '../utils/taskTime';
-import { apiToTask } from '../utils/dailySections';
-import { confirmTaskDelete, holdsWork } from '../utils/deleteGuard';
+import { apiToTask, withCollectionName } from '../utils/dailySections';
+import { confirmTaskDelete } from '../utils/deleteGuard';
 import { useI18n } from '../i18n/I18nContext';
 import {
   patchDailyTask,
   removeDailyTask,
 } from '../utils/dailyTaskMutations';
 import { useDailyTaskCreate } from './useDailyTaskCreate';
+import { useTitleEdit } from './useTitleEdit';
 import { runOptimistic } from '../stores/optimistic';
 
 export function useDailyTaskActions(opts: {
@@ -35,6 +37,7 @@ export function useDailyTaskActions(opts: {
 }) {
   const { todayKey, prefs, sections, setSections, setAllTasks, refreshDaily } = opts;
   const { t } = useI18n();
+  const qc = useQueryClient();
 
   const [editingId, setEditingId] = useState<string>();
   const [, setSelectedId] = useState<string>();
@@ -89,24 +92,15 @@ export function useDailyTaskActions(opts: {
     setEditingId(id);
   }, []);
 
-  const handleEditCommit = useCallback(
-    (id: string, title: string) => {
-      const trimmed = title.trim();
-      const all = sectionsRef.current.flatMap((s) => s.tasks);
-      setEditingId(undefined);
-      if (!trimmed) {
-        // Clearing a title never takes subtasks or notes with it; the rename is dropped instead.
-        if (holdsWork(all.find((t) => t.id === id), all)) return;
-        updateSections((prev) => removeDailyTask(prev, id));
-        apiDeleteTask(id).catch(() => refreshDaily());
-        return;
-      }
-
-      updateSections((prev) => patchDailyTask(prev, id, { title: trimmed }));
-      apiUpdateTask(id, { title: trimmed }).catch(() => refreshDaily());
+  const getRows = useCallback(() => sectionsRef.current.flatMap((section) => section.tasks), []);
+  const toRow = useCallback(
+    (saved: ApiTask, before: Task) => {
+      const sectionName = saved.sectionId === before.sectionId ? before.sectionName : undefined;
+      return withCollectionName({ ...apiToTask(saved), sectionName }, qc.getQueryData<ApiCollection[]>(['collections']));
     },
-    [refreshDaily, updateSections],
+    [qc],
   );
+  const handleEditCommit = useTitleEdit({ getRows, setRows: setAllTasks, setEditingId, refresh: refreshDaily, toRow });
 
   const handleEditCancel = useCallback(
     (id: string) => {

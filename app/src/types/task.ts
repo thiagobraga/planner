@@ -139,8 +139,8 @@ export interface TaskItemProps {
   collectionBadge?: ReactNode;
   onToggle?: (id: string) => void;
   onStartEdit?: (id: string) => void;
-  /** Saves the title of an existing task. */
-  onEditCommit?: (id: string, title: string) => void;
+  /** Saves the title of an existing task. Resolves to the saved task, or to undefined when nothing was saved. */
+  onEditCommit?: (id: string, submission: NaturalInputSubmission) => Promise<Task | undefined>;
   /** Saves the task typed into a row that was opened empty. */
   onCreateRow?: (id: string, submission: NaturalInputSubmission) => Promise<void>;
   onEditCancel?: (id: string) => void;
@@ -154,7 +154,10 @@ export interface TaskItemProps {
 export type TaskTitleEditorProps = Pick<
   TaskItemProps,
   'task' | 'onCreateRow' | 'onEditCommit' | 'onEditCancel' | 'onDelete' | 'onAddBelow' | 'onIndent' | 'onConvertType'
->;
+> & {
+  /** Gets the typed text of an edit that could not be saved, and '' when the next one starts. */
+  onEditFailedChange?: (typedText: string) => void;
+};
 
 export type TaskListCallbacks = Pick<
   TaskItemProps,

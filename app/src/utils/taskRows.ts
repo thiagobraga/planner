@@ -1,5 +1,6 @@
 import type { ApiTask } from '../types/api';
 import type { Task } from '../types/task';
+import { buildSubtreeIndex, flattenTasks } from './taskProjection';
 import { scheduleFieldsFromApi } from './taskTime';
 
 let tempCounter = 0;
@@ -43,4 +44,27 @@ export function settleRow(rows: Task[], unsavedId: string, saved?: Task): Task[]
     // A refetch can bring the saved task in before the answer to its own request.
     .filter(({ id }) => id !== saved?.id)
     .flatMap((row) => (row.id !== unsavedId ? [row] : saved ? [saved] : []));
+}
+
+function subtreeIds(rows: Task[], id: string): Set<string> {
+  return new Set(buildSubtreeIndex(flattenTasks(rows)).get(id));
+}
+
+/** Takes out a task that left this list, with the subtasks that went along. */
+export function withoutSubtree(rows: Task[], id: string): Task[] {
+  const gone = subtreeIds(rows, id);
+  return rows.filter((row) => !gone.has(row.id));
+}
+
+/** Puts a saved edit on its row. The server takes subtasks along to a new day or collection, so their rows follow. */
+export function settleEditedRow(rows: Task[], before: Task, saved: Task): Task[] {
+  const { dueDate, collectionId, collectionName, collectionColor, collectionIsInbox, sectionId, sectionName, statusId } = saved;
+  const carried = {
+    ...(dueDate !== before.dueDate && { dueDate }),
+    ...(collectionId !== before.collectionId && {
+      collectionId, collectionName, collectionColor, collectionIsInbox, sectionId, sectionName, statusId,
+    }),
+  };
+  const subtree = subtreeIds(rows, saved.id);
+  return rows.map((row) => (row.id === saved.id ? saved : subtree.has(row.id) ? { ...row, ...carried } : row));
 }

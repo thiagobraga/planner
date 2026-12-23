@@ -4,6 +4,8 @@ import type { StoreSection, Task } from './task';
 type Setter<T> = Dispatch<SetStateAction<T>>;
 
 export interface InboxTaskRowsOptions {
+  /** The Inbox itself; unknown until it has loaded. */
+  collectionId: string | undefined;
   tasksRef: MutableRefObject<Task[]>;
   setTasks: Setter<Task[]>;
   setEditingId: Setter<string | undefined>;

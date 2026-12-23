@@ -7,13 +7,14 @@ import { persistTaskIndent } from '../utils/persistTaskIndent';
 import { apiToTask, tempId } from '../utils/taskRows';
 import { applySchedule, withTimeZones } from '../utils/taskTime';
 import type { InboxTaskRowsOptions } from '../types/inbox';
-import { confirmTaskDelete, holdsWork } from '../utils/deleteGuard';
+import { confirmTaskDelete } from '../utils/deleteGuard';
 import { useI18n } from '../i18n/I18nContext';
 import { focusAfterDelete } from '../utils/focusAfterDelete';
+import { useTitleEdit } from './useTitleEdit';
 
 /** Row-level task actions for the Inbox list: add above/below, rename, convert, schedule, delete, indent, toggle. */
 export function useInboxTaskRows({
-  tasksRef, setTasks, setEditingId, setSelectedId, setIndentError, invalidate, hideCompletedTasks, includeCompleted }: InboxTaskRowsOptions) {
+  collectionId, tasksRef, setTasks, setEditingId, setSelectedId, setIndentError, invalidate, hideCompletedTasks, includeCompleted }: InboxTaskRowsOptions) {
   const { t } = useI18n();
   const calculateMidpointOrder = (taskList: Task[], index: number, type: 'above' | 'below') => {
     const current = taskList[index].orderValue;
@@ -30,6 +31,7 @@ export function useInboxTaskRows({
     const tid = tempId();
     setTasks((prev) => {
       const idx = prev.findIndex((t) => t.id === afterId);
+      if (idx === -1) return prev;
       const computedOrderValue = calculateMidpointOrder(prev, idx, 'below');
       const next = [...prev];
       next.splice(idx + 1, 0, {
@@ -74,19 +76,9 @@ export function useInboxTaskRows({
     setEditingId(id);
   }, [setEditingId]);
 
-  const handleEditCommit = useCallback((id: string, title: string) => {
-    const trimmed = title.trim();
-    setEditingId(undefined);
-    if (!trimmed) {
-      // Clearing a title never takes subtasks or notes with it; the rename is dropped instead.
-      if (holdsWork(tasksRef.current.find((t) => t.id === id), tasksRef.current)) return;
-      setTasks((prev) => prev.filter((t) => t.id !== id));
-      apiDeleteTask(id).catch(() => invalidate());
-      return;
-    }
-    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, title: trimmed } : t)));
-    apiUpdateTask(id, { title: trimmed }).catch(() => invalidate());
-  }, [invalidate, setEditingId, setTasks, tasksRef]);
+  const getRows = useCallback(() => tasksRef.current, [tasksRef]);
+  const handleEditCommit = useTitleEdit({
+    collectionId, getRows, setRows: setTasks, setEditingId, refresh: invalidate, toRow: apiToTask });
 
   const handleConvertType = useCallback((taskId: string, type: 'task' | 'note' | 'event') => {
     setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, type } : t)));

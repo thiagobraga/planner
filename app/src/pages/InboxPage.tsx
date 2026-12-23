@@ -139,7 +139,7 @@ export function InboxPage() {
   const {
     handleAddBelow, handleAddAbove, handleStartEdit, handleEditCommit, handleConvertType,
     handleEditCancel, handleSetSchedule, handleDelete, handleIndent, handleToggle } = useInboxTaskRows({
-    tasksRef, setTasks, setEditingId, setSelectedId, setIndentError, invalidate,
+    collectionId: inboxCollectionId, tasksRef, setTasks, setEditingId, setSelectedId, setIndentError, invalidate,
     hideCompletedTasks: preferences?.hideCompletedTasks ?? false, includeCompleted });
 
   const { data: collections = [] } = useQuery({ queryKey: ['collections'], queryFn: fetchCollections });

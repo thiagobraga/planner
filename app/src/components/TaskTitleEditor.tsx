@@ -1,14 +1,12 @@
 import { useEffect, useRef } from 'react';
-import type { FocusEvent, KeyboardEvent } from 'react';
+import type { KeyboardEvent } from 'react';
 import { useI18n } from '../i18n/I18nContext';
 import type { NaturalInputSubmission } from '../types/naturalInput';
 import type { NaturalInputFieldHandle, NaturalInputSubmitTrigger } from '../types/naturalInputField';
 import type { TaskTitleEditorProps } from '../types/task';
 import { focusAtEnd, getCaret, getText, setCaret } from '../utils/editableText';
 import { isTempId } from '../utils/taskRows';
-import { NO_DRAG_ATTR } from './dnd/sensors';
 import { NaturalInputField } from './naturalInput/NaturalInputField';
-import { EditableText } from './ui/EditableText';
 
 /**
  * Markdown-style prefixes that switch a row's type when typed at the start of
@@ -24,12 +22,13 @@ const CONVERSION_MARKERS: Record<string, 'task' | 'note' | 'event'> = {
 
 /** The text of a row while it is typed: a new task, or the title of an existing one. */
 export function TaskTitleEditor({
-  task, onCreateRow, onEditCommit, onEditCancel, onDelete, onAddBelow, onIndent, onConvertType,
+  task, onCreateRow, onEditCommit, onEditFailedChange, onEditCancel, onDelete, onAddBelow, onIndent, onConvertType,
 }: TaskTitleEditorProps) {
   const { t } = useI18n();
   const isNew = isTempId(task.id);
   const elRef = useRef<HTMLDivElement>(null);
-  const newTaskRef = useRef<NaturalInputFieldHandle>(null);
+  const handleRef = useRef<NaturalInputFieldHandle>(null);
+  const textRef = useRef(task.title);
   // Closing the editor blurs it, and a blur saves.
   const isClosedRef = useRef(false);
 
@@ -40,7 +39,7 @@ export function TaskTitleEditor({
   const convertTo = (type: 'task' | 'note' | 'event', el: HTMLDivElement, title: string) => {
     el.textContent = title;
     setCaret(el, 0);
-    newTaskRef.current?.setText(title);
+    handleRef.current?.setText(title);
     onConvertType?.(task.id, type);
   };
 
@@ -49,6 +48,7 @@ export function TaskTitleEditor({
     if (e.key === 'Escape') {
       e.preventDefault();
       isClosedRef.current = true;
+      onEditFailedChange?.('');
       onEditCancel?.(task.id);
     } else if (e.key === 'Backspace' && value === '') {
       e.preventDefault();
@@ -83,6 +83,9 @@ export function TaskTitleEditor({
   // it) for '-', '*', '(', so the char lands in the input untouched; this
   // catches it after the fact and applies the same marker conversion.
   const handleTextChange = (value: string) => {
+    textRef.current = value;
+    // A delete the user declines leaves the editor open.
+    isClosedRef.current = false;
     const match = value.match(/^([-*(]|\[|\])(\s|$)/);
     const target = match ? CONVERSION_MARKERS[match[1]] : undefined;
     if (match && target && task.type !== target && elRef.current) {
@@ -90,54 +93,41 @@ export function TaskTitleEditor({
     }
   };
 
-  if (isNew) {
-    const save = (submission: NaturalInputSubmission, trigger: NaturalInputSubmitTrigger) => {
-      if (isClosedRef.current) return;
-      if (!submission.title) {
-        onEditCancel?.(task.id);
-        return;
-      }
-      const saved = onCreateRow?.(task.id, submission);
-      if (trigger === 'enter') onAddBelow?.(task.id);
-      return saved;
-    };
+  const saveEdit = async (submission: NaturalInputSubmission) => {
+    const typedText = textRef.current;
+    onEditFailedChange?.('');
+    try {
+      await onEditCommit?.(task.id, submission);
+    } catch (error) {
+      onEditFailedChange?.(typedText);
+      throw error;
+    }
+  };
 
-    return (
-      <NaturalInputField
-        ref={newTaskRef}
-        fieldRef={elRef}
-        initialText=""
-        label={t('quickAdd.taskTitle')}
-        textClassName="text-sm leading-6 text-ink"
-        fieldClassName="task-item-title-input task-input"
-        showChips="focused"
-        submitOnBlur
-        onKeyDown={handleKeyDown}
-        onTextChange={handleTextChange}
-        onSubmit={save}
-      />
-    );
-  }
+  const save = (submission: NaturalInputSubmission, trigger: NaturalInputSubmitTrigger) => {
+    if (isClosedRef.current) return;
+    if (isNew && !submission.title) {
+      onEditCancel?.(task.id);
+      return;
+    }
+    const saved = isNew ? onCreateRow?.(task.id, submission) : saveEdit(submission);
+    if (trigger === 'enter') onAddBelow?.(task.id);
+    return saved;
+  };
 
   return (
-    <EditableText
-      ref={elRef}
-      {...{ [NO_DRAG_ATTR]: '' }}
-      defaultValue={task.title}
-      aria-label={t('quickAdd.taskTitle')}
-      className="task-item-title-input task-input flex-1 w-full min-h-6 leading-6 text-sm text-ink bg-transparent border-0 outline-none p-0"
-      spellCheck={false}
+    <NaturalInputField
+      ref={handleRef}
+      fieldRef={elRef}
+      initialText={task.title}
+      label={t('quickAdd.taskTitle')}
+      textClassName="text-sm leading-6 text-ink"
+      fieldClassName="task-item-title-input task-input"
+      showChips="focused"
+      submitOnBlur
       onKeyDown={handleKeyDown}
-      onValueChange={handleTextChange}
-      onEnter={(title) => {
-        isClosedRef.current = true;
-        onEditCommit?.(task.id, title);
-        onAddBelow?.(task.id);
-      }}
-      onBlur={(e: FocusEvent<HTMLDivElement>) => {
-        if (!isClosedRef.current) onEditCommit?.(task.id, getText(e.currentTarget));
-        isClosedRef.current = false;
-      }}
+      onTextChange={handleTextChange}
+      onSubmit={save}
     />
   );
 }

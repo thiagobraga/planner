@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
-import type { ApiCollection, ApiSection, ApiStatus, ApiTask, Preferences, TaskMoveInput } from '../types/api';
+import type { TaskDetailDto, TaskDetailItem } from '../contracts/taskDetail';
+import type { ApiCollection, ApiSection, ApiStatus, ApiTask, LabelSummary, Preferences, TaskMoveInput } from '../types/api';
 import type { CreateTaskInput } from '../types/task';
 import { fmtISO } from '../utils/date';
 import { addDaysISO } from '../utils/dailySections';
@@ -19,6 +20,8 @@ export const status = (id: string, name: string, orderValue: number, collectionI
   nextStatusMode: 'default', nextStatusId: null, acceptStatusId: null, rejectStatusId: null,
 });
 
+export const label = (name: string): LabelSummary => ({ id: `label-${name}`, name, color: '#adb9c1' });
+
 export const task = (id: string, title: string, fields: Partial<ApiTask> = {}): ApiTask => ({
   id, title, collectionId: HOME.id, priority: 4, isCompleted: false, orderValue: 0, depth: 0, type: 'task', createdAt: '2026-01-01T00:00:00Z', ...fields,
 });
@@ -27,14 +30,18 @@ interface FakePlannerData {
   tasks?: ApiTask[];
   sections?: ApiSection[];
   statuses?: ApiStatus[];
+  labels?: LabelSummary[];
   preferences?: Partial<Preferences>;
 }
 
 /** A server in memory behind `fetch`: it files tasks the way the API does, so a page shows what it would after a refetch. */
-export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = [], preferences = {} }: FakePlannerData = {}) {
+export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = [], labels: initialLabels = [], preferences = {} }: FakePlannerData = {}) {
   let tasks = initial;
+  let labels = initialLabels;
   const created: CreateTaskInput[] = [];
+  const updated: Record<string, unknown>[] = [];
   const failures: unknown[] = [];
+  const updateFailures: unknown[] = [];
   const requests: string[] = [];
 
   const createTask = (input: CreateTaskInput): ApiTask => {
@@ -57,6 +64,27 @@ export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = 
     return row;
   };
 
+  const isUnder = (row: ApiTask, id: string): boolean => {
+    const parent = tasks.find((other) => other.id === row.parentTaskId);
+    return Boolean(parent) && (parent!.id === id || isUnder(parent!, id));
+  };
+
+  /** Subtasks go along to a new day or collection. */
+  const patchTree = (id: string, fields: Partial<ApiTask>, carried: Partial<ApiTask>) => {
+    const under = new Set(tasks.filter((row) => isUnder(row, id)).map((row) => row.id));
+    tasks = tasks.map((row) => (row.id === id ? { ...row, ...fields } : under.has(row.id) ? { ...row, ...carried } : row));
+  };
+
+  const updateTask = (id: string, { labelIds, ...fields }: Partial<ApiTask> & { labelIds?: string[] }): ApiTask => {
+    patchTree(
+      id,
+      { ...fields, ...(labelIds && { labels: labels.filter((known) => labelIds.includes(known.id)) }) },
+      fields.dueDate ? { dueDate: fields.dueDate } : {},
+    );
+    const row = tasks.find((other) => other.id === id)!;
+    return { ...row, labels: row.labels ?? [] };
+  };
+
   const inCollection = (id: string) => ({
     tasks: tasks.filter((row) => row.collectionId === id),
     sections: sections.filter((row) => row.collectionId === id),
@@ -65,10 +93,11 @@ export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = 
     boardOrder: { status: {}, priority: {} },
   });
 
-  /** Only the Daily view joins the collection names in. */
+  /** Only the Daily view joins the collection and section names in. */
   const named = (row: ApiTask): ApiTask => {
     const { name, color, isInbox } = [INBOX, HOME, WORK].find(({ id }) => id === row.collectionId)!;
-    return { ...row, collectionName: name, collectionColor: color, collectionIsInbox: isInbox };
+    const sectionName = sections.find(({ id }) => id === row.sectionId)?.name;
+    return { ...row, collectionName: name, collectionColor: color, collectionIsInbox: isInbox, sectionName };
   };
 
   const daily = (from: string, to: string) => {
@@ -78,6 +107,18 @@ export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = 
       days.push({ date, tasks: tasks.filter(({ dueDate }) => dueDate === date).map(named) });
     }
     return { from, to, today, overdue: tasks.filter(({ dueDate }) => dueDate && dueDate < today).map(named), days };
+  };
+
+  const detail = (id: string): TaskDetailDto => {
+    const item = (row: ApiTask) => ({
+      parentTaskId: null, sectionId: null, statusId: null, dueDate: null, deadlineDate: null, ...row,
+    }) as TaskDetailItem;
+    const row = tasks.find((other) => other.id === id)!;
+    const { name } = [INBOX, HOME, WORK].find((other) => other.id === row.collectionId)!;
+    return {
+      task: item(row), labels: row.labels ?? [], collection: { id: row.collectionId, name }, status: null, ancestors: [], claim: null,
+      descendants: tasks.filter((other) => isUnder(other, id)).map(item),
+    };
   };
 
   const answer = (method: string, path: string, body: unknown): unknown => {
@@ -90,12 +131,34 @@ export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = 
     if (method === 'PATCH' && extra === 'move') {
       const { collectionId, dueDate, sectionId, statusId, priority, parentTaskId } = body as TaskMoveInput;
       const given = Object.entries({ collectionId, dueDate, sectionId, statusId, priority }).filter(([, value]) => value !== undefined);
-      tasks = tasks.map((row) => (row.id === id ? { ...row, ...Object.fromEntries(given), parentTaskId: parentTaskId ?? undefined } : row));
+      const leaves = collectionId !== undefined && tasks.find((row) => row.id === id)?.collectionId !== collectionId;
+      const place = leaves ? { collectionId, sectionId: undefined, statusId: null } : {};
+      patchTree(id, { ...place, ...Object.fromEntries(given), parentTaskId: parentTaskId ?? undefined }, place);
       return { moved: [], reordered: [] };
     }
+    if (method === 'PATCH' && root === 'tasks') {
+      updated.push({ id, ...(body as object) });
+      if (updateFailures.length > 0) throw updateFailures.pop();
+      return updateTask(id, body as Partial<ApiTask>);
+    }
+    if (method === 'GET' && root === 'tasks') {
+      if (extra === 'comments') return [];
+      if (extra !== 'document') return detail(id);
+      return { taskId: id, content: { type: 'doc', content: [{ type: 'paragraph' }] }, schemaVersion: 1, revision: 0, updatedAt: null, updatedBy: null };
+    }
+    if (method === 'DELETE' && root === 'tasks') {
+      tasks = tasks.filter((row) => row.id !== id && !isUnder(row, id));
+      return {};
+    }
+    if (method === 'POST' && path === '/labels') {
+      const created = label((body as LabelSummary).name);
+      labels = [...labels, created];
+      return created;
+    }
+    if (path === '/labels') return labels;
     if (path.endsWith('/statuses/seed')) return [];
     if (path === '/collections') return [INBOX, HOME, WORK];
-    if (path === '/labels' || path === '/saved-colors') return [];
+    if (path === '/saved-colors') return [];
     if (path === '/preferences') {
       return {
         userId: 'user-1', locale: 'en', timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, weekStart: 'monday', theme: 'light',
@@ -127,8 +190,11 @@ export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = 
   return {
     /** Bodies of every task creation asked for. */
     created,
+    /** Bodies of every task update asked for, with the id of the task. */
+    updated,
     requests,
     failNextCreate: () => failures.push(new Error('Unavailable')),
+    failNextUpdate: () => updateFailures.push(new Error('Unavailable')),
     /** What another session would do. */
     addTask: (row: ApiTask) => {
       tasks = [...tasks, row];

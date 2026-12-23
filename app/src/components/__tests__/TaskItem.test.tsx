@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, screen, fireEvent } from '@testing-library/react';
 import { SortableContext } from '@dnd-kit/sortable';
 import { getCaret, setCaret } from '../../utils/editableText';
 import { typeText } from '../../test/editableText';
@@ -11,7 +11,7 @@ import { useDebugStore } from '../../stores/debugStore';
 import type { Task } from '../../types/task';
 
 function renderTaskItem(task: Task, props: Partial<React.ComponentProps<typeof TaskItem>> = {}) {
-  return render(
+  return renderWithProviders(
     <PlannerDragProvider>
       <SortableContext items={[task.id]}>
         <TaskItem task={task} isEditing {...props} />
@@ -19,6 +19,11 @@ function renderTaskItem(task: Task, props: Partial<React.ComponentProps<typeof T
     </PlannerDragProvider>,
   );
 }
+
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('[]', { headers: { 'content-type': 'application/json' } })));
+});
+afterEach(() => vi.unstubAllGlobals());
 
 const baseTask: Task = {
   id: 't1',
@@ -31,6 +36,7 @@ const baseTask: Task = {
 
 describe('TaskItem - inline editing', () => {
   const titled = { ...baseTask, title: 'Buy milk' };
+  const renamed = { title: 'Buy oat milk', labelIds: [], newTagNames: [] };
 
   it('starts with the title and the caret at its end', () => {
     renderTaskItem(titled);
@@ -49,7 +55,7 @@ describe('TaskItem - inline editing', () => {
     typeText(input, 'Buy oat milk');
     fireEvent.blur(input);
 
-    expect(onEditCommit).toHaveBeenCalledWith('t1', 'Buy oat milk');
+    expect(onEditCommit).toHaveBeenCalledWith('t1', renamed);
   });
 
   it('commits once and opens a row below on Enter', () => {
@@ -63,7 +69,7 @@ describe('TaskItem - inline editing', () => {
     fireEvent.blur(input);
 
     expect(onEditCommit).toHaveBeenCalledTimes(1);
-    expect(onEditCommit).toHaveBeenCalledWith('t1', 'Buy oat milk');
+    expect(onEditCommit).toHaveBeenCalledWith('t1', renamed);
     expect(onAddBelow).toHaveBeenCalledWith('t1');
   });
 
@@ -89,6 +95,31 @@ describe('TaskItem - inline editing', () => {
     fireEvent.keyDown(input, { key: 'Backspace' });
 
     expect(onDelete).toHaveBeenCalledWith('t1');
+  });
+
+  it('saves what is typed after a delete was declined', () => {
+    const onEditCommit = vi.fn();
+    renderTaskItem(titled, { onEditCommit, onDelete: vi.fn() });
+    const input = screen.getByRole('textbox');
+
+    typeText(input, '');
+    fireEvent.keyDown(input, { key: 'Backspace' });
+    typeText(input, 'Buy oat milk');
+    fireEvent.blur(input);
+
+    expect(onEditCommit).toHaveBeenCalledWith('t1', renamed);
+  });
+
+  it('forgets a failed edit on Escape', async () => {
+    renderTaskItem(titled, { onEditCommit: () => Promise.reject(new Error('offline')) });
+    const input = screen.getByRole('textbox');
+
+    typeText(input, 'Buy oat milk');
+    await act(async () => fireEvent.blur(input));
+    expect(screen.getByRole('alert')).toHaveTextContent('Buy oat milk');
+
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
 

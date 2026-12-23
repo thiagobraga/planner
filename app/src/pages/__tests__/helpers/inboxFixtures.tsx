@@ -91,7 +91,7 @@ export const taskListMock = vi.fn(
     onTaskToggle?: (id: string) => void;
     onStartEdit?: (id: string) => void;
     onCreateRow?: TaskItemProps['onCreateRow'];
-    onEditCommit?: (id: string, title: string) => void;
+    onEditCommit?: TaskItemProps['onEditCommit'];
     onEditCancel?: (id: string) => void;
     onDelete?: (id: string) => void;
     onAddBelow?: (id: string) => void;
@@ -131,12 +131,12 @@ export const taskListMock = vi.fn(
             onClick={() =>
               task.id.startsWith('temp-')
                 ? void onCreateRow?.(task.id, { title: 'Edited title', labelIds: [], newTagNames: [] })?.catch(() => {})
-                : onEditCommit?.(task.id, 'Edited title')
+                : void onEditCommit?.(task.id, { title: 'Edited title', labelIds: [], newTagNames: [] })?.catch(() => {})
             }
           >
             commit
           </button>
-          <button data-testid={`commit-blank-${task.id}`} onClick={() => onEditCommit?.(task.id, '')}>
+          <button data-testid={`commit-blank-${task.id}`} onClick={() => void onEditCommit?.(task.id, { title: '', labelIds: [], newTagNames: [] })}>
             commit blank
           </button>
           <button data-testid={`cancel-edit-${task.id}`} onClick={() => onEditCancel?.(task.id)}>

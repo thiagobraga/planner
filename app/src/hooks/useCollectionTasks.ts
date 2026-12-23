@@ -6,10 +6,11 @@ import { resolveTaskIndent } from '../utils/taskIndent';
 import { persistTaskIndent } from '../utils/persistTaskIndent';
 import { apiToTask, tempId } from '../utils/taskRows';
 import { applySchedule, withTimeZones } from '../utils/taskTime';
-import { confirmTaskDelete, holdsWork } from '../utils/deleteGuard';
+import { confirmTaskDelete } from '../utils/deleteGuard';
 import { useI18n } from '../i18n/I18nContext';
 import { focusAfterDelete } from '../utils/focusAfterDelete';
 import { useListTaskCreate } from './useListTaskCreate';
+import { useTitleEdit } from './useTitleEdit';
 
 function calculateMidpointOrder(taskList: Task[], index: number, type: 'above' | 'below') {
   const current = taskList[index].orderValue;
@@ -37,6 +38,9 @@ export function useCollectionTasks(opts: {
   const [indentError, setIndentError] = useState(false);
 
   const createActions = useListTaskCreate({ collectionId: id, tasks, setTasks, setEditingId, invalidate });
+  const handleEditCommit = useTitleEdit({
+    collectionId: id, getRows: useCallback(() => tasks, [tasks]), setRows: setTasks, setEditingId, refresh: invalidate, toRow: apiToTask,
+  });
 
   const handleAddBelow = useCallback(
     (afterId: string) => {
@@ -95,23 +99,6 @@ export function useCollectionTasks(opts: {
   const handleStartEdit = useCallback((taskId: string) => {
     setEditingId(taskId);
   }, []);
-
-  const handleEditCommit = useCallback(
-    (taskId: string, title: string) => {
-      const trimmed = title.trim();
-      setEditingId(undefined);
-      if (!trimmed) {
-        // Clearing a title never takes subtasks or notes with it; the rename is dropped instead.
-        if (holdsWork(tasks.find((task) => task.id === taskId), tasks)) return;
-        setTasks((prev) => prev.filter((t) => t.id !== taskId));
-        apiDeleteTask(taskId).catch(() => invalidate());
-        return;
-      }
-      setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, title: trimmed } : t)));
-      apiUpdateTask(taskId, { title: trimmed }).catch(() => invalidate());
-    },
-    [invalidate, setTasks, tasks],
-  );
 
   const handleConvertType = useCallback(
     (taskId: string, type: 'task' | 'note' | 'event') => {
