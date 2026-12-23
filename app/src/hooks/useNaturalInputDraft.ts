@@ -17,15 +17,15 @@ const isIn = (text: string) => {
 };
 
 /** Text being typed for a task, what was recognised in it, and what to submit. */
-export function useNaturalInputDraft({ initialText = '' }: NaturalInputDraftOptions = {}): NaturalInputDraft {
+export function useNaturalInputDraft({ initialText = '', isActive = true }: NaturalInputDraftOptions = {}): NaturalInputDraft {
   const { locale } = useI18n();
   const [startText, setStartText] = useState(initialText);
   const [text, setTextState] = useState(initialText);
   const [dismissed, setDismissed] = useState<NaturalInputDismissal[]>([]);
   /** Texts of `startText` that were deleted at some point, so typing them again counts. */
   const [deleted, setDeleted] = useState<ReadonlySet<string>>(new Set());
-  const { data: allCollections } = useQuery({ queryKey: ['collections'], queryFn: fetchCollections });
-  const { data: labels } = useQuery({ queryKey: LABELS_KEY, queryFn: fetchLabels });
+  const { data: allCollections } = useQuery({ queryKey: ['collections'], queryFn: fetchCollections, enabled: isActive });
+  const { data: labels } = useQuery({ queryKey: LABELS_KEY, queryFn: fetchLabels, enabled: isActive });
   const collections = useMemo(() => (allCollections ?? []).filter(({ isArchived }) => !isArchived), [allCollections]);
 
   const collectionNames = useMemo(() => collections.map(({ name }) => name), [collections]);
@@ -79,7 +79,7 @@ export function useNaturalInputDraft({ initialText = '' }: NaturalInputDraftOpti
       ...fields,
       ...(dueDate && (dateIsTyped ? { dueDate } : { impliedDueDate: dueDate })),
       ...(collection && { collectionId: collection.id }),
-      title: parse.title || text.trim(),
+      title: (parse.spans.length > 0 && parse.title) || text.trim(),
       labelIds: tags.flatMap(({ label }) => (label ? [label.id] : [])),
       newTagNames: tags.flatMap(({ name, label }) => (label ? [] : [name])),
     };

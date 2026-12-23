@@ -1,5 +1,6 @@
 import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { FocusEvent } from 'react';
+import { useAfterPress } from '../../hooks/useAfterPress';
 import { useNaturalInputDraft } from '../../hooks/useNaturalInputDraft';
 import type { NaturalInputDismissal } from '../../types/naturalInput';
 import type { NaturalInputFieldProps, NaturalInputSubmitTrigger } from '../../types/naturalInputField';
@@ -26,8 +27,11 @@ export function NaturalInputField({
   onKeyDown,
 }: NaturalInputFieldProps) {
   const isEditing = initialText !== undefined;
-  const draft = useNaturalInputDraft({ initialText });
   const [hasFocus, setHasFocus] = useState(false);
+  const draft = useNaturalInputDraft({ initialText, isActive: hasFocus || !isEditing });
+  const isRowOpen = hasFocus && showChips === 'focused' && draft.parse.spans.length > 0;
+  const runAfterPress = useAfterPress(isRowOpen);
+  const rootRef = useRef<HTMLDivElement>(null);
   const elRef = useRef<HTMLDivElement>(null);
   // Refs, because a blur can follow a submit before the next render.
   const textRef = useRef(draft.text);
@@ -80,8 +84,14 @@ export function NaturalInputField({
 
   const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
     if (event.currentTarget.contains(event.relatedTarget)) return;
-    setHasFocus(false);
-    if (submitOnBlur) submit('blur');
+    const leave = () => {
+      setHasFocus(false);
+      if (submitOnBlur) submit('blur');
+    };
+    const isWaiting = runAfterPress(() => {
+      if (!rootRef.current?.contains(document.activeElement)) leave();
+    });
+    if (!isWaiting) leave();
   };
 
   const handleRemove = (dismissals: NaturalInputDismissal[]) => {
@@ -90,7 +100,13 @@ export function NaturalInputField({
   };
 
   return (
-    <div {...{ [NO_DRAG_ATTR]: '' }} className="w-full min-w-0 flex-1" onFocus={() => setHasFocus(true)} onBlur={handleBlur}>
+    <div
+      ref={rootRef}
+      {...{ [NO_DRAG_ATTR]: '' }}
+      className="w-full min-w-0 flex-1"
+      onFocus={() => setHasFocus(true)}
+      onBlur={handleBlur}
+    >
       {/* The field and its tint inherit their text style from here, so they measure the same. Contextual
           glyphs are off because a mark cuts their context: Playpen Sans would draw other letter widths. */}
       <div className={`relative [font-variant-ligatures:no-contextual] ${textClassName}`}>
@@ -107,7 +123,7 @@ export function NaturalInputField({
           spellCheck={false}
         />
       </div>
-      {(showChips === 'always' || (hasFocus && draft.parse.spans.length > 0)) && (
+      {(showChips === 'always' || isRowOpen) && (
         <NaturalInputChipRow
           parse={draft.parse}
           newTagNames={draft.submission().newTagNames}

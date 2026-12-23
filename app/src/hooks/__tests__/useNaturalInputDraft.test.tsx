@@ -124,6 +124,12 @@ describe('useNaturalInputDraft', () => {
     expect(draft.current.submission()).toMatchObject({ title: 'friday', dueDate: '2026-12-25' });
   });
 
+  it('leaves the spaces of a text without fields as they were typed', async () => {
+    const draft = await setup();
+    act(() => draft.current.setText(' read  the report '));
+    expect(draft.current.submission().title).toBe('read  the report');
+  });
+
   describe('started from an existing title', () => {
     it('leaves everything the title already says as plain text', async () => {
       const title = 'call p1 clients friday or monday at 3pm #calls @saude @new';

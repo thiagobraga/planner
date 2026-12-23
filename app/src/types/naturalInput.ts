@@ -67,6 +67,8 @@ export interface NaturalInputSubmission
 export interface NaturalInputDraftOptions {
   /** The title of the task being edited. Only what is typed after it is recognised. */
   initialText?: string;
+  /** Loads the names that can be recognised. False for a title nobody is editing yet. */
+  isActive?: boolean;
 }
 
 export interface NaturalInputDraft {

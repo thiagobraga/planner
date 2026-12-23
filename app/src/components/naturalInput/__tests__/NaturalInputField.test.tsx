@@ -183,6 +183,44 @@ describe('NaturalInputField', () => {
     });
   });
 
+  describe('while the mouse button that takes focus away is down', () => {
+    const press = (type: 'mouseDown' | 'mouseUp') => fireEvent[type](screen.getByRole('button', { name: 'Elsewhere' }));
+
+    it('keeps the row, so the click lands where it was aimed, and submits after it', async () => {
+      const { type, leave, onSubmit } = await renderField({ submitOnBlur: true });
+      type('call anna tomorrow');
+      press('mouseDown');
+      leave();
+      expect(chipRow()).toBeInTheDocument();
+      expect(onSubmit).not.toHaveBeenCalled();
+
+      press('mouseUp');
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title: 'call anna' }), 'blur'));
+      expect(chipRow()).not.toBeInTheDocument();
+    });
+
+    it('stays open when the click gives focus back', async () => {
+      const { field, type, leave, onSubmit } = await renderField({ submitOnBlur: true });
+      type('call anna tomorrow');
+      press('mouseDown');
+      leave();
+      act(() => field.focus());
+      press('mouseUp');
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+      expect(chipRow()).toBeInTheDocument();
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it('submits at once when there is no row to close', async () => {
+      const { type, leave, onSubmit } = await renderField({ submitOnBlur: true });
+      type('call anna');
+      press('mouseDown');
+      leave();
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('when the submit fails', () => {
     it('brings the text back with what was undone in it', async () => {
       const onSubmit = vi.fn(() => Promise.reject(new Error('offline')));
