@@ -233,7 +233,7 @@ export function CollectionsPage({
       />
 
       <div className={boardPreferences.view !== 'list' ? 'w-full' : undefined}>
-        {boardPreferences.view !== 'list' && boardPreferences.view !== 'calendar' && data ? (
+        {boardPreferences.view !== 'list' && boardPreferences.view !== 'calendar' ? (
           <CollectionBoard
             collectionId={id}
             queryKey={viewKey}

@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.47.1](https://github.com/thiagobraga/planner/compare/v0.47.0...v0.47.1) (2026-12-23)
+
+
+### Fixed
+
+* **app:** clear useless conditional and glob security alerts ([5d8ac49](https://github.com/thiagobraga/planner/commit/5d8ac492cb9ef99170fa4b2ec610878be31a853d))
+
+
+### Changed
+
+* **app:** remove always-true check in collections page ([829529e](https://github.com/thiagobraga/planner/commit/829529eee80673e7c43e053d7a6ee02a41dbc1e4))
+
+## [0.47.0](https://github.com/thiagobraga/planner/compare/v0.46.1...v0.47.0) (2026-12-23)
+
+
+### Added
+
+* **app:** tap selects with menu, double tap opens details, hold moves task ([add88c1](https://github.com/thiagobraga/planner/commit/add88c119090419dc758417fe37f9a20976e1790))
+
+
+### Fixed
+
+* **deps:** update vulnerable api transitive dependencies ([cf93e6f](https://github.com/thiagobraga/planner/commit/cf93e6fdecad748077ce0ce6a42e6ca9fdce13e4))
+
 ## [0.46.1](https://github.com/thiagobraga/planner/compare/v0.46.0...v0.46.1) (2026-12-21)
 
 

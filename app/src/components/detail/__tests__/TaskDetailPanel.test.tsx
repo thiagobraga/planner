@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient } from '@tanstack/react-query';
 import { renderWithProviders } from '../../../test/render';
@@ -147,6 +147,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // Unmounting saves a pending edit, so it must happen while fetch is still stubbed.
+  cleanup();
   vi.unstubAllGlobals();
   clearDocumentDrafts();
   useTaskDetailStore.setState({ taskId: null, navigator: null, origin: null, focusRequest: 0, leaveGuard: null });

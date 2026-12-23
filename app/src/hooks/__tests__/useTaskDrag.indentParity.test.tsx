@@ -234,3 +234,31 @@ describe('useTaskDrag: the committed parent matches the previewed indent', () =>
     expect(mockApiMoveTask.mock.calls[0][1].parentTaskId).toBeNull();
   });
 });
+
+describe('useTaskDrag: a hold released without moving', () => {
+  it('commits nothing, even over a different row', async () => {
+    renderHarness([task('a', 1000), task('b', 2000)]);
+    const activeData = { id: 'b', data: { current: dragData('b') } };
+    const overData = { id: 'a', data: { current: dragData('a') } };
+
+    await act(async () => {
+      dnd.onDragStart?.({ active: activeData });
+      dnd.onDragEnd?.({ active: activeData, over: overData, delta: { x: 0, y: 0 } });
+    });
+
+    expect(mockApiMoveTask).not.toHaveBeenCalled();
+  });
+
+  it('still commits once the row has travelled', async () => {
+    renderHarness([task('a', 1000), task('b', 2000)]);
+    const activeData = { id: 'b', data: { current: dragData('b') } };
+    const overData = { id: 'a', data: { current: dragData('a') } };
+
+    await act(async () => {
+      dnd.onDragStart?.({ active: activeData });
+      dnd.onDragEnd?.({ active: activeData, over: overData, delta: { x: 0, y: -48 } });
+    });
+
+    expect(mockApiMoveTask).toHaveBeenCalledTimes(1);
+  });
+});

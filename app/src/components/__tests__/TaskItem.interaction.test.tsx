@@ -6,6 +6,8 @@ import { NO_DRAG_ATTR } from '../dnd/sensors';
 import { PlannerDragProvider } from '../../contexts/PlannerDragContext';
 import type { Task } from '../../types/task';
 
+vi.mock('../../utils/detailPrefetch', () => ({ warmTaskDetail: vi.fn() }));
+
 function renderRow(props: Partial<React.ComponentProps<typeof TaskItem>> = {}, task: Partial<Task> = {}) {
   const full: Task = {
     id: 't1',
@@ -82,13 +84,15 @@ describe('TaskItem: click selection', () => {
     expect(onIndent).not.toHaveBeenCalled();
   });
 
-  it('opens inline editing on double-click', () => {
+  it('does not start inline editing on double-click (that opens details now)', () => {
     const onStartEdit = vi.fn();
     renderRow({ onStartEdit });
 
+    fireEvent.click(row());
+    fireEvent.click(row());
     fireEvent.doubleClick(row());
 
-    expect(onStartEdit).toHaveBeenCalledWith('t1');
+    expect(onStartEdit).not.toHaveBeenCalled();
   });
 
   it('does not open editing while already editing', () => {
