@@ -178,4 +178,50 @@ describe('updateTaskFromDraft', () => {
       ]);
     });
   });
+
+  describe('when the last save of the task is still on its way', () => {
+    /** Holds the first update back until `release`. */
+    const holdFirstUpdate = () => {
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => { release = resolve; });
+      const send = vi.mocked(request).getMockImplementation()!;
+      vi.mocked(request).mockImplementationOnce(async (...args) => {
+        await gate;
+        return send(...args);
+      });
+      return () => release();
+    };
+
+    it('waits for it, and adds to the tags it gave the task', async () => {
+      replies[TASK] = ({ title }) => ({ id: 'task-1', title, labels: [home, { id: 'label-bills', name: 'bills', color: '#000' }] });
+      const release = holdFirstUpdate();
+      const first = updateTaskFromDraft(task(), draft({ labelIds: ['label-bills'] }));
+      const second = updateTaskFromDraft(task(), draft({ title: 'call ana maria', labelIds: ['label-family'] }));
+      await Promise.resolve();
+      expect(writes).toEqual([]);
+
+      release();
+      await Promise.all([first, second]);
+      expect(writes).toEqual([
+        [TASK, { title: 'call anna', labelIds: ['label-home', 'label-bills'] }],
+        [TASK, { title: 'call ana maria', labelIds: ['label-home', 'label-bills', 'label-family'] }],
+      ]);
+    });
+
+    it('saves all the same when it failed', async () => {
+      const release = holdFirstUpdate();
+      const succeed = replies[TASK];
+      replies[TASK] = () => {
+        replies[TASK] = succeed;
+        throw failure;
+      };
+      const first = updateTaskFromDraft(task(), draft());
+      const second = updateTaskFromDraft(task(), draft({ title: 'call ana maria' }));
+      release();
+
+      await expect(first).rejects.toBe(failure);
+      await second;
+      expect(writes).toEqual([[TASK, { title: 'call ana maria' }]]);
+    });
+  });
 });

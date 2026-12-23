@@ -9,6 +9,11 @@ type EditedTask = Pick<Task, 'id' | 'collectionId' | 'dueDate' | 'labels'>;
 
 type TypedLabels = Pick<NaturalInputSubmission, 'labelIds' | 'newTagNames'>;
 
+/** Whether an edit added anything to the title besides words. */
+export function hasTypedFields(submission: NaturalInputSubmission): boolean {
+  return Object.entries(submission).some(([key, value]) => key !== 'title' && !(Array.isArray(value) && value.length === 0));
+}
+
 /** The whole set the task ends up with, because the API replaces it. */
 async function labelIdsWith(typed: TypedLabels, { labels }: EditedTask): Promise<string[]> {
   // A row patched by a sync event can lack its labels. Sending only the typed
@@ -18,11 +23,10 @@ async function labelIdsWith(typed: TypedLabels, { labels }: EditedTask): Promise
 }
 
 /**
- * Saves an edited title and the fields typed in it. The title goes last, in one
- * request with the fields: if an earlier step fails, the task keeps its old
- * title and saving again is safe.
+ * The title goes last, in one request with the fields: if an earlier step
+ * fails, the task keeps its old title and saving again is safe.
  */
-export async function updateTaskFromDraft(
+async function saveDraft(
   task: EditedTask,
   { labelIds, newTagNames, collectionId, impliedDueDate, ...typed }: NaturalInputSubmission,
 ): Promise<ApiTask> {
@@ -38,4 +42,25 @@ export async function updateTaskFromDraft(
     ...(typed.dueTime && { dueTimezone: zone }),
     ...(typed.deadlineTime && { deadlineTimezone: zone }),
   });
+}
+
+const savesOnTheirWay = new Map<string, Promise<ApiTask>>();
+
+/**
+ * Saves an edited title and the fields typed in it. Edits of one task go one
+ * after the other: `task` can be older than the tags the last edit added, and
+ * the API replaces the whole set.
+ */
+export async function updateTaskFromDraft(task: EditedTask, submission: NaturalInputSubmission): Promise<ApiTask> {
+  const lastSave = savesOnTheirWay.get(task.id);
+  const save = (async () => {
+    const { labels, collectionId, dueDate } = { ...task, ...(await lastSave?.catch(() => undefined)) };
+    return saveDraft({ id: task.id, labels, collectionId, dueDate }, submission);
+  })();
+  savesOnTheirWay.set(task.id, save);
+  try {
+    return await save;
+  } finally {
+    if (savesOnTheirWay.get(task.id) === save) savesOnTheirWay.delete(task.id);
+  }
 }
