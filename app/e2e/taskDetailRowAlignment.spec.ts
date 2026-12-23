@@ -16,7 +16,7 @@ test('subtask checkbox stays on the first line when the title wraps', async ({ a
     await page.setViewportSize({ width: 1440, height: 900 });
     await openBoard(page, collection.id);
 
-    await page.locator(`[data-card-id="${parent.id}"] h3`).click();
+    await page.locator(`[data-card-id="${parent.id}"] h3`).dblclick();
     const panel = page.getByRole('complementary', { name: 'Task details' });
     await panel.getByRole('radio', { name: 'Only tasks' }).click();
 
