@@ -8,6 +8,8 @@ import { useCheckboxStore } from '../../stores/checkboxStore';
 import { useTaskSelectionStore } from '../../stores/taskSelectionStore';
 import type { Task } from '../../types/task';
 
+vi.mock('../../utils/detailPrefetch', () => ({ warmTaskDetail: vi.fn() }));
+
 const open = vi.fn();
 
 function renderRow(props: Partial<React.ComponentProps<typeof TaskItem>> = {}) {

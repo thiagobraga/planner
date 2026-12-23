@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import type { ReactNode } from 'react';
@@ -11,6 +11,19 @@ export function createTestQueryClient() {
       mutations: { retry: false },
     },
   });
+}
+
+/**
+ * Waits for every query to finish inside act(), so the renders and effects they cause are flushed too.
+ * Rendering one result can start the next query, so it only stops once a flushed render starts none.
+ */
+export async function queriesSettled(client: QueryClient): Promise<void> {
+  do {
+    await act(async () => {
+      do await new Promise((resolve) => setTimeout(resolve, 0));
+      while (client.isFetching() > 0);
+    });
+  } while (client.isFetching() > 0);
 }
 
 export function renderWithProviders(

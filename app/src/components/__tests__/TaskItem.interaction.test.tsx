@@ -6,6 +6,8 @@ import { NO_DRAG_ATTR } from '../dnd/sensors';
 import { PlannerDragProvider } from '../../contexts/PlannerDragContext';
 import type { Task } from '../../types/task';
 
+vi.mock('../../utils/detailPrefetch', () => ({ warmTaskDetail: vi.fn() }));
+
 function renderRow(props: Partial<React.ComponentProps<typeof TaskItem>> = {}, task: Partial<Task> = {}) {
   const full: Task = {
     id: 't1',

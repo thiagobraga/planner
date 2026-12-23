@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { DailyRoute } from '../DailyRoutes';
 import { dailyView } from '../../test/dailyFixtures';
+import { queriesSettled } from '../../test/render';
 import { I18nProvider } from '../../i18n/I18nContext';
 import { PlannerDragProvider } from '../../contexts/PlannerDragContext';
 import { apiReorganizeTasks, fetchDaily, fetchPreferences, fetchCollections } from '../../api/client';
@@ -44,9 +45,9 @@ const preferences: Preferences = {
   showNotes: true,
 };
 
-function renderAt(path: string) {
+async function renderAt(path: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  return render(
+  const view = render(
     <QueryClientProvider client={client}>
       <I18nProvider>
         <MemoryRouter initialEntries={[path]}>
@@ -60,6 +61,9 @@ function renderAt(path: string) {
       </I18nProvider>
     </QueryClientProvider>,
   );
+  const settled = () => queriesSettled(client);
+  await settled();
+  return { ...view, settled };
 }
 
 function requestedRanges(): string[] {
@@ -82,13 +86,13 @@ describe('Daily asks for one range per view', () => {
   });
 
   it('list asks for today through the end of this week', async () => {
-    renderAt('/daily/list');
+    await renderAt('/daily/list');
 
     await waitFor(() => expect(requestedRanges()).toEqual(['2026-10-07..2026-10-10']));
   });
 
   it('keeps the earlier days of this week visible, oldest first, each able to take a task', async () => {
-    renderAt('/daily/list');
+    await renderAt('/daily/list');
     await waitFor(() => expect(mockFetchDaily).toHaveBeenCalledTimes(1));
 
     await waitFor(() => {
@@ -101,7 +105,7 @@ describe('Daily asks for one range per view', () => {
 
   it('shows all remaining days without a next-days control or saved toggle', async () => {
     window.localStorage.setItem('planner.daily.showUpcoming.v1', '0');
-    renderAt('/daily/list');
+    await renderAt('/daily/list');
     await waitFor(() => expect(mockFetchDaily).toHaveBeenCalledTimes(1));
 
     await waitFor(() => expect(screen.getAllByLabelText('New task…')).toHaveLength(7));
@@ -113,7 +117,7 @@ describe('Daily asks for one range per view', () => {
   });
 
   it('/daily/columns asks for the visible week', async () => {
-    renderAt('/daily/columns');
+    await renderAt('/daily/columns');
 
     await waitFor(() => expect(requestedRanges()).toEqual(['2026-10-04..2026-10-10']));
   });
@@ -129,7 +133,7 @@ describe('Daily asks for one range per view', () => {
       type: 'task' as const,
       dueDate: '2026-10-07',
     })) }, '2026-10-07'));
-    renderAt('/daily/list');
+    await renderAt('/daily/list');
     await screen.findByText('Task 20');
     fireEvent.click(screen.getByRole('button', { name: 'View' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Organize' }));
@@ -160,7 +164,7 @@ describe('Daily asks for one range per view', () => {
       }],
       days: [{ date: '2026-10-07', tasks: [] }],
     });
-    renderAt('/daily/list');
+    await renderAt('/daily/list');
     await screen.findByText('Carry over task');
 
     const migrate = document.querySelector('[data-day-date="migrate"]') as HTMLElement;
@@ -172,41 +176,42 @@ describe('Daily asks for one range per view', () => {
   });
 
   it('fetches only the new week when the week changes', async () => {
-    renderAt('/daily/columns');
+    const { settled } = await renderAt('/daily/columns');
     await screen.findByTestId('daily-week-board');
     await waitFor(() => expect(mockFetchDaily).toHaveBeenCalledTimes(1));
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-
-    await waitFor(() => expect(requestedRanges()).toEqual(['2026-10-04..2026-10-10', '2026-10-11..2026-10-17']));
+    await settled();
+    expect(requestedRanges()).toEqual(['2026-10-04..2026-10-10', '2026-10-11..2026-10-17']);
   });
 
   it('list asks for the selected week once the week selector moves away from this one', async () => {
-    renderAt('/daily/list');
+    const { settled } = await renderAt('/daily/list');
     await waitFor(() => expect(mockFetchDaily).toHaveBeenCalledTimes(1));
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-
-    await waitFor(() => expect(requestedRanges().at(-1)).toBe('2026-10-11..2026-10-17'));
+    await settled();
+    expect(requestedRanges().at(-1)).toBe('2026-10-11..2026-10-17');
     expect(screen.getAllByLabelText('New task…')).toHaveLength(7);
   });
 
   it.each(['list', 'columns'])('Today brings /daily/%s back to the current period', async (slug) => {
-    renderAt(`/daily/${slug}`);
+    const { settled } = await renderAt(`/daily/${slug}`);
     await waitFor(() => expect(mockFetchDaily).toHaveBeenCalledTimes(1));
     const first = requestedRanges()[0];
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    await waitFor(() => expect(requestedRanges().at(-1)).not.toBe(first));
+    await settled();
+    expect(requestedRanges().at(-1)).not.toBe(first);
 
     fireEvent.click(screen.getByRole('button', { name: 'Today' }));
-
-    await waitFor(() => expect(requestedRanges().at(-1)).toBe(first));
+    await settled();
+    expect(requestedRanges().at(-1)).toBe(first);
   });
 
   it('List · Month shows the Today button and asks for the whole visible month', async () => {
     mockFetchPreferences.mockResolvedValue({ ...preferences, dailyView: { style: 'notebook', range: 'month' } });
-    renderAt('/daily/list');
+    await renderAt('/daily/list');
 
     expect(await screen.findByRole('button', { name: 'Today' })).toBeInTheDocument();
     await waitFor(() => expect(requestedRanges().at(-1)).toBe('2026-10-01..2026-10-31'));
@@ -214,7 +219,7 @@ describe('Daily asks for one range per view', () => {
 
   it('List · Today asks only for today', async () => {
     mockFetchPreferences.mockResolvedValue({ ...preferences, dailyView: { style: 'notebook', range: 'today' } });
-    renderAt('/daily/list');
+    await renderAt('/daily/list');
 
     await waitFor(() => expect(requestedRanges().at(-1)).toBe('2026-10-07..2026-10-07'));
     await waitFor(() => expect(screen.getAllByLabelText('New task…')).toHaveLength(1));
@@ -228,7 +233,7 @@ describe('Daily asks for one range per view', () => {
       to,
       days: [{ date: '2026-10-20', tasks: [{ id: 't', title: 'Dentist', priority: 4, collectionId: 'c', isCompleted: false, orderValue: 0, depth: 0, type: 'task', dueDate: '2026-10-20' }] }],
     }));
-    renderAt('/daily/list');
+    await renderAt('/daily/list');
 
     await waitFor(() => expect(requestedRanges().at(-1)).toBe('2026-10-07..2026-11-17'));
     await screen.findByText('Dentist');
@@ -238,7 +243,7 @@ describe('Daily asks for one range per view', () => {
 
   it('Columns · 3 days asks for three days from today', async () => {
     mockFetchPreferences.mockResolvedValue({ ...preferences, dailyView: { style: 'cards', range: 'd3' } });
-    renderAt('/daily/columns');
+    await renderAt('/daily/columns');
 
     await waitFor(() => expect(requestedRanges().at(-1)).toBe('2026-10-07..2026-10-09'));
   });
@@ -248,7 +253,7 @@ describe('Daily asks for one range per view', () => {
     vi.setSystemTime(new Date('2026-10-11T01:00:00Z'));
     mockFetchPreferences.mockResolvedValue({ ...preferences, timeZone: 'America/Sao_Paulo' });
 
-    renderAt('/daily/columns');
+    await renderAt('/daily/columns');
 
     // The first request can use the machine zone before preferences arrive; the last one is the shown week.
     await waitFor(() => expect(requestedRanges().at(-1)).toBe('2026-10-04..2026-10-10'));
