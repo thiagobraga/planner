@@ -74,7 +74,7 @@ describe.each([
     await settled();
 
     expect(rowOf(column('status:todo'), 'pay rent')).toBeInTheDocument();
-    expect(within(column('status:todo')).getByRole('alert')).toHaveTextContent('Could not save task. Try again.: pay the rent tomorrow');
+    expect(within(column('status:todo')).getByRole('alert')).toHaveTextContent('Could not save "pay the rent tomorrow". Try again.');
   });
 });
 

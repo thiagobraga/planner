@@ -199,7 +199,7 @@ export const portugueseBrazilCatalog = {
   'contextMenu.addBelow': 'Adicionar abaixo',
   'contextMenu.indent': 'Identar',
   'contextMenu.unindent': 'Desindentar',
-  'task.saveFailed': 'Não foi possível salvar a tarefa. Tente novamente.',
+  'task.saveFailed': 'Não foi possível salvar "{{text}}". Tente novamente.',
   'task.moveFailed': 'Não foi possível mover a tarefa. A posição anterior foi restaurada.',
   'contextMenu.complete': 'Concluir',
   'contextMenu.reopen': 'Reabrir',

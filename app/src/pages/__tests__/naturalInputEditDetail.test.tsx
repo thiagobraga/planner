@@ -121,7 +121,7 @@ describe('editing the title in the detail panel', () => {
     type('pay the rent tomorrow');
     await leave();
     expect(title()).toHaveTextContent(/^pay rent$/);
-    expect(within(panel()).getByRole('alert')).toHaveTextContent('Could not save task. Try again.: pay the rent tomorrow');
+    expect(within(panel()).getByRole('alert')).toHaveTextContent('Could not save "pay the rent tomorrow". Try again.');
 
     type('pay the rent tomorrow');
     await leave();

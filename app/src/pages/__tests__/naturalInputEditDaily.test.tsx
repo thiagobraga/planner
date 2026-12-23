@@ -93,6 +93,6 @@ describe('editing a title in the Daily list', () => {
 
     expect(rowOf(TODAY, 'pay rent')).toBeInTheDocument();
     expect(screen.queryByText('pay the rent')).not.toBeInTheDocument();
-    expect(within(day(TODAY)).getByRole('alert')).toHaveTextContent('Could not save task. Try again.: pay the rent tomorrow');
+    expect(within(day(TODAY)).getByRole('alert')).toHaveTextContent('Could not save "pay the rent tomorrow". Try again.');
   });
 });

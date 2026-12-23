@@ -283,7 +283,7 @@ export const englishCatalog = {
   'contextMenu.addBelow': 'Add below',
   'contextMenu.indent': 'Indent',
   'contextMenu.unindent': 'Unindent',
-  'task.saveFailed': 'Could not save task. Try again.',
+  'task.saveFailed': 'Could not save "{{text}}". Try again.',
   'task.moveFailed': 'Could not move task. Its previous position was restored.',
   'contextMenu.complete': 'Complete',
   'contextMenu.reopen': 'Reopen',

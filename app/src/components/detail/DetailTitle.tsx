@@ -67,7 +67,7 @@ export function DetailTitle({ task, onSave }: DetailTitleProps) {
       />
       {failedText && (
         <p role="alert" className="m-0 text-sm leading-6 text-danger-text">
-          {t('task.saveFailed')}: {failedText}
+          {t('task.saveFailed', { text: failedText })}
         </p>
       )}
     </div>

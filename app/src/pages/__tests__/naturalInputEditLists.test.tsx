@@ -102,7 +102,7 @@ describe.each([
 
     expect(rowOf('pay the rent')).not.toBeInTheDocument();
     expect(rowOf('pay rent')).not.toHaveTextContent('12/23');
-    expect(within(list()).getByRole('alert')).toHaveTextContent('Could not save task. Try again.: pay the rent tomorrow');
+    expect(within(list()).getByRole('alert')).toHaveTextContent('Could not save "pay the rent tomorrow". Try again.');
 
     edit('pay rent', 'pay the rent tomorrow');
     act(() => field().blur());
