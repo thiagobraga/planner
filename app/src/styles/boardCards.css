@@ -74,24 +74,6 @@
   background: var(--color-ink);
 }
 
-.board-card-labels {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.board-card-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 24px;
-  padding: 0 8px;
-  border: 1px solid;
-  border-radius: 999px;
-  font-size: 10px;
-  line-height: 22px;
-}
-
 .board-card-description {
   display: -webkit-box;
   overflow: hidden;
@@ -152,18 +134,6 @@
   line-height: 24px;
 }
 
-.board-card-date-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 6px;
-  border-radius: 4px;
-  border: 1px solid var(--color-border-subtle);
-  background: var(--planner-page-bg);
-  color: var(--color-ink);
-  line-height: 18px;
-}
-
 .board-card-checklist-row {
   display: grid;
   grid-template-columns: 12px minmax(0, 1fr) auto;
@@ -198,6 +168,7 @@
 
 .board-card-date {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   align-items: center;
 }

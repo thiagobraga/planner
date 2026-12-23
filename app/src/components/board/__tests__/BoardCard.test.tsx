@@ -23,10 +23,18 @@ describe('BoardCard', () => {
         /></PlannerDragProvider>
       </DateDisplayContext>,
     );
-    const chip = container.querySelector('.board-card-date-chip');
+    const chip = container.querySelector('.task-item-due-date');
     expect(chip).toHaveTextContent(format === 'numeric' ? '8/14/27' : 'Aug 14, 2027');
     expect(chip?.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
-    expect(chip?.querySelector('time')).toHaveAttribute('dateTime', '2027-08-14');
+  });
+
+  it('uses the list chips on the footer: date with time, then tags, also without a date', () => {
+    const task = { id: 'tag-1', title: 'Tagged', priority: 4, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task' as const, labels: [{ id: 'l1', name: 'garden', color: '#3a7d44' }] };
+    const { container, rerender } = render(<PlannerDragProvider><BoardCard task={{ ...task, dueDate: '2027-08-14', dueTime: '14:30' }} subtasks={[]} /></PlannerDragProvider>);
+    const chips = () => [...container.querySelectorAll('footer.board-card-date .ui-meta-chip')].map((chip) => chip.textContent);
+    expect(chips()).toEqual(['8/14/2714:30', '#garden']);
+    rerender(<PlannerDragProvider><BoardCard task={task} subtasks={[]} /></PlannerDragProvider>);
+    expect(chips()).toEqual(['#garden']);
   });
 
   it('opens its task menu from the options button and keyboard', () => {

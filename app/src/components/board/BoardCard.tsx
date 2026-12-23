@@ -1,4 +1,4 @@
-import { CalendarDays, Check, MoreHorizontal } from 'lucide-react';
+import { Check, MoreHorizontal } from 'lucide-react';
 import { useContext } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -12,6 +12,9 @@ import { cancelPendingOpen, openTaskDetails, scheduleOpenTaskDetails, useTaskDet
 import { isNativeContextMenu } from '../../utils/contextMenu';
 import { DateDisplayContext } from '../../contexts/DateDisplayContext';
 import { formatDueDate } from '../../utils/formatDueDate';
+import { scheduleTimeText } from '../../utils/taskTime';
+import { LabelChips, ScheduleChip } from '../TaskItemMeta';
+import { TaskMetaChip } from '../ui/Chip';
 
 export function BoardCard({ task, subtasks, containerId = '', subtreeIds, progress, childCounts, onToggle, hideDueDate, onTaskContextMenu }: BoardCardProps) {
   const { locale, t } = useI18n();
@@ -93,27 +96,19 @@ export function BoardCard({ task, subtasks, containerId = '', subtreeIds, progre
         ><MoreHorizontal size={16} /></button>}
       </div>
 
-      {task.labels && task.labels.length > 0 && (
-        <div className="board-card-labels">
-          {task.labels.map((label) => (
-            <span key={label.id} className="board-card-chip" style={{ borderColor: label.color }}>
-              <span aria-hidden="true" style={{ color: label.color }}>#</span>
-              {label.name}
-            </span>
-          ))}
-        </div>
-      )}
-
       {task.description && <p className="board-card-description">{task.description}</p>}
 
       <BoardCardChecklist parentTask={task} tasks={subtasks} progress={progress} childCounts={childCounts} onToggle={onToggle} />
 
-      {cardDate && (
+      {(cardDate || scheduleTimeText(task) || Boolean(task.labels?.length)) && (
         <footer className="board-card-date">
-          <span className="board-card-date-chip">
-            {task.completedAt ? <Check size={12} aria-hidden="true" /> : <CalendarDays size={12} aria-hidden="true" />}
-            <time dateTime={cardDate}>{formatDueDate(cardDate, locale, dateFormat)}</time>
-          </span>
+          {task.completedAt ? (
+            <TaskMetaChip primaryClassName="task-item-due-date">
+              <Check size={12} aria-hidden="true" />
+              {formatDueDate(cardDate!, locale, dateFormat)}
+            </TaskMetaChip>
+          ) : <ScheduleChip date={cardDate} task={task} />}
+          {task.labels && task.labels.length > 0 && <LabelChips labels={task.labels} />}
         </footer>
       )}
     </article>

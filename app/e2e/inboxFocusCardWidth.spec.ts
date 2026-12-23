@@ -34,7 +34,7 @@ for (const width of [1440, 390]) {
       const card = page.locator('.board-card').filter({ hasText: task.title });
       await expect(card).toBeVisible();
       expect(Math.round((await card.boundingBox())!.width)).toBe(272);
-      await expect(card.locator('.board-card-date-chip')).toHaveText('12/8');
+      await expect(card.locator('.task-item-due-date')).toHaveText('12/8');
       await page.screenshot({ path: `dist/screenshots/inbox-cards-${width}.png` });
       const board = page.getByTestId('board-view');
       const before = await board.boundingBox();
@@ -47,7 +47,7 @@ for (const width of [1440, 390]) {
       await api.patch('/preferences', { dateDisplayFormat: 'text', background: 'dark' });
       await page.reload();
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-      await expect(card.locator('.board-card-date-chip')).toHaveText('Dec 8');
+      await expect(card.locator('.task-item-due-date')).toHaveText('Dec 8');
       await page.screenshot({ path: `dist/screenshots/inbox-cards-dark-${width}.png` });
       await api.patch('/preferences', { background: 'beige' });
       await page.goto('/daily/columns');
