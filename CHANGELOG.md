@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.47.0](https://github.com/thiagobraga/planner/compare/v0.46.1...v0.47.0) (2026-12-23)
+
+
+### Added
+
+* **app:** tap selects with menu, double tap opens details, hold moves task ([add88c1](https://github.com/thiagobraga/planner/commit/add88c119090419dc758417fe37f9a20976e1790))
+
+
+### Fixed
+
+* **deps:** update vulnerable api transitive dependencies ([cf93e6f](https://github.com/thiagobraga/planner/commit/cf93e6fdecad748077ce0ce6a42e6ca9fdce13e4))
+
 ## [0.46.1](https://github.com/thiagobraga/planner/compare/v0.46.0...v0.46.1) (2026-12-21)
 
 
