@@ -330,6 +330,7 @@ Every field where a task is typed (`NaturalInputField`) shows what it understood
 - **Lit slot:** A 20px Dot Grey pill, 8px radius, no border: icon, value in 11px Ink, x button. The value reads as it will on the task row, except priority, which reads `P1` to `P3`. Each typed tag has its own pill.
 - **The x:** Undoes that recognition, so the words go back into the title. Focus stays in the text.
 - **New tag:** An Ink Light caption under the row says which tags are created with the task.
+- **Editing a title:** Only words typed during this edit are recognised. What the title already said stays plain text.
 - **When it shows:** Always in the Quick Add dialog. Elsewhere only while the field has focus and something is recognised.
 
 Kinds differ by icon only, because the palette forbids a colour per kind.
