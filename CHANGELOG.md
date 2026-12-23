@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.48.0](https://github.com/thiagobraga/planner/compare/v0.47.1...v0.48.0) (2026-12-23)
+
+
+### Added
+
+* **app:** mark card priority with a tint, checkbox color and a leading chip ([72ace5b](https://github.com/thiagobraga/planner/commit/72ace5b40135bcb15026b9e578a1b3abefab94d5))
+* **app:** task details panel and kanban card adjustments ([01534a0](https://github.com/thiagobraga/planner/commit/01534a05c9a138ddf2f25e8ff729e7ef5ccb36eb))
+
+
+### Style
+
+* **app:** draw board card borders in a darker shade of the fill ([9ef47e1](https://github.com/thiagobraga/planner/commit/9ef47e12732b33522f42151ea0c3224bb873241a))
+* **app:** fill board card chips with the paper color ([767dc9f](https://github.com/thiagobraga/planner/commit/767dc9f7e53f7567512a8b3078608738d210c46b))
+* **app:** match the status chip to the other detail chips ([da21170](https://github.com/thiagobraga/planner/commit/da21170130242f145b26bfda6838efd0dd6f70bb))
+* **app:** use tags with #, readable priority, field placeholders and a light card date chip ([43af2e3](https://github.com/thiagobraga/planner/commit/43af2e3680d300d8b78596caecd4545d6d140c37))
+* **app:** use the list's date and tag chips on board cards ([a20be39](https://github.com/thiagobraga/planner/commit/a20be391f111e0ef129f1fbd91935c86c5d2a4f3))
+
 ## [0.47.1](https://github.com/thiagobraga/planner/compare/v0.47.0...v0.47.1) (2026-12-23)
 
 
