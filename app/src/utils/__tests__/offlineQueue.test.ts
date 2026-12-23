@@ -129,6 +129,22 @@ describe('offlineQueue', () => {
       expect(JSON.parse(all[0].body)).toMatchObject({ title: 'subtask', parentTaskId: 'server-parent-id' });
     });
 
+    it('rewrites a label created offline inside labelIds and keeps the others', async () => {
+      const { enqueueMutation, remapQueuedId, getQueuedMutations } = await import('../offlineQueue');
+
+      await enqueueMutation({
+        method: 'POST',
+        path: '/tasks',
+        ownerUserId: 'user-1',
+        body: JSON.stringify({ title: 'call', labelIds: ['label-1', 'client-label'] }),
+      });
+
+      await remapQueuedId('client-label', 'server-label');
+
+      const all = await getQueuedMutations();
+      expect(JSON.parse(all[0].body)).toEqual({ title: 'call', labelIds: ['label-1', 'server-label'] });
+    });
+
     it('preserves createdAt (FIFO order) when rewriting entries', async () => {
       const { enqueueMutation, remapQueuedId, getQueuedMutations } = await import('../offlineQueue');
 

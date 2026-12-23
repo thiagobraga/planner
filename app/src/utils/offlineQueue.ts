@@ -185,7 +185,7 @@ function remapPathId(path: string, oldId: string, newId: string): string {
   return segments.map((segment) => (segment === oldId ? newId : segment)).join('/');
 }
 
-const BODY_ID_FIELDS = ['parentTaskId'] as const;
+const BODY_ID_FIELDS = ['parentTaskId', 'labelIds'] as const;
 
 function remapBodyId(body: string, oldId: string, newId: string): string {
   if (!body || !body.includes(oldId)) {
@@ -199,8 +199,12 @@ function remapBodyId(body: string, oldId: string, newId: string): string {
   }
   let changed = false;
   for (const field of BODY_ID_FIELDS) {
-    if (parsed[field] === oldId) {
+    const value = parsed[field];
+    if (value === oldId) {
       parsed[field] = newId;
+      changed = true;
+    } else if (Array.isArray(value) && value.includes(oldId)) {
+      parsed[field] = value.map((id) => (id === oldId ? newId : id));
       changed = true;
     }
   }
