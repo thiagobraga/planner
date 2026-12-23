@@ -320,6 +320,20 @@ Mostly flat. Depth is carried first by three quiet mechanisms: (1) tint, by step
 - **No bordered chip variants.** Filter chips and label chips both use this single style.
 - **Task metadata:** Use a short recurrence label and keep the full rule in the tooltip. Task dates default to numbers, with the year shown only outside the current year. The Daily heading format is an independent setting.
 
+### Recognised words (natural input)
+
+Every field where a task is typed (`NaturalInputField`) shows what it understood while the user writes.
+
+- **Tint:** Recognised words get Dot Grey at 70% alpha behind them, 3px radius. The text colour does not change, and neighbouring parts stay separate. The tint never moves the text or the caret.
+- **Slots:** A row of eight below the text, always in this order: date, time, duration, deadline, collection, tag, priority, repeat. Icons: `Calendar`, `Clock`, `Hourglass`, `AlarmClock`, `Folder`, `Tag`, `Flag`, `Repeat`. The row wraps when it does not fit.
+- **Empty slot:** The 12px icon alone, Ink Light at 45%.
+- **Lit slot:** A 20px Dot Grey pill, 8px radius, no border: icon, value in 11px Ink, x button. The value reads as it will on the task row, except priority, which reads `P1` to `P3`. Each typed tag has its own pill.
+- **The x:** Undoes that recognition, so the words go back into the title. Focus stays in the text.
+- **New tag:** An Ink Light caption under the row says which tags are created with the task.
+- **When it shows:** Always in the Quick Add dialog. Elsewhere only while the field has focus and something is recognised.
+
+Kinds differ by icon only, because the palette forbids a colour per kind.
+
 ### Inputs / Fields
 
 - **Style:** 1px Border, 8px radius, Cream Paper background, Lora 13–14px, Ink text, 40px tall. A leading icon (e.g. search `⌕`) sits 8px before the value.
