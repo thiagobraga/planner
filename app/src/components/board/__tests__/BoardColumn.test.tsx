@@ -1,11 +1,15 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BoardColumn } from '../BoardColumn';
 import { PlannerDragProvider } from '../../../contexts/PlannerDragContext';
 import { typeText } from '../../../test/editableText';
 import { renderWithProviders } from '../../../test/render';
 
 describe('BoardColumn', () => {
+  // The add field asks for collections and labels; what they answer does not matter here.
+  beforeEach(() => vi.stubGlobal('fetch', () => new Promise(() => {})));
+  afterEach(() => vi.unstubAllGlobals());
+
   it('counts held-back cards in the header and offers to load them', () => {
     const onLoadMore = vi.fn();
     const task = { id: 't1', title: 'First', priority: 4, collectionId: 'c', isCompleted: false, orderValue: 0, depth: 0 };

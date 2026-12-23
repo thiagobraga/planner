@@ -1,7 +1,5 @@
 import type { DaySection } from '../types/daily';
 import type { Task } from '../types/task';
-import { dateFromISO, dayLabel } from './dailySections';
-import { nextOrderValue } from './order';
 
 let tempCounter = 0;
 export function nextDailyTempId(): string {
@@ -61,6 +59,8 @@ export function insertAdjacentDailyRow(
     next.splice(insertIndex, 0, {
       id: tid,
       title: '',
+      // The sections are rebuilt from the dates.
+      dueDate: s.key,
       priority: 4,
       isCompleted: false,
       orderValue: computedOrderValue,
@@ -69,82 +69,4 @@ export function insertAdjacentDailyRow(
     });
     return { ...s, tasks: next };
   });
-}
-
-export function appendTodayRow(
-  sections: DaySection[],
-  todayKey: string,
-  tid: string,
-  title: string,
-  orderValue: number,
-): DaySection[] {
-  return sections.map((s) =>
-    s.key === todayKey
-      ? {
-          ...s,
-          tasks: [
-            ...s.tasks,
-            {
-              id: tid,
-              title,
-              priority: 4,
-              isCompleted: false,
-              orderValue,
-              type: 'task',
-            },
-          ],
-        }
-      : s,
-  );
-}
-
-export function appendTodayNoteRow(
-  sections: DaySection[],
-  todayKey: string,
-  tid: string,
-  locale: 'en' | 'pt-BR',
-  dateFormat?: string,
-): DaySection[] {
-  const withToday = sections.some((s) => s.key === todayKey)
-    ? sections
-    : [
-        ...sections,
-        {
-          key: todayKey,
-          label: dayLabel(dateFromISO(todayKey), locale, dateFormat),
-          tasks: [],
-        },
-      ];
-
-  return withToday.map((s) =>
-    s.key === todayKey
-      ? {
-          ...s,
-          tasks: [
-            ...s.tasks,
-            {
-              id: tid,
-              title: '',
-              priority: 4,
-              dueDate: todayKey,
-              isCompleted: false,
-              orderValue: nextOrderValue(s.tasks),
-              type: 'note',
-            },
-          ],
-        }
-      : s,
-  );
-}
-
-export function appendFutureRow(
-  sections: DaySection[],
-  dateKey: string,
-  row: Task,
-  locale: 'en' | 'pt-BR',
-  dateFormat: string,
-): DaySection[] {
-  return sections.some((s) => s.key === dateKey)
-    ? sections.map((s) => (s.key === dateKey ? { ...s, tasks: [...s.tasks, row] } : s))
-    : [...sections, { key: dateKey, label: dayLabel(dateFromISO(dateKey), locale, dateFormat), tasks: [row] }];
 }

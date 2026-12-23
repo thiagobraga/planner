@@ -1,10 +1,14 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { typeText } from '../../test/editableText';
 import { renderWithProviders } from '../../test/render';
 import { TaskAddInput } from '../TaskAddInput';
 
 describe('TaskAddInput', () => {
+  // The add field asks for collections and labels; what they answer does not matter here.
+  beforeEach(() => vi.stubGlobal('fetch', () => new Promise(() => {})));
+  afterEach(() => vi.unstubAllGlobals());
+
   it('Escape blurs the field and saves a non-empty draft', async () => {
     const onCreate = vi.fn().mockResolvedValue(undefined);
     renderWithProviders(<TaskAddInput onCreate={onCreate} />);

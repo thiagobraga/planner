@@ -31,14 +31,13 @@ import { runOptimistic } from '../stores/optimistic';
 export function useDailyTaskActions(opts: {
   locale: 'en' | 'pt-BR';
   todayKey: string;
-  dateFormat: string;
   prefs: Preferences | undefined;
   sections: DaySection[];
   setSections: Dispatch<SetStateAction<DaySection[]>>;
   setAllTasks: (updater: (prev: Task[]) => Task[]) => void;
   refreshDaily: () => void;
 }) {
-  const { locale, todayKey, dateFormat, prefs, sections, setSections, setAllTasks, refreshDaily } = opts;
+  const { locale, todayKey, prefs, sections, setSections, setAllTasks, refreshDaily } = opts;
   const { t } = useI18n();
 
   const [editingId, setEditingId] = useState<string>();
@@ -52,11 +51,6 @@ export function useDailyTaskActions(opts: {
     sectionsRef.current = sections;
   }, [sections]);
 
-  const prefsRef = useRef(prefs);
-  useEffect(() => {
-    prefsRef.current = prefs;
-  }, [prefs]);
-
   const updateSections = useCallback(
     (updater: (prev: DaySection[]) => DaySection[]) => {
       setSections(updater);
@@ -65,11 +59,8 @@ export function useDailyTaskActions(opts: {
   );
 
   const createActions = useDailyTaskCreate({
-    locale,
     todayKey,
-    dateFormat,
     sectionsRef,
-    prefsRef,
     updateSections,
     setAllTasks,
     setEditingId,

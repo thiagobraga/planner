@@ -4,7 +4,8 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DailyRoute } from '../DailyRoutes';
 import { dailyView } from '../../test/dailyFixtures';
-import { fetchDaily, fetchPreferences, fetchCollections, apiCreateTask } from '../../api/client';
+import { fetchDaily, fetchPreferences, fetchCollections } from '../../api/client';
+import { apiCreateTask } from '../../api/tasks';
 import type { ApiTask, Preferences, ApiCollection } from '../../types/api';
 
 const mockFetchDaily = vi.mocked(fetchDaily);
@@ -12,12 +13,16 @@ const mockFetchPreferences = vi.mocked(fetchPreferences);
 const mockFetchCollections = vi.mocked(fetchCollections);
 const mockCreateTask = vi.mocked(apiCreateTask);
 
+vi.mock('../../api/tasks', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../api/tasks')>()),
+  apiCreateTask: vi.fn(),
+}));
+
 vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
   fetchDaily: vi.fn(),
   fetchPreferences: vi.fn(),
   fetchCollections: vi.fn(),
-  apiCreateTask: vi.fn(),
   apiToggleTask: vi.fn(),
   apiUpdateTask: vi.fn(),
   apiDeleteTask: vi.fn(),

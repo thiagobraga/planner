@@ -149,10 +149,6 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
     setSelectedId,
     indentError,
     setIndentError,
-    input,
-    setInput,
-    futureInputs,
-    setFutureInputs,
     handleToggle,
     handleStartEdit,
     handleEditCommit,
@@ -163,14 +159,12 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
     handleAddAbove,
     handleConvertType,
     handleIndent,
-    handleAddToday,
+    handleAdd,
     handleBoardCreate,
-    handleAddFuture,
     handleAddTodayKeyDown,
   } = useDailyTaskActions({
     locale,
     todayKey,
-    dateFormat,
     prefs,
     sections,
     setSections,
@@ -351,13 +345,8 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
           isPreview={preview !== null}
           todaySectionRef={todaySectionRef}
           inputRef={inputRef}
-          input={input}
-          onInputChange={setInput}
-          onAddToday={handleAddToday}
+          onAdd={handleAdd}
           onAddTodayKeyDown={handleAddTodayKeyDown}
-          futureInputs={futureInputs}
-          onFutureInputChange={(dateKey, text) => setFutureInputs((prev) => ({ ...prev, [dateKey]: text }))}
-          onAddFuture={handleAddFuture}
           onTaskToggle={handleToggle}
           onReorganize={onReorganize}
           taskListProps={taskListProps}
