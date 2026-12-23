@@ -14,7 +14,11 @@ context="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)/.docker/$compone
 
 run_args=()
 case $component in
-  nginx) probe=(nginx -t) ;;
+  nginx)
+    # Same restrictions as the router in compose.prod.yml.
+    run_args=(--read-only --tmpfs '/var/cache/nginx:uid=101,gid=101' --tmpfs '/var/run:uid=101,gid=101')
+    probe=(wget -qO- http://127.0.0.1:80/)
+    ;;
   postgres)
     run_args=(--env POSTGRES_PASSWORD=smoke-test)
     # TCP, because the entrypoint's temporary init server only listens on the socket.
