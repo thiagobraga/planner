@@ -67,6 +67,9 @@
     "workbox-build": {
       "glob": "^14.0.6"
     },
+    "test-exclude": {
+      "glob": "^14.0.6"
+    },
     "js-yaml": {
       ".": "^3.15.2",
       "argparse": "^2.0.1"
