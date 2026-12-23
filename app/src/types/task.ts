@@ -68,7 +68,10 @@ export interface CreateTaskInput {
 export type TaskPlaceDefaults = Pick<
   CreateTaskInput,
   'collectionId' | 'sectionId' | 'parentTaskId' | 'depth' | 'dueDate' | 'priority' | 'type' | 'orderValue'
->;
+> & {
+  /** A status of `collectionId`. */
+  statusId?: string;
+};
 
 export interface Task {
   id: string;

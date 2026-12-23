@@ -3,10 +3,13 @@ import type { NaturalInputSubmission } from '../../types/naturalInput';
 import { apiCreateLabel, fetchLabels, LABELS_KEY } from '../labels';
 import { createTaskFromDraft } from '../naturalInputCreate';
 import { queryClient } from '../queryClient';
-import { apiCreateTask } from '../tasks';
+import { apiCreateTask, apiMoveTask } from '../tasks';
 import { ApiError } from '../transport';
 
-vi.mock('../tasks', () => ({ apiCreateTask: vi.fn(async (input: object) => ({ id: 'task-1', ...input })) }));
+vi.mock('../tasks', () => ({
+  apiCreateTask: vi.fn(async (input: object) => ({ id: 'task-1', ...input })),
+  apiMoveTask: vi.fn(async () => ({ moved: [], reordered: [] })),
+}));
 vi.mock('../labels', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../labels')>()),
   apiCreateLabel: vi.fn(async ({ name, color }: { name: string; color: string }) => ({ id: `id-${name}`, name, color })),
@@ -95,9 +98,38 @@ describe('createTaskFromDraft', () => {
       sectionId: 'today',
       parentTaskId: 'parent',
       depth: 1,
+      orderValue: 3000,
     });
 
     expect(sentTask()).toEqual({ title: 'call anna', collectionId: 'calls' });
+  });
+
+  it('keeps the section and parent when the typed collection is the one of the place', async () => {
+    const place = { collectionId: 'work', sectionId: 'today', parentTaskId: 'parent', depth: 1, orderValue: 3000 };
+    await createTaskFromDraft(draft({ collectionId: 'work' }), place);
+
+    expect(sentTask()).toEqual({ title: 'call anna', ...place });
+  });
+
+  it('files the created task under the status of the place', async () => {
+    const created = await createTaskFromDraft(draft(), { collectionId: 'work', statusId: 'doing' });
+
+    expect(sentTask()).toEqual({ title: 'call anna', collectionId: 'work' });
+    expect(apiMoveTask).toHaveBeenCalledExactlyOnceWith('task-1', {
+      parentTaskId: null,
+      collectionId: 'work',
+      statusId: 'doing',
+      scope: { kind: 'status', collectionId: 'work', statusId: 'doing' },
+      position: Number.MAX_SAFE_INTEGER,
+    });
+    expect(created).toMatchObject({ id: 'task-1', statusId: 'doing' });
+  });
+
+  it('leaves the status of the place behind when a collection was typed', async () => {
+    await createTaskFromDraft(draft({ collectionId: 'calls' }), { collectionId: 'work', statusId: 'doing' });
+
+    expect(sentTask()).toEqual({ title: 'call anna', collectionId: 'calls' });
+    expect(apiMoveTask).not.toHaveBeenCalled();
   });
 
   it('puts a time typed without a date on the day of the place, or today where it has none', async () => {
