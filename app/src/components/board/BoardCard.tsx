@@ -8,8 +8,8 @@ import { BoardCardChecklist } from './BoardCardChecklist';
 import { useI18n } from '../../i18n/I18nContext';
 import type { BoardCardProps } from '../../types/board';
 import { isOpenDetailsClick, isOpenDetailsKey } from '../../utils/detailOpen';
-import { cancelPendingOpen, openTaskDetails, scheduleOpenTaskDetails, useTaskDetailStore } from '../../stores/taskDetailStore';
-import { isNativeContextMenu } from '../../utils/contextMenu';
+import { cancelPendingOpen, handleRowClick, openTaskDetails, useTaskDetailStore } from '../../stores/taskDetailStore';
+import { isNativeContextMenu, isTouchContextMenu } from '../../utils/contextMenu';
 import { DateDisplayContext } from '../../contexts/DateDisplayContext';
 import { formatDueDate } from '../../utils/formatDueDate';
 
@@ -45,13 +45,24 @@ export function BoardCard({ task, subtasks, containerId = '', subtreeIds, progre
         if (isNativeContextMenu(event)) return;
         if (!onTaskContextMenu) return;
         event.preventDefault();
+        if (isTouchContextMenu(event)) return;
         cancelPendingOpen();
         onTaskContextMenu(task.id, { x: event.clientX, y: event.clientY });
       }}
       onClick={(event) => {
         if (!isOpenDetailsClick(event)) return;
         const child = (event.target as HTMLElement).closest<HTMLElement>('[data-subtask-id]');
-        scheduleOpenTaskDetails(child?.dataset.subtaskId ?? task.id, event.currentTarget);
+        const id = child?.dataset.subtaskId ?? task.id;
+        const origin = event.currentTarget;
+        const position = { x: event.clientX, y: event.clientY };
+        handleRowClick(
+          id,
+          () => onTaskContextMenu?.(id, position),
+          () => {
+            window.getSelection()?.removeAllRanges();
+            openTaskDetails(id, { origin, focusPanel: true });
+          },
+        );
       }}
       onKeyDown={(event) => {
         listeners?.onKeyDown?.(event);

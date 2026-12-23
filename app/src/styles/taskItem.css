@@ -72,12 +72,26 @@
 }
 
 /*
- * On a touchscreen there's no hover to reveal .drag-handle, and touch/pen
- * drags are scoped to it (see PlannerPointerSensor in dnd/sensors.ts) since
- * the row itself has to stay a plain scroll surface there. touch-action: none
- * keeps the browser's native scroll gesture from racing dnd-kit's own
- * activation and cancelling the drag before it starts.
+ * Touch: tap selects, double tap opens details, hold picks the row up (see
+ * PlannerTouchSensor in dnd/sensors.ts). The row stays a scroll surface and
+ * `manipulation` drops double-tap zoom so a double tap is ours; the callout and
+ * text selection a long press would otherwise raise are suppressed.
  */
+.task-item,
+.board-card {
+  touch-action: manipulation;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .task-item,
+  .board-card {
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}
+
+/* Habit drag handles keep their always-visible affordance on touch. */
 @media (hover: none), (pointer: coarse) {
   .drag-handle {
     opacity: 0.5 !important;

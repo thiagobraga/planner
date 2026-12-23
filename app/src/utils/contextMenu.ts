@@ -5,3 +5,11 @@
 export function isNativeContextMenu(event: { shiftKey: boolean }): boolean {
   return event.shiftKey;
 }
+
+/**
+ * A touch long press makes some browsers fire `contextmenu`. Holding a row
+ * picks it up for dragging instead, so that event must not open a menu.
+ */
+export function isTouchContextMenu(event: { nativeEvent: Event }): boolean {
+  return (event.nativeEvent as PointerEvent).pointerType === 'touch';
+}
