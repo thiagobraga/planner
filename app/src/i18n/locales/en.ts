@@ -97,7 +97,6 @@ export const englishCatalog = {
   'quickAdd.taskTitle': 'Task title',
   'quickAdd.add': 'Add Task',
   'quickAdd.due': 'Due {{date}}',
-  'quickAdd.recognized': 'Recognized:',
   'quickAdd.toClose': 'to close',
   'search.close': 'Close search',
   'search.placeholder': 'Search tasks, collections, labels…',

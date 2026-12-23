@@ -15,8 +15,10 @@ import { matchSequence, createSequenceState } from '../hooks/keySequence';
 import type { SequenceState } from '../types/keySequence';
 import { useSync } from '../hooks/useSync';
 import { invalidateCommentQueries } from '../utils/commentSync';
-import { fetchPreferences, apiCreateTask } from '../api/client';
+import { fetchPreferences } from '../api/client';
+import { createTaskFromDraft } from '../api/naturalInputCreate';
 import type { Preferences } from '../types/api';
+import type { QuickAddProps } from '../types/widgets';
 import { ensureFontLoaded } from '../utils/fontLoader';
 import type { FontOption } from '../types/utils';
 import { BACKGROUND_CACHE_KEY, updateDocumentThemeColor } from '../utils/theme';
@@ -70,6 +72,7 @@ export function AppShell() {
   const clearAgentNotice = useCallback(() => setAgentNotice(null), []);
   const agentNoticesOn = preferences?.agentChangeNotices ?? false;
   const showCheckboxes = preferences?.showCheckboxes ?? false;
+  const dateDisplayFormat = preferences?.dateDisplayFormat ?? 'numeric';
   useEffect(() => {
     useCheckboxStore.setState({ enabled: showCheckboxes });
   }, [showCheckboxes]);
@@ -263,6 +266,24 @@ export function AppShell() {
     return () => document.removeEventListener('pointerdown', handler);
   }, []);
 
+  const handleQuickAdd: QuickAddProps['onSubmit'] = (submission, type) => {
+    const openCollectionId = /^\/collection\/([^/]+)$/.exec(location.pathname)?.[1];
+    const collectionId = submission.collectionId ?? openCollectionId;
+    if (import.meta.env.DEV) console.log('Quick add:', { ...submission, type });
+    createTaskFromDraft(submission, { type, collectionId: openCollectionId })
+      .then((created) => {
+        if (collectionId) qc.invalidateQueries({ queryKey: ['collection', collectionId] });
+        qc.invalidateQueries({ queryKey: ['today'] });
+        qc.invalidateQueries({ queryKey: ['upcoming'] });
+        qc.invalidateQueries({ queryKey: ['inbox'] });
+        qc.invalidateQueries({ queryKey: ['tasks'] });
+        window.dispatchEvent(new CustomEvent('task-created', { detail: created }));
+      })
+      .catch((err) => {
+        console.error('Failed to quick add task:', err);
+      });
+  };
+
   return (
     <div
       className={`app-shell fixed inset-0 flex flex-col bg-(--planner-page-bg) overflow-hidden${preferences?.smallCaps ? ' small-caps' : ''}${preferences?.fullWidth ? ' full-width' : ''}${preferences?.alignTaskItemsRight ? ' align-task-items-right' : ''}`}
@@ -279,7 +300,7 @@ export function AppShell() {
             updateAvailable={updateAvailable}
           />
 
-          <DateDisplayContext value={preferences?.dateDisplayFormat ?? 'numeric'}>
+          <DateDisplayContext value={dateDisplayFormat}>
             <div className="app-shell-body">
               <main
                 className="app-shell-main-content main-content min-h-0 min-w-0 flex-1 overflow-y-auto p-6"
@@ -302,26 +323,9 @@ export function AppShell() {
       )}
 
       {/* Overlays */}
-      <QuickAdd
-        isOpen={quickAddOpen}
-        onClose={() => setQuickAddOpen(false)}
-        onSubmit={(title, dueDate, recurrenceRule, type) => {
-          const collectionId = /^\/collection\/([^/]+)$/.exec(location.pathname)?.[1];
-          if (import.meta.env.DEV) console.log('Quick add:', { title, dueDate, recurrenceRule, type });
-          apiCreateTask({ title, dueDate, recurrenceRule, type, ...(collectionId ? { collectionId } : {}) })
-            .then((created) => {
-              if (collectionId) qc.invalidateQueries({ queryKey: ['collection', collectionId] });
-              qc.invalidateQueries({ queryKey: ['today'] });
-              qc.invalidateQueries({ queryKey: ['upcoming'] });
-              qc.invalidateQueries({ queryKey: ['inbox'] });
-              qc.invalidateQueries({ queryKey: ['tasks'] });
-              window.dispatchEvent(new CustomEvent('task-created', { detail: created }));
-            })
-            .catch((err) => {
-              console.error('Failed to quick add task:', err);
-            });
-        }}
-      />
+      <DateDisplayContext value={dateDisplayFormat}>
+        <QuickAdd isOpen={quickAddOpen} onClose={() => setQuickAddOpen(false)} onSubmit={handleQuickAdd} />
+      </DateDisplayContext>
 
       <SearchOverlay
         isOpen={searchOpen}

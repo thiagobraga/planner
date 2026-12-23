@@ -94,7 +94,6 @@ export const portugueseBrazilCatalog = {
   'quickAdd.taskTitle': 'Título da tarefa',
   'quickAdd.add': 'Adicionar tarefa',
   'quickAdd.due': 'Para {{date}}',
-  'quickAdd.recognized': 'Reconhecido:',
   'quickAdd.toClose': 'para fechar',
   'search.close': 'Fechar busca',
   'search.placeholder': 'Buscar tarefas, coleções e etiquetas…',

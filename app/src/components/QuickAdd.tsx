@@ -1,59 +1,51 @@
-import { useState, useRef, useLayoutEffect, useCallback } from 'react';
-import { parseNaturalDate, extractNaturalDate } from '../utils/date';
+import { useRef, useState } from 'react';
 import { useI18n } from '../i18n/I18nContext';
-import type { QuickAddProps } from '../types/widgets';
+import type { NaturalInputSubmission } from '../types/naturalInput';
+import type { NaturalInputFieldHandle } from '../types/naturalInputField';
+import type { QuickAddProps, QuickAddType } from '../types/widgets';
+import { NaturalInputField } from './naturalInput/NaturalInputField';
 
 /** BuJo rapid-logging prefixes, mirroring TaskItem's inline conversion markers. */
-const QUICK_ADD_PREFIXES: Record<string, 'note' | 'event'> = {
+const QUICK_ADD_PREFIXES: Record<string, QuickAddType> = {
   '-': 'note',
   '(': 'event',
 };
 
-export function QuickAdd({ isOpen, onClose, onSubmit }: QuickAddProps) {
-  const { locale, t } = useI18n();
-  const [value, setValue] = useState('');
-  const inputRef = useRef<HTMLInputElement>(null);
-  const parsed = value ? parseNaturalDate(value, locale) : null;
+/** Takes the prefix off the title; `text` is what was typed. */
+function readPrefix(text: string, submission: NaturalInputSubmission): [NaturalInputSubmission, QuickAddType] {
+  const prefixed = text.trim().match(/^([-*(])\s+(.+)/);
+  if (!prefixed) return [submission, 'task'];
+  const [, prefix, rest] = prefixed;
+  // Nothing follows the prefix when every other word was recognised.
+  const title = submission.title.slice(prefix.length).trim() || rest;
+  return [{ ...submission, title }, QUICK_ADD_PREFIXES[prefix] ?? 'task'];
+}
 
-  useLayoutEffect(() => {
-    if (isOpen) {
-      setValue('');
-      setTimeout(() => inputRef.current?.focus(), 50);
+export function QuickAdd({ isOpen, ...props }: QuickAddProps) {
+  return isOpen ? <QuickAddDialog {...props} /> : null;
+}
+
+function QuickAddDialog({ onClose, onSubmit }: Omit<QuickAddProps, 'isOpen'>) {
+  const { t } = useI18n();
+  const [text, setText] = useState('');
+  const fieldRef = useRef<NaturalInputFieldHandle>(null);
+  const isEmpty = !text.trim();
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      onClose();
     }
-  }, [isOpen]);
+  };
 
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-    },
-    [onClose],
-  );
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    let trimmed = value.trim();
-    if (!trimmed) return;
-
-    let type: 'task' | 'note' | 'event' = 'task';
-    const prefixMatch = trimmed.match(/^([-*(])\s+(.+)/);
-    if (prefixMatch) {
-      type = QUICK_ADD_PREFIXES[prefixMatch[1]] ?? 'task';
-      trimmed = prefixMatch[2];
-    }
-
-    const extracted = extractNaturalDate(trimmed, undefined, locale);
-    onSubmit(extracted.title, extracted.dueDate, extracted.recurrenceRule, type);
+  const handleSubmit = (submission: NaturalInputSubmission) => {
+    onSubmit(...readPrefix(text, submission));
     onClose();
   };
 
   const handleOverlayClick = (e: React.MouseEvent) => {
     if (e.target === e.currentTarget) onClose();
   };
-
-  if (!isOpen) return null;
 
   return (
     <div
@@ -80,31 +72,18 @@ export function QuickAdd({ isOpen, onClose, onSubmit }: QuickAddProps) {
         </div>
 
         {/* Input */}
-        <form onSubmit={handleSubmit} className="px-5 pt-3 pb-4">
-          <input
-            ref={inputRef}
-            type="text"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            onKeyDown={handleKeyDown}
+        <div className="px-5 pt-3 pb-4">
+          <NaturalInputField
+            ref={fieldRef}
+            autoFocus
+            showChips="always"
+            label={t('quickAdd.taskTitle')}
             placeholder={t('quickAdd.placeholder')}
-            aria-label={t('quickAdd.taskTitle')}
-            autoComplete="off"
-            className="w-full text-[15px] leading-6 text-ink bg-transparent border-0 outline-none p-0 caret-ink box-border"
+            textClassName="text-[15px] leading-6 text-ink caret-ink"
+            onTextChange={setText}
+            onKeyDown={handleKeyDown}
+            onSubmit={handleSubmit}
           />
-
-          {/* NLP date preview */}
-          {parsed && (
-            <div
-              aria-live="polite"
-              className="mt-2 flex items-center gap-1.5 text-xs text-ink-light"
-            >
-              <span className="text-[10px]">📅</span>
-              <span>
-                {t('quickAdd.recognized')} <strong className="text-ink">{parsed.preview}</strong>
-              </span>
-            </div>
-          )}
 
           {/* Footer */}
           <div className="mt-3 flex justify-between items-center h-6">
@@ -113,14 +92,15 @@ export function QuickAdd({ isOpen, onClose, onSubmit }: QuickAddProps) {
               {' '}{t('quickAdd.toClose')}
             </span>
             <button
-              type="submit"
-              disabled={!value.trim()}
-              className={`py-1 px-4 border-0 rounded text-[13px] leading-6 transition-colors duration-[120ms] ${value.trim() ? 'bg-ink text-cream cursor-pointer' : 'bg-border-subtle text-ink-light cursor-default'}`}
+              type="button"
+              onClick={() => fieldRef.current?.submit()}
+              disabled={isEmpty}
+              className={`py-1 px-4 border-0 rounded text-[13px] leading-6 transition-colors duration-[120ms] ${isEmpty ? 'bg-border-subtle text-ink-light cursor-default' : 'bg-ink text-cream cursor-pointer'}`}
             >
               {t('quickAdd.add')}
             </button>
           </div>
-        </form>
+        </div>
       </div>
     </div>
   );

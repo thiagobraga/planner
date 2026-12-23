@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import type { Task } from './task';
+import type { NaturalInputSubmission } from './naturalInput';
+import type { CreateTaskInput, Task } from './task';
 import type { WeekStart } from './utils';
 
 export interface AuthShellProps {
@@ -31,15 +32,12 @@ export interface FilterBarProps {
   onApply?: (value: string) => void;
 }
 
+export type QuickAddType = NonNullable<CreateTaskInput['type']>;
+
 export interface QuickAddProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (
-    title: string,
-    dueDate?: string,
-    recurrenceRule?: object | null,
-    type?: 'task' | 'note' | 'event',
-  ) => void;
+  onSubmit: (submission: NaturalInputSubmission, type: QuickAddType) => void;
 }
 
 export interface SearchResult {
