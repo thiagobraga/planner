@@ -8,9 +8,6 @@ export interface NaturalInputHighlightProps {
 
 export interface NaturalInputChipRowProps {
   parse: NaturalInputParse;
-  /** Typed tags that no label matches yet. */
-  newTagNames: string[];
-  isEditing: boolean;
   /** Gets every span behind the pill. */
   onRemove: (spans: NaturalInputSpan[]) => void;
   className?: string;

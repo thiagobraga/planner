@@ -11,7 +11,7 @@ const SLOT_NAMES = ['Date', 'Time', 'Duration', 'Deadline', 'Collection', 'Tag',
 function renderRow(text: string, props: Partial<NaturalInputChipRowProps> = {}) {
   const parse = parseNaturalInput(text, { locale: 'en', today: new Date(), collectionNames: ['Work'], dismissed: [] });
   const onRemove = vi.fn<(spans: NaturalInputSpan[]) => void>();
-  render(<NaturalInputChipRow parse={parse} newTagNames={[]} isEditing={false} onRemove={onRemove} {...props} />);
+  render(<NaturalInputChipRow parse={parse} onRemove={onRemove} {...props} />);
   return { row: screen.getByRole('group', { name: 'Recognized in the text' }), onRemove };
 }
 
@@ -59,8 +59,6 @@ describe('NaturalInputChipRow', () => {
       <DateDisplayContext value="text">
         <NaturalInputChipRow
           parse={parseNaturalInput('call anna tomorrow', { locale: 'en', today: new Date(), collectionNames: [], dismissed: [] })}
-          newTagNames={[]}
-          isEditing={false}
           onRemove={vi.fn()}
         />
       </DateDisplayContext>,
@@ -97,20 +95,5 @@ describe('NaturalInputChipRow', () => {
     const { row } = renderRow('call anna tomorrow');
     expect(fireEvent.mouseDown(screen.getByRole('button', { name: 'Remove date' }))).toBe(false);
     expect(fireEvent.mouseDown(row)).toBe(false);
-  });
-
-  it.each([
-    [['garden'], false, 'The tag "garden" is new. It is created when you add the task.'],
-    [['garden', 'to-do'], false, 'The tags "garden", "to_do" are new. They are created when you add the task.'],
-    [['garden'], true, 'The tag "garden" is new. It is created when you save the task.'],
-    [['garden', 'to-do'], true, 'The tags "garden", "to_do" are new. They are created when you save the task.'],
-  ])('says that %j will be created (editing: %s)', (newTagNames, isEditing, caption) => {
-    renderRow('water the plants @garden', { newTagNames, isEditing });
-    expect(screen.getByText(caption)).toBeInTheDocument();
-  });
-
-  it('has no caption when every tag exists', () => {
-    renderRow('water the plants @garden');
-    expect(screen.queryByText(/is new/)).not.toBeInTheDocument();
   });
 });

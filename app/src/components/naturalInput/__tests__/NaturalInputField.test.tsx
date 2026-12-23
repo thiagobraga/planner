@@ -147,12 +147,11 @@ describe('NaturalInputField', () => {
     });
   });
 
-  it('says that a typed tag is new only when no label has its name', async () => {
+  it('shows a tag that no label has like any other, with no note about it', async () => {
     const { type } = await renderField();
-    await type('water the plants @home');
+    await type('water the plants @garden');
+    expect(screen.getByRole('button', { name: 'Remove tag garden' })).toBeInTheDocument();
     expect(screen.queryByText(/is new/)).not.toBeInTheDocument();
-    await type('water the plants @home @garden');
-    expect(screen.getByText('The tag "garden" is new. It is created when you add the task.')).toBeInTheDocument();
   });
 
   describe('submitting on blur', () => {
@@ -284,7 +283,6 @@ describe('NaturalInputField', () => {
       const { field, type, tinted, leave, onSubmit } = await edit();
       await type('lunch friday with anna at 1pm @garden');
       expect(tinted()).toEqual(['at 1pm', '@garden']);
-      expect(screen.getByText(/It is created when you save the task/)).toBeInTheDocument();
 
       fireEvent.keyDown(field, { key: 'Enter' });
       expect(onSubmit).toHaveBeenCalledExactlyOnceWith(

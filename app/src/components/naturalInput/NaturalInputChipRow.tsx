@@ -58,8 +58,6 @@ function spansBehind(kind: NaturalInputKind, value: string, spans: NaturalInputS
 /** What was recognised in the text of a `NaturalInputField`: eight slots, each lit once it has a value. */
 export function NaturalInputChipRow({
   parse: { spans, fields },
-  newTagNames,
-  isEditing,
   onRemove,
   className = '',
 }: NaturalInputChipRowProps) {
@@ -72,61 +70,50 @@ export function NaturalInputChipRow({
       return value && behind.length > 0 ? [{ value, behind }] : [];
     });
 
-  const captionKey = `naturalInput.newTag${newTagNames.length > 1 ? 's' : ''}${isEditing ? 'OnEdit' : ''}` as const;
-
   return (
     // Focus stays in the text field, because many fields submit on blur. A click must not reach
     // the page either: the lists answer one by focusing their own field.
     <div
-      className={className}
+      role="group"
+      aria-label={t('naturalInput.recognized')}
+      aria-live="polite"
+      className={`flex min-h-5 flex-wrap items-center gap-x-1.5 gap-y-1 ${className}`}
       onMouseDown={(event) => event.preventDefault()}
       onClick={(event) => event.stopPropagation()}
     >
-      <div
-        role="group"
-        aria-label={t('naturalInput.recognized')}
-        aria-live="polite"
-        className="flex min-h-5 flex-wrap items-center gap-x-1.5 gap-y-1"
-      >
-        {SLOTS.map((slot) => {
-          const { kind, Icon } = slot;
-          const name = t(`naturalInput.${kind}`);
-          const icon = <Icon size={12} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />;
-          const pills = pillsOf(slot);
+      {SLOTS.map((slot) => {
+        const { kind, Icon } = slot;
+        const name = t(`naturalInput.${kind}`);
+        const icon = <Icon size={12} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />;
+        const pills = pillsOf(slot);
 
-          if (pills.length === 0) {
-            return (
-              <span key={kind} title={name} aria-hidden="true" className="inline-flex h-5 w-5 items-center justify-center text-ink-light opacity-45">
-                {icon}
-              </span>
-            );
-          }
-          return pills.map(({ value, behind }) => (
-            <span
-              key={`${kind}:${value}`}
-              title={kind === 'repeat' && fields.recurrenceRule ? recurrenceSummary(fields.recurrenceRule, locale) : name}
-              className="relative inline-flex h-5 max-w-full items-center gap-1.25 whitespace-nowrap rounded-md bg-border-subtle pl-1.5 pr-0.5 text-[11px] leading-5 text-ink"
-            >
+        if (pills.length === 0) {
+          return (
+            <span key={kind} title={name} aria-hidden="true" className="inline-flex h-5 w-5 items-center justify-center text-ink-light opacity-45">
               {icon}
-              <span className="sr-only">{name}: </span>
-              <span className="truncate">{value}</span>
-              <button
-                type="button"
-                aria-label={t(`naturalInput.remove.${kind}`, { value })}
-                onClick={() => onRemove(behind)}
-                className="relative inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-ink-light before:absolute before:-inset-1 before:content-[''] hover:text-ink"
-              >
-                <X size={10} strokeWidth={1.8} aria-hidden="true" />
-              </button>
             </span>
-          ));
-        })}
-      </div>
-      {newTagNames.length > 0 && (
-        <p className="m-0 mt-2 text-xs leading-4 text-ink-light">
-          {t(captionKey, { names: newTagNames.map((name) => `"${toLabelName(name)}"`).join(', ') })}
-        </p>
-      )}
+          );
+        }
+        return pills.map(({ value, behind }) => (
+          <span
+            key={`${kind}:${value}`}
+            title={kind === 'repeat' && fields.recurrenceRule ? recurrenceSummary(fields.recurrenceRule, locale) : name}
+            className="relative inline-flex h-5 max-w-full items-center gap-1.25 whitespace-nowrap rounded-md bg-border-subtle pl-1.5 pr-0.5 text-[11px] leading-5 text-ink"
+          >
+            {icon}
+            <span className="sr-only">{name}: </span>
+            <span className="truncate">{value}</span>
+            <button
+              type="button"
+              aria-label={t(`naturalInput.remove.${kind}`, { value })}
+              onClick={() => onRemove(behind)}
+              className="relative inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-ink-light before:absolute before:-inset-1 before:content-[''] hover:text-ink"
+            >
+              <X size={10} strokeWidth={1.8} aria-hidden="true" />
+            </button>
+          </span>
+        ));
+      })}
     </div>
   );
 }

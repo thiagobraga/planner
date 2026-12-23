@@ -16,10 +16,6 @@ export const naturalInputEnglish = {
   'naturalInput.remove.tag': 'Remove tag {{value}}',
   'naturalInput.remove.priority': 'Remove priority',
   'naturalInput.remove.repeat': 'Remove repeat',
-  'naturalInput.newTag': 'The tag {{names}} is new. It is created when you add the task.',
-  'naturalInput.newTags': 'The tags {{names}} are new. They are created when you add the task.',
-  'naturalInput.newTagOnEdit': 'The tag {{names}} is new. It is created when you save the task.',
-  'naturalInput.newTagsOnEdit': 'The tags {{names}} are new. They are created when you save the task.',
 } as const;
 
 export const naturalInputPortuguese = {
@@ -40,8 +36,4 @@ export const naturalInputPortuguese = {
   'naturalInput.remove.tag': 'Remover etiqueta {{value}}',
   'naturalInput.remove.priority': 'Remover prioridade',
   'naturalInput.remove.repeat': 'Remover repetição',
-  'naturalInput.newTag': 'A etiqueta {{names}} é nova. Ela é criada quando você adiciona a tarefa.',
-  'naturalInput.newTags': 'As etiquetas {{names}} são novas. Elas são criadas quando você adiciona a tarefa.',
-  'naturalInput.newTagOnEdit': 'A etiqueta {{names}} é nova. Ela é criada quando você salva a tarefa.',
-  'naturalInput.newTagsOnEdit': 'As etiquetas {{names}} são novas. Elas são criadas quando você salva a tarefa.',
 } as const;
