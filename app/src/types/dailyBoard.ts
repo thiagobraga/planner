@@ -20,6 +20,7 @@ export interface DailyColumnsOptions {
   toSections: (view: ApiDailyView) => DaySection[];
   todayKey: string;
   createCard: (submission: NaturalInputSubmission, dueDate?: string) => Promise<Task>;
+  commitEdit: NonNullable<TaskListCallbacks['onEditCommit']>;
   refreshDaily: () => void;
   reorg: UseReorganizeReturn;
 }

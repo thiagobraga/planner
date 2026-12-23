@@ -25,6 +25,7 @@ function setup(overrides: Partial<DailyColumnsOptions> = {}) {
     toSections: () => full,
     todayKey: '2026-12-13',
     createCard: vi.fn().mockResolvedValue(card('new')),
+    commitEdit: vi.fn().mockResolvedValue(card('b')),
     refreshDaily: vi.fn(),
     reorg: { showButton: true, state: 'idle', startPreview: vi.fn(), confirmReorganize: vi.fn(), cancelReorganize: vi.fn(), previewSections: null },
     ...overrides,
@@ -70,6 +71,44 @@ describe('useDailyColumns', () => {
 
     expect(apiMoveTask).not.toHaveBeenCalled();
     expect(options.limits.grow).not.toHaveBeenCalled();
+  });
+
+  describe('after an edited title', () => {
+    const twoDays = {
+      from: '2026-12-12',
+      sections: [
+        { key: '2026-12-13', label: 'Today', tasks: [card('a')] },
+        { key: '2026-12-12', label: 'Yesterday', tasks: [{ ...card('b'), dueDate: '2026-12-12' }] },
+      ],
+    };
+
+    it('brings a card given another day into the column of that day', async () => {
+      const { options, result } = setup(twoDays);
+      await act(() => result.current.editInColumn('b', { ...typed, dueDate: '2026-12-13' }));
+
+      expect(apiMoveTask).toHaveBeenCalledWith('b', expect.objectContaining({ dueDate: '2026-12-13', afterTaskId: 'a' }));
+      expect(options.limits.grow).toHaveBeenCalledWith('day:2026-12-13');
+    });
+
+    it('leaves a card that stays on its day where it is', async () => {
+      const { options, result } = setup({ ...twoDays, commitEdit: vi.fn().mockResolvedValue({ ...card('b'), dueDate: '2026-12-12' }) });
+      await act(() => result.current.editInColumn('b', typed));
+
+      expect(apiMoveTask).not.toHaveBeenCalled();
+      expect(options.limits.grow).not.toHaveBeenCalled();
+      expect(options.refreshDaily).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a card that left the board', { ...card('b'), dueDate: '2026-12-20' }],
+      ['a subtask, which has no place of its own', { ...card('b'), parentTaskId: 'a' }],
+    ])('only counts the columns again for %s', async (_, saved) => {
+      const { options, result } = setup({ ...twoDays, commitEdit: vi.fn().mockResolvedValue(saved) });
+      await act(() => result.current.editInColumn('b', typed));
+
+      expect(apiMoveTask).not.toHaveBeenCalled();
+      expect(options.refreshDaily).toHaveBeenCalled();
+    });
   });
 
   it('reorganizes from the whole range, not only the shown cards', async () => {

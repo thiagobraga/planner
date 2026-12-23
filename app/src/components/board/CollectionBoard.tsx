@@ -15,6 +15,7 @@ import { buildColumnId, buildColumns, columnDefaults, withHidden } from '../../u
 import { columnScope, getGroupValue } from '../../utils/boardMove';
 import type { BoardColumn as BoardColumnModel } from '../../types/board';
 import type { NaturalInputSubmission } from '../../types/naturalInput';
+import type { Task } from '../../types/task';
 import { useBoardColumnDrag } from '../../hooks/useBoardColumnDrag';
 import { useBoardDrag } from '../../hooks/useBoardDrag';
 import { ConfirmModal } from '../ConfirmModal';
@@ -131,25 +132,32 @@ export function CollectionBoard(props: CollectionBoardProps) {
       .catch(reportError);
   }, [invalidate, props.collectionId, reportError]);
 
+  const columnOf = useCallback((task: Pick<Task, 'collectionId' | 'priority' | 'sectionId' | 'statusId'>) => {
+    if (task.collectionId !== props.collectionId) return undefined;
+    return columns.find((column) => column.id === buildColumnId(props.groupBy, getGroupValue(task, props.groupBy)));
+  }, [columns, props.collectionId, props.groupBy]);
+
+  /** In a cut column the card goes right below the last one shown, or it stays unseen. */
+  const showCard = useCallback(async (taskId: string, column: BoardColumnModel) => {
+    if (column.hidden) {
+      await apiMoveTask(taskId, {
+        parentTaskId: null,
+        collectionId: props.collectionId,
+        scope: columnScope(props.groupBy, props.collectionId, column.value),
+        position: column.tasks.length,
+        afterTaskId: column.tasks.at(-1)?.id ?? null,
+      });
+    }
+    props.limits?.grow(column.id);
+  }, [props.collectionId, props.groupBy, props.limits]);
+
   const handleCreateTask = useCallback(async (submission: NaturalInputSubmission, { value }: BoardColumnModel) => {
     const { collectionId, groupBy } = props;
     setBoardError(null);
     try {
       const created = await createTaskFromDraft(submission, { collectionId, ...columnDefaults(groupBy, value) });
-      const landedIn = created.collectionId === collectionId
-        ? columns.find((column) => column.id === buildColumnId(groupBy, getGroupValue(created, groupBy)))
-        : undefined;
-      // In a cut column the card goes right below the last one shown, or it stays unseen.
-      if (landedIn?.hidden) {
-        await apiMoveTask(created.id, {
-          parentTaskId: null,
-          collectionId,
-          scope: columnScope(groupBy, collectionId, landedIn.value),
-          position: landedIn.tasks.length,
-          afterTaskId: landedIn.tasks.at(-1)?.id ?? null,
-        });
-      }
-      if (landedIn) props.limits?.grow(landedIn.id);
+      const landedIn = columnOf(created);
+      if (landedIn) await showCard(created.id, landedIn);
       // Its own board can be open in the pane beside this one.
       else void queryClient.invalidateQueries({ queryKey: ['collection', created.collectionId] });
       await invalidate();
@@ -157,7 +165,19 @@ export function CollectionBoard(props: CollectionBoardProps) {
       reportError(error);
       throw error;
     }
-  }, [columns, invalidate, props, queryClient, reportError]);
+  }, [columnOf, invalidate, props, queryClient, reportError, showCard]);
+
+  const commitEdit = props.taskListProps?.onEditCommit;
+  const handleEditCommit = useCallback(async (taskId: string, submission: NaturalInputSubmission) => {
+    setBoardError(null);
+    const saved = await commitEdit?.(taskId, submission);
+    // A subtask is in no column of its own.
+    const from = columns.find((column) => column.tasks.some((task) => task.id === taskId));
+    const to = saved && from && columnOf(saved);
+    if (to && to !== from) await showCard(taskId, to).catch(reportError);
+    await invalidate();
+    return saved;
+  }, [columnOf, columns, commitEdit, invalidate, reportError, showCard]);
 
   const handleRenameColumn = useCallback((columnId: string, name: string) => {
     const column = columns.find((candidate) => candidate.id === columnId);
@@ -252,7 +272,7 @@ export function CollectionBoard(props: CollectionBoardProps) {
         }}
         onCreateTask={handleCreateTask}
         presentation={props.presentation ?? 'kanban'}
-        taskListProps={{ ...props.taskListProps, activeDragId }}
+        taskListProps={{ ...props.taskListProps, activeDragId, onEditCommit: handleEditCommit }}
       />
       {columnDrag.deleteModal && <ColumnDeleteModal {...columnDrag.deleteModal} />}
       <ConfirmModal

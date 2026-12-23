@@ -35,6 +35,7 @@ import type { ApiDailyView, DaySection } from '../types/daily';
 import type { ViewLayout } from '../types/view';
 import type { Task } from '../types/task';
 import { isNativeContextMenu } from '../utils/contextMenu';
+import { isTempId } from '../utils/taskRows';
 export function DailyPage({ layout }: { layout: ViewLayout }) {
   const { locale, t } = useI18n();
   const qc = useQueryClient();
@@ -60,15 +61,16 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
   const { data: daily, isError: dailyFailed, refresh: refreshDaily } = useDailyTasks(fetchFrom, view.to, columnLimits.query);
 
   const toSections = useCallback(
-    (response: ApiDailyView) => buildSections(flattenDaily(response).map(apiToTask), locale, todayKey, dateFormat),
+    (response: ApiDailyView, unsaved: Task[] = []) =>
+      buildSections([...flattenDaily(response).map(apiToTask), ...unsaved], locale, todayKey, dateFormat),
     [locale, todayKey, dateFormat],
   );
 
   // Rebuilt when preferences (locale/dateFormat) arrive after the data, so the
   // labels settle without another round trip. Local edits live in `sections`
-  // until the next response replaces them.
+  // until the next response replaces them, except a row that is still being typed.
   useEffect(() => {
-    if (daily) setSections(toSections(daily));
+    if (daily) setSections((prev) => toSections(daily, prev.flatMap(({ tasks }) => tasks).filter(({ id }) => isTempId(id))));
     else if (dailyFailed) setSections(buildSections([], locale, todayKey, dateFormat));
   }, [daily, dailyFailed, toSections, locale, todayKey, dateFormat]);
 
@@ -240,6 +242,7 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
     toSections,
     todayKey,
     createCard: handleBoardCreate,
+    commitEdit: handleEditCommit,
     refreshDaily,
     reorg,
   });
@@ -335,7 +338,7 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
           columnTotals={daily?.columnTotals}
           onLoadMore={columnLimits.loadMore}
           presentation={view.style === 'cards' ? 'kanban' : 'kanban-list'}
-          taskListProps={taskListProps}
+          taskListProps={{ ...taskListProps, onEditCommit: columns.editInColumn }}
         />
       ) : (
         <DailyList
