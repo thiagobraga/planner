@@ -47,6 +47,10 @@ What each service, hook and store is for. File names are easy to list; this reco
 - `components/detail/`: task detail panel. `TaskDetailHost` reads `?task=<id>` and lazy-loads the Tiptap editor. `stores/taskDetailStore.ts` is the imperative bridge (open, close, focus return, unsaved-draft guard). `utils/detailOpen.ts` decides which clicks and keys open it.
 - `hooks/useNaturalInputDraft.ts`: draft of a task, new or being renamed, typed as text. `utils/naturalInputParser.ts` recognises the fields (one table of kinds, in order of precedence); `api/naturalInputCreate.ts` creates the task and holds the rule that typed values win over the place's defaults. Started from an existing title, the draft recognises only what is typed during the edit, and `api/naturalInputUpdate.ts` saves the title with those fields.
 - `components/naturalInput/NaturalInputField.tsx`: the text field for a task, new or being renamed. It owns the draft, tints the recognised words (`NaturalInputHighlight`), shows them in the slot row (`NaturalInputChipRow`) and hands the submission to the surface around it, which saves it.
+- Where a new task is typed, each surface passes its place as defaults to `createTaskFromDraft`, and keeps the row only if the created task belongs there:
+  - `components/TaskAddInput.tsx`: the add line of lists and notebook columns. `components/board/BoardCardComposer.tsx`: the new card of card columns. `components/detail/DocumentTaskComposer.tsx`: a new subtask.
+  - `components/TaskTitleEditor.tsx`: the title of a row being edited. A row not saved yet goes to `onCreateRow`, an existing one to `onEditCommit`.
+  - `hooks/useListTaskCreate.ts` (Inbox and collection lists), `hooks/useDailyTaskCreate.ts` (Daily) and `components/board/CollectionBoard.tsx` create the task and settle its row.
 - `hooks/useDocumentDraft.ts`: 800ms debounced save on `baseRevision`; a 409 keeps the draft; remote updates never replace a dirty draft.
 
 ### State layers
