@@ -40,10 +40,6 @@
   min-height: 36px;
 }
 
-.detail-panel--sheet .detail-status-pill {
-  padding: 2px 8px;
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .detail-panel--sheet {
     animation: detail-sheet-in var(--motion-smooth, 300ms) ease-out;

@@ -4,7 +4,7 @@ import type { TaskDetailClaim, TaskDetailCollection, TaskDetailSection, TaskDeta
 import type { TranslationKey } from '../../i18n/catalogs';
 import { scheduleTimeText } from '../../utils/taskTime';
 import { DeadlineChip, LabelChips, PriorityChip, RecurrenceChip, ScheduleChip } from '../TaskItemMeta';
-import { CollectionChip } from '../ui/Chip';
+import { CollectionChip, TaskMetaChip } from '../ui/Chip';
 import { ProgressBar } from '../ui/ProgressBar';
 
 const TYPE_LABEL: Record<TaskDetailTask['type'], TranslationKey> = { task: 'detail.typeTask', note: 'detail.typeNote', event: 'detail.typeEvent' };
@@ -36,7 +36,7 @@ export function DetailProperties({
   return (
     <section className="detail-properties" aria-label={t('detail.properties')}>
       <dl>
-        {status && property('detail.status', <span className="detail-status-pill" style={{ '--status-color': status.color } as CSSProperties}>{status.name}</span>)}
+        {status && property('detail.status', <span className="detail-status-chip" style={{ '--status-color': status.color } as CSSProperties}><TaskMetaChip>{status.name}</TaskMetaChip></span>)}
         {property('detail.collection', <CollectionChip name={collection.name} color={collection.color} section={section?.name} />)}
         {property('detail.progress', progress.total === 0
           ? <span className="detail-muted">{t('detail.noSubtasks')}</span>

@@ -422,7 +422,7 @@ describe('TaskDetailPanel', () => {
     const panel = await loadedPanel();
     await screen.findByRole('textbox', { name: 'Description' });
     expect(within(panel).getByText('Work')).toBeInTheDocument();
-    expect(within(panel).getByText('In progress')).toBeInTheDocument();
+    expect(within(panel).getByText('In progress').closest('.ui-meta-chip')).toBeInTheDocument();
 
     fireEvent.click(within(panel).getByRole('button', { name: 'Open Write tests' }));
     await waitFor(() => expect(within(panel).getByRole('textbox', { name: 'Title' })).toHaveValue('Write tests'));

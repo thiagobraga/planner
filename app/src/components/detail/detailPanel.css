@@ -293,14 +293,8 @@
   color: var(--color-ink);
 }
 
-.detail-status-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 8px;
-  border-radius: 8px;
+.detail-status-chip .ui-meta-chip > span {
   background: color-mix(in srgb, var(--status-color, var(--color-border-subtle)) 32%, var(--planner-page-bg));
-  font-size: 12px;
-  line-height: 18px;
 }
 
 .detail-text-button {
