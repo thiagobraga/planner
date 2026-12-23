@@ -415,3 +415,20 @@ describe('parseNaturalInput', () => {
     });
   });
 });
+
+describe('parseNaturalInput, "ter" in pt-BR', () => {
+  it('reads "ter" as the verb when another word follows it', () => {
+    const result = parsePt('esperar até ter resposta');
+
+    expect(result.spans).toEqual([]);
+    expect(result.title).toBe('esperar até ter resposta');
+  });
+
+  it('reads "ter" as Tuesday when no word follows it', () => {
+    expect(recognised(parsePt('entregar até ter'))).toEqual([['deadline', 'até ter']]);
+    expect(recognised(parsePt('entregar até ter #casa', { collectionNames: ['Casa'] }))).toEqual([
+      ['deadline', 'até ter'],
+      ['collection', '#casa'],
+    ]);
+  });
+});

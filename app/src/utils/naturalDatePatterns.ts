@@ -19,7 +19,8 @@ const WEEKDAY_SOURCE: Record<Locale, string> = {
 
 const SHORT_WEEKDAY_SOURCE: Record<Locale, string> = {
   en: '(sun|mon|tue|wed|thu|fri|sat)',
-  'pt-BR': '(dom|seg|ter|qua|qui|sex|sáb|sab)',
+  // "ter" is also the verb "to have": "até ter resposta" sets no deadline.
+  'pt-BR': '(dom|seg|ter(?!\\s+\\p{L})|qua|qui|sex|sáb|sab)',
 };
 
 function weekdayIndex(value: string, locale: Locale): number {
