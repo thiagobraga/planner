@@ -1,0 +1,181 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { NaturalInputSubmission } from '../../types/naturalInput';
+import type { RecurrenceRule, Task } from '../../types/task';
+import { updateTaskFromDraft } from '../naturalInputUpdate';
+import { queryClient } from '../queryClient';
+import { ApiError, request } from '../transport';
+
+vi.mock('../transport', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../transport')>()),
+  request: vi.fn(),
+}));
+
+type Reply = (body: Record<string, unknown>) => unknown;
+
+const TASK = 'PATCH /tasks/task-1';
+const MOVE = 'PATCH /tasks/task-1/move';
+const NEW_LABEL = 'POST /labels';
+
+/** Every write the API accepted, in order. */
+let writes: [endpoint: string, body: unknown][] = [];
+let replies: Record<string, Reply> = {};
+
+const fail = (error: Error): Reply => () => {
+  throw error;
+};
+
+const home = { id: 'label-home', name: 'home', color: '#000' };
+
+const task = (fields: Partial<Task> = {}): Task => ({
+  id: 'task-1',
+  title: 'call ana',
+  priority: 2,
+  collectionId: 'work',
+  dueDate: '2026-12-28',
+  isCompleted: false,
+  orderValue: 1000,
+  labels: [home],
+  type: 'task',
+  ...fields,
+});
+
+const draft = (fields: Partial<NaturalInputSubmission> = {}): NaturalInputSubmission => ({
+  title: 'call anna',
+  labelIds: [],
+  newTagNames: [],
+  ...fields,
+});
+
+const ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const failure = new ApiError({ message: 'down', code: 'HTTP_ERROR', status: 500 });
+
+describe('updateTaskFromDraft', () => {
+  beforeEach(() => {
+    queryClient.clear();
+    writes = [];
+    replies = {
+      [TASK]: (updates) => ({ id: 'task-1', ...updates }),
+      [MOVE]: () => ({ moved: [], reordered: [] }),
+      [NEW_LABEL]: ({ name, color }) => ({ id: `id-${String(name)}`, name, color }),
+      'GET /labels': () => [home],
+    };
+    vi.mocked(request).mockImplementation(async (path, { method = 'GET', body } = {}) => {
+      const endpoint = `${method} ${path}`;
+      const sent = body ? JSON.parse(String(body)) : {};
+      const reply = replies[endpoint](sent);
+      if (method !== 'GET') writes.push([endpoint, sent]);
+      return reply;
+    });
+  });
+  afterEach(() => queryClient.clear());
+
+  it('sends one title update when nothing was recognised', async () => {
+    await updateTaskFromDraft(task(), draft());
+    expect(writes).toEqual([[TASK, { title: 'call anna' }]]);
+  });
+
+  it('returns the updated task', async () => {
+    expect(await updateTaskFromDraft(task(), draft({ priority: 1 }))).toEqual({ id: 'task-1', title: 'call anna', priority: 1 });
+  });
+
+  it('sends every typed field with the title, in one update, with the time zone its times are in', async () => {
+    const recurrenceRule: RecurrenceRule = { type: 'daily', interval: 1 };
+    const typed = {
+      dueDate: '2026-12-25',
+      dueTime: '18:00',
+      durationMinutes: 30,
+      deadlineDate: '2026-12-31',
+      deadlineTime: '09:00',
+      priority: 1,
+      recurrenceRule,
+    };
+    await updateTaskFromDraft(task(), draft(typed));
+
+    expect(writes).toEqual([
+      [TASK, { title: 'call anna', ...typed, dueTimezone: ZONE, deadlineTimezone: ZONE }],
+    ]);
+  });
+
+  it('sends only the date when only a date was typed', async () => {
+    await updateTaskFromDraft(task({ dueTime: '09:00' }), draft({ dueDate: '2026-12-25' }));
+    expect(writes).toEqual([[TASK, { title: 'call anna', dueDate: '2026-12-25' }]]);
+  });
+
+  it('puts a time typed without a date on the day the task has, or today where it has none', async () => {
+    const timed = draft({ dueTime: '15:00', impliedDueDate: '2026-12-22' });
+
+    await updateTaskFromDraft(task({ dueDate: '2026-12-28' }), timed);
+    await updateTaskFromDraft(task({ dueDate: undefined }), timed);
+
+    const sent = { title: 'call anna', dueTime: '15:00', dueTimezone: ZONE };
+    expect(writes).toEqual([
+      [TASK, sent],
+      [TASK, { ...sent, dueDate: '2026-12-22' }],
+    ]);
+  });
+
+  it('adds typed tags to the ones the task has, creating new labels first', async () => {
+    await updateTaskFromDraft(task(), draft({ labelIds: ['label-1'], newTagNames: ['follow-up'] }));
+
+    expect(writes).toEqual([
+      [NEW_LABEL, expect.objectContaining({ name: 'follow_up' })],
+      [TASK, { title: 'call anna', labelIds: ['label-home', 'label-1', 'id-follow_up'] }],
+    ]);
+  });
+
+  it('sends a tag once when the task already has it', async () => {
+    replies[NEW_LABEL] = fail(new ApiError({ message: 'exists', code: 'CONFLICT', status: 409 }));
+    await updateTaskFromDraft(task(), draft({ labelIds: ['label-home'], newTagNames: ['Home'] }));
+
+    expect(writes).toEqual([[TASK, { title: 'call anna', labelIds: ['label-home'] }]]);
+  });
+
+  it('writes nothing rather than drop tags it does not know about', async () => {
+    const unknownLabels = task({ labels: undefined });
+
+    await expect(updateTaskFromDraft(unknownLabels, draft({ newTagNames: ['errand'] }))).rejects.toThrow();
+    expect(writes).toEqual([]);
+
+    await updateTaskFromDraft(unknownLabels, draft());
+    expect(writes).toEqual([[TASK, { title: 'call anna' }]]);
+  });
+
+  it('moves the task to a typed collection', async () => {
+    await updateTaskFromDraft(task(), draft({ collectionId: 'calls', priority: 1 }));
+
+    expect(writes).toEqual([
+      [MOVE, expect.objectContaining({ collectionId: 'calls' })],
+      [TASK, { title: 'call anna', priority: 1 }],
+    ]);
+  });
+
+  it('does not move a task that is already in the typed collection', async () => {
+    await updateTaskFromDraft(task({ collectionId: 'calls' }), draft({ collectionId: 'calls' }));
+    expect(writes).toEqual([[TASK, { title: 'call anna' }]]);
+  });
+
+  describe('when a step fails', () => {
+    const everything = draft({ collectionId: 'calls', newTagNames: ['errand'] });
+
+    it('leaves the task untouched if a label cannot be created', async () => {
+      replies[NEW_LABEL] = fail(failure);
+      await expect(updateTaskFromDraft(task(), everything)).rejects.toBe(failure);
+      expect(writes).toEqual([]);
+    });
+
+    it('leaves the task untouched if it cannot be moved', async () => {
+      replies[MOVE] = fail(failure);
+      await expect(updateTaskFromDraft(task(), everything)).rejects.toBe(failure);
+      expect(writes).toEqual([[NEW_LABEL, expect.objectContaining({ name: 'errand' })]]);
+    });
+
+    it('reports a failed update after the move', async () => {
+      replies[TASK] = fail(failure);
+      await expect(updateTaskFromDraft(task(), everything)).rejects.toBe(failure);
+      expect(writes).toEqual([
+        [NEW_LABEL, expect.objectContaining({ name: 'errand' })],
+        [MOVE, expect.objectContaining({ collectionId: 'calls' })],
+      ]);
+    });
+  });
+});

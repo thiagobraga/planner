@@ -48,6 +48,8 @@ export async function apiUpdateTask(
       parentTaskId?: string | null;
       dueTimezone?: string | null;
       deadlineTimezone?: string | null;
+      /** Replaces every label the task has. */
+      labelIds?: string[];
     },
 ): Promise<ApiTask> {
   return request<ApiTask>(`/tasks/${id}`, {

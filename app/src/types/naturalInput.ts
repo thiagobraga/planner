@@ -1,5 +1,5 @@
 import type { Locale } from './i18n';
-import type { CreateTaskInput } from './task';
+import type { CreateTaskInput, RecurrenceRule } from './task';
 
 export type NaturalInputKind = 'date' | 'time' | 'duration' | 'deadline' | 'collection' | 'tag' | 'priority' | 'repeat';
 
@@ -25,7 +25,7 @@ export interface NaturalInputFields {
   /** Typed names without '@', in typed order, no duplicates. */
   tagNames: string[];
   priority?: 1 | 2 | 3;
-  recurrenceRule?: object;
+  recurrenceRule?: RecurrenceRule;
 }
 
 export interface NaturalInputParse {
@@ -56,8 +56,8 @@ export interface NaturalInputSubmission
     | 'durationMinutes'
     | 'deadlineDate'
     | 'deadlineTime'
-    | 'recurrenceRule'
   > {
+  recurrenceRule?: RecurrenceRule;
   /** Today, set instead of `dueDate` when only a time was typed: the place's own date comes first. */
   impliedDueDate?: string;
   labelIds: string[];
