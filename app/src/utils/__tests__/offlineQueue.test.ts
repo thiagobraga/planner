@@ -145,6 +145,34 @@ describe('offlineQueue', () => {
       expect(JSON.parse(all[0].body)).toEqual({ title: 'call', labelIds: ['label-1', 'server-label'] });
     });
 
+    it('rewrites a collection created offline in the tasks filed in it and moved to it', async () => {
+      const { enqueueMutation, remapQueuedId, getQueuedMutations } = await import('../offlineQueue');
+
+      await enqueueMutation({
+        method: 'POST',
+        path: '/tasks',
+        ownerUserId: 'user-1',
+        body: JSON.stringify({ title: 'buy seeds', collectionId: 'client-garden' }),
+      });
+      await enqueueMutation({
+        method: 'PATCH',
+        path: '/tasks/task-1/move',
+        ownerUserId: 'user-1',
+        body: JSON.stringify({
+          parentTaskId: null,
+          collectionId: 'client-garden',
+          scope: { kind: 'collection', collectionId: 'client-garden' },
+        }),
+      });
+
+      await remapQueuedId('client-garden', 'server-garden');
+
+      expect((await getQueuedMutations()).map(({ body }) => JSON.parse(body))).toEqual([
+        { title: 'buy seeds', collectionId: 'server-garden' },
+        { parentTaskId: null, collectionId: 'server-garden', scope: { kind: 'collection', collectionId: 'server-garden' } },
+      ]);
+    });
+
     it('preserves createdAt (FIFO order) when rewriting entries', async () => {
       const { enqueueMutation, remapQueuedId, getQueuedMutations } = await import('../offlineQueue');
 

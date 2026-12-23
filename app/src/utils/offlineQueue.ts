@@ -185,30 +185,15 @@ function remapPathId(path: string, oldId: string, newId: string): string {
   return segments.map((segment) => (segment === oldId ? newId : segment)).join('/');
 }
 
-const BODY_ID_FIELDS = ['parentTaskId', 'labelIds'] as const;
-
 function remapBodyId(body: string, oldId: string, newId: string): string {
   if (!body || !body.includes(oldId)) {
     return body;
   }
-  let parsed: Record<string, unknown>;
   try {
-    parsed = JSON.parse(body);
+    return JSON.stringify(JSON.parse(body, (_key, value: unknown) => (value === oldId ? newId : value)));
   } catch {
     return body;
   }
-  let changed = false;
-  for (const field of BODY_ID_FIELDS) {
-    const value = parsed[field];
-    if (value === oldId) {
-      parsed[field] = newId;
-      changed = true;
-    } else if (Array.isArray(value) && value.includes(oldId)) {
-      parsed[field] = value.map((id) => (id === oldId ? newId : id));
-      changed = true;
-    }
-  }
-  return changed ? JSON.stringify(parsed) : body;
 }
 
 export async function remapQueuedId(oldId: string, newId: string): Promise<void> {
