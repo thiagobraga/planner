@@ -10,6 +10,20 @@ Roll back with:
 CORS_ORIGIN=https://planner.thiagobraga.dev bash infra/scripts/deploy/blue-green-deploy.sh "$(cat infra/state/.previous-image)"
 ```
 
+## PostgreSQL, Redis and router images
+
+`.docker/nginx`, `.docker/postgres` and `.docker/redis` build the upstream image plus every released Alpine fix. The `7. Infrastructure images` workflow publishes them to GHCR every Monday, when their files change on `main`, or on demand. It starts each image and stops if an Alpine package still has a fixable high or critical vulnerability.
+
+Deploys keep the running containers, so a new image reaches production only through:
+
+```bash
+bash infra/scripts/deploy/refresh-infra.sh
+```
+
+Run it from the production checkout in a quiet moment. It pulls the images, takes and restore-checks a database backup, then recreates Redis, the router and PostgreSQL one at a time. Each restart interrupts the service for a few seconds. If a container is not healthy on the new image, the script puts the previous image back and stops. It shares the deploy lock, so it cannot run during a deploy.
+
+The server must be able to pull `planner-nginx`, `planner-postgres` and `planner-redis` from GHCR, also for normal deploys. New packages can start out private: check their access once after the first publish, before the next deploy.
+
 ## Backup and restore
 
 Every deploy runs `infra/scripts/backup/db-backup.sh --docker` (pg_dump with sha256 and row-count sidecars in `infra/state/backups/`) and `infra/scripts/backup/db-restore-check.sh --docker` (restore into a unique scratch database, compare, drop) before migrations. Either failing aborts the deploy.

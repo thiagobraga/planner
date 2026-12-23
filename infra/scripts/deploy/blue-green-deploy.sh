@@ -69,12 +69,7 @@ migrate_legacy_state
 # shellcheck source=infra/scripts/deploy/prod-postgres.sh
 source infra/scripts/deploy/prod-postgres.sh
 shared_project=$(prod_shared_project planner-prod-postgres)
-postgres_major=18
-existing_image=$(docker inspect -f '{{.Config.Image}}' planner-prod-postgres 2>/dev/null || true)
-if [[ -n $existing_image && $existing_image != "postgres:$postgres_major-alpine" ]]; then
-  echo "Postgres image $existing_image disagrees with deploy state (expected major $postgres_major)" >&2
-  exit 1
-fi
+prod_require_postgres_major 18
 
 shared_compose() {
   prod_shared_compose "$shared_project" "$@"
@@ -131,18 +126,6 @@ wait_for_health() {
     sleep 5
   done
   echo "Health check failed: $container $url" >&2
-  return 1
-}
-
-wait_for_container_health() {
-  local container=$1
-  for _ in $(seq 1 30); do
-    if [[ $(docker inspect -f '{{.State.Health.Status}}' "$container" 2>/dev/null || true) == healthy ]]; then
-      return 0
-    fi
-    sleep 5
-  done
-  echo "Container did not become healthy: $container" >&2
   return 1
 }
 

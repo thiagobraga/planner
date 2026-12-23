@@ -144,6 +144,8 @@ export CORS_ORIGIN=https://planner.thiagobraga.dev
 bash infra/scripts/deploy/blue-green-deploy.sh "$(cat infra/state/.previous-image)"
 ```
 
+PostgreSQL, Redis and the router run patched images built from `.docker/`. Deploys do not update these containers; `infra/scripts/deploy/refresh-infra.sh` does. See [docs/deploy.md](docs/deploy.md).
+
 The first rollout from the legacy single-app stack briefly releases port 8080 before the router can bind it, so a short 502 window is unavoidable on that bootstrap with the host nginx configuration unchanged. Later rollouts keep the router bound. Migrations must remain backward-compatible because the old API serves while the new color migrates and starts. A failed switch restores the old router target before the old color is stopped. Do not use `docker compose down -v` for deployment or rollback.
 
 ### Production PostgreSQL 18
