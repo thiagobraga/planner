@@ -173,6 +173,11 @@
   align-items: center;
 }
 
+/* Paper fill, so the list's translucent chips stand out from the tinted card. */
+.board-card-date .ui-meta-chip > span {
+  background: var(--planner-page-bg);
+}
+
 .board-card.is-selected {
   box-shadow: inset 0 0 0 1px var(--color-ink);
 }
