@@ -5,10 +5,15 @@ import { createTaskFromDraft } from '../naturalInputCreate';
 import { queryClient } from '../queryClient';
 import { apiCreateTask, apiMoveTask } from '../tasks';
 import { ApiError } from '../transport';
+import { typedCollectionId } from '../typedCollection';
 
 vi.mock('../tasks', () => ({
   apiCreateTask: vi.fn(async (input: object) => ({ id: 'task-1', ...input })),
   apiMoveTask: vi.fn(async () => ({ moved: [], reordered: [] })),
+}));
+vi.mock('../typedCollection', () => ({
+  typedCollectionId: vi.fn(async ({ collectionId, newCollectionName }: Partial<NaturalInputSubmission>) =>
+    collectionId ?? (newCollectionName && `id-${newCollectionName}`)),
 }));
 vi.mock('../labels', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../labels')>()),
@@ -102,6 +107,21 @@ describe('createTaskFromDraft', () => {
     });
 
     expect(sentTask()).toEqual({ title: 'call anna', collectionId: 'calls' });
+  });
+
+  it('files the task in a typed collection that does not exist yet, out of the place it was typed in', async () => {
+    await createTaskFromDraft(draft({ newCollectionName: 'Garden' }), { collectionId: 'work', sectionId: 'today', statusId: 'doing' });
+
+    expect(sentTask()).toEqual({ title: 'call anna', collectionId: 'id-Garden' });
+    expect(apiMoveTask).not.toHaveBeenCalled();
+  });
+
+  it('creates no task when the collection cannot be created', async () => {
+    const failure = new ApiError({ message: 'down', code: 'HTTP_ERROR', status: 500 });
+    vi.mocked(typedCollectionId).mockRejectedValueOnce(failure);
+
+    await expect(createTaskFromDraft(draft({ newCollectionName: 'Garden' }))).rejects.toBe(failure);
+    expect(apiCreateTask).not.toHaveBeenCalled();
   });
 
   it('keeps the section and parent when the typed collection is the one of the place', async () => {

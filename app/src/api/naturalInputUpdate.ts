@@ -4,6 +4,7 @@ import type { Task } from '../types/task';
 import { getDetectedTimeZone } from '../utils/date';
 import { fetchTaskDetail } from './details';
 import { apiMoveTaskToCollection, apiUpdateTask } from './tasks';
+import { typedCollectionId } from './typedCollection';
 import { createTypedLabels } from './typedLabels';
 
 type EditedTask = Pick<Task, 'id' | 'collectionId' | 'dueDate' | 'labels'>;
@@ -28,20 +29,23 @@ async function labelIdsWith(typed: TypedLabels, task: EditedTask): Promise<strin
  */
 async function saveDraft(
   task: EditedTask,
-  { labelIds, newTagNames, collectionId, impliedDueDate, ...typed }: NaturalInputSubmission,
+  { labelIds, newTagNames, collectionId: knownCollectionId, newCollectionName, impliedDueDate, ...typed }: NaturalInputSubmission,
 ): Promise<ApiTask> {
   const hasTags = labelIds.length > 0 || newTagNames.length > 0;
   const labels = hasTags && { labelIds: await labelIdsWith({ labelIds, newTagNames }, task) };
+  const collectionId = await typedCollectionId({ collectionId: knownCollectionId, newCollectionName });
   if (collectionId) await apiMoveTaskToCollection(task, collectionId);
 
   const zone = getDetectedTimeZone();
-  return apiUpdateTask(task.id, {
+  const saved = await apiUpdateTask(task.id, {
     ...typed,
     ...labels,
     ...(!task.dueDate && impliedDueDate && { dueDate: impliedDueDate }),
     ...(typed.dueTime && { dueTimezone: zone }),
     ...(typed.deadlineTime && { deadlineTimezone: zone }),
   });
+  // Offline the answer holds only what was sent.
+  return collectionId ? { ...saved, collectionId } : saved;
 }
 
 const savesOnTheirWay = new Map<string, Promise<ApiTask>>();

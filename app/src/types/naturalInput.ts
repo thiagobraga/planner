@@ -45,12 +45,16 @@ export interface NaturalInputContext {
   dismissed: NaturalInputDismissal[];
 }
 
-export interface NaturalInputSubmission
+/** A collection that exists, or the name of one to create, never both. */
+type TypedCollection =
+  | { collectionId?: string; newCollectionName?: never }
+  | { collectionId?: never; newCollectionName?: string };
+
+interface TypedFields
   extends Pick<
     CreateTaskInput,
     | 'title'
     | 'priority'
-    | 'collectionId'
     | 'dueDate'
     | 'dueTime'
     | 'durationMinutes'
@@ -63,6 +67,8 @@ export interface NaturalInputSubmission
   labelIds: string[];
   newTagNames: string[];
 }
+
+export type NaturalInputSubmission = TypedFields & TypedCollection;
 
 export interface NaturalInputDraftOptions {
   /** The title of the task being edited. Only what is typed after it is recognised. */

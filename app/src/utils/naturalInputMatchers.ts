@@ -1,7 +1,8 @@
 import type { Locale } from '../types/i18n';
 import type { NaturalInputContext, NaturalInputFields } from '../types/naturalInput';
+import { collectionNameKey } from './collectionName';
 import { fmtISO } from './date';
-import { stripAccents, toLabelName } from './labelName';
+import { toLabelName } from './labelName';
 import { naturalDatePatterns, shortWeekdayPattern, type NaturalDatePattern } from './naturalDatePatterns';
 
 interface Reading {
@@ -133,16 +134,12 @@ export const matchDeadline: Matcher = (input, ctx) => {
   });
 };
 
-function nameKey(value: string): string {
-  return stripAccents(value).toLowerCase().replace(/[\s_-]/g, '');
-}
-
 /** Where `name` ends if `input` spells it from `start`, ignoring case, accents and separators. */
 function endOfName(input: string, start: number, name: string): number | null {
-  let rest = nameKey(name);
+  let rest = collectionNameKey(name);
   let end = start;
   for (const char of input.slice(start)) {
-    const key = nameKey(char);
+    const key = collectionNameKey(char);
     if (!rest || !rest.startsWith(key)) return null;
     rest = rest.slice(key.length);
     end += char.length;

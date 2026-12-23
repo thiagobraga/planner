@@ -15,6 +15,7 @@ type Reply = (body: Record<string, unknown>) => unknown;
 const TASK = 'PATCH /tasks/task-1';
 const MOVE = 'PATCH /tasks/task-1/move';
 const NEW_LABEL = 'POST /labels';
+const NEW_COLLECTION = 'POST /collections';
 
 /** Every write the API accepted, in order. */
 let writes: [endpoint: string, body: unknown][] = [];
@@ -57,7 +58,9 @@ describe('updateTaskFromDraft', () => {
       [TASK]: (updates) => ({ id: 'task-1', ...updates }),
       [MOVE]: () => ({ moved: [], reordered: [] }),
       [NEW_LABEL]: ({ name, color }) => ({ id: `id-${String(name)}`, name, color }),
+      [NEW_COLLECTION]: ({ name }) => ({ id: `id-${String(name)}`, name }),
       'GET /labels': () => [home],
+      'GET /collections': () => [],
     };
     vi.mocked(request).mockImplementation(async (path, { method = 'GET', body } = {}) => {
       const endpoint = `${method} ${path}`;
@@ -160,6 +163,17 @@ describe('updateTaskFromDraft', () => {
     ]);
   });
 
+  it('creates a typed collection that does not exist yet, then moves the task to it', async () => {
+    const saved = await updateTaskFromDraft(task(), draft({ newCollectionName: 'Garden' }));
+
+    expect(writes).toEqual([
+      [NEW_COLLECTION, expect.objectContaining({ name: 'Garden' })],
+      [MOVE, expect.objectContaining({ collectionId: 'id-Garden' })],
+      [TASK, { title: 'call anna' }],
+    ]);
+    expect(saved).toMatchObject({ collectionId: 'id-Garden' });
+  });
+
   it('does not move a task that is already in the typed collection', async () => {
     await updateTaskFromDraft(task({ collectionId: 'calls' }), draft({ collectionId: 'calls' }));
     expect(writes).toEqual([[TASK, { title: 'call anna' }]]);
@@ -171,6 +185,12 @@ describe('updateTaskFromDraft', () => {
     it('leaves the task untouched if a label cannot be created', async () => {
       replies[NEW_LABEL] = fail(failure);
       await expect(updateTaskFromDraft(task(), everything)).rejects.toBe(failure);
+      expect(writes).toEqual([]);
+    });
+
+    it('leaves the task untouched if the collection cannot be created', async () => {
+      replies[NEW_COLLECTION] = fail(failure);
+      await expect(updateTaskFromDraft(task(), draft({ newCollectionName: 'Garden' }))).rejects.toBe(failure);
       expect(writes).toEqual([]);
     });
 
