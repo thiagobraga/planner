@@ -8,7 +8,7 @@ Planner is a task manager with a paper-journal aesthetic. `api/` (Express, Postg
 
 ## Rules
 
-- **Report only your own work.** Never mention files or changes you did not make, in summaries, commit reports or questions. Check status with `git status --short -- <your paths>`, so other changes never show up.
+- **Report only your own work.** Never mention files or changes you did not make, in summaries, commit reports or questions, not even to say you left them out. Check status with `git status --short -- <your paths>`, so other changes never show up.
 - **Read before editing.** Inspect definitions, trace dataflows, check all callers before changing a signature. Keep searches and log output narrow.
 - **First principles.** Understand the root requirement; state assumptions, ask when ambiguous. Simplest working solution, no premature abstraction.
 - **Surgical changes.** Change only what the task needs. Mention unrelated problems, don't fix them.
@@ -38,6 +38,8 @@ Run `docker compose exec <svc> npm run <script>`:
 | `test:e2e` (Playwright) | `app`, `site` |
 
 Single test file: `docker compose exec <svc> npm exec vitest run src/path/to/file.test.ts`
+
+`./planner` (repo root, linked into `~/.local/bin`) starts, stops, builds, opens and checks the stacks (`planner run`) and manages a throwaway verification user (`planner verify`). It drives the checkout that holds the current directory, so a worktree uses its own stack.
 
 In-container API tests run against the dev database, not `planner_test`. Scope all test cleanup to rows the test created; never truncate.
 
@@ -129,4 +131,5 @@ Before a feature or non-trivial fix, write a plan: what changes from the user's 
 - [docs/mcp.md](docs/mcp.md): before adding or changing an MCP tool.
 - [docs/coding-standards.md](docs/coding-standards.md): before adding or changing a lint rule, test gate or CI check.
 - [docs/worktrees.md](docs/worktrees.md): before creating or removing a worktree, including SSL for a new host.
+- [docs/planner-cli.md](docs/planner-cli.md): before changing `planner` or `scripts/planner-verify.sh`, or when you verify a change in the browser.
 - [docs/deploy.md](docs/deploy.md): before touching compose production files, deploy, backup or rollback.
