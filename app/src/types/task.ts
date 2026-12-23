@@ -41,6 +41,35 @@ export interface TaskSchedule {
   recurrenceRule: RecurrenceRule | null;
 }
 
+/** POST /tasks body. */
+export interface CreateTaskInput {
+  title: string;
+  priority?: number;
+  collectionId?: string;
+  sectionId?: string | null;
+  dueDate?: string;
+  /** HH:MM, needs a `dueDate`. */
+  dueTime?: string | null;
+  dueTimezone?: string | null;
+  deadlineDate?: string;
+  /** HH:MM, needs a `deadlineDate`. */
+  deadlineTime?: string | null;
+  deadlineTimezone?: string | null;
+  durationMinutes?: number;
+  labelIds?: string[];
+  parentTaskId?: string;
+  depth?: number;
+  type?: 'task' | 'note' | 'event';
+  recurrenceRule?: object | null;
+  orderValue?: number;
+}
+
+/** What the surface a task is typed into would give it; anything typed wins over these. */
+export type TaskPlaceDefaults = Pick<
+  CreateTaskInput,
+  'collectionId' | 'sectionId' | 'parentTaskId' | 'depth' | 'dueDate' | 'priority' | 'type' | 'orderValue'
+>;
+
 export interface Task {
   id: string;
   title: string;
