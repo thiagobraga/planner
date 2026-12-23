@@ -2,10 +2,16 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BoardCard } from '../BoardCard';
 import { useTaskDetailStore } from '../../../stores/taskDetailStore';
+import { useBoardCardStore } from '../../../stores/boardCardStore';
 import { PlannerDragProvider } from '../../../contexts/PlannerDragContext';
 import { DateDisplayContext } from '../../../contexts/DateDisplayContext';
 
 vi.mock('../../../utils/detailPrefetch', () => ({ warmTaskDetail: vi.fn() }));
+
+// The checklist cases read an open card; the caret cases start from the closed default.
+beforeEach(() => {
+  useBoardCardStore.setState({ openIds: new Set(['task-1']) });
+});
 
 describe('BoardCard', () => {
   it.each(['numeric', 'text'] as const)('formats date chips using the %s preference', (format) => {
@@ -17,10 +23,44 @@ describe('BoardCard', () => {
         /></PlannerDragProvider>
       </DateDisplayContext>,
     );
-    const chip = container.querySelector('.board-card-date-chip');
+    const chip = container.querySelector('.task-item-due-date');
     expect(chip).toHaveTextContent(format === 'numeric' ? '8/14/27' : 'Aug 14, 2027');
     expect(chip?.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
-    expect(chip?.querySelector('time')).toHaveAttribute('dateTime', '2027-08-14');
+  });
+
+  it('uses the list chips on the footer: date with time, then tags, also without a date', () => {
+    const task = { id: 'tag-1', title: 'Tagged', priority: 4, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task' as const, labels: [{ id: 'l1', name: 'garden', color: '#3a7d44' }] };
+    const { container, rerender } = render(<PlannerDragProvider><BoardCard task={{ ...task, dueDate: '2027-08-14', dueTime: '14:30' }} subtasks={[]} /></PlannerDragProvider>);
+    const chips = () => [...container.querySelectorAll('footer.board-card-date .ui-meta-chip')].map((chip) => chip.textContent);
+    expect(chips()).toEqual(['8/14/2714:30', '#garden']);
+    rerender(<PlannerDragProvider><BoardCard task={task} subtasks={[]} /></PlannerDragProvider>);
+    expect(chips()).toEqual(['#garden']);
+  });
+
+  it.each([1, 2, 3])('marks priority %i on the card and with the first footer chip', (priority) => {
+    const { container } = render(<PlannerDragProvider><BoardCard
+      task={{ id: 'p-1', title: 'Urgent', priority, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task', dueDate: '2027-08-14', labels: [{ id: 'l1', name: 'garden', color: '#3a7d44' }] }}
+      subtasks={[]}
+    /></PlannerDragProvider>);
+    expect(container.querySelector('.board-card')).toHaveAttribute('data-priority', String(priority));
+    expect([...container.querySelectorAll('footer .ui-meta-chip')].map((chip) => chip.textContent)).toEqual([`!${priority}`, '8/14/27', '#garden']);
+  });
+
+  it('shows the P2 chip in the bright orange, not the darker text shade', () => {
+    render(<PlannerDragProvider><BoardCard
+      task={{ id: 'p-2', title: 'Soon', priority: 2, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task' }}
+      subtasks={[]}
+    /></PlannerDragProvider>);
+    expect(screen.getByText('!2').closest('.ui-meta-chip')).toHaveClass('text-priority-2-bright');
+  });
+
+  it('leaves cards without a priority unmarked', () => {
+    const { container } = render(<PlannerDragProvider><BoardCard
+      task={{ id: 'p-4', title: 'Whenever', priority: 4, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task' }}
+      subtasks={[]}
+    /></PlannerDragProvider>);
+    expect(container.querySelector('.board-card')).not.toHaveAttribute('data-priority');
+    expect(container.querySelector('footer')).toBeNull();
   });
 
   it('opens its task menu from the options button and keyboard', () => {
@@ -85,6 +125,88 @@ describe('BoardCard progress', () => {
   it('shows no progress without actionable subtasks', () => {
     renderCard([sub('n', { type: 'note' })]);
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+  });
+});
+
+describe('BoardCard subtask caret', () => {
+  const sub = (id: string, title: string, patch: Record<string, unknown> = {}) =>
+    ({ id, title, priority: 4, collectionId: 'collection-1', parentTaskId: 'task-1', isCompleted: false, orderValue: 0, type: 'task', ...patch }) as never;
+  const parent = {
+    id: 'task-1', title: 'Ship board', description: 'Cut the release notes', priority: 1, collectionId: 'collection-1',
+    isCompleted: false, orderValue: 0, type: 'task', labels: [{ id: 'label-1', name: 'feature', color: '#7dbfb2' }],
+    progress: { done: 0, total: 2 },
+  } as never;
+  const renderCard = (props: Record<string, unknown> = {}) => render(
+    <PlannerDragProvider>
+      <BoardCard
+        task={parent}
+        subtasks={[sub('a', 'Write tests', { isCompleted: true }), sub('b', 'Run browser')]}
+        progress={{ done: 1, total: 2 }}
+        {...props}
+      />
+    </PlannerDragProvider>,
+  );
+  const caret = () => screen.getByRole('button', { name: /subtasks of Ship board/ });
+
+  beforeEach(() => {
+    useBoardCardStore.setState({ openIds: new Set() });
+  });
+
+  it('starts closed with the title, labels, description and progress, but no subtasks', () => {
+    renderCard();
+    expect(caret()).toHaveAttribute('aria-expanded', 'false');
+    expect(caret()).toHaveAccessibleName('Expand subtasks of Ship board');
+    expect(screen.getByRole('heading', { name: 'Ship board' })).toBeInTheDocument();
+    expect(screen.getByText('feature')).toBeInTheDocument();
+    expect(screen.getByText('Cut the release notes')).toBeInTheDocument();
+    expect(screen.getByText('1 of 2')).toBeInTheDocument();
+    expect(screen.queryByText('Write tests')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Reopen task')).not.toBeInTheDocument();
+  });
+
+  it('keeps the live count after a check, over the older API count of the same leaves', () => {
+    renderCard({ progress: { done: 2, total: 2 } });
+    expect(screen.getByText('2 of 2')).toBeInTheDocument();
+  });
+
+  it('shows the API count when the board lacks some of the leaves', () => {
+    renderCard({ task: { ...(parent as object), progress: { done: 3, total: 5 } } });
+    expect(screen.getByText('3 of 5')).toBeInTheDocument();
+  });
+
+  it('shows the API count without a caret when no subtask is loaded', () => {
+    renderCard({ subtasks: [], progress: { done: 0, total: 0 }, task: { ...(parent as object), progress: { done: 3, total: 4 } } });
+    expect(screen.getByText('3 of 4')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /subtasks of/ })).not.toBeInTheDocument();
+  });
+
+  it('opens and closes the subtask list it controls', () => {
+    renderCard();
+    fireEvent.click(caret());
+    expect(caret()).toHaveAttribute('aria-expanded', 'true');
+    expect(caret()).toHaveAccessibleName('Collapse subtasks of Ship board');
+    const list = document.getElementById(caret().getAttribute('aria-controls') ?? '');
+    expect(list).toContainElement(screen.getByText('Write tests'));
+    expect(list).toContainElement(screen.getByText('Run browser'));
+    expect(screen.getByText('1 of 2')).toBeInTheDocument();
+
+    fireEvent.click(caret());
+    expect(caret()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Write tests')).not.toBeInTheDocument();
+  });
+
+  it('stays open when the card mounts again, as after a drag to another column', () => {
+    const { unmount } = renderCard();
+    fireEvent.click(caret());
+    unmount();
+    renderCard();
+    expect(caret()).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Write tests')).toBeInTheDocument();
+  });
+
+  it('has no caret without subtasks', () => {
+    renderCard({ subtasks: [], progress: undefined, task: { id: 'task-2', title: 'Ship board', priority: 1, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task' } });
+    expect(screen.queryByRole('button', { name: /subtasks of/ })).not.toBeInTheDocument();
   });
 });
 

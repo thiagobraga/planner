@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BoardCard } from '../BoardCard';
 import { PlannerDragProvider } from '../../../contexts/PlannerDragContext';
 import { OPEN_DELAY_MS, useTaskDetailStore } from '../../../stores/taskDetailStore';
+import { useBoardCardStore } from '../../../stores/boardCardStore';
 
 vi.mock('../../../utils/detailPrefetch', () => ({ warmTaskDetail: vi.fn() }));
 
@@ -28,6 +29,7 @@ describe('BoardCard: opening details', () => {
     vi.useFakeTimers();
     open.mockClear();
     useTaskDetailStore.setState({ taskId: null, navigator: { open, close: vi.fn() }, origin: null, leaveGuard: null });
+    useBoardCardStore.setState({ openIds: new Set(['card-1']) });
   });
 
   afterEach(() => vi.useRealTimers());
@@ -65,6 +67,17 @@ describe('BoardCard: opening details', () => {
     fireEvent.click(screen.getByText('Ship board'), { ctrlKey: true });
     settle();
     expect(onTaskContextMenu).toHaveBeenCalledTimes(1);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('toggles the subtasks from the caret without opening details', () => {
+    renderCard();
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse subtasks of Ship board' }));
+    settle();
+    expect(screen.queryByText('Write tests')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Expand subtasks of Ship board' }));
+    settle();
+    expect(screen.getByText('Write tests')).toBeInTheDocument();
     expect(open).not.toHaveBeenCalled();
   });
 

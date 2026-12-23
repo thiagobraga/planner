@@ -9,11 +9,12 @@ Route files are in `api/src/routes/`, aggregated by `routes/index.ts`; `/auth` i
 Non-obvious routes:
 
 - `POST /tasks/:id/complete`, `/reopen` and `/postpone` (recurring tasks: skip to the next occurrence); `PATCH /tasks/:id/reorder`.
-- `GET /tasks/:id`: the task, its ancestors (root first) and all descendants, completed included.
+- `GET /tasks/:id`: the task with its times, recurrence and labels; its collection (name, color) and section; its ancestors (root first) and all descendants, completed included.
 - `GET/PUT /tasks/:id/document`: `PUT { content, baseRevision }`.
 - `POST /imports/markdown/preview` and `/imports/markdown`; `DELETE /imports/:manifestId` undoes an import.
 - `GET /daily/:from/:to`: `YYYY-MM-DD`, max 42 days; overdue plus one entry per day.
 - `GET /views/inbox` and `/views/collection/:id`.
+- Board requests (`?columns=`) on these views and on Daily give each row `progress`: done and total leaf tasks below it, completed included.
 - `GET /activity?collection_id=&cursor=&token_id=&source=token`.
 - `POST /mcp`: API or OAuth token; stateless Streamable HTTP MCP; 2 MB body, 600/min per credential.
 - Session only: `/account` (`GET /account/export`, `DELETE /account`), `/api-tokens`, `/oauth/requests/:id[/decision]`, `/oauth/grants`. Session and admin only: `/admin/users`, `/admin/stats`.

@@ -1,4 +1,5 @@
 import pool from "../db/pool.js";
+import type { LeafProgress } from "../types/columnPage.js";
 import type { TaskRow } from "../types/task.js";
 
 // Guards both walks against a corrupt parent cycle; real nesting is far shallower.
@@ -23,6 +24,8 @@ export type DetailItemRow = Pick<
 
 export interface TaskDetailMetaRow {
   collection_name: string;
+  collection_color: string;
+  section_name: string | null;
   status_name: string | null;
   status_color: string | null;
 }
@@ -71,13 +74,39 @@ export async function findTaskDescendants(taskId: string, collectionId: string):
 export async function findTaskDetailMeta(
   collectionId: string,
   statusId: string | null,
+  sectionId: string | null,
 ): Promise<TaskDetailMetaRow | undefined> {
   const result = await pool.query<TaskDetailMetaRow>(
-    `SELECT c.name AS collection_name, s.name AS status_name, s.color AS status_color
+    `SELECT c.name AS collection_name, c.color AS collection_color, sec.name AS section_name,
+            s.name AS status_name, s.color AS status_color
      FROM collections c
      LEFT JOIN task_statuses s ON s.id = $2 AND s.collection_id = c.id
+     LEFT JOIN sections sec ON sec.id = $3 AND sec.collection_id = c.id
      WHERE c.id = $1`,
-    [collectionId, statusId],
+    [collectionId, statusId, sectionId],
   );
   return result.rows[0];
+}
+
+/** A leaf is a task with no task children; notes never count. Roots with no leaves are left out. */
+export async function findLeafProgress(rootIds: string[]): Promise<Map<string, LeafProgress>> {
+  const result = await pool.query<LeafProgress & { root_id: string }>(
+    `WITH RECURSIVE tree AS (
+       SELECT t.id AS root_id, t.id, t.collection_id, 0 AS hops, ARRAY[t.id] AS visited
+       FROM tasks t
+       WHERE t.id = ANY($1::uuid[])
+       UNION ALL
+       SELECT tree.root_id, t.id, t.collection_id, tree.hops + 1, tree.visited || t.id
+       FROM tasks t JOIN tree ON t.parent_task_id = tree.id
+       WHERE t.collection_id = tree.collection_id AND tree.hops < $2 AND NOT (t.id = ANY(tree.visited))
+     )
+     SELECT tree.root_id, COUNT(*) FILTER (WHERE t.is_completed)::int AS done, COUNT(*)::int AS total
+     FROM tree JOIN tasks t ON t.id = tree.id
+     WHERE tree.hops > 0
+       AND t.type = 'task'
+       AND NOT EXISTS (SELECT 1 FROM tasks c WHERE c.parent_task_id = t.id AND c.type = 'task')
+     GROUP BY tree.root_id`,
+    [rootIds, MAX_HOPS],
+  );
+  return new Map(result.rows.map((row) => [row.root_id, { done: row.done, total: row.total }]));
 }

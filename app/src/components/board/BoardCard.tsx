@@ -1,4 +1,4 @@
-import { CalendarDays, Check, MoreHorizontal } from 'lucide-react';
+import { Check, MoreHorizontal } from 'lucide-react';
 import { useContext } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -12,11 +12,15 @@ import { cancelPendingOpen, handleRowClick, openTaskDetails, useTaskDetailStore 
 import { isNativeContextMenu, isTouchContextMenu } from '../../utils/contextMenu';
 import { DateDisplayContext } from '../../contexts/DateDisplayContext';
 import { formatDueDate } from '../../utils/formatDueDate';
+import { scheduleTimeText } from '../../utils/taskTime';
+import { LabelChips, PriorityChip, ScheduleChip } from '../TaskItemMeta';
+import { TaskMetaChip } from '../ui/Chip';
 
 export function BoardCard({ task, subtasks, containerId = '', subtreeIds, progress, childCounts, onToggle, hideDueDate, onTaskContextMenu }: BoardCardProps) {
   const { locale, t } = useI18n();
   const dateFormat = useContext(DateDisplayContext);
   const cardDate = (task.completedAt ?? (!hideDueDate ? task.dueDate : null))?.slice(0, 10);
+  const markedPriority = task.priority >= 1 && task.priority <= 3 ? task.priority : undefined;
   const selected = useTaskDetailStore((state) => state.taskId === task.id);
   const dragData: TaskDragData = {
     kind: 'task',
@@ -40,6 +44,7 @@ export function BoardCard({ task, subtasks, containerId = '', subtreeIds, progre
       {...listeners}
       className={`board-card ${isDragging ? 'is-dragging' : ''} ${selected ? 'is-selected' : ''}`}
       data-card-id={task.id}
+      data-priority={markedPriority}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       onContextMenu={(event) => {
         if (isNativeContextMenu(event)) return;
@@ -104,27 +109,20 @@ export function BoardCard({ task, subtasks, containerId = '', subtreeIds, progre
         ><MoreHorizontal size={16} /></button>}
       </div>
 
-      {task.labels && task.labels.length > 0 && (
-        <div className="board-card-labels">
-          {task.labels.map((label) => (
-            <span key={label.id} className="board-card-chip" style={{ borderColor: label.color }}>
-              <span aria-hidden="true" style={{ backgroundColor: label.color }} />
-              {label.name}
-            </span>
-          ))}
-        </div>
-      )}
-
       {task.description && <p className="board-card-description">{task.description}</p>}
 
       <BoardCardChecklist parentTask={task} tasks={subtasks} progress={progress} childCounts={childCounts} onToggle={onToggle} />
 
-      {cardDate && (
+      {(cardDate || scheduleTimeText(task) || markedPriority || Boolean(task.labels?.length)) && (
         <footer className="board-card-date">
-          <span className="board-card-date-chip">
-            {task.completedAt ? <Check size={12} aria-hidden="true" /> : <CalendarDays size={12} aria-hidden="true" />}
-            <time dateTime={cardDate}>{formatDueDate(cardDate, locale, dateFormat)}</time>
-          </span>
+          {markedPriority && <PriorityChip priority={markedPriority} />}
+          {task.completedAt ? (
+            <TaskMetaChip primaryClassName="task-item-due-date">
+              <Check size={12} aria-hidden="true" />
+              {formatDueDate(cardDate!, locale, dateFormat)}
+            </TaskMetaChip>
+          ) : <ScheduleChip date={cardDate} task={task} />}
+          {task.labels && task.labels.length > 0 && <LabelChips labels={task.labels} />}
         </footer>
       )}
     </article>

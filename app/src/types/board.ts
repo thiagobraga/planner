@@ -208,3 +208,9 @@ export interface UseBoardColumnDragResult {
   openDeleteColumn: (columnId: string) => void;
   closeDeleteColumn: () => void;
 }
+
+export interface BoardCardState {
+  /** Cards showing their subtask list. */
+  openIds: ReadonlySet<string>;
+  toggleOpen: (taskId: string) => void;
+}

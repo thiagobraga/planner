@@ -34,8 +34,9 @@ test('an imported plan shows five subtasks on its card and the full tree in Only
     await openBoard(page, collection.id);
     const card = page.locator(`[data-card-id="${imported.rootTaskId}"]`);
     await expect(card.getByRole('heading', { name: title })).toBeVisible();
-    await expect(card.locator('.board-card-checklist-row')).toHaveCount(5);
     await expect(card.getByText('1 of 6')).toBeVisible();
+    await card.getByRole('button', { name: `Expand subtasks of ${title}` }).click();
+    await expect(card.locator('.board-card-checklist-row')).toHaveCount(5);
 
     await card.getByRole('button', { name: 'Show all 6 subtasks' }).click();
     const panel = page.getByRole('complementary', { name: 'Task details' });

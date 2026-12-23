@@ -106,7 +106,7 @@ export const englishCatalog = {
   'search.minimum': 'Type at least 2 characters to search…',
   'search.tasks': 'Tasks',
   'search.collections': 'Collections',
-  'search.labels': 'Labels',
+  'search.labels': 'Tags',
   'search.navigate': '↑↓ navigate',
   'search.select': '↵ select',
   'search.closeHint': 'Esc close',

@@ -2,7 +2,7 @@ import { findDailyTasks } from "../repositories/dailyRepository.js";
 import { AppError } from "../utils/AppError.js";
 import type { DailyView, ViewOptions } from "../types/daily.js";
 import { addDaysISO, formatTask, getViewPreferences } from "./viewService.js";
-import { isoDay, pageDailyTasks } from "./columnViews.js";
+import { isoDay, pageDailyTasks, withLeafProgress } from "./columnViews.js";
 
 /** Covers the month grid: six weeks. */
 export const MAX_DAILY_RANGE_DAYS = 42;
@@ -56,7 +56,7 @@ export async function getDailyView(
   const all = rows.map(formatTask);
   const page = options.columns ? pageDailyTasks(all, options.columns, settings.todayDate) : undefined;
 
-  for (const task of page?.rows ?? all) {
+  for (const task of page ? await withLeafProgress(page.rows) : all) {
     const date = isoDay(task.dueDate);
     if (date < settings.todayDate) overdue.push(task);
     byDate.get(date)?.push(task);

@@ -272,34 +272,29 @@
 .detail-properties dl {
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr);
-  gap: 6px 0;
   margin: 0;
   font-size: 13px;
-  line-height: 18px;
-}
-
-.detail-properties dl + dl {
-  margin-block-start: 6px;
+  line-height: 24px;
 }
 
 .detail-properties dt {
   color: var(--color-ink-light);
 }
 
+/* A flex row, like the list's meta row, so 24px chips sit on the line instead of stretching it. */
 .detail-properties dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
   margin: 0;
   min-width: 0;
+  min-height: 24px;
   color: var(--color-ink);
 }
 
-.detail-status-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 8px;
-  border-radius: 8px;
+.detail-status-chip .ui-meta-chip > span {
   background: color-mix(in srgb, var(--status-color, var(--color-border-subtle)) 32%, var(--planner-page-bg));
-  font-size: 12px;
-  line-height: 18px;
 }
 
 .detail-text-button {
@@ -317,20 +312,6 @@
 
 .detail-text-button:hover {
   color: var(--color-ink);
-}
-
-/* "More properties" sits in the value column, under the values it extends. */
-.detail-properties > .detail-text-button {
-  margin-block-start: 6px;
-  margin-inline-start: 96px;
-  color: var(--color-accent-text);
-  line-height: 18px;
-  text-decoration: none;
-}
-
-.detail-properties > .detail-text-button:hover {
-  color: var(--color-accent-text);
-  text-decoration: underline;
 }
 
 .detail-button {

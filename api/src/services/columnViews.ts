@@ -1,6 +1,7 @@
 import { AppError } from "../utils/AppError.js";
+import { findLeafProgress } from "../repositories/taskDetailRepository.js";
 import { pageColumns } from "./columnPage.js";
-import type { BoardPageTask, ColumnGroupBy, ColumnRequest } from "../types/columnPage.js";
+import type { BoardPageTask, ColumnGroupBy, ColumnRequest, LeafProgress } from "../types/columnPage.js";
 
 // Column ids are the client's own: see buildColumnId and slotTaskIntoColumn in app/src/utils.
 const LIMIT_ENTRY = /^((?:status|section|priority|day):[A-Za-z0-9-]{1,64}|migrate)=(\d{1,5})$/;
@@ -74,4 +75,10 @@ export function pageDailyTasks<T extends BoardPageTask>(tasks: T[], request: Col
       return task.isCompleted ? null : "migrate";
     },
   });
+}
+
+/** Board rows carry their leaf progress, so a card can show its bar without its subtree. */
+export async function withLeafProgress<T extends { id: string }>(rows: T[]): Promise<Array<T & { progress: LeafProgress }>> {
+  const progress = await findLeafProgress(rows.map((row) => row.id));
+  return rows.map((row) => ({ ...row, progress: progress.get(row.id) ?? { done: 0, total: 0 } }));
 }

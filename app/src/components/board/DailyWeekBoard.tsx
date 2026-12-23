@@ -11,6 +11,7 @@ function toApiTask(task: Task): ApiTask {
     id: task.id,
     title: task.title,
     description: task.description,
+    progress: task.progress,
     priority: task.priority,
     collectionId: task.collectionId ?? '',
     sectionId: task.sectionId,

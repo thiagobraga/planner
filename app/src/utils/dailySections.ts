@@ -36,6 +36,8 @@ export function apiToTask(t: ApiTask): Task {
   return {
     id: t.id,
     title: t.title,
+    description: t.description,
+    progress: t.progress,
     priority: t.priority,
     isCompleted: t.isCompleted,
     orderValue: t.orderValue,

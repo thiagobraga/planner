@@ -60,6 +60,11 @@
   height: 12px;
 }
 
+/* Centered on the first line of a 14px x 1.5 row title plus its 2px padding. */
+.detail-check--small {
+  height: 25px;
+}
+
 .detail-check:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
@@ -77,14 +82,16 @@
 
 .detail-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   min-height: 28px;
 }
 
 .detail-row-marker {
   display: inline-flex;
+  height: 25px;
   width: 12px;
+  align-items: center;
   justify-content: center;
   color: var(--color-ink-light);
   font-size: 12px;
@@ -113,6 +120,7 @@
   flex: none;
   margin-inline-start: auto;
   font-size: 11px;
+  line-height: 25px;
   color: var(--color-ink-light);
 }
 
@@ -127,6 +135,11 @@
 
 .detail-section--compact .detail-row-title {
   font-size: 13px;
+}
+
+.detail-section--compact .detail-check--small,
+.detail-section--compact .detail-row-marker {
+  height: 23px;
 }
 
 .detail-section--ruled {

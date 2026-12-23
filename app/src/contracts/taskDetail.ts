@@ -18,8 +18,42 @@ export interface TaskDetailItem {
   depth: number;
 }
 
-/** Collection label for the task in the detail panel. */
+/** Mirrors the stored recurrence rule; 0=Sun ... 6=Sat in `weekdays`. */
+export interface TaskDetailRecurrence {
+  type: 'daily' | 'weekly' | 'monthly' | 'yearly';
+  interval: number;
+  weekdays?: number[];
+  dayOfMonth?: number;
+  month?: number;
+  fromCompletion?: boolean;
+  until?: string;
+}
+
+export interface TaskDetailLabel {
+  id: string;
+  name: string;
+  color: string;
+}
+
+/** The open task: an entry plus what its chips show, which subtasks leave out. */
+export interface TaskDetailTask extends TaskDetailItem {
+  /** HH:MM wall-clock times; `endTime` is derived from the duration. */
+  dueTime: string | null;
+  endTime: string | null;
+  durationMinutes: number | null;
+  deadlineTime: string | null;
+  recurrenceRule: TaskDetailRecurrence | null;
+  labels: TaskDetailLabel[];
+}
+
+/** Collection chip for the task in the detail panel. */
 export interface TaskDetailCollection {
+  id: string;
+  name: string;
+  color: string;
+}
+
+export interface TaskDetailSection {
   id: string;
   name: string;
 }
@@ -41,8 +75,9 @@ export interface TaskDetailClaim {
 
 /** GET /tasks/:id: the entry, its ancestors root first, and every descendant in order. */
 export interface TaskDetailDto {
-  task: TaskDetailItem;
+  task: TaskDetailTask;
   collection: TaskDetailCollection;
+  section: TaskDetailSection | null;
   status: TaskDetailStatus | null;
   ancestors: Array<{ id: string; title: string }>;
   descendants: TaskDetailItem[];

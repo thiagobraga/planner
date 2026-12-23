@@ -11,6 +11,16 @@ export function formatTimeWindow(start: string, end: string | null | undefined):
   return end ? `${start}-${end}` : start;
 }
 
+/** The time part of a schedule chip: the time window, or the duration when there is no time. */
+export function scheduleTimeText(task: {
+  dueTime?: string | null;
+  endTime?: string | null;
+  durationMinutes?: number | null;
+}): string | null {
+  if (task.dueTime) return formatTimeWindow(task.dueTime, task.endTime);
+  return task.durationMinutes ? formatDuration(task.durationMinutes) : null;
+}
+
 export function scheduleFieldsFromApi(t: ApiScheduleFields): Required<ApiScheduleFields> {
   return {
     dueTime: t.dueTime ?? null,
