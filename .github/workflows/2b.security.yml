@@ -184,11 +184,18 @@ jobs:
         run: |
           count=$(jq '[.runs[].results[]?] | length' trivy-infra.sarif)
           printf '### %s\n\nHIGH/CRITICAL findings: %s\n' "$IMAGE" "$count" >> "$GITHUB_STEP_SUMMARY"
+      # A tag in the category would leave the old version's alerts open after every image bump.
+      - name: Name the scan category
+        id: category
+        if: always()
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: echo "name=infra-${IMAGE%:*}" >> "$GITHUB_OUTPUT"
       - uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         if: always() && github.actor != 'dependabot[bot]'
         with:
           sarif_file: trivy-infra.sarif
-          category: infra-${{ matrix.image }}
+          category: ${{ steps.category.outputs.name }}
 
   # Built api, app and site images are scanned in 2c.container.yml for PRs.
   # The app and API release images are scanned again in 4.deploy.yml.
