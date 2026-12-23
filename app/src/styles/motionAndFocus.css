@@ -21,10 +21,18 @@
   pointer-events: none;
 }
 
+/* A wrapped placeholder would make the field shrink on the first key. */
+.natural-input-field:empty {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .habit-name-input::placeholder {
   color: var(--color-ink-lighter);
 }
 
+.natural-input-field:focus-visible,
 .task-add-input:focus-visible {
   outline: none;
 }
