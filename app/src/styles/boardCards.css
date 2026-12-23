@@ -10,7 +10,7 @@
   border-radius: 3px;
   --board-card-fill: var(--planner-card-bg);
   background: var(--board-card-fill);
-  --board-card-border: color-mix(in srgb, var(--color-border-subtle) 50%, transparent);
+  --board-card-border: color-mix(in srgb, var(--color-ink) 8%, var(--board-card-fill));
   box-shadow: inset 0 0 0 1px var(--board-card-border);
   box-sizing: border-box;
 }
@@ -22,10 +22,11 @@
 
 .board-card[data-priority='1'] { --card-priority-color: var(--color-danger); }
 .board-card[data-priority='2'] { --card-priority-color: var(--color-priority-2-bright); }
-.board-card[data-priority='3'] { --card-priority-color: var(--color-priority-3); }
+.board-card[data-priority='3'] { --card-priority-color: var(--palette-info-500); }
 
 .board-card[data-priority] {
   --board-card-fill: color-mix(in srgb, var(--card-priority-color) 8%, var(--planner-card-bg));
+  --board-card-border: color-mix(in srgb, var(--card-priority-color) 24%, var(--planner-card-bg));
 }
 
 .board-card[data-priority].is-selected {
