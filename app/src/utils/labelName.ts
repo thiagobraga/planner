@@ -7,6 +7,11 @@ export function toLabelName(typed: string): string {
   return stripAccents(typed).replaceAll('-', '_');
 }
 
+/** Names with the same key are one label. */
+export function labelKey(name: string): string {
+  return toLabelName(name).toLowerCase();
+}
+
 export function isSameLabel(a: string, b: string): boolean {
-  return toLabelName(a).toLowerCase() === toLabelName(b).toLowerCase();
+  return labelKey(a) === labelKey(b);
 }

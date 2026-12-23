@@ -167,6 +167,16 @@ describe('createTaskFromDraft', () => {
     expect(sentTask().labelIds).toEqual(['label-9']);
   });
 
+  it('creates one label for two tasks typed in a row', async () => {
+    await Promise.all([
+      createTaskFromDraft(draft({ newTagNames: ['Errand'] })),
+      createTaskFromDraft(draft({ newTagNames: ['errand'] })),
+    ]);
+
+    expect(apiCreateLabel).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(apiCreateTask).mock.calls.map(([{ labelIds }]) => labelIds)).toEqual([['id-Errand'], ['id-Errand']]);
+  });
+
   it('creates no task when a label cannot be created', async () => {
     const failure = new ApiError({ message: 'down', code: 'HTTP_ERROR', status: 500 });
     vi.mocked(apiCreateLabel).mockRejectedValueOnce(failure);

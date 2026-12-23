@@ -1,14 +1,15 @@
 import type { LabelSummary } from '../types/api';
 import type { NaturalInputSubmission } from '../types/naturalInput';
-import { isSameLabel, toLabelName } from '../utils/labelName';
+import { isSameLabel, labelKey, toLabelName } from '../utils/labelName';
 import { apiCreateLabel, fetchLabels, LABELS_KEY } from './labels';
 import { queryClient } from './queryClient';
+import { shareCalls } from './shareCalls';
 import { ApiError } from './transport';
 
 /** The colour the MCP `create_label` tool gives a label created without one. */
 const NEW_LABEL_COLOR = '#adb9c1';
 
-async function createLabel(typedName: string): Promise<LabelSummary> {
+const createLabel = shareCalls(async (typedName: string): Promise<LabelSummary> => {
   try {
     const label = await apiCreateLabel({ name: toLabelName(typedName), color: NEW_LABEL_COLOR });
     queryClient.setQueryData<LabelSummary[]>(LABELS_KEY, (known) => known && [...known, label]);
@@ -20,7 +21,7 @@ async function createLabel(typedName: string): Promise<LabelSummary> {
     if (!existing) throw err;
     return existing;
   }
-}
+}, labelKey);
 
 /** Ids of every typed tag, once the new ones are created. */
 export async function createTypedLabels({
