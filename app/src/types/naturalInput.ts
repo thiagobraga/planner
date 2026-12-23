@@ -1,4 +1,5 @@
 import type { Locale } from './i18n';
+import type { CreateTaskInput } from './task';
 
 export type NaturalInputKind = 'date' | 'time' | 'duration' | 'deadline' | 'collection' | 'tag' | 'priority' | 'repeat';
 
@@ -42,4 +43,32 @@ export interface NaturalInputContext {
   today: Date;
   collectionNames: string[];
   dismissed: NaturalInputDismissal[];
+}
+
+export interface NaturalInputSubmission
+  extends Pick<
+    CreateTaskInput,
+    | 'title'
+    | 'priority'
+    | 'collectionId'
+    | 'dueDate'
+    | 'dueTime'
+    | 'durationMinutes'
+    | 'deadlineDate'
+    | 'deadlineTime'
+    | 'recurrenceRule'
+  > {
+  /** Today, set instead of `dueDate` when only a time was typed: the place's own date comes first. */
+  impliedDueDate?: string;
+  labelIds: string[];
+  newTagNames: string[];
+}
+
+export interface NaturalInputDraft {
+  text: string;
+  setText: (text: string) => void;
+  parse: NaturalInputParse;
+  dismiss: (span: NaturalInputDismissal) => void;
+  reset: () => void;
+  submission: () => NaturalInputSubmission;
 }
