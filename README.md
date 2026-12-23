@@ -188,7 +188,6 @@ The cluster's `.planner-upgrade-ready` guard remains required to prevent startup
 │   └── 📄 dependabot.yml         # weekly dependency updates
 ├── 📁 .claude/                   # Claude Code agents, commands and skills for this repo
 ├── 📁 .hooks/                    # versioned git hooks (pre-commit, pre-push)
-├── 📁 .specs/                    # feature specs: plan.md (what) and task.md (how) per change
 ├── 📄 CLAUDE.md                  # rules for AI agents; AGENTS.md, GEMINI.md and copilot-instructions.md symlink to it
 ├── 📄 DESIGN.md                  # design system: palette, typography, spacing
 ├── 📄 compose.yml                # dev stack: api, app, site, Postgres, Redis, pgAdmin
@@ -262,7 +261,7 @@ Plans and progress live in Planner, not in private agent todo lists. One loop pe
 
 ```bash
 PLANNER_URL=https://planner.local PLANNER_API_TOKEN=plnr_xxxxxxxx \
-  node api/scripts/planner-import.mjs --collection Work --completed .specs/completed/*
+  node api/scripts/planner-import.mjs --collection Work --completed path/to/specs/*
 ```
 
 It reads only `plan.md` and `task.md`, and running it again adds nothing.

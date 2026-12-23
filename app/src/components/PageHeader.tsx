@@ -2,7 +2,7 @@ import type { PageHeaderProps } from '../types/widgets';
 
 // De-dups the header markup every page (Daily/Monthly/Habits/Inbox/Collections)
 // repeated verbatim. Wraps the current, already-settled CSS classes as-is -
-// no positioning/CSS changes - see .specs/2026-08-14-page-header-button-group.
+// no positioning/CSS changes.
 export function PageHeader({ title, toolbar, actions, afterTitle, titleClassName = '', titleAriaLabel, className = '' }: PageHeaderProps) {
   if (actions) {
     return (
