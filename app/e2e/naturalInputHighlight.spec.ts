@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, STORAGE_STATE_PATH, test } from './fixtures/api';
+import type { Preferences } from '../src/types/api';
 
 test.use({ storageState: STORAGE_STATE_PATH });
 
@@ -27,6 +28,17 @@ function largestOffset(page: Page): Promise<number> {
     return Math.max(...typed.map((rect, i) => Math.max(Math.abs(rect.left - tint[i].left), Math.abs(rect.top - tint[i].top))));
   });
 }
+
+// The Playwright user is shared by every spec, so the font this one changes must not leak.
+let originalFont: Preferences['font'];
+
+test.beforeEach(async ({ api }) => {
+  originalFont = (await api.get<Preferences>('/preferences')).font;
+});
+
+test.afterEach(async ({ api }) => {
+  await api.patch('/preferences', { font: originalFont });
+});
 
 for (const font of ['lora', 'playpen', 'hubballi']) {
   test(`the tint sits behind the recognised words in ${font}, also when they wrap`, async ({ api, page }) => {
