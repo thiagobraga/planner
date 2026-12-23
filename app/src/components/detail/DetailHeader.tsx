@@ -1,10 +1,12 @@
-import { useRef, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ChevronLeft, X } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import { closeTaskDetails, openTaskDetails } from '../../stores/taskDetailStore';
+import { DetailTitle } from './DetailTitle';
 import { TaskCheck } from './TaskCheck';
 import type { TaskDetailDto } from '../../contracts/taskDetail';
 import type { DetailLayout, DetailMode } from '../../types/detail';
+import type { NaturalInputSubmission } from '../../types/naturalInput';
 
 interface DetailHeaderProps {
   detail: TaskDetailDto;
@@ -13,30 +15,15 @@ interface DetailHeaderProps {
   onModeChange: (mode: DetailMode) => void;
   saveState: ReactNode;
   progress: { done: number; total: number };
-  onRename: (title: string) => void;
+  onSaveTitle: (submission: NaturalInputSubmission) => Promise<unknown>;
   onToggle: () => void;
   titleId?: string;
 }
 
-export function DetailHeader({ detail, layout, mode, onModeChange, saveState, progress, onRename, onToggle, titleId }: DetailHeaderProps) {
+export function DetailHeader({ detail, layout, mode, onModeChange, saveState, progress, onSaveTitle, onToggle, titleId }: DetailHeaderProps) {
   const { t } = useI18n();
   const { task, ancestors } = detail;
-  // null while not editing, so a rename from elsewhere shows through.
-  const [draftTitle, setDraftTitle] = useState<string | null>(null);
-  const skipCommitRef = useRef(false);
-  const title = draftTitle ?? task.title;
   const parent = ancestors.at(-1);
-
-  const commit = () => {
-    if (skipCommitRef.current) {
-      skipCommitRef.current = false;
-      setDraftTitle(null);
-      return;
-    }
-    const next = title.trim();
-    if (next && next !== task.title) onRename(next);
-    setDraftTitle(null);
-  };
 
   return (
     <header className="detail-header">
@@ -67,30 +54,7 @@ export function DetailHeader({ detail, layout, mode, onModeChange, saveState, pr
           <TaskCheck checked={task.isCompleted} label={task.title} size="large" onToggle={onToggle} />
         )}
         <h2 id={titleId} className="sr-only">{task.title}</h2>
-        <textarea
-          className={`detail-title ${task.isCompleted ? 'is-complete' : ''}`}
-          aria-label={t('detail.titleLabel')}
-          rows={1}
-          value={title}
-          maxLength={500}
-          onChange={(event) => {
-            skipCommitRef.current = false;
-            setDraftTitle(event.target.value.replace(/\n/g, ' '));
-          }}
-          onBlur={commit}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              event.currentTarget.blur();
-            } else if (event.key === 'Escape' && draftTitle !== null) {
-              event.preventDefault();
-              event.stopPropagation();
-              skipCommitRef.current = true;
-              setDraftTitle(null);
-              event.currentTarget.blur();
-            }
-          }}
-        />
+        <DetailTitle task={task} onSave={onSaveTitle} />
       </div>
 
       <div className="detail-mode-row">

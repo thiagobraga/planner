@@ -190,7 +190,7 @@ describe('TaskDetailPanel', () => {
     act(() => openTaskDetails(ROOT, { origin: row }));
 
     const panel = await loadedPanel();
-    expect(within(panel).getByRole('textbox', { name: 'Title' })).toHaveValue('Plan the slice');
+    expect(within(panel).getByRole('textbox', { name: 'Title' })).toHaveTextContent('Plan the slice');
     const properties = within(panel).getByRole('region', { name: 'Properties' });
     const bar = within(properties).getByRole('progressbar', { name: 'Progress' });
     expect(bar).toHaveAttribute('aria-valuenow', '1');
@@ -209,11 +209,12 @@ describe('TaskDetailPanel', () => {
     const panel = await loadedPanel();
     const titleInput = within(panel).getByRole('textbox', { name: 'Title' });
 
-    fireEvent.change(titleInput, { target: { value: 'Accidental edit' } });
-    expect(titleInput).toHaveValue('Accidental edit');
+    act(() => titleInput.focus());
+    typeText(titleInput, 'Accidental edit');
+    expect(within(panel).getByRole('textbox', { name: 'Title' })).toHaveTextContent('Accidental edit');
     fireEvent.keyDown(titleInput, { key: 'Escape' });
 
-    expect(titleInput).toHaveValue('Plan the slice');
+    expect(within(panel).getByRole('textbox', { name: 'Title' })).toHaveTextContent('Plan the slice');
     expect(patchCalls).toHaveLength(0);
   });
 
@@ -310,7 +311,7 @@ describe('TaskDetailPanel', () => {
 
     it('saves every typed field under the open task', async () => {
       const { panel, editor, input } = await openComposer();
-      typeText(input, 'pay rent tomorrow #work !!');
+      typeText(input, 'pay rent tomorrow @work !!');
       await waitFor(() => expect(within(panel).getByRole('group', { name: 'Recognized in the text' })).toHaveTextContent('Work'));
       fireEvent.keyDown(input, { key: 'Enter' });
 
@@ -320,7 +321,7 @@ describe('TaskDetailPanel', () => {
 
     it('leaves the text alone when a typed collection takes the task away', async () => {
       const { panel, editor, input } = await openComposer();
-      typeText(input, 'pay rent tomorrow #home !!');
+      typeText(input, 'pay rent tomorrow @home !!');
       await waitFor(() => expect(within(panel).getByRole('group', { name: 'Recognized in the text' })).toHaveTextContent('Home'));
       fireEvent.keyDown(input, { key: 'Enter' });
 
@@ -398,11 +399,11 @@ describe('TaskDetailPanel', () => {
     await screen.findByRole('textbox', { name: 'Description' });
     fireEvent.click(within(panel).getByRole('button', { name: 'Open Write tests' }));
 
-    await waitFor(() => expect(within(panel).getByRole('textbox', { name: 'Title' })).toHaveValue('Write tests'));
+    await waitFor(() => expect(within(panel).getByRole('textbox', { name: 'Title' })).toHaveTextContent('Write tests'));
     await screen.findByRole('textbox', { name: 'Description' });
     const crumbs = within(panel).getByRole('navigation', { name: 'Parent tasks' });
     fireEvent.click(within(crumbs).getByRole('button', { name: 'Plan the slice' }));
-    await waitFor(() => expect(within(panel).getByRole('textbox', { name: 'Title' })).toHaveValue('Plan the slice'));
+    await waitFor(() => expect(within(panel).getByRole('textbox', { name: 'Title' })).toHaveTextContent('Plan the slice'));
     await screen.findByRole('textbox', { name: 'Description' });
   });
 
@@ -486,7 +487,7 @@ describe('TaskDetailPanel', () => {
     expect(within(panel).getByText('In progress').closest('.ui-meta-chip')).toBeInTheDocument();
 
     fireEvent.click(within(panel).getByRole('button', { name: 'Open Write tests' }));
-    await waitFor(() => expect(within(panel).getByRole('textbox', { name: 'Title' })).toHaveValue('Write tests'));
+    await waitFor(() => expect(within(panel).getByRole('textbox', { name: 'Title' })).toHaveTextContent('Write tests'));
     await screen.findByRole('textbox', { name: 'Description' });
 
     const requestedUrls = vi.mocked(fetch).mock.calls.map(([url]) => String(url));

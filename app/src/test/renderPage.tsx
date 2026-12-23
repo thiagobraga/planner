@@ -1,5 +1,6 @@
 import { act, fireEvent, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router';
+import { TaskDetailHost } from '../components/detail/TaskDetailHost';
 import { PlannerDragProvider } from '../contexts/PlannerDragContext';
 import { CollectionsPage } from '../pages/CollectionsPage';
 import { DailyRoute } from '../pages/DailyRoutes';
@@ -24,6 +25,7 @@ export async function openPage(path: string) {
         <Route path="/collection/:id" element={<CollectionsPage />} />
         <Route path="/daily/:view" element={<DailyRoute />} />
       </Routes>
+      <TaskDetailHost />
     </PlannerDragProvider>,
     client,
     [path],

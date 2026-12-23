@@ -153,22 +153,13 @@
 }
 
 .detail-title {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
   color: var(--color-ink);
-  font: inherit;
   font-size: 20px;
   font-weight: 600;
   line-height: 1.35;
-  resize: none;
-  field-sizing: content;
-  outline: none;
 }
 
-.detail-title:focus-visible {
+.detail-title:focus-within {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
   border-radius: 2px;
