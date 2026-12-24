@@ -5,10 +5,10 @@
 # `run` needs only flock. The other subcommands use BullMQ and start its Redis and
 # worker when they need them.
 
-QUEUE_DIR="$(dirname "$SELF")/scripts/queue"
+QUEUE_DIR="$(dirname "$SELF")/infra/scripts/dev/queue"
 QUEUE_COMPOSE=(docker compose -p "${PLANNER_QUEUE_PROJECT:-planner-queue}" -f "$QUEUE_DIR/compose.yml")
 
-# shellcheck source=scripts/queue/lock.sh
+# shellcheck source=infra/scripts/dev/queue/lock.sh
 . "$QUEUE_DIR/lock.sh"
 
 # usage_queue: print the queue help text.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # List the N biggest project files by line count, largest first.
 #
-# Usage: scripts/biggest-files.sh [N]
+# Usage: infra/scripts/dev/biggest-files.sh [N]
 #   N defaults to 20.
 #
 # Only lists project files: tracked files plus untracked files that are
@@ -10,7 +10,7 @@
 set -euo pipefail
 
 N="${1:-20}"
-[[ "$N" =~ ^[0-9]+$ ]] && [ "$N" -gt 0 ] || { echo "Usage: scripts/biggest-files.sh [N] (positive integer)" >&2; exit 1; }
+[[ "$N" =~ ^[0-9]+$ ]] && [ "$N" -gt 0 ] || { echo "Usage: infra/scripts/dev/biggest-files.sh [N] (positive integer)" >&2; exit 1; }
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
 

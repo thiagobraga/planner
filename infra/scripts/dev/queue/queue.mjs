@@ -1,4 +1,4 @@
-// BullMQ side of `planner queue`. Called by scripts/planner-queue.sh, which starts Redis first.
+// BullMQ side of `planner queue`. Called by infra/scripts/dev/planner-queue.sh, which starts Redis first.
 //   add PRIORITY COMMAND...   list   wait ID   pending   work
 import { spawn } from 'node:child_process';
 import { closeSync, mkdirSync, openSync, rmSync } from 'node:fs';

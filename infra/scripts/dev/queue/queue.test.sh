@@ -3,7 +3,7 @@
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-PLANNER="$SCRIPT_DIR/../../planner"
+PLANNER="$SCRIPT_DIR/../../../../planner"
 tmp=$(mktemp -d)
 export HOME="$tmp/home" XDG_STATE_HOME="$tmp/state" TRACE="$tmp/trace"
 export PLANNER_QUEUE_PROJECT="planner-queue-test-$$"

@@ -3,7 +3,7 @@
 # log their arguments, so nothing here touches a real stack.
 set -euo pipefail
 
-SCRIPT=$(cd "$(dirname "$0")/.." && pwd)/planner
+SCRIPT=$(cd "$(dirname "$0")/../../.." && pwd)/planner
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 

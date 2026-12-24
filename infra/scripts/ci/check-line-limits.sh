@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-root=${CHECK_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}
-baseline=${LINE_LIMIT_BASELINE:-$root/scripts/line-limits-baseline.tsv}
+root=${CHECK_ROOT:-$(cd "$(dirname "$0")/../../.." && pwd)}
+baseline=${LINE_LIMIT_BASELINE:-$root/infra/scripts/ci/line-limits-baseline.tsv}
 limit=419
 failed=0
 

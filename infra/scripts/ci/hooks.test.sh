@@ -2,8 +2,8 @@
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-# shellcheck source=../.hooks/_lib.sh
-source "$SCRIPT_DIR/../.hooks/_lib.sh"
+# shellcheck source=../../../.hooks/_lib.sh
+source "$SCRIPT_DIR/../../../.hooks/_lib.sh"
 
 expect_packages() {
   local want="$1" files="$2" got

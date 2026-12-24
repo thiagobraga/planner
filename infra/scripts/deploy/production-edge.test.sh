@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 TEST_ROOT=$(mktemp -d)
 CONTAINER=""
 cleanup() {
@@ -18,7 +18,7 @@ printf '/* service worker */' > "$TEST_ROOT/html/sw.js"
 cp "$REPO_ROOT/app/public/robots.txt" "$TEST_ROOT/html/robots.txt"
 sed -e 's/listen 80;/listen 8081;/' -e 's|http://api:4000|http://127.0.0.1:8082|g' \
   "$REPO_ROOT/.docker/app/nginx.conf" > "$TEST_ROOT/app.conf"
-cp "$REPO_ROOT/deploy/10-router.conf" "$TEST_ROOT/router.conf"
+cp "$REPO_ROOT/infra/config/router/10-router.conf" "$TEST_ROOT/router.conf"
 cat > "$TEST_ROOT/nginx.conf" <<'CONFIG'
 events {}
 http {
