@@ -1,10 +1,11 @@
 import { v4 as uuidv4 } from 'uuid';
 import pool from '../db/pool.js';
 import { AppError } from '../utils/AppError.js';
-import { validate, type ValidationError } from '../utils/validate.js';
+import { validate } from '../utils/validate.js';
 import { validateColor } from '../utils/color.js';
 import { runMutation } from './mutationRunner.js';
 import type { CollectionRow, CreateCollectionInput, UpdateCollectionInput } from '../types/collections.js';
+import type { ValidationError } from '../types/validation.js';
 
 function formatCollection(row: CollectionRow) {
   return {

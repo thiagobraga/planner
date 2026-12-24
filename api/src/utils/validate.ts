@@ -1,9 +1,5 @@
 import { AppError } from "./AppError.js";
-
-export interface ValidationError {
-  field: string;
-  message: string;
-}
+import type { ValidationError } from "../types/validation.js";
 
 export function validate(errors: ValidationError[]): void {
   if (errors.length > 0) {

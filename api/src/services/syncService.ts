@@ -15,8 +15,6 @@ const COLLECTION_MEMBERS_CHANNEL = "sync:collection-members";
 const VERSION_CHANNEL = "version";
 const SESSION_REVALIDATION_INTERVAL_MS = 60_000;
 
-export type { SyncEntityType, SyncEvent, SyncEventType } from "../contracts/sync.js";
-
 function userRoom(userId: string): string {
   return `user:${userId}`;
 }

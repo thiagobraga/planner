@@ -22,3 +22,29 @@ export interface BoardViewMode {
 }
 
 export type BoardViewModes = Record<string, BoardViewMode>;
+
+export interface UpdatePreferencesInput {
+  timeZone?: string;
+  weekStart?: string;
+  theme?: string;
+  notificationsEnabled?: boolean;
+  font?: string;
+  showDots?: boolean;
+  background?: string;
+  smallCaps?: boolean;
+  hideCompletedTasks?: boolean;
+  showNotes?: boolean;
+  showCheckboxes?: boolean;
+  navStyle?: string;
+  agentChangeNotices?: boolean;
+  locale?: string;
+  dateFormat?: string;
+  dateDisplayFormat?: DateDisplayFormat;
+  collapsedCollectionIds?: string[];
+  /** Entries are merged into the stored ones, key by key. */
+  boardViewModes?: BoardViewModes;
+  dailyView?: DailyView;
+  fullWidth?: boolean;
+  alignTaskItemsRight?: boolean;
+  moveCompletedToEnd?: boolean;
+}

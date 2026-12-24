@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import pool from '../db/pool.js';
 import { AppError } from '../utils/AppError.js';
-import { validate, type ValidationError } from '../utils/validate.js';
+import { validate } from '../utils/validate.js';
 import { isValidEmail } from '../utils/email.js';
 import { securityLog } from '../utils/securityLogger.js';
 import { isValidIanaTimezone } from './preferencesValidation.js';
@@ -15,6 +15,7 @@ import {
   incrementLoginAttempts,
   clearLoginRate,
 } from './rateLimitService.js';
+import type { ValidationError } from '../types/validation.js';
 
 export async function register(input: RegisterInput): Promise<UserData> {
   const errors: ValidationError[] = [];

@@ -6,7 +6,6 @@ import {
   completeTask,
   reopenTask,
   deleteTask,
-  type CreateTaskInput,
 } from "../../services/taskService.js";
 import { postponeRecurringTask, previewPostponeDate } from "../../services/task/postpone.js";
 import { AppError } from "../../utils/AppError.js";
@@ -22,6 +21,7 @@ import {
   withRecurrenceOptions,
 } from "../resolve.js";
 import { getUserTimezone, runTool } from "../toolkit.js";
+import type { CreateTaskInput } from "../../types/task.js";
 
 const MAX_RESCHEDULE = 100;
 const MAX_BULK = 100;

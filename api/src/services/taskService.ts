@@ -5,11 +5,7 @@ import { attachLabels, verifyLabelOwnership } from './labelService.js';
 import { runMutation } from './mutationRunner.js';
 import type {
   CreateTaskInput,
-  MoveTaskInput,
-  ReorganizeMove,
-  TaskOrderScope,
   TaskRow,
-  UpdateTaskInput,
 } from '../types/task.js';
 import { getAccessibleTask } from './task/access.js';
 import { taskDeletedEvent, taskEvent } from './task/events.js';
@@ -33,14 +29,6 @@ export {
   reorderTask,
   moveTask,
   reorganizeTasks,
-};
-
-export type {
-  CreateTaskInput,
-  UpdateTaskInput,
-  TaskOrderScope,
-  MoveTaskInput,
-  ReorganizeMove,
 };
 
 export async function createTask(userId: string, input: CreateTaskInput) {
