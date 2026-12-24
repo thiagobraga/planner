@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.49.0](https://github.com/thiagobraga/planner/compare/v0.48.0...v0.49.0) (2026-12-24)
+
+
+### Added
+
+* **agents:** add verification skill, planner CLI, and cleanup the house ([2eb93bd](https://github.com/thiagobraga/planner/commit/2eb93bdaf38069effd8f436e9d8973b5d7e30bc3))
+* **cli:** add planner for local stacks and a verification user ([7fc606a](https://github.com/thiagobraga/planner/commit/7fc606a05fefba6f34ce987eaa7a1d322a36a423))
+
 ## [0.48.0](https://github.com/thiagobraga/planner/compare/v0.47.1...v0.48.0) (2026-12-23)
 
 
