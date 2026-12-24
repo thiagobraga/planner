@@ -61,6 +61,8 @@ jobs:
           cache-dependency-path: api/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - name: Lint gate rejects violations
+        run: bash ../infra/scripts/ci/lint-gate.test.sh api
       - name: Migrate schema
         run: npx tsx src/db/migrate.ts
         env:
@@ -96,6 +98,8 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - name: Lint gate rejects violations
+        run: bash ../infra/scripts/ci/lint-gate.test.sh app
       - run: npm run coverage
       - run: npm run build
       - name: Verify production edge headers and crawler responses
@@ -121,6 +125,8 @@ jobs:
           cache-dependency-path: site/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - name: Lint gate rejects violations
+        run: bash ../infra/scripts/ci/lint-gate.test.sh site
       - run: npm run typecheck
       - run: npm run coverage
       - run: npm run build
