@@ -3,6 +3,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { DailyWeekBoard } from '../DailyWeekBoard';
 import { I18nProvider } from '../../../i18n/I18nContext';
 import { PlannerDragProvider } from '../../../contexts/PlannerDragContext';
+import { fieldValue } from '../../../test/customFields';
 import type { Task } from '../../../types/task';
 
 const rect = (left: number, width: number) => ({ left, width, right: left + width, top: 0, bottom: 0, height: 0, x: left, y: 0, toJSON: () => ({}) }) as DOMRect;
@@ -40,10 +41,10 @@ describe('DailyWeekBoard', () => {
   });
 
   // Daily loads only dated tasks, so the card's undated subtasks are counted by the API alone.
-  it('shows the description and the API progress of a card whose subtasks Daily does not load', () => {
+  it('shows the description, custom fields and API progress of a card whose subtasks Daily does not load', () => {
     const plan = {
       id: 'plan', title: 'Plan launch', description: 'Book the venue', priority: 4, isCompleted: false, orderValue: 0,
-      collectionId: 'c', dueDate: '2026-10-02', type: 'task', progress: { done: 3, total: 4 },
+      collectionId: 'c', dueDate: '2026-10-02', type: 'task', progress: { done: 3, total: 4 }, fields: [fieldValue()],
     } as Task;
     render(
       <I18nProvider>
@@ -64,5 +65,6 @@ describe('DailyWeekBoard', () => {
 
     expect(screen.getByText('Book the venue')).toBeInTheDocument();
     expect(screen.getByText('3 of 4')).toBeInTheDocument();
+    expect(screen.getByText('649')).toBeInTheDocument();
   });
 });

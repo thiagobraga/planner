@@ -16,7 +16,7 @@ export const NO_DRAG_ATTR = 'data-no-drag';
 export const DRAG_HANDLE_ATTR = 'data-drag-handle';
 
 function isWithin(target: EventTarget | null, attr: string): boolean {
-  return target instanceof HTMLElement && target.closest(`[${attr}]`) !== null;
+  return target instanceof Element && target.closest(`[${attr}]`) !== null;
 }
 
 /**

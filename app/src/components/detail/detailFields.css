@@ -1,0 +1,107 @@
+/* Custom fields in the panel: chips with an edit button, and the popover that sets them. */
+
+.detail-field {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.detail-field-edit {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink-light);
+  cursor: pointer;
+}
+
+.detail-field-edit:hover {
+  color: var(--color-ink);
+}
+
+/* Not 44px tall like the sheet's other buttons: that would break the 24px lines or overlap the next line's button. */
+.detail-panel--sheet .detail-field-edit {
+  width: 44px;
+}
+
+.detail-panel--sheet .detail-field-add.detail-text-button {
+  min-height: 24px;
+}
+
+.detail-field-popover {
+  width: min(344px, calc(100vw - 16px));
+  padding: 12px;
+  outline: none;
+}
+
+.detail-field-form {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.detail-field-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 24px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-ink-light);
+}
+
+.detail-field-message {
+  margin: 0;
+  font-size: 12px;
+  line-height: 24px;
+}
+
+.detail-field-message:not(.detail-error-text) {
+  color: var(--color-ink-light);
+}
+
+.detail-field-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.detail-field-icons {
+  display: flex;
+  width: 100%;
+}
+
+.detail-field-icons > button {
+  flex: 1;
+  height: 32px;
+  padding: 0;
+}
+
+.detail-field-manage {
+  display: flex;
+  justify-content: space-between;
+  margin-block-start: 12px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--color-border);
+}
+
+.detail-field-manage .detail-error-text {
+  color: var(--color-danger-text);
+}
+
+.detail-panel--sheet .detail-field-popover .page-menu-item {
+  height: 44px;
+}
+
+.detail-field-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

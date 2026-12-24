@@ -27,6 +27,7 @@ No tool checks these yet, so review has to:
 - Design tokens instead of raw colors, fonts and spacing.
 - Every mutation records activity and publishes a sync event.
 - The comment rules in `CLAUDE.md`.
+- A verified PR with green CI is marked ready ("Finish the PR" in `CLAUDE.md`).
 - No test that only proves a removed feature is gone.
 
 ## Dead code check

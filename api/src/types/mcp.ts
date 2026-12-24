@@ -25,6 +25,7 @@ export interface McpTaskLike {
   type?: string | null;
   labels?: Array<{ name: string }>;
   labelNames?: string[];
+  fields?: Array<{ name: string; value: string }>;
   collectionName?: string;
   statusName?: string | null;
   sectionName?: string;
@@ -42,6 +43,9 @@ export interface McpTaskGroup {
   empty?: string;
 }
 
+/** Custom field name (or id) to its value; null clears it. */
+export type McpCustomFieldArgs = Record<string, string | { value: string; url?: string | null } | null>;
+
 /** The task fields an agent can edit, as tool arguments. */
 export interface McpTaskFields {
   title?: string;
@@ -52,6 +56,7 @@ export interface McpTaskFields {
   deadline?: string | null;
   priority?: number;
   labels?: string[];
+  fields?: McpCustomFieldArgs;
   type?: "task" | "note" | "event";
   duration_minutes?: number | null;
 }

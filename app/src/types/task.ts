@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { LabelSummary, TaskMoveInput } from './api';
 import type { LeafProgress } from './detail';
+import type { TaskFieldValue } from '../contracts/customField';
 import type {
   BoardColumnDropData,
   DayDropData,
@@ -96,6 +97,7 @@ export interface Task {
   isCompleted: boolean;
   orderValue: number;
   labels?: LabelSummary[];
+  fields?: TaskFieldValue[];
   indent?: number;
   type: 'task' | 'note' | 'event';
   createdAt?: string;

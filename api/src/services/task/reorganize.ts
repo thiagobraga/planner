@@ -1,6 +1,6 @@
 import pool from '../../db/pool.js';
 import { AppError } from '../../utils/AppError.js';
-import { attachLabels } from '../labelService.js';
+import { attachLabelsAndFields } from './attach.js';
 import type { ReorganizeMove, TaskRow } from '../../types/task.js';
 import { publishTaskEvent } from './events.js';
 import { formatTask } from './format.js';
@@ -100,7 +100,7 @@ export async function reorganizeTasks(
     await client.query('COMMIT');
 
     for (const updated of updatedTasks) {
-      const [formatted] = await attachLabels([formatTask(updated)]);
+      const [formatted] = await attachLabelsAndFields([formatTask(updated)]);
       publishTaskEvent('updated', userId, formatted);
     }
 

@@ -89,6 +89,8 @@ describe("getInboxView", () => {
       ],
     })
     // attachLabels
+    .mockResolvedValueOnce({ rows: [] })
+    // attachFields
     .mockResolvedValueOnce({ rows: [] });
 
     const view = await getInboxView(userId);
@@ -139,7 +141,9 @@ describe("getInboxView", () => {
         rows: [
           { task_id: "inbox-labeled", id: "l-1", user_id: userId, name: "bug", color: "#c98079", created_at: "2024-06-01T00:00:00Z", updated_at: "2024-06-01T00:00:00Z" },
         ],
-      });
+      })
+      // attachFields
+      .mockResolvedValueOnce({ rows: [] });
 
     const view = await getInboxView(userId);
 
@@ -170,7 +174,9 @@ describe("getCollectionView", () => {
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [] })
       // attachLabels
-      .mockResolvedValueOnce({ rows: [] });
+      .mockResolvedValueOnce({ rows: [] })
+    // attachFields
+    .mockResolvedValueOnce({ rows: [] });
 
     const view = await getCollectionView(userId, "c-1");
 
@@ -212,7 +218,9 @@ describe("getCollectionView", () => {
         rows: [
           { task_id: "t-labeled", id: "l-1", user_id: userId, name: "bug", color: "#c98079", created_at: "2024-06-01T00:00:00Z", updated_at: "2024-06-01T00:00:00Z" },
         ],
-      });
+      })
+      // attachFields
+      .mockResolvedValueOnce({ rows: [] });
 
     const view = await getCollectionView(userId, "c-1");
 

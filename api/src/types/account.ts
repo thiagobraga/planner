@@ -1,3 +1,4 @@
+import type { CustomFieldRow } from "./customField.js";
 import type { DateDisplayFormat, NavStyle } from "./preferences.js";
 
 export interface ExportedUser {
@@ -133,6 +134,28 @@ export interface ExportedDocument {
   updatedAt: string;
 }
 
+/** A personal field, or one of a collection the user owns. */
+export interface ExportedCustomField {
+  id: string;
+  collectionId: string | null;
+  name: string;
+  icon: string;
+  linkTemplate: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ExportedTaskFieldValue {
+  taskId: string;
+  fieldId: string;
+  /** Repeated here because the field may be someone else's, and then is not in the export. */
+  fieldName: string;
+  value: string;
+  url: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AccountExportData {
   user: ExportedUser;
   preferences: ExportedPreferences | null;
@@ -146,6 +169,8 @@ export interface AccountExportData {
   comments: ExportedComment[];
   reminders: ExportedReminder[];
   documents: ExportedDocument[];
+  customFields: ExportedCustomField[];
+  taskFieldValues: ExportedTaskFieldValue[];
 }
 
 export interface AccountUserRow {
@@ -260,6 +285,21 @@ export interface AccountCommentRow {
   body: string;
   created_at: Date | string;
   updated_at: Date | string | null;
+}
+
+export type AccountCustomFieldRow = Omit<CustomFieldRow, "user_id" | "created_at" | "updated_at"> & {
+  created_at: Date | string;
+  updated_at: Date | string;
+};
+
+export interface AccountTaskFieldValueRow {
+  task_id: string;
+  field_id: string;
+  field_name: string;
+  value: string;
+  url: string | null;
+  created_at: Date | string;
+  updated_at: Date | string;
 }
 
 export interface AccountReminderRow {
