@@ -47,6 +47,8 @@ const english: HelpContent = {
         'Create collections to group related tasks. Collections can be nested up to four levels deep.',
         'Drag tasks onto Inbox in the top bar to move them out of a collection.',
         'Add @label tags to classify tasks.',
+        'Custom fields: open a task and choose Add field to attach a PR, a branch or a design. Give the field a link template, such as https://github.com/org/repo/pull/{value}, and its chip opens the right page.',
+        'A field can work in all your collections or in only one. Fields of a shared collection can be changed by everyone in it.',
       ],
     },
     {
@@ -149,6 +151,8 @@ const portugueseBrazil: HelpContent = {
         'Crie coleções para agrupar tarefas relacionadas. Elas podem ter até quatro níveis.',
         'Arraste tarefas para a Caixa de entrada na barra superior para removê-las de uma coleção.',
         'Adicione etiquetas como @etiqueta para classificar tarefas.',
+        'Campos personalizados: abra uma tarefa e escolha Adicionar campo para anexar um PR, uma branch ou um design. Dê ao campo um modelo de link, como https://github.com/org/repo/pull/{value}, e o chip abre a página certa.',
+        'Um campo pode valer em todas as suas coleções ou em apenas uma. Os campos de uma coleção compartilhada podem ser alterados por todos que participam dela.',
       ],
     },
     {
