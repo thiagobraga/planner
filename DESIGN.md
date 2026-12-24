@@ -141,19 +141,20 @@ The system explicitly rejects the visual idioms of its category: Todoist's satur
 
 ## Collections split view
 
-The open collection fills the page column (720px, or 100% with Full width), like every other screen. There is no permanent tree: it lives in the collections sidebar.
+The open collection fills the page column (720px, or 100% with Full width), like every other screen. The tree lives in the collections sidebar.
 
 - **Split panes:** At 768px and wider, right-clicking a collection offers Split vertically and Split horizontally. Each pane scrolls on its own and has a close button. Other screens do not offer them. On the landing, both open the collection.
 - **Title menu:** Clicking the active collection title lists its child collections and Add sub-collection.
-- **Landing:** `/collections` shows the page title, "Select a collection" and two buttons, Open collections and New collection. The second opens the sidebar with the name field ready.
+- **Landing:** `/collections` shows the page title, "Select a collection" and two buttons, Open collections and New collection. The second opens the sidebar with the name field ready. With the sidebar pinned, only New collection shows.
 
 ## Collections sidebar
 
-The collection tree opens over any signed-in screen from the panel icon or `g c`. It always starts closed and nothing about it is saved.
+The collection tree opens on any signed-in screen from the panel icon or `g c`. It starts closed unless it is pinned.
 
-- **Desktop (641px and up):** A 240px overlay on the window's left edge, below the top bar, in the page color with a 1px border and the overlay shadow. It is not modal and the page never moves. From about 1200px it sits in the empty left margin; below that, and in Columns or Full width, it covers the left 240px.
-- **Phone (640px and below):** A modal drawer over a scrim, 280px wide (85vw at most), that also covers the bottom bar. Focus stays inside, and the close button is 44px.
-- **Closing:** Picking a collection (the current one too), Split, a click outside, Esc or any route change. Collapse, color, rename, add and delete keep it open. A name being typed is saved when the sidebar closes.
+- **Desktop (641px and up):** A 240px panel on the window's left edge, below the top bar, in the page color with a 1px border and the overlay shadow. It is not modal. In Full width it pushes the content 240px to the right. In the normal view the page does not move: from about 1200px the sidebar sits in the empty left margin, and below that it covers the left 240px.
+- **Pinned (641px and up):** The pin button, Always show collections, keeps the sidebar on every signed-in screen. It is saved per browser. A pinned sidebar has no shadow, never covers content (the page column starts at least 24px to its right) and never takes focus on arrival. Picks, outside clicks, Esc and route changes leave it open, and Esc goes straight to task details. The panel icon or `g c` unpins and closes it. The pin button unpins it and leaves it open until the next outside click. The top bar does not move.
+- **Phone (640px and below):** A modal drawer over a scrim, always closed on arrival and without a pin, 280px wide (85vw at most), that also covers the bottom bar. Focus stays inside, and the close button is 44px.
+- **Closing (not pinned):** Picking a collection (the current one too), Split, a click outside, Esc or any route change. Collapse, color, rename, add and delete keep it open. A name being typed is saved when the sidebar closes.
 - **Esc and focus:** Esc closes one layer at a time: menu, dialog or name field, then the sidebar, then task details. Focus moves into the sidebar when it opens and returns to the toggle on Esc or the close button.
 - **Rows:** The selected link is semibold with the active tint. A collection with children has a chevron 24px to the left of its color dot (right when collapsed, down when expanded). It appears when hovering that collection or its children, on keyboard focus, and always on touch screens. Collapsed collections are remembered per browser. Clicking a color dot opens the color picker.
 - **Scrollbar:** Only the list scrolls. Its thumb stays hidden until the pointer is over the list or keyboard focus is inside it, and a stable gutter keeps rows from shifting.
