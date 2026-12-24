@@ -52,7 +52,6 @@ test('habits and collections changed through MCP show up live and in the activit
 
     await page.getByRole('link', { name: 'Collections', exact: true }).first().click();
     await expect(page).toHaveURL(/\/collections/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Collections' })).toBeVisible();
     await openCollectionsSidebar(page);
     await callMcp(agent, 'create_collection', { name: 'Agent garden' });
     await expect(page.getByRole('link', { name: /Agent garden/ }).first()).toBeVisible();

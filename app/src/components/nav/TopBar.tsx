@@ -8,6 +8,7 @@ import { useUpdatePreferences } from '../../hooks/useUpdatePreferences';
 import { useI18n } from '../../i18n/I18nContext';
 import { isProduction } from '../../utils/environment';
 import { APP_VERSION } from '../../utils/version';
+import { useIsBehindCollectionsDrawer } from '../../stores/collectionsSidebarStore';
 import { CollectionsSidebarToggle } from '../collections/CollectionsSidebarToggle';
 import { UpdateToast } from '../UpdateToast';
 import { PlannerIcon } from './navIcons';
@@ -24,6 +25,7 @@ const MENU_ROUTES = /^\/(settings|help|changelog|admin|styleguide)(\/|$)/;
 export function TopBar({ onOpenSearch, onOpenShortcuts, updateAvailable = false }: TopBarProps) {
   const { t } = useI18n();
   const { pathname } = useLocation();
+  const behindDrawer = useIsBehindCollectionsDrawer();
   const activeCollectionId = useMatch('/collection/:id')?.params.id;
   const [lastCollectionId, setLastCollectionId] = useState<string>();
   const { data: collections } = useQuery({
@@ -83,6 +85,7 @@ export function TopBar({ onOpenSearch, onOpenShortcuts, updateAvailable = false 
   return (
     <header
       ref={barRef}
+      inert={behindDrawer}
       className="topbar"
       data-nav-style={navStyle}
       data-phone-labels={phoneLabels}

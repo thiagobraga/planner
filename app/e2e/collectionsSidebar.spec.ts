@@ -120,6 +120,11 @@ test('Esc peels one layer at a time and ends on the toggle', async ({ page, api 
     const sidebar = collectionsSidebar(page);
     await expect(sidebar).toBeFocused();
     await expect(sidebar).toHaveCSS('outline-style', 'none');
+    await page.keyboard.press('/');
+    await expect(page.getByRole('dialog', { name: 'Search' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Search' })).toHaveCount(0);
+    await expect(sidebar).toBeVisible();
     await sidebar.getByRole('link', { name: collection.name }).focus();
     await sidebar.getByRole('button', { name: `Actions for ${collection.name}` }).press('Enter');
     await expect(page.getByRole('menu')).toBeVisible();
@@ -184,4 +189,58 @@ test('phone controls have 44px targets and the drawer covers the bottom bar', as
   await openCollectionsSidebar(page);
   await page.mouse.click(350, 400);
   await expect(drawer).toHaveCount(0);
+});
+
+test('a text selection that ends past the edge keeps the name field open', async ({ page, api }) => {
+  const collection = await api.createCollection({ name: 'Sidebar selection', color: '#c9483b' });
+  try {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/daily/list');
+    const sidebar = await openCollectionsSidebar(page);
+    await sidebar.getByRole('link', { name: collection.name }).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Rename' }).click();
+    const field = sidebar.getByRole('textbox', { name: 'Collection name…' });
+    const box = (await field.boundingBox())!;
+    await page.mouse.move(box.x + 4, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(400, box.y + box.height / 2, { steps: 5 });
+    await page.mouse.up();
+    await expect(field).toBeFocused();
+    await page.mouse.click(700, 700);
+    await expect(sidebar).toHaveCount(0);
+  } finally {
+    await api.deleteCollection(collection.id);
+  }
+});
+
+test('Tab never reaches the page behind the phone drawer', async ({ page, api }) => {
+  const collection = await api.createCollection({ name: 'Sidebar focus', color: '#c9483b' });
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/daily/list');
+    const drawer = await openCollectionsSidebar(page);
+    const reachesPage = async (presses: number) => {
+      for (let i = 0; i < presses; i++) {
+        await page.keyboard.press('Tab');
+        if (await page.evaluate(() => Boolean(document.activeElement?.closest('main, .topbar')))) return true;
+      }
+      return false;
+    };
+    await drawer.getByRole('button', { name: `Change color for ${collection.name}` }).click();
+    await expect(page.locator('.color-picker')).toBeVisible();
+    expect(await reachesPage(45)).toBe(false);
+    await page.locator('.color-picker').press('Escape');
+    await expect(page.locator('.color-picker')).toHaveCount(0);
+
+    await drawer.getByRole('button', { name: `Actions for ${collection.name}` }).click();
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Delete collection' });
+    await expect(dialog).toBeVisible();
+    expect(await reachesPage(6)).toBe(false);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await drawer.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('button', { name: 'Collections sidebar' })).toBeFocused();
+  } finally {
+    await api.deleteCollection(collection.id);
+  }
 });

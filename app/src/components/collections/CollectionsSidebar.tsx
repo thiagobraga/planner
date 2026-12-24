@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { useLocation, useMatch } from 'react-router';
 import { Plus, X } from 'lucide-react';
 import { useCollectionsTree } from '../../hooks/useCollectionsTree';
@@ -19,14 +19,45 @@ const INSIDE = `#${COLLECTIONS_SIDEBAR_ID}, #${COLLECTIONS_SIDEBAR_TOGGLE_ID}, [
 
 const closeSidebar = () => useCollectionsSidebarStore.getState().close();
 
+const isInside = (target: EventTarget | null) => target instanceof Element && Boolean(target.closest(INSIDE));
+
 function notifyCollectionDeleted(collectionId: string): void {
-  useCollectionsSidebarStore.getState().page?.onCollectionDeleted(collectionId);
+  useCollectionsSidebarStore.getState().pageHandlers?.onCollectionDeleted(collectionId);
+}
+
+function useOutsideClick(onOutsideClick: () => void): void {
+  useEffect(() => {
+    let pressedInside = false;
+    const trackPress = (event: PointerEvent) => {
+      pressedInside = isInside(event.target);
+    };
+    const handleClick = (event: MouseEvent) => {
+      if (!pressedInside && !isInside(event.target)) onOutsideClick();
+      pressedInside = false;
+    };
+    document.addEventListener('pointerdown', trackPress, true);
+    document.addEventListener('click', handleClick, true);
+    return () => {
+      document.removeEventListener('pointerdown', trackPress, true);
+      document.removeEventListener('click', handleClick, true);
+    };
+  }, [onOutsideClick]);
+}
+
+function useReclaimLostFocus(ref: RefObject<HTMLElement | null>, enabled: boolean): void {
+  useEffect(() => {
+    if (enabled && document.activeElement === document.body) ref.current?.focus({ preventScroll: true });
+  });
 }
 
 export function CollectionsSidebar() {
   const { pathname } = useLocation();
   const isOpen = useCollectionsSidebarStore((state) => state.isOpen);
-  useEffect(() => closeSidebar, [pathname]);
+  // The URL changes before a lazy page renders, so the sidebar can already belong to the new route.
+  useEffect(() => {
+    if (useCollectionsSidebarStore.getState().openedAt !== pathname) closeSidebar();
+  }, [pathname]);
+  useEffect(() => closeSidebar, []);
   return isOpen ? <OpenCollectionsSidebar /> : null;
 }
 
@@ -35,25 +66,17 @@ function OpenCollectionsSidebar() {
   const ref = useRef<HTMLElement>(null);
   const activeId = useMatch('/collection/:id')?.params.id;
   const isPhone = useMediaQuery(PHONE_QUERY);
-  const splitOnPage = useCollectionsSidebarStore((state) => state.page?.onSplit);
+  const splitOnPage = useCollectionsSidebarStore((state) => state.pageHandlers?.onSplit);
   const addRootOnOpen = useCollectionsSidebarStore((state) => state.addRootOnOpen);
   const {
     collections, addingRoot, startAddRoot, handleSaveRoot, cancelEditing,
     deleteTarget, confirmDelete, setDeleteTarget, rowProps,
   } = useCollectionsTree(activeId, { addRoot: addRootOnOpen, onCollectionDeleted: notifyCollectionDeleted });
 
-  // Runs on every render: a menu, picker or name field that goes away leaves focus on the body.
-  useEffect(() => {
-    if (!deleteTarget && document.activeElement === document.body) ref.current?.focus({ preventScroll: true });
-  });
-
+  useReclaimLostFocus(ref, !deleteTarget);
+  useOutsideClick(closeSidebar);
   useEffect(() => {
     if (!ref.current?.contains(document.activeElement)) ref.current?.focus({ preventScroll: true });
-    const closeFromOutside = (event: MouseEvent) => {
-      if (event.target instanceof Element && !event.target.closest(INSIDE)) closeSidebar();
-    };
-    document.addEventListener('click', closeFromOutside, true);
-    return () => document.removeEventListener('click', closeFromOutside, true);
   }, []);
 
   const handleSplit = splitOnPage && ((node: CollectionTreeNode, direction: CollectionSplitDirection) => {
@@ -72,6 +95,7 @@ function OpenCollectionsSidebar() {
         aria-modal={isPhone || undefined}
         aria-label={t('collections.tree')}
         tabIndex={-1}
+        inert={Boolean(deleteTarget)}
         onKeyDown={isPhone ? (event) => trapTab(event, ref.current) : undefined}
       >
         <header className="collections-sidebar-header">

@@ -29,8 +29,8 @@ describe('collectionsSidebarStore', () => {
     const releaseFirst = store().registerPage(first);
     const releaseSecond = store().registerPage(second);
     releaseFirst();
-    expect(store().page).toBe(second);
+    expect(store().pageHandlers).toBe(second);
     releaseSecond();
-    expect(store().page).toBeNull();
+    expect(store().pageHandlers).toBeNull();
   });
 });

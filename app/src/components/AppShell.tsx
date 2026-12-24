@@ -30,7 +30,11 @@ import { useScrollbarWidth } from '../hooks/useScrollbarWidth';
 import { useI18n } from '../i18n/I18nContext';
 import { useVersionCheck } from '../hooks/useVersionCheck';
 import { useTaskSelectionStore } from '../stores/taskSelectionStore';
-import { useCollectionsSidebarStore } from '../stores/collectionsSidebarStore';
+import {
+  COLLECTIONS_SIDEBAR_TOGGLE_ID,
+  useCollectionsSidebarStore,
+  useIsBehindCollectionsDrawer,
+} from '../stores/collectionsSidebarStore';
 import { useDebugStore } from '../stores/debugStore';
 import { AgentNotice } from './AgentNotice';
 import { describeAgentChange } from '../utils/agentNotice';
@@ -163,6 +167,7 @@ export function AppShell() {
   const sequenceStateRef = useRef<SequenceState>(createSequenceState());
 
   const { toggleFullWidth } = useFullWidth();
+  const behindDrawer = useIsBehindCollectionsDrawer();
 
   const isTextInputFocused = useCallback(() => {
     const el = document.activeElement;
@@ -187,8 +192,6 @@ export function AppShell() {
           setHelpOpen((v) => !v);
           break;
         case 'dialog:close': {
-          // The active overlay closes first, then the collections sidebar; the detail panel and
-          // selection only when nothing else did.
           const hasOtherOverlay = Boolean(
             document.querySelector('[role="dialog"]:not(.detail-panel, .collections-sidebar), [role="menu"]'),
           );
@@ -234,9 +237,11 @@ export function AppShell() {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       const consumed = e.defaultPrevented;
+      const isCharacter = e.key.length === 1;
+      const onCollectionsToggle = document.activeElement?.id === COLLECTIONS_SIDEBAR_TOGGLE_ID;
       const event = {
         key: e.key,
-        isTextInputFocused: isTextInputFocused(),
+        isTextInputFocused: isTextInputFocused() && !(isCharacter && onCollectionsToggle),
         timestamp: Date.now(),
       };
       const { action, nextState } = matchKey(DEFAULT_BINDINGS, matcherStateRef.current, event);
@@ -316,6 +321,7 @@ export function AppShell() {
           <DateDisplayContext value={dateDisplayFormat}>
             <div className="app-shell-body">
               <main
+                inert={behindDrawer}
                 className="app-shell-main-content main-content min-h-0 min-w-0 flex-1 overflow-y-auto p-6"
                 style={{
                   backgroundColor: 'var(--planner-page-bg)',
@@ -331,7 +337,7 @@ export function AppShell() {
             </div>
           </DateDisplayContext>
 
-          <div id={MOBILE_TOOLBAR_SLOT_ID} className="page-toolbar-mobile-slot" />
+          <div id={MOBILE_TOOLBAR_SLOT_ID} inert={behindDrawer} className="page-toolbar-mobile-slot" />
 
         </PlannerDragProvider>
       )}

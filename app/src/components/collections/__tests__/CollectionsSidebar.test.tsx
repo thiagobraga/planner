@@ -111,6 +111,21 @@ describe('collections sidebar', () => {
     expect(apiUpdateCollection).toHaveBeenCalledExactlyOnceWith(HOME_ID, { name: 'House' });
   });
 
+  it('keeps the name field when a text selection ends outside', async () => {
+    renderShell('/daily');
+    const sidebar = await openSidebar();
+    startRename(sidebar, 'Home', 'House');
+    fireEvent.pointerDown(nameField());
+    fireEvent.click(document.body);
+    expect(nameField()).toHaveValue('House');
+    expect(apiUpdateCollection).not.toHaveBeenCalled();
+
+    fireEvent.pointerDown(document.body);
+    fireEvent.click(document.body);
+    expect(querySidebar()).toBeNull();
+    expect(apiUpdateCollection).toHaveBeenCalledExactlyOnceWith(HOME_ID, { name: 'House' });
+  });
+
   it('saves the rename when another collection is picked', async () => {
     renderShell('/daily');
     const sidebar = await openSidebar();
@@ -206,6 +221,24 @@ describe('collections sidebar and the Collections page', () => {
     expect(apiUpdateCollection).toHaveBeenCalledExactlyOnceWith(HOME_ID, { name: 'House' });
   });
 
+  it.each([
+    ['rename', (sidebar: HTMLElement) => startRename(sidebar, 'Home', 'House'), apiUpdateCollection, [HOME_ID, { name: 'House' }]],
+    ['new collection', (sidebar: HTMLElement) => {
+      fireEvent.click(within(sidebar).getByRole('button', { name: 'Add collection' }));
+      fireEvent.change(nameField(), { target: { value: 'Garden' } });
+    }, apiCreateCollection, [expect.objectContaining({ name: 'Garden' })]],
+    ['new sub-collection', (sidebar: HTMLElement) => {
+      chooseRowAction(sidebar, 'Home', 'Add sub-collection');
+      fireEvent.change(nameField(), { target: { value: 'Garden' } });
+    }, apiCreateCollection, [expect.objectContaining({ name: 'Garden', parentId: HOME_ID })]],
+  ])('saves a %s in progress when the user leaves for a page without the sidebar', async (_name, type, request, sent) => {
+    const { router } = renderShell('/privacy', '/daily');
+    type(await openSidebar());
+    await act(() => router.navigate(-1));
+    expect(await screen.findByRole('heading', { name: 'Privacy' })).toBeVisible();
+    expect(request).toHaveBeenCalledExactlyOnceWith(...sent);
+  });
+
   it('offers split only on the Collections page', async () => {
     renderShell('/daily');
     const sidebar = await openSidebar();
@@ -272,6 +305,16 @@ describe('collections sidebar keyboard', () => {
     press('g');
     press('c');
     expect(querySidebar()).toBeNull();
+  });
+
+  it('opens again with g c after Esc put focus on the button', async () => {
+    renderShell('/daily');
+    await openSidebar();
+    press('Escape');
+    expect(await findToggle()).toHaveFocus();
+    press('g');
+    press('c');
+    expect(screen.getByRole('region', { name: 'Collection tree' })).toHaveFocus();
   });
 
   it('lists g c with the other shortcuts', async () => {
@@ -406,6 +449,26 @@ describe('collections drawer on phones', () => {
     drawer.focus();
     fireEvent.keyDown(drawer, { key: 'Tab', shiftKey: true });
     expect(last).toHaveFocus();
+  });
+
+  it('puts the page out of reach while it is open, and itself behind the delete dialog', async () => {
+    renderShell('/daily');
+    const drawer = await openSidebar('dialog');
+    const main = screen.getByRole('main');
+    const bar = screen.getByRole('navigation', { name: 'Main navigation' }).closest('header');
+    expect(main).toHaveAttribute('inert');
+    expect(bar).toHaveAttribute('inert');
+    expect(drawer).not.toHaveAttribute('inert');
+
+    chooseRowAction(drawer, 'Home', 'Delete');
+    expect(drawer).toHaveAttribute('inert');
+    press('Escape');
+    expect(drawer).not.toHaveAttribute('inert');
+    expect(drawer).toHaveFocus();
+
+    press('Escape');
+    expect(main).not.toHaveAttribute('inert');
+    expect(bar).not.toHaveAttribute('inert');
   });
 
   it('offers no split', async () => {

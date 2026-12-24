@@ -63,7 +63,6 @@ function DailyStub() {
 
 let client = createTestQueryClient();
 
-/** Call before the test ends, so late answers land inside act(). */
 export const shellSettled = () => queriesSettled(client);
 
 export function renderShell(...history: string[]) {
@@ -80,7 +79,7 @@ export function renderShell(...history: string[]) {
           ],
         },
       ],
-    }],
+    }, { path: '/privacy', element: <h1>Privacy</h1> }],
     { initialEntries: history },
   );
   client = createTestQueryClient();

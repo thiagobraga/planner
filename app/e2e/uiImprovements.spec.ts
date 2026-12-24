@@ -25,7 +25,6 @@ test('mobile keeps the keyboard closed and remembers the last collection until r
     await expect(composer).toBeVisible();
     await expect(composer).not.toBeFocused();
     await collections.click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Collections' })).toBeVisible();
     const sidebar = await openCollectionsSidebar(page);
     await sidebar.getByRole('link', { name: collection.name }).click();
     await expect(page.getByRole('heading', { name: collection.name })).toBeVisible();

@@ -87,7 +87,7 @@ export function useCollectionsTree(
     setEditingName(node.name);
   };
 
-  const handleSaveRename = (node: CollectionTreeNode) => {
+  const handleSaveRename = (node: Pick<CollectionTreeNode, 'id' | 'name'>) => {
     if (editSettledRef.current) return;
     editSettledRef.current = true;
     const trimmed = editingName.trim();
@@ -153,6 +153,19 @@ export function useCollectionsTree(
     setRenamingId(null);
     setEditingName('');
   };
+
+  const saveDraftRef = useRef(() => {});
+  useLayoutEffect(() => {
+    saveDraftRef.current = () => {
+      if (!editingName.trim()) return;
+      const renaming = rawCollections.find((collection) => collection.id === renamingId);
+      if (renaming) handleSaveRename(renaming);
+      else if (addingSubFor) handleSaveNewSub(addingSubFor);
+      else if (addingRoot) handleSaveRoot();
+    };
+  });
+  // React fires no blur when a focused field unmounts, and blur is what saves a name being typed.
+  useEffect(() => () => saveDraftRef.current(), []);
 
   return {
     collections,

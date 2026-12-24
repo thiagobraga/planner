@@ -1,4 +1,3 @@
-/* Above sticky page content, below menus and pickers (50). */
 .collections-sidebar {
   position: absolute;
   inset-block: 0;
@@ -25,7 +24,6 @@
   padding: 24px 12px 24px 24px;
 }
 
-/* The 24px start padding holds the collapse toggles that float outside each row. */
 .collections-sidebar-list {
   flex: 1;
   min-height: 0;
@@ -140,7 +138,6 @@
   height: 32px;
 }
 
-/* Sits in the title's place and moves the title one dot-grid cell to the right. */
 .collections-sidebar-toggle--header {
   position: absolute;
   inset-block-start: 24px;
@@ -151,7 +148,6 @@
   height: 24px;
 }
 
-/* 44px target around the small glyph, reaching into the page's side padding. */
 .collections-sidebar-toggle--header::after {
   content: '';
   position: absolute;
