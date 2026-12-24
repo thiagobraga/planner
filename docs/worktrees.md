@@ -1,54 +1,52 @@
 # Worktree lifecycle
 
-Use for any non-trivial change (see Git in `CLAUDE.md`). Each worktree with a stack gets a letter, whichever agent works in it: `https://a.planner.local`, `https://b.planner.local` and so on.
+Use for any non-trivial change (see Git in `CLAUDE.md`). Each worktree with a stack gets a letter, whichever agent works in it: `https://a.planner.local`, `https://b.planner.local` and so on, up to `h`.
 
-Use the first letter that is off. If `a`, `b` and `c` are running and `d` is not, use `d`:
+## 1. Start
 
-```bash
-for l in {a..h}; do docker ps --format '{{.Labels}}' | grep -qF "(\`$l.planner.local\`)" || { echo "$l"; break; }; done
-```
-
-A stopped stack does not keep its letter. If another one took it, pick again before starting it.
-
-The letter also sets the ports, so two stacks never collide: `a` is 6532 and 6579, `b` is 6632 and 6679, and each next letter adds 100.
-
-## 1. Create
+Set the first line and run the whole block from the main checkout. It ends with the app running from the new branch.
 
 ```bash
-git worktree add .worktrees/<slug> -b <type>/<slug>
+type=feat slug=my-feature
+letter=$(planner check host) && n=$(($(printf %d "'$letter") - 97)) &&
+git fetch origin && git worktree add --no-track -b "$type/$slug" ".worktrees/$slug" origin/main &&
+cd ".worktrees/$slug" &&
+grep -vE '^(COMPOSE_PROJECT_NAME|APP_SUBDOMAIN|SITE_SUBDOMAIN|CORS_ORIGIN|POSTGRES_PORT|REDIS_PORT)=' ../../.env > .env &&
+cat >> .env <<EOF && planner up && planner health && echo "https://$letter.planner.local"
+COMPOSE_PROJECT_NAME=planner-$slug
+APP_SUBDOMAIN=$letter.planner
+SITE_SUBDOMAIN=site.$letter.planner
+CORS_ORIGIN=https://$letter.planner.local
+POSTGRES_PORT=$((6532 + 100 * n))
+REDIS_PORT=$((6579 + 100 * n))
+EOF
 ```
 
-Always inside the project's `.worktrees/` (gitignored). Never create sibling `../planner-*` folders.
+Then push an empty commit, open the draft PR and write code.
 
-## 2. Trust the new host
+- Always create worktrees inside the project's `.worktrees/` (gitignored), never in sibling `../planner-*` folders.
+- Never symlink or share `node_modules` between worktrees. Verify with the worktree's own stack or `npm ci` inside it.
+- A push where `.hooks/pre-push` reports "skipped" checks was not verified: fix the environment, then push.
 
-Letters `a` to `h` are ready: skip this step. Another letter needs a trusted certificate before the browser can open it over HTTPS (`ERR_CERT_AUTHORITY_INVALID` otherwise). Once per new letter: add `<letter>.planner.local` and its `api.`, `site.`, `db.` and `coverage.` names to `/p/linux/scripts/mkcert.conf` (write every name out: mkcert fails with `*`), run `bash /p/linux/scripts/mkcert-local` to regenerate `/p/projects/proxy/certs/localhost.pem`, `docker restart traefik`, then add the `/etc/hosts` entries.
+## 2. How the letter is chosen
 
-## 3. Set up
+`planner check host` prints the first letter that is off. It only looks at the letter's PostgreSQL port, so it takes milliseconds.
 
-In the worktree root, copy `.env.example` to `.env` and set:
+If all eight are on, it frees the first stale stack and prints that letter. A stack is stale when its folder is gone, its PR is merged or closed, or no file, commit or container is newer than 24 hours. Freeing it removes the worktree, containers and volumes and keeps the branch. If the worktree has uncommitted work or a process runs in it, the stack is only stopped.
 
-```bash
-COMPOSE_PROJECT_NAME=planner-<slug>
-APP_SUBDOMAIN=<letter>.planner
-SITE_SUBDOMAIN=site.<letter>.planner
-CORS_ORIGIN=https://<letter>.planner.local
-POSTGRES_PORT=6532   # letter a; b is 6632
-REDIS_PORT=6579      # letter a; b is 6679
-```
+If none is stale, it lists the stacks in use and fails. Ask the user which one to stop. Do not add a ninth letter.
 
-Then:
+A stopped stack does not keep its letter. Before you start it again, run `planner check host <letter>`. If the letter is on, take another one and change the variables above in its `.env`.
 
-```bash
-bash .hooks/setup-hooks.sh
-docker compose up -d
-```
+## 3. When something fails
 
-Never symlink or share `node_modules` between worktrees. Verify with the worktree's own stack or `npm ci` inside it. A push where `.hooks/pre-push` reports "skipped" checks was not verified: fix the environment, then push.
+- **`port is already allocated`:** another agent took the letter first. Run `planner check host` again and update `.env`.
+- **`ERR_CERT_AUTHORITY_INVALID`:** the certificate lacks the host. Check that `/p/linux/scripts/mkcert.conf` has every name of the letter written out (mkcert fails with `*`), run `bash /p/linux/scripts/mkcert-local`, then `docker restart traefik`.
+- **The host does not resolve:** its line is missing in `/etc/hosts`.
 
 ## 4. Develop
 
-Keep the app open in a browser at `https://<letter>.planner.local`.
+Keep the app open in a browser at `https://<letter>.planner.local`. `planner` commands act on the worktree you are in.
 
 ## 5. Finish
 
