@@ -1,0 +1,13 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  // version.ts declares globals, so nothing imports it.
+  "entry": ["src/main.tsx!", "src/types/version.ts!"],
+  "project": ["src/**/*.{ts,tsx}!", "!src/**/__tests__/**!", "!src/**/*.test.{ts,tsx}!", "!src/test/**!"],
+  "ignoreExportsUsedInFile": true,
+  // First used by PRs #630 (labels, removeById) and #643 (transport, removeById). Drop each entry when its PR merges.
+  "ignoreIssues": {
+    "src/api/labels.ts": ["exports"],
+    "src/api/transport.ts": ["exports"],
+    "src/stores/optimistic.ts": ["exports"]
+  }
+}
