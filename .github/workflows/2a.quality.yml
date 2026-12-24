@@ -63,12 +63,6 @@ jobs:
       - run: npm run lint
       - name: Lint gate rejects violations
         run: bash ../infra/scripts/ci/lint-gate.test.sh api
-      - name: Migrate schema
-        run: npx tsx src/db/migrate.ts
-        env:
-          DATABASE_URL: postgres://${{ env.POSTGRES_USER }}:${{ env.POSTGRES_PASSWORD }}@localhost:5432/planner_test
-          REDIS_URL: redis://:${{ env.REDIS_PASSWORD }}@localhost:6379
-          NODE_ENV: test
       - run: npm run coverage
         env:
           DATABASE_URL: postgres://${{ env.POSTGRES_USER }}:${{ env.POSTGRES_PASSWORD }}@localhost:5432/planner_test

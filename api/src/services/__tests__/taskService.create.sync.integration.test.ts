@@ -2,8 +2,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from "vitest";
 import pool from "../../db/pool.js";
 import { redisClient, redisPubClient } from "../../db/redis.js";
 import { createTestUserWithCollection } from "../../test/fixtures.js";
-import type { SyncEvent } from "../syncService.js";
 import { createTask, deleteTask } from "../taskService.js";
+import type { SyncEvent } from "../../contracts/sync.js";
 
 let fixture: Awaited<ReturnType<typeof createTestUserWithCollection>>;
 const subscriber = redisClient.duplicate();

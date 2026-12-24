@@ -1,6 +1,6 @@
 # Migrations
 
-Files in `api/src/db/migrations/`, named `NNN_snake_case_description.sql` (NNN = current max + 1), applied in order at API start and tracked in `schema_migrations`.
+Files in `api/src/db/migrations/`, named `NNN_snake_case_description.sql` (NNN = current max + 1), applied in order at API start and before every `api` test run (`src/test/globalSetup.ts`), and tracked in `schema_migrations`. After a merge that brings a migration, the tests need no manual step. The running API does: `docker compose restart api`.
 
 - The runner wraps each file in a transaction: no `BEGIN`/`COMMIT`, no `CREATE INDEX CONCURRENTLY`.
 - Migrations run once: no `IF NOT EXISTS` on `CREATE TABLE`.

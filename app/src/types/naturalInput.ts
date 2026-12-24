@@ -92,3 +92,22 @@ export interface NaturalInputDraft {
   reset: () => void;
   submission: () => NaturalInputSubmission;
 }
+
+export interface Reading {
+  patch: Partial<NaturalInputFields>;
+  /** Used only for fields no other span sets. */
+  fallback?: Partial<NaturalInputFields>;
+}
+
+export interface Candidate extends Reading {
+  start: number;
+  end: number;
+}
+
+export type Matcher = (input: string, ctx: NaturalInputContext) => Candidate[];
+
+export interface NaturalDatePattern {
+  re: RegExp;
+  resolve: (m: RegExpMatchArray) => Date | null;
+  recurrence?: (m: RegExpMatchArray) => RecurrenceRule;
+}

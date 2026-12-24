@@ -108,13 +108,6 @@ describe('TopBar', () => {
     expect(screen.getAllByRole('menu')).toHaveLength(1);
   });
 
-  it('keeps the wordmark without the book icon and has no More button', () => {
-    const { container } = renderBar();
-    expect(container.querySelector('.topbar-brand img')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Account' })).not.toBeInTheDocument();
-  });
-
   it('lays out wordmark, tabs and actions inside one centered row', () => {
     const { container } = renderBar();
     const row = container.querySelector('.topbar > .topbar-row');

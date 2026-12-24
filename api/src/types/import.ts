@@ -98,3 +98,25 @@ export interface ImportJobItem {
   /** True for errors whose message the caller should see. */
   expected: (err: unknown) => boolean;
 }
+
+export interface NormalizedImport {
+  sourcePath: string;
+  title: string;
+  plan: string;
+  task: string | null;
+  collectionId: string;
+  parentTaskId: string | null;
+  checklists: "tasks" | "text";
+  /** Absent unless asked for, so the source hash of a plain import does not change. */
+  dueDate?: string;
+  dueTime?: string;
+  sectionId?: string;
+  statusId?: string;
+  completed?: boolean;
+}
+
+export interface BuiltImport {
+  blocks: DocumentNode[];
+  tasks: ParsedTask[];
+  warnings: string[];
+}

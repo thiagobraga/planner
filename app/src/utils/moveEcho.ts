@@ -54,6 +54,7 @@ export function isStructuralMove(event: EchoableEvent): boolean {
 }
 
 /** Test seam: forget every tracked move. */
+/** @internal Clears module state between tests. */
 export function resetTrackedMoves(): void {
   pending.clear();
 }

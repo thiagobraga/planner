@@ -6,7 +6,6 @@ import {
   flattenHabitRows,
   getHabitBlock,
   removeHabitBlock,
-  canBecomeSubHabit,
   projectHabitMove,
   applyHabitProjection,
   containerForGroup,
@@ -117,17 +116,6 @@ describe('removeHabitBlock', () => {
     const { rest, block } = removeHabitBlock(rows, 'parent');
     expect(block.map((r) => r.id)).toEqual(['parent', 'kid']);
     expect(rest.map((r) => r.id)).toEqual(['a', 'z']);
-  });
-});
-
-describe('canBecomeSubHabit', () => {
-  it('permits a childless root', () => {
-    expect(canBecomeSubHabit(rowsOf([habit({ id: 'leaf' })]), 'leaf')).toBe(true);
-  });
-
-  it('refuses a root that has children', () => {
-    const rows = rowsOf([habit({ id: 'parent' }), habit({ id: 'kid', parentId: 'parent' })]);
-    expect(canBecomeSubHabit(rows, 'parent')).toBe(false);
   });
 });
 

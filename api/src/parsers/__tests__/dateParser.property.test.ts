@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
 import { parseDueDate } from '../dateParser.js';
-import { printDueDate } from '../datePrinter.js';
+import { printDueDate } from './printDueDate.js';
 import type { DueDate } from '../../types/recurrence.js';
 
 // Generators restricted to forms expressible by the parser grammar

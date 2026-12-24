@@ -1,11 +1,6 @@
 import type { Locale } from '../types/i18n';
 import type { RecurrenceRule } from '../types/task';
-
-export interface NaturalDatePattern {
-  re: RegExp;
-  resolve: (m: RegExpMatchArray) => Date | null;
-  recurrence?: (m: RegExpMatchArray) => RecurrenceRule;
-}
+import type { NaturalDatePattern } from '../types/naturalInput';
 
 const WEEKDAY_NAMES: Record<Locale, string[]> = {
   en: ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'],

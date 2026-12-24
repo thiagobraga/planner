@@ -1,11 +1,11 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useI18n } from '../../i18n/I18nContext';
 import type { TaskDetailClaim, TaskDetailCollection, TaskDetailSection, TaskDetailStatus, TaskDetailTask } from '../../contracts/taskDetail';
-import type { TranslationKey } from '../../i18n/catalogs';
 import { scheduleTimeText } from '../../utils/taskTime';
 import { DeadlineChip, LabelChips, PriorityChip, RecurrenceChip, ScheduleChip } from '../TaskItemMeta';
 import { CollectionChip, TaskMetaChip } from '../ui/Chip';
 import { ProgressBar } from '../ui/ProgressBar';
+import type { TranslationKey } from '../../types/i18n';
 import { DetailFields } from './DetailFields';
 
 const TYPE_LABEL: Record<TaskDetailTask['type'], TranslationKey> = { task: 'detail.typeTask', note: 'detail.typeNote', event: 'detail.typeEvent' };

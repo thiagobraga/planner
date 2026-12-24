@@ -12,7 +12,7 @@ import type { CreateCustomFieldRequest, CustomField } from '../contracts/customF
 import type { TaskDetailDto, TaskDetailField } from '../contracts/taskDetail';
 import { removeById, runOptimistic, upsertById } from '../stores/optimistic';
 import type { ApiTask } from '../types/api';
-import type { TaskFieldRef } from '../utils/customFields';
+import type { TaskFieldRef } from '../types/customField';
 import { refreshTaskViews } from '../utils/taskViews';
 
 /** The optimistic helpers match entities by `id`. */

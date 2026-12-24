@@ -1,9 +1,7 @@
 import { ApiError } from '../api/client';
 import type { CustomField } from '../contracts/customField';
 import type { TaskDetailField } from '../contracts/taskDetail';
-
-/** What a chip and a save need to know about a field, whether or not the task has a value for it yet. */
-export type TaskFieldRef = Pick<TaskDetailField, 'fieldId' | 'userId' | 'collectionId' | 'name' | 'icon'>;
+import type { TaskFieldRef } from '../types/customField';
 
 export interface FormErrors {
   /** Messages by input name, for the inputs the form has. */

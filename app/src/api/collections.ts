@@ -70,19 +70,9 @@ export async function apiAddSavedColor(color: string): Promise<string[]> {
   });
 }
 
-export async function apiArchiveCollection(id: string): Promise<ApiCollection> {
-  return request<ApiCollection>(`/collections/${id}/archive`, { method: 'POST' });
-}
-
 /** `includeCompleted` overrides the hide-completed preference (status boards fill their completion column). */
 export async function fetchCollectionView(id: string, options: { includeCompleted?: boolean; columns?: ColumnQuery } = {}): Promise<CollectionView> {
   return request<CollectionView>(viewPath(`/views/collection/${id}`, options));
-}
-
-// Statuses ------------------------------------------------------------------
-
-export async function fetchStatuses(collectionId: string): Promise<ApiStatus[]> {
-  return request<ApiStatus[]>(`/collections/${collectionId}/statuses`);
 }
 
 export async function apiSeedStatuses(collectionId: string): Promise<ApiStatus[]> {
@@ -122,12 +112,6 @@ export async function apiSetCollectionCompletionStatus(
 export async function apiDeleteStatus(statusId: string, reassignToStatusId?: string): Promise<void> {
   const search = reassignToStatusId ? `?reassignTo=${encodeURIComponent(reassignToStatusId)}` : '';
   await request<unknown>(`/statuses/${statusId}${search}`, { method: 'DELETE' });
-}
-
-// Sections ------------------------------------------------------------------
-
-export async function fetchSections(collectionId: string): Promise<ApiSection[]> {
-  return request<ApiSection[]>(`/collections/${collectionId}/sections`);
 }
 
 export async function apiCreateSection(collectionId: string, input: { name: string }): Promise<ApiSection> {

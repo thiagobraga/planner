@@ -11,8 +11,9 @@ import { taskDeletedEvent, taskEvent } from "../task/events.js";
 import { validateDocument } from "../document/validate.js";
 import { insertFirstRevision } from "../document/store.js";
 import { documentToPlainText } from "../document/plainText.js";
-import { buildCards, countTasks, importHash, normalizeImport, resolveBlocks, type BuiltImport, type NormalizedImport } from "./importBuild.js";
+import { buildCards, countTasks, importHash, normalizeImport, resolveBlocks } from "./importBuild.js";
 import { validationError } from "../task/validation.js";
+import type { BuiltImport, NormalizedImport } from "../../types/import.js";
 
 type Db = PoolClient | typeof pool;
 const DOING_NAME = /doing|in progress|fazendo|em andamento|andamento/i;

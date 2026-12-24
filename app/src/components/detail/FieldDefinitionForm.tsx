@@ -3,7 +3,7 @@ import { ApiError } from '../../api/client';
 import type { CustomField, CustomFieldIcon } from '../../contracts/customField';
 import { useSaveCustomField } from '../../hooks/useCustomFields';
 import { useI18n } from '../../i18n/I18nContext';
-import type { TranslationKey } from '../../i18n/catalogs';
+import type { TranslationKey } from '../../types/i18n';
 import { formErrors, isFromElsewhere } from '../../utils/customFields';
 import { CUSTOM_FIELD_ICON_NAMES, FieldIcon } from '../FieldIcon';
 import { Button } from '../ui/Button';

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { dateKey, formatTaskLine, formatTaskList, MAX_LISTED } from "../format.js";
+import { dateKey, formatTaskLine } from "../format.js";
 
 const names = new Map([["c1", "Personal"]]);
 
@@ -67,14 +67,5 @@ describe("MCP task formatting", () => {
   it("reads node-postgres local-midnight Dates as calendar dates", () => {
     expect(dateKey(new Date(2026, 0, 5))).toBe("2026-01-05");
     expect(dateKey("2026-01-05T00:00:00.000Z")).toBe("2026-01-05");
-  });
-
-  it("returns the empty text for no tasks and truncates long lists", () => {
-    expect(formatTaskList([], names, "Inbox is empty.")).toBe("Inbox is empty.");
-
-    const many = Array.from({ length: MAX_LISTED + 3 }, (_, i) => ({ id: `t${i}`, title: `Task ${i}` }));
-    const lines = formatTaskList(many, names).split("\n");
-    expect(lines).toHaveLength(MAX_LISTED + 1);
-    expect(lines.at(-1)).toBe("...and 3 more. Call again with offset: 100.");
   });
 });

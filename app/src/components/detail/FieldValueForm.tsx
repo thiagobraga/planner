@@ -1,7 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useSetTaskField } from '../../hooks/useCustomFields';
 import { useI18n } from '../../i18n/I18nContext';
-import { formErrors, type TaskFieldRef } from '../../utils/customFields';
+import { formErrors } from '../../utils/customFields';
+import type { TaskFieldRef } from '../../types/customField';
 import { Button } from '../ui/Button';
 import { LabeledInput } from './LabeledInput';
 
