@@ -41,6 +41,13 @@ packages_touched_by() {
   done
 }
 
+# The files, relative to the package, that its `lint` script covers.
+lintable_files() {
+  local pkg="$1" files="$2" dirs="src"
+  [ "$pkg" = site ] && dirs="src|e2e"
+  printf '%s\n' "$files" | sed -nE "s#^${pkg}/((${dirs})/.*\.tsx?)\$#\1#p"
+}
+
 # Which compose services are up. Resolved once per hook run: `docker compose ps`
 # costs a few hundred ms and the answer cannot change mid-hook.
 running_services_cache=""
@@ -75,22 +82,25 @@ runner_for() {
   fi
 }
 
-# run_script <package> <npm-script>  ->  exit status of that script
-#
-# Output is buffered and only replayed when the script fails. `npm run lint`
-# is the same command CI runs, warnings and all, and the app currently carries
-# 28 of them - printing that wall of text on every commit would bury the one
-# line that actually matters.
 run_script() {
-  local pkg="$1" script="$2" runner status output
+  local pkg="$1" script="$2"
+  run_in_package "$pkg" "$script" npm run --silent "$script"
+}
+
+# run_in_package <package> <label> <command...>  ->  exit status of the command
+#
+# Output is buffered and only replayed when the command fails.
+run_in_package() {
+  local pkg="$1" label="$2" runner status output
+  shift 2
   if ! runner="$(runner_for "$pkg")"; then
-    warn "skipping ${pkg} ${script}: no running ${pkg} container and no ${pkg}/node_modules"
+    warn "skipping ${pkg} ${label}: no running ${pkg} container and no ${pkg}/node_modules"
     warn "  fix with: docker compose up -d ${pkg}   or: (cd ${pkg} && npm ci)"
     skipped=$((skipped + 1))
     return 0
   fi
 
-  printf '%s\n' "${C_DIM}[${hook_name}]${C_OFF} ${pkg}: npm run ${script} ${C_DIM}(${runner})${C_OFF}"
+  printf '%s\n' "${C_DIM}[${hook_name}]${C_OFF} ${pkg}: ${label} ${C_DIM}(${runner})${C_OFF}"
 
   # Throttle so hooks do not starve the machine: lowest CPU priority, capped
   # test workers and Node heap. Override with HOOK_MAX_WORKERS / HOOK_MAX_HEAP_MB.
@@ -98,10 +108,10 @@ run_script() {
   local -a limits=(env "VITEST_MAX_WORKERS=${workers}" "NODE_OPTIONS=--max-old-space-size=${heap}")
 
   if [ "$runner" = "host" ]; then
-    output="$(cd "${REPO_ROOT}/${pkg}" && nice -n 19 "${limits[@]}" npm run --silent "$script" 2>&1)"
+    output="$(cd "${REPO_ROOT}/${pkg}" && nice -n 19 "${limits[@]}" "$@" 2>&1)"
     status=$?
   else
-    output="$(docker compose -f "${REPO_ROOT}/compose.yml" exec -T "$pkg" nice -n 19 "${limits[@]}" npm run --silent "$script" 2>&1)"
+    output="$(docker compose -f "${REPO_ROOT}/compose.yml" exec -T "$pkg" nice -n 19 "${limits[@]}" "$@" 2>&1)"
     status=$?
   fi
 
