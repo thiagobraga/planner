@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.54.2](https://github.com/thiagobraga/planner/compare/v0.54.1...v0.54.2) (2026-12-24)
+
+
+### Fixed
+
+* **api:** keep the test database at the checked-out schema ([536b76b](https://github.com/thiagobraga/planner/commit/536b76bbc752d171d1b0c73ca803682c316e6290))
+* **api:** let only one process migrate a database at a time ([2ff2c34](https://github.com/thiagobraga/planner/commit/2ff2c344650cab47e77e6cf042ec06cb426edb44))
+
 ## [0.54.1](https://github.com/thiagobraga/planner/compare/v0.54.0...v0.54.1) (2026-12-24)
 
 
