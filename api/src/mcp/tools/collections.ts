@@ -181,6 +181,7 @@ export function registerCollectionWriteTools(server: McpServer, ctx: McpAuthCont
           [losses.subcollections, "subcollection"],
           [losses.tasks, "task"],
           [losses.sections, "section"],
+          [losses.customFields, "custom field"],
           [losses.collaborators, "collaborator"],
         ]);
         await deleteCollection(target.id, ctx.userId);

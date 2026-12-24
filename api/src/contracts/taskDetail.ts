@@ -35,6 +35,19 @@ export interface TaskDetailLabel {
   color: string;
 }
 
+/** Same shape as `TaskFieldValue` in customField.ts, repeated because contracts import nothing. */
+export interface TaskDetailField {
+  fieldId: string;
+  userId: string | null;
+  collectionId: string | null;
+  name: string;
+  icon: string;
+  value: string;
+  url: string | null;
+  href: string | null;
+  display: string;
+}
+
 /** The open task: an entry plus what its chips show, which subtasks leave out. */
 export interface TaskDetailTask extends TaskDetailItem {
   /** HH:MM wall-clock times; `endTime` is derived from the duration. */
@@ -44,6 +57,7 @@ export interface TaskDetailTask extends TaskDetailItem {
   deadlineTime: string | null;
   recurrenceRule: TaskDetailRecurrence | null;
   labels: TaskDetailLabel[];
+  fields: TaskDetailField[];
 }
 
 /** Collection chip for the task in the detail panel. */

@@ -1,4 +1,5 @@
 import type { KeyboardEvent, ReactNode, RefObject } from 'react';
+import type { NaturalInputSubmission } from './naturalInput';
 import type { Task, TaskListCallbacks, TaskSchedule } from './task';
 import type { ApiCollection, ApiStatus, ApiTask } from './api';
 import type { useDailyView } from '../hooks/useDailyView';
@@ -39,13 +40,8 @@ export interface DailyListProps {
   isPreview: boolean;
   todaySectionRef: RefObject<HTMLDivElement | null>;
   inputRef: RefObject<HTMLDivElement | null>;
-  input: string;
-  onInputChange: (value: string) => void;
-  onAddToday: (text: string) => void;
+  onAdd: (dateKey: string, submission: NaturalInputSubmission) => Promise<void>;
   onAddTodayKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
-  futureInputs: Record<string, string>;
-  onFutureInputChange: (dateKey: string, text: string) => void;
-  onAddFuture: (dateKey: string, text: string) => void;
   onTaskToggle: (id: string) => void;
   onReorganize?: () => void;
   taskListProps: TaskListCallbacks & {

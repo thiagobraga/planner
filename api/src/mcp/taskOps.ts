@@ -3,9 +3,12 @@ import {
   moveTask,
   reopenTask,
   updateTask,
+  type CreateTaskInput,
   type UpdateTaskInput,
 } from "../services/taskService.js";
-import { attachLabels } from "../services/labelService.js";
+import { attachLabelsAndFields } from "../services/task/attach.js";
+import { listCollections } from "../services/collectionService.js";
+import { setTaskFields } from "../services/customField/values.js";
 import { getAccessibleTask } from "../services/task/access.js";
 import { formatTask } from "../services/task/format.js";
 import type { McpAuthContext, McpTaskFields, McpTaskLike, McpTaskPlace } from "../types/mcp.js";
@@ -16,6 +19,7 @@ import {
   assertUuid,
   resolveCollection,
   resolveDue,
+  resolveFieldChanges,
   resolveLabels,
   resolveSection,
   resolveStatus,
@@ -31,7 +35,7 @@ export async function describeTask(ctx: McpAuthContext, task: McpTaskLike): Prom
 }
 
 export async function reloadTask(ctx: McpAuthContext, id: string) {
-  const [task] = await attachLabels([formatTask(await getAccessibleTask(id, ctx.userId))]);
+  const [task] = await attachLabelsAndFields([formatTask(await getAccessibleTask(id, ctx.userId))]);
   return task!;
 }
 
@@ -72,7 +76,16 @@ export async function setFields(ctx: McpAuthContext, id: string, args: McpTaskFi
     Object.assign(input, { deadlineDate: deadline.dueDate, deadlineTime: deadline.dueTime });
   }
   if (args.labels) input.labelIds = await resolveLabels(ctx.userId, args.labels);
+  const fieldChanges = args.fields ? await resolveFieldChanges(ctx.userId, args.fields, await reloadTask(ctx, id)) : [];
   if (Object.keys(input).length > 0) await updateTask(id, ctx.userId, input);
+  if (fieldChanges.length > 0) await setTaskFields(id, ctx.userId, fieldChanges);
+}
+
+/** The collection createTask will put the task in, which decides the custom fields it can have. */
+export async function destinationCollectionId(ctx: McpAuthContext, input: CreateTaskInput): Promise<string | undefined> {
+  if (input.parentTaskId) return (await getAccessibleTask(input.parentTaskId, ctx.userId)).collection_id;
+  if (input.collectionId) return input.collectionId;
+  return (await listCollections(ctx.userId)).find((c) => c.isInbox && c.userId === ctx.userId)?.id;
 }
 
 export async function setCompleted(ctx: McpAuthContext, id: string, completed: boolean): Promise<void> {

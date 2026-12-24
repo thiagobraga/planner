@@ -4,8 +4,9 @@ import { planNextOccurrence } from '../../engines/recurrenceEngine.js';
 import type { RecurrenceRule } from '../../types/recurrence.js';
 import type { TaskRow } from '../../types/task.js';
 import { recordActivity } from '../activityService.js';
+import { copyTaskFields } from '../customField/values.js';
 import { syncStatusToCompletion } from '../completionSync.js';
-import { attachLabels } from '../labelService.js';
+import { attachLabelsAndFields } from './attach.js';
 import { getUserTimezone, localDateInTimezone } from '../viewService.js';
 import { getAccessibleTask } from './access.js';
 import { publishTaskEvent } from './events.js';
@@ -79,6 +80,7 @@ export async function completeTask(taskId: string, userId: string, now: Date = n
         const values = [newId, ...labelsResult.rows.map((r) => r.label_id)];
         await client.query(`INSERT INTO task_labels (task_id, label_id) VALUES ${placeholders}`, values);
       }
+      await copyTaskFields(client, taskId, newId);
 
       // Record activity event
       await recordActivity(client, {
@@ -100,10 +102,10 @@ export async function completeTask(taskId: string, userId: string, now: Date = n
       await client.query('COMMIT');
 
       const updated = await pool.query('SELECT * FROM tasks WHERE id = $1', [taskId]);
-      const [formattedOld] = await attachLabels([formatTask(updated.rows[0] as TaskRow)]);
+      const [formattedOld] = await attachLabelsAndFields([formatTask(updated.rows[0] as TaskRow)]);
       publishTaskEvent('updated', userId, formattedOld);
 
-      const [formattedNew] = await attachLabels([formatTask(insertResult.rows[0] as TaskRow)]);
+      const [formattedNew] = await attachLabelsAndFields([formatTask(insertResult.rows[0] as TaskRow)]);
       publishTaskEvent('created', userId, formattedNew);
 
       return formattedOld;
@@ -151,7 +153,7 @@ export async function completeTask(taskId: string, userId: string, now: Date = n
     await client.query('COMMIT');
 
     const updated = await pool.query('SELECT * FROM tasks WHERE id = $1', [taskId]);
-    const [formatted] = await attachLabels([formatTask(updated.rows[0] as TaskRow)]);
+    const [formatted] = await attachLabelsAndFields([formatTask(updated.rows[0] as TaskRow)]);
     publishTaskEvent('completed', userId, formatted);
     return formatted;
   } catch (err) {
@@ -195,7 +197,7 @@ export async function reopenTask(taskId: string, userId: string) {
     await client.query('COMMIT');
 
     const updated = await pool.query('SELECT * FROM tasks WHERE id = $1', [taskId]);
-    const [formatted] = await attachLabels([formatTask(updated.rows[0] as TaskRow)]);
+    const [formatted] = await attachLabelsAndFields([formatTask(updated.rows[0] as TaskRow)]);
     publishTaskEvent('uncompleted', userId, formatted);
     return formatted;
   } catch (err) {

@@ -4,13 +4,15 @@ import { mcpHarness } from "./harness.js";
 
 const h = mcpHarness();
 
-const TABLES = ["collections", "tasks", "labels", "habits", "habit_groups"] as const;
+const TABLES = ["collections", "tasks", "labels", "habits", "habit_groups", "custom_fields"] as const;
 /** Everything the owner has, so any stray write shows up. */
 async function snapshot(userId: string, collectionId: string) {
   const rows = await Promise.all([
     ...TABLES.map((table) => pool.query(`SELECT * FROM ${table} WHERE user_id = $1 ORDER BY id`, [userId])),
     pool.query("SELECT * FROM sections WHERE collection_id = $1 ORDER BY id", [collectionId]),
     pool.query("SELECT * FROM task_statuses WHERE collection_id = $1 ORDER BY id", [collectionId]),
+    pool.query("SELECT * FROM custom_fields WHERE collection_id = $1 ORDER BY id", [collectionId]),
+    pool.query("SELECT v.* FROM task_field_values v JOIN tasks t ON t.id = v.task_id WHERE t.user_id = $1 ORDER BY v.task_id, v.field_id", [userId]),
     pool.query("SELECT m.* FROM comments m JOIN tasks t ON t.id = m.task_id WHERE t.user_id = $1 ORDER BY m.id", [userId]),
     pool.query("SELECT c.* FROM habit_completions c JOIN habits a ON a.id = c.habit_id WHERE a.user_id = $1", [userId]),
     pool.query("SELECT id, undone_at FROM import_manifests WHERE user_id = $1 ORDER BY id", [userId]),
@@ -19,7 +21,7 @@ async function snapshot(userId: string, collectionId: string) {
 }
 
 interface Owned {
-  collection: string; section: string; status: string; label: string; task: string;
+  collection: string; section: string; status: string; label: string; field: string; task: string;
   habit: string; group: string; manifest: string; comment: string;
 }
 let owned: Owned;
@@ -31,7 +33,8 @@ beforeEach(async () => {
   await h.ok(owner, "create_section", { collection, name: "Confidential section" });
   await h.ok(owner, "create_status", { collection, name: "Confidential status" });
   await h.ok(owner, "create_label", { name: "confidential" });
-  const task = h.idIn(await h.ok(owner, "create_task", { title: "Confidential task", collection }));
+  const field = h.idIn(await h.ok(owner, "create_custom_field", { name: "Confidential field", collection }));
+  const task = h.idIn(await h.ok(owner, "create_task", { title: "Confidential task", collection, fields: { "Confidential field": "x" } }));
   const comment = h.idIn(await h.ok(owner, "add_comment", { task_id: task, body: "Confidential comment" }));
   await h.ok(owner, "create_habit_group", { name: "Confidential group" });
   await h.ok(owner, "create_habit", { name: "Confidential habit" });
@@ -39,6 +42,7 @@ beforeEach(async () => {
   const id = async (sql: string) => (await pool.query(sql, [h.state.userId])).rows[0].id as string;
   owned = {
     collection,
+    field,
     task,
     comment,
     section: await id("SELECT s.id FROM sections s JOIN collections c ON c.id = s.collection_id WHERE c.user_id = $1"),
@@ -64,6 +68,9 @@ function attacks(o: Owned): Record<string, Record<string, unknown>> {
     create_label: { name: "mine" },
     update_label: { label: o.label, name: "owned" },
     delete_label: { label: o.label, confirm: "confidential" },
+    create_custom_field: { collection: o.collection, name: "owned" },
+    update_custom_field: { field: o.field, name: "owned" },
+    delete_custom_field: { field: o.field, confirm: "Confidential field" },
     create_status: { collection: o.collection, name: "owned" },
     update_status: { collection: o.collection, status: o.status, name: "owned" },
     delete_status: { collection: o.collection, status: o.status, confirm: "Confidential status" },
@@ -100,7 +107,7 @@ function attacks(o: Owned): Record<string, Record<string, unknown>> {
 
 const reads = (o: Owned): Record<string, Record<string, unknown>> => ({
   list_collections: {}, list_labels: {}, list_habits: {}, get_today: {}, get_upcoming: {}, get_inbox: {},
-  list_statuses: { collection: o.collection }, list_sections: { collection: o.collection },
+  list_statuses: { collection: o.collection }, list_sections: { collection: o.collection }, list_custom_fields: { collection: o.collection },
   list_activity: { collection: o.collection }, get_collection: { collection: o.collection },
   get_task: { id: o.task }, get_task_document: { id: o.task }, list_task_comments: { task_id: o.task },
   get_habit_history: { habit: o.habit }, search: { query: "Confidential" }, filter_tasks: { query: "today | no date" },
@@ -122,7 +129,7 @@ describe("MCP authorization", () => {
       const result = await h.call(stranger, name, args);
       jobId ||= /job:([0-9a-f-]{36})/.exec(result.text)?.[1] ?? "";
       // Echoing the id or query the caller sent is fine; the owner's names are not.
-      expect(result.text, name).not.toMatch(/Confidential (task|section|status|group|habit|import|comment)/);
+      expect(result.text, name).not.toMatch(/Confidential (task|section|status|group|habit|import|comment|field)/);
       expect(await snapshot(h.state.userId, owned.collection), name).toBe(before);
     }
     // The background job is refused too, once it has run.
@@ -147,6 +154,8 @@ describe("MCP authorization", () => {
 
     await h.ok(friend, "create_task", { title: "from friend", collection: owned.collection });
     await h.ok(friend, "add_comment", { task_id: owned.task, body: "hi" });
+    await h.ok(friend, "create_custom_field", { collection: owned.collection, name: "from friend" });
+    await h.ok(friend, "update_task", { id: owned.task, fields: { "Confidential field": "y" } });
     const before = await snapshot(h.state.userId, owned.collection);
     for (const name of ["update_collection", "archive_collection", "delete_collection", "delete_section", "update_comment", "delete_comment", "delete_label", "undo_import", "delete_habit"]) {
       expect((await h.call(friend, name, attacks(owned)[name]!)).isError, name).toBe(true);

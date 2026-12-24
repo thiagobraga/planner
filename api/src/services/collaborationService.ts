@@ -3,6 +3,8 @@ import { createHash, randomBytes } from "crypto";
 import pool from "../db/pool.js";
 import { AppError } from "../utils/AppError.js";
 import { isValidEmail } from "../utils/email.js";
+import { separateFields } from "./customField/handOver.js";
+import { runMutation } from "./mutationRunner.js";
 import type { CollaboratorRow, InvitationRow } from "../types/collections.js";
 
 function formatInvitation(row: InvitationRow) {
@@ -158,11 +160,8 @@ export async function listCollaborators(collectionId: string, userId: string) {
 export async function removeCollaborator(collectionId: string, collaboratorUserId: string, ownerId: string): Promise<{ success: true }> {
   await verifyCollectionOwnership(collectionId, ownerId);
 
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-
-    const removed = await client.query(
+  await runMutation(async (tx) => {
+    const removed = await tx.client.query(
       `DELETE FROM collaborators WHERE collection_id = $1 AND user_id = $2 RETURNING id`,
       [collectionId, collaboratorUserId],
     );
@@ -176,19 +175,13 @@ export async function removeCollaborator(collectionId: string, collaboratorUserI
     }
 
     // Unassign tasks where this user was the assignee
-    await client.query(
+    await tx.client.query(
       `UPDATE tasks SET assignee_user_id = NULL, updated_at = NOW()
        WHERE collection_id = $1 AND assignee_user_id = $2`,
       [collectionId, collaboratorUserId],
     );
-
-    await client.query("COMMIT");
-  } catch (err) {
-    await client.query("ROLLBACK");
-    throw err;
-  } finally {
-    client.release();
-  }
+    await separateFields(tx, collectionId, collaboratorUserId, ownerId);
+  });
 
   return { success: true };
 }

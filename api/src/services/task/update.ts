@@ -2,7 +2,8 @@ import pool from '../../db/pool.js';
 import { AppError } from '../../utils/AppError.js';
 import type { TaskRow, UpdateTaskInput } from '../../types/task.js';
 import { recordActivity } from '../activityService.js';
-import { attachLabels, verifyLabelOwnership } from '../labelService.js';
+import { verifyLabelOwnership } from '../labelService.js';
+import { attachLabelsAndFields } from './attach.js';
 import { assertDescriptionWritable } from '../document/store.js';
 import { getAccessibleTask } from './access.js';
 import { publishSourceCollectionChange, publishTaskEvent } from './events.js';
@@ -183,7 +184,7 @@ export async function updateTask(taskId: string, userId: string, input: UpdateTa
   }
 
   if (setClauses.length === 0 && input.labelIds === undefined) {
-    const [unchanged] = await attachLabels([formatTask(task)]);
+    const [unchanged] = await attachLabelsAndFields([formatTask(task)]);
     return unchanged;
   }
 
@@ -249,7 +250,7 @@ export async function updateTask(taskId: string, userId: string, input: UpdateTa
     taskRow = result.rows[0] as TaskRow;
   }
 
-  const [formatted] = await attachLabels([formatTask(taskRow)]);
+  const [formatted] = await attachLabelsAndFields([formatTask(taskRow)]);
   await recordActivity(pool, {
     userId,
     collectionId: formatted.collectionId,

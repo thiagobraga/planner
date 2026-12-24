@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.53.1](https://github.com/thiagobraga/planner/compare/v0.53.0...v0.53.1) (2026-12-24)
+
+
+### Fixed
+
+* **app:** move subtask caret to the left gutter so rows stay 24px ([3b91f44](https://github.com/thiagobraga/planner/commit/3b91f442184a4c7b72b9b7f49525997d30ec37ab))
+
+## [0.53.0](https://github.com/thiagobraga/planner/compare/v0.52.1...v0.53.0) (2026-12-24)
+
+
+### Added
+
+* **app:** show recognised parts while typing a task ([6f333cc](https://github.com/thiagobraga/planner/commit/6f333ccd99978279e12086d87d1299f3cd5d37ec))
+
+## [0.52.1](https://github.com/thiagobraga/planner/compare/v0.52.0...v0.52.1) (2026-12-24)
+
+
+### Changed
+
+* **api:** send board positions and labels for returned tasks only ([95b8daa](https://github.com/thiagobraga/planner/commit/95b8daa0811d80750c5872fa11c113717c7ecbf4))
+
 ## [0.52.0](https://github.com/thiagobraga/planner/compare/v0.51.0...v0.52.0) (2026-12-24)
 
 

@@ -96,6 +96,43 @@ describe("column limits on views (real PostgreSQL)", () => {
     expect(inbox.tasks.find((task) => task.title === "Card")).toMatchObject({ progress: { done: 2, total: 3 } });
   });
 
+  it("sends board positions for the returned tasks only, in the dragged order and with their labels", async () => {
+    const statusId = crypto.randomUUID();
+    const labelId = crypto.randomUUID();
+    await pool.query(`INSERT INTO task_statuses (id, collection_id, name) VALUES ($1, $2, 'Doing')`, [statusId, collectionId]);
+    await pool.query(`INSERT INTO labels (id, user_id, name, color) VALUES ($1, $2, 'api', '#5b8c5a')`, [labelId, userId]);
+    // Positions run against orderValue, so losing them would return T0 to T9 instead of T11 to T2.
+    for (let i = 0; i < 12; i++) {
+      const { id } = await add(`T${i}`, i * 1000);
+      await pool.query(`UPDATE tasks SET status_id = $1, priority = 2 WHERE id = $2`, [statusId, id]);
+      await pool.query(`INSERT INTO task_labels (task_id, label_id) VALUES ($1, $2)`, [id, labelId]);
+      await pool.query(
+        `INSERT INTO task_order (user_id, task_id, scope_type, scope_id, position)
+         VALUES ($1, $2, 'status', $3, $4), ($1, $2, 'priority', '2', $4)
+         ON CONFLICT (task_id, scope_type, scope_id) DO UPDATE SET position = EXCLUDED.position`,
+        [userId, id, statusId, 12 - i],
+      );
+    }
+    const dragged = ["T11", "T10", "T9", "T8", "T7", "T6", "T5", "T4", "T3", "T2"];
+
+    const views = [];
+    for (const groupBy of ["status", "priority"] as const) {
+      views.push(await getCollectionView(userId, collectionId, NOW, { columns: { groupBy, limits: {} } }));
+    }
+    await pool.query(`UPDATE collections SET is_inbox = true WHERE id = $1`, [collectionId]);
+    for (const groupBy of ["status", "priority"] as const) {
+      views.push(await getInboxView(userId, NOW, { columns: { groupBy, limits: {} } }));
+    }
+
+    for (const { tasks, boardOrder } of views) {
+      const returned = tasks.map((task) => task.id).sort();
+      expect(Object.keys(boardOrder.status).sort()).toEqual(returned);
+      expect(Object.keys(boardOrder.priority).sort()).toEqual(returned);
+      expect(titles([...tasks].sort((a, b) => boardOrder.status[a.id] - boardOrder.status[b.id]))).toEqual(dragged);
+      expect(tasks.every((task) => task.labels[0]?.id === labelId)).toBe(true);
+    }
+  });
+
   it("counts a Daily card's undated subtasks the view leaves out", async () => {
     const card = await add("dated card", 0, { dueDate: "2026-12-13" });
     const done = await add("undated done", 1000, { parentTaskId: card.id });

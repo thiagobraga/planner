@@ -2,8 +2,9 @@ import type { PoolClient } from "pg";
 import pool from "../db/pool.js";
 import { AppError } from "../utils/AppError.js";
 import { listSections } from "./sectionService.js";
-import { attachLabels } from "./labelService.js";
-import { pageBoardTasks, withLeafProgress } from "./columnViews.js";
+import { attachLabelsAndFields } from "./task/attach.js";
+import { boardOrderOf, pageBoardTasks, withLeafProgress } from "./columnViews.js";
+import type { BoardOrder } from "../types/columnPage.js";
 import type { Status } from "../types/status.js";
 import { formatTimeFields } from "../utils/taskTime.js";
 import type { ViewTaskRow as TaskRow } from "../types/task.js";
@@ -60,7 +61,7 @@ async function getBoardMetadata(collectionId: string, userId: string) {
     [collectionId, userId],
   );
 
-  const boardOrder: { status: Record<string, number>; priority: Record<string, number> } = {
+  const boardOrder: BoardOrder = {
     status: {},
     priority: {},
   };
@@ -155,19 +156,21 @@ export async function getInboxView(userId: string, now: Date = new Date(), optio
   );
 
   const sections = inboxCollection ? await listSections(inboxCollection.id, userId) : [];
-  const allTasks = await attachLabels((result.rows as TaskRow[]).map(formatTask));
+  const allTasks = (result.rows as TaskRow[]).map(formatTask);
   const boardMetadata = inboxCollection
     ? await getBoardMetadata(inboxCollection.id, userId)
     : { statuses: [], completionStatusId: null, boardOrder: { status: {}, priority: {} } };
   const page = options.columns && pageBoardTasks(allTasks, options.columns, boardMetadata.boardOrder);
+  const tasks = await attachLabelsAndFields(page ? page.rows : allTasks);
 
   return {
-    tasks: page ? await withLeafProgress(page.rows) : allTasks,
+    tasks: page ? await withLeafProgress(tasks) : tasks,
     ...(page && { columnTotals: page.columnTotals }),
     collectionId: null,
     inboxCollectionId: inboxCollection?.id,
     sections,
     ...boardMetadata,
+    boardOrder: boardOrderOf(tasks, boardMetadata.boardOrder),
   };
 }
 
@@ -198,9 +201,10 @@ export async function getCollectionView(userId: string, collectionId: string, no
   );
 
   const sections = await listSections(collectionId, userId);
-  const allTasks = await attachLabels((result.rows as TaskRow[]).map(formatTask));
+  const allTasks = (result.rows as TaskRow[]).map(formatTask);
   const boardMetadata = await getBoardMetadata(collectionId, userId);
   const page = options.columns && pageBoardTasks(allTasks, options.columns, boardMetadata.boardOrder);
+  const tasks = await attachLabelsAndFields(page ? page.rows : allTasks);
 
   return {
     collection: {
@@ -209,10 +213,11 @@ export async function getCollectionView(userId: string, collectionId: string, no
       color: collection.color,
       isInbox: collection.is_inbox,
     },
-    tasks: page ? await withLeafProgress(page.rows) : allTasks,
+    tasks: page ? await withLeafProgress(tasks) : tasks,
     ...(page && { columnTotals: page.columnTotals }),
     collectionId,
     sections,
     ...boardMetadata,
+    boardOrder: boardOrderOf(tasks, boardMetadata.boardOrder),
   };
 }

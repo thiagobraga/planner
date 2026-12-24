@@ -1,5 +1,6 @@
 import type { DocumentNode, TaskDocumentDto } from '../contracts/document';
 import type { TaskDetailItem } from '../contracts/taskDetail';
+import type { NaturalInputSubmission } from './naturalInput';
 
 /** What the subtree helpers read, so detail items and board tasks share them. */
 export interface SubtreeItem {
@@ -23,6 +24,9 @@ export interface TaskReferenceContextValue {
   onToggle: (taskId: string, completed: boolean) => void;
   onOpen: (taskId: string) => void;
 }
+
+/** Resolves to the id of the new subtask, or to null when a typed collection filed the task elsewhere. */
+export type CreateSubtask = (submission: NaturalInputSubmission) => Promise<string | null>;
 
 export interface LeafProgress {
   done: number;

@@ -36,6 +36,12 @@ export interface ColumnPage<T> {
   columnTotals: Record<string, number>;
 }
 
+/** A user's card positions by task id, one map per draggable grouping. */
+export interface BoardOrder {
+  status: Record<string, number>;
+  priority: Record<string, number>;
+}
+
 /** Done and total leaf tasks under a board card, completed ones included. */
 export interface LeafProgress {
   done: number;
