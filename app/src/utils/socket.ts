@@ -68,6 +68,9 @@ export function getSocket(): Socket {
         clearReconnectTimer();
         socket?.disconnect();
         notifyUnauthorized();
+      } else if (!socket?.active) {
+        // Any other refusal by the server also ends socket.io's own retries.
+        scheduleReconnect();
       }
     });
 

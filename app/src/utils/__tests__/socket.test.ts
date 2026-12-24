@@ -7,6 +7,7 @@ const mockSocket = {
   off: vi.fn(),
   auth: null as { token: string } | null,
   connected: false,
+  active: true,
 };
 
 const mockIo = vi.fn(() => mockSocket);
@@ -54,6 +55,7 @@ describe('socket utilities', () => {
     });
     mockIo.mockClear();
     mockSocket.connected = false;
+    mockSocket.active = true;
     mockSocket.auth = null;
     mockSocket.connect.mockClear();
     mockSocket.disconnect.mockClear();
@@ -197,6 +199,20 @@ describe('socket utilities', () => {
 
       await vi.advanceTimersByTimeAsync(1_000);
       expect(mockSocket.connect).toHaveBeenCalledTimes(1);
+    });
+
+    // socket.io-client gives up (active: false) when server middleware refuses.
+    it('retries, without ending the session, a handshake the server refused as UNAVAILABLE', async () => {
+      const { connectSocket } = await import('../socket');
+      connectSocket();
+      mockSocket.connect.mockClear();
+
+      mockSocket.active = false;
+      trigger('connect_error', new Error('UNAVAILABLE'));
+      await vi.advanceTimersByTimeAsync(1_000);
+
+      expect(mockSocket.connect).toHaveBeenCalledTimes(1);
+      expect(mockNotifyUnauthorized).not.toHaveBeenCalled();
     });
 
     it('backs off exponentially across repeated server disconnects', async () => {
