@@ -45,6 +45,8 @@ planner queue run -- git push                                  # also covers the
 
 `run` keeps the folder, output and exit status of the command, and needs no service: it is a file lock (`flock`) that the kernel frees when the command ends or is killed. While it waits it prints which command holds the turn. The pre-push hook takes the same lock, but only after `git push` has opened its connection; `queue run -- git push` waits first.
 
+`planner queue list` starts with these runs, from every worktree and including the pre-push hook: `running` or `waiting`, the worktree and the command. It reads them from the open lock file (`/proc`, Linux only), so they show even when Redis does not start. The BullMQ jobs come after them; a job in progress shows in both parts.
+
 To do something else while a command waits, or to choose the order, queue it with BullMQ:
 
 ```sh
@@ -52,7 +54,7 @@ planner queue test                  # queue the api and app tests of this checko
 planner queue test app e2e          # or choose: api, app, site, e2e
 id=$(planner queue add -- COMMAND)  # any other command
 planner queue add -p 1 -- COMMAND   # ahead of the default priority, 10
-planner queue list                  # active, waiting, and the last finished jobs
+planner queue list                  # runs of all worktrees, then active, waiting and finished jobs
 planner queue wait "$id"            # wait, print the output, return the exit status
 planner queue logs "$id"            # output so far
 planner queue down                  # stop the queue's Redis; history is kept
