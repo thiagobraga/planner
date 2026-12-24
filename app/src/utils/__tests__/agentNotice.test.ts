@@ -1,10 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { describeAgentChange } from '../agentNotice';
-import { translate } from '../../i18n/I18nContext';
+import { createI18nInstance } from '../../i18n/i18n';
 import type { SyncEvent } from '../../contracts/sync';
-import type { TranslationKey } from '../../types/i18n';
 
-const t = (key: TranslationKey, values?: Record<string, string | number>) => translate('en', key, values);
+const { t } = createI18nInstance('en');
 
 function event(overrides: Partial<SyncEvent>): SyncEvent {
   return {

@@ -21,7 +21,6 @@ vi.mock('../../api/client', async (importOriginal) => ({
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ logout: vi.fn() }) }));
 vi.mock('../../hooks/useSync', () => ({ useSync: vi.fn() }));
 vi.mock('../../hooks/useMidnightTimer', () => ({ useMidnightTimer: vi.fn() }));
-vi.mock('../../utils/phrases', () => ({ getPhrase: () => 'Make today count' }));
 
 const mockFetchDaily = vi.mocked(fetchDaily);
 const mockFetchPreferences = vi.mocked(fetchPreferences);

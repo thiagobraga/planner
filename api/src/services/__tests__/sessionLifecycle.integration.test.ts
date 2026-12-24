@@ -7,7 +7,6 @@ import {
   revokeSession,
   revokeAllUserSessions,
   deleteExpiredSessions,
-  findValidSessionByUserId,
   generateRawToken,
   hashToken,
 } from "../sessionService.js";
@@ -124,12 +123,8 @@ describe("sessionLifecycle integration tests (real PostgreSQL)", () => {
     expect(await validateSession(rawAbsToken)).toBeNull();
   });
 
-  it("finds valid session by user ID and deletes expired sessions", async () => {
+  it("deletes expired sessions", async () => {
     const activeToken = await createSession(userA);
-    const ctx = await validateSession(activeToken);
-
-    const foundId = await findValidSessionByUserId(userA);
-    expect(foundId).toBe(ctx?.sessionId);
 
     // Insert an expired session
     const expiredToken = generateRawToken();

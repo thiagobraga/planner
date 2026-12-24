@@ -58,7 +58,7 @@ vi.mock("../sessionService.js", () => ({
   touchSession: vi.fn().mockResolvedValue(undefined),
 }));
 
-import { attachSyncServer, publishEvent, publishVersionAnnouncement, getIO } from "../syncService.js";
+import { attachSyncServer, publishEvent, publishVersionAnnouncement } from "../syncService.js";
 import { validateSession, needsTouch, touchSession } from "../sessionService.js";
 
 (global as Record<string, unknown>).__redisCallbacks = {};
@@ -234,13 +234,6 @@ describe("syncService: Socket.IO server", () => {
     it("drops malformed version-channel messages without emitting", async () => {
       await triggerRedisMessage("not json {", "version");
       expect(mockIO.emit).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("getIO", () => {
-    it("returns the attached Socket.IO instance", async () => {
-      await attachSyncServer({} as import("http").Server);
-      expect(getIO()).toBe(mockIO);
     });
   });
 

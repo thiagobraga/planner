@@ -5,6 +5,9 @@ import { typeText } from '../../../test/editableText';
 import { renderWithProviders } from '../../../test/render';
 import { fieldValue } from '../../../test/customFields';
 import { TaskDetailHost } from '../TaskDetailHost';
+// Lazy in the app. Loaded here so the first test does not spend its timeout importing them.
+import '../TaskDetailPanel';
+import '../DocumentEditor';
 import { clearDocumentDrafts } from '../../../hooks/useDocumentDraft';
 import { openTaskDetails, useTaskDetailStore } from '../../../stores/taskDetailStore';
 import type { TaskDetailDto, TaskDetailItem, TaskDetailTask } from '../../../contracts/taskDetail';

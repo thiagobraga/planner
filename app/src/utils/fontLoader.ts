@@ -1,11 +1,5 @@
 import type { FontOption } from '../types/utils';
 
-export const FONT_SMALL_CAPS: Record<FontOption, boolean> = {
-  lora: false,
-  playpen: false,
-  hubballi: false,
-};
-
 export async function ensureFontLoaded(font: FontOption): Promise<void> {
   try {
     if (font === 'playpen') {

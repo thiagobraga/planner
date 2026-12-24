@@ -6,8 +6,6 @@
 
 import type { ColorFormat, Hsl, Hsv, ParsedColor, Rgb } from '../types/utils';
 
-export const COLOR_FORMATS: readonly ColorFormat[] = ['hex', 'rgb', 'hsl'];
-
 export function clamp(value: number, min: number, max: number): number {
   return value < min ? min : value > max ? max : value;
 }

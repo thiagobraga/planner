@@ -282,7 +282,7 @@ export function projectionFitsSubtree<T extends TaskLike>(
   return block.every((row) => projection.depth + row.depth - block[0]!.depth <= MAX_DEPTH);
 }
 
-/** Apply a projection, returning the reordered flat list. */
+/** Apply a projection, returning the reordered flat list. @internal Test harness for `projectMove`. */
 export function applyProjection<T extends TaskLike>(
   rows: FlatRow<T>[],
   activeId: string,

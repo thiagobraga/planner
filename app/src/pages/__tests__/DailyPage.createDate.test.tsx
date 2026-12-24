@@ -41,9 +41,6 @@ vi.mock('../../hooks/useSync', () => ({
   useSync: vi.fn(),
 }));
 
-vi.mock('../../utils/phrases', () => ({
-  getPhrase: () => 'Make today count',
-}));
 
 /**
  * Unlike the display-only mock in `DailyPage.test.tsx`, this one exposes the

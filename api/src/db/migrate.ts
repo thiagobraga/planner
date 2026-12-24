@@ -24,6 +24,18 @@ async function getAppliedMigrations(): Promise<Set<string>> {
 
 export async function migrate(): Promise<void> {
   securityLog.migrationStarted();
+  // An API start and a test run can migrate the same database at the same time.
+  const lock = await pool.connect();
+  try {
+    await lock.query("SELECT pg_advisory_lock(hashtext('schema_migrations'))");
+    await applyPending();
+  } finally {
+    lock.release(true);
+  }
+  await pool.end();
+}
+
+async function applyPending(): Promise<void> {
   await ensureMigrationsTable();
   const applied = await getAppliedMigrations();
 
@@ -59,7 +71,6 @@ export async function migrate(): Promise<void> {
 
   console.log("All migrations applied.");
   securityLog.migrationCompleted(files.length - applied.size);
-  await pool.end();
 }
 
 if (!process.env.VITEST) {

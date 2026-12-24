@@ -6,11 +6,7 @@ import {
   detectInitialLocale,
   LOCALE_STORAGE_KEY,
   resolveLocale,
-  SUPPORTED_LOCALES,
-  translate,
 } from './i18n';
-
-export { resolveLocale, SUPPORTED_LOCALES, translate };
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [instance] = useState(() => createI18nInstance(detectInitialLocale()));
