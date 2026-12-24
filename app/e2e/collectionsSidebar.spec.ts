@@ -244,3 +244,29 @@ test('Tab never reaches the page behind the phone drawer', async ({ page, api })
     await api.deleteCollection(collection.id);
   }
 });
+
+test('stays open when opened while the next page is still loading', async ({ page, api }) => {
+  const collection = await api.createCollection({ name: 'Sidebar pending', color: '#c9483b' });
+  let releasePage = () => {};
+  const pageHeld = new Promise<void>((resolve) => { releasePage = resolve; });
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.route('**/pages/CollectionsLayout.tsx*', async (route) => {
+      await pageHeld;
+      await route.continue();
+    });
+    await page.goto('/inbox');
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Collections' }).click();
+    await expect(page).toHaveURL(/\/collections$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Inbox' })).toBeVisible();
+    const sidebar = await openCollectionsSidebar(page);
+    releasePage();
+    await expect(page.getByRole('heading', { level: 1, name: 'Inbox', includeHidden: true })).toHaveCount(0);
+    await sidebar.getByRole('link', { name: collection.name }).click();
+    await expect(page.getByRole('heading', { level: 1, name: collection.name })).toBeVisible();
+    await expect(sidebar).toHaveCount(0);
+  } finally {
+    releasePage();
+    await api.deleteCollection(collection.id);
+  }
+});
