@@ -131,5 +131,5 @@ Before a feature or non-trivial fix, write a plan: what changes from the user's 
 - [docs/mcp.md](docs/mcp.md): before adding or changing an MCP tool.
 - [docs/coding-standards.md](docs/coding-standards.md): before adding or changing a lint rule, test gate or CI check.
 - [docs/worktrees.md](docs/worktrees.md): before creating or removing a worktree, including SSL for a new host.
-- [docs/planner-cli.md](docs/planner-cli.md): before changing `planner` or `scripts/planner-verify.sh`, or when you verify a change in the browser.
+- [docs/planner-cli.md](docs/planner-cli.md): before changing `planner`, its VS Code tasks or `scripts/planner-verify.sh`, or when you verify a change in the browser.
 - [docs/deploy.md](docs/deploy.md): before touching compose production files, deploy, backup or rollback.

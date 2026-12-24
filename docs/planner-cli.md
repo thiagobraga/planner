@@ -32,6 +32,8 @@ Targets: `app` (default: api, app, postgres, redis), `debug` (the compose `debug
 
 `browser` opens `https://<APP_SUBDOMAIN>.local`, `https://<SITE_SUBDOMAIN>.local`, or the pgAdmin and coverage hosts. Override with `APP_URL`, `SITE_URL`, `DEBUG_URLS`, `CHROME_PROFILE`, `CHROME_APP_ID`. The installed Planner app window is used only for the main stack.
 
+The VS Code tasks in `.vscode/tasks.json` call these commands. The first one runs `./planner` to create the link; the others call `planner`.
+
 ## Verify
 
 A throwaway user to check the app with, one per checkout.
