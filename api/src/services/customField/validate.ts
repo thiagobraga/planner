@@ -3,7 +3,7 @@ import type { TaskFieldChange } from "../../types/customField.js";
 import { validationError } from "../task/validation.js";
 import { isLinkTemplate, isSafeUrl } from "./link.js";
 
-const MAX_NAME = 60;
+export const MAX_NAME = 60;
 const MAX_VALUE = 500;
 const MAX_ADDRESS = 2048;
 

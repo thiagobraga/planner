@@ -1,9 +1,7 @@
 import { v4 as uuidv4 } from "uuid";
 import type { CreateCustomFieldRequest, CustomField, UpdateCustomFieldRequest } from "../contracts/customField.js";
 import pool from "../db/pool.js";
-import type { ActivityRecord } from "../types/activity.js";
 import type { CustomFieldRow } from "../types/customField.js";
-import type { SyncEventInput } from "../types/mutation.js";
 import { AppError } from "../utils/AppError.js";
 import {
   formatCustomField,
@@ -13,6 +11,7 @@ import {
   scopeOf,
   USABLE_FIELD,
 } from "./customField/access.js";
+import { customFieldActivity, customFieldEvent } from "./customField/events.js";
 import { validateFieldName, validateIcon, validateLinkTemplate } from "./customField/validate.js";
 import { UUID_RE } from "./document/schema.js";
 import { runMutation } from "./mutationRunner.js";
@@ -20,28 +19,6 @@ import { requireCollectionRow } from "./task/access.js";
 import { validationError } from "./task/validation.js";
 
 export const MAX_FIELDS_PER_SCOPE = 50;
-
-function activity(userId: string, field: CustomField, eventType: string): ActivityRecord {
-  return {
-    userId,
-    collectionId: field.collectionId,
-    entityType: "custom_field",
-    entityId: field.id,
-    eventType,
-    afterData: { title: field.name },
-  };
-}
-
-function fieldEvent(userId: string, field: CustomField, eventType: "created" | "updated" | "deleted"): SyncEventInput {
-  return {
-    entityType: "custom_field",
-    eventType,
-    entityId: field.id,
-    userId,
-    ...(field.collectionId && { collectionId: field.collectionId, audience: "current-collection-members" }),
-    ...(eventType !== "deleted" && { payload: field }),
-  };
-}
 
 function duplicateName(): AppError {
   return new AppError({ code: "CONFLICT", message: "A custom field with this name already exists", statusCode: 409 });
@@ -106,8 +83,8 @@ export async function createCustomField(userId: string, input: CreateCustomField
       [uuidv4(), scope.id, name, icon, linkTemplate],
     );
     const field = formatCustomField(rows[0]);
-    await tx.recordActivity(activity(userId, field, "custom_field_created"));
-    tx.emit(fieldEvent(userId, field, "created"));
+    await tx.recordActivity(customFieldActivity(userId, field, "custom_field_created"));
+    tx.emit(customFieldEvent(userId, field, "created"));
     return field;
   });
 }
@@ -134,8 +111,8 @@ export async function updateCustomField(fieldId: string, userId: string, input: 
       [fieldId, ...Object.values(changes)],
     );
     const field = formatCustomField(rows[0]);
-    await tx.recordActivity({ ...activity(userId, field, "custom_field_updated"), beforeData: { title: before.name } });
-    tx.emit(fieldEvent(userId, field, "updated"));
+    await tx.recordActivity({ ...customFieldActivity(userId, field, "custom_field_updated"), beforeData: { title: before.name } });
+    tx.emit(customFieldEvent(userId, field, "updated"));
     return field;
   });
 }
@@ -145,8 +122,8 @@ export async function deleteCustomField(fieldId: string, userId: string): Promis
   await runMutation(async (tx) => {
     const field = formatCustomField(await getUsableField(fieldId, userId, tx.client, "FOR UPDATE OF f"));
     await tx.client.query("DELETE FROM custom_fields WHERE id = $1", [fieldId]);
-    await tx.recordActivity(activity(userId, field, "custom_field_deleted"));
-    tx.emit(fieldEvent(userId, field, "deleted"));
+    await tx.recordActivity(customFieldActivity(userId, field, "custom_field_deleted"));
+    tx.emit(customFieldEvent(userId, field, "deleted"));
   });
   return { success: true };
 }
