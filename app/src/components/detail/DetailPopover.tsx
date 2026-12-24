@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useDialogKeys } from '../../hooks/useDialogKeys';
 import { useExclusiveMenu } from '../../hooks/useExclusiveMenu';
 import { useFloatingPosition } from '../../hooks/useFloatingPosition';
@@ -21,15 +21,18 @@ export function DetailPopover({ label, triggerRef, triggerClassName, trigger, ch
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLSpanElement>(null);
   const dismiss = useCallback(() => setOpen(false), []);
+  const triggerId = useId();
+  // Looked up by id rather than ref: children receive this while rendering.
   const close = useCallback(() => {
     setOpen(false);
-    triggerRef.current?.focus();
-  }, [triggerRef]);
+    document.getElementById(triggerId)?.focus();
+  }, [triggerId]);
 
   return (
     <span ref={rootRef} className="inline-flex">
       <button
         ref={triggerRef}
+        id={triggerId}
         type="button"
         className={triggerClassName}
         aria-label={label}

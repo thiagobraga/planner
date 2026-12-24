@@ -1,10 +1,13 @@
 import { useState, type RefObject } from 'react';
+import { Plus } from 'lucide-react';
+import type { CustomField } from '../../contracts/customField';
 import type { TaskDetailTask } from '../../contracts/taskDetail';
 import { useCustomFields } from '../../hooks/useCustomFields';
 import { useI18n } from '../../i18n/I18nContext';
 import { offeredFields, toFieldRef, type TaskFieldRef } from '../../utils/customFields';
-import { customFieldIcon } from '../customFieldIcons';
+import { FieldIcon } from '../FieldIcon';
 import { DetailPopover } from './DetailPopover';
+import { FieldDefinitionForm } from './FieldDefinitionForm';
 import { FieldValueForm } from './FieldValueForm';
 
 export function AddField({ task, triggerRef }: { task: TaskDetailTask; triggerRef: RefObject<HTMLButtonElement | null> }) {
@@ -16,13 +19,22 @@ export function AddField({ task, triggerRef }: { task: TaskDetailTask; triggerRe
   );
 }
 
+type AddStep = { kind: 'pick' } | { kind: 'create' } | { kind: 'value'; field: TaskFieldRef };
+
 function AddFieldSteps({ task, onDone }: { task: TaskDetailTask; onDone: () => void }) {
-  const [chosen, setChosen] = useState<TaskFieldRef | null>(null);
-  if (chosen) return <FieldValueForm taskId={task.id} field={chosen} onSaved={onDone} />;
-  return <FieldPicker task={task} onChoose={setChosen} />;
+  const [step, setStep] = useState<AddStep>({ kind: 'pick' });
+  const setValueOf = (field: CustomField) => setStep({ kind: 'value', field: toFieldRef(field) });
+  switch (step.kind) {
+    case 'value':
+      return <FieldValueForm taskId={task.id} field={step.field} onSaved={onDone} />;
+    case 'create':
+      return <FieldDefinitionForm collectionId={task.collectionId} onSaved={setValueOf} onCancel={() => setStep({ kind: 'pick' })} />;
+    case 'pick':
+      return <FieldPicker task={task} onChoose={setValueOf} onCreate={() => setStep({ kind: 'create' })} />;
+  }
 }
 
-function FieldPicker({ task, onChoose }: { task: TaskDetailTask; onChoose: (field: TaskFieldRef) => void }) {
+function FieldPicker({ task, onChoose, onCreate }: { task: TaskDetailTask; onChoose: (field: CustomField) => void; onCreate: () => void }) {
   const { t } = useI18n();
   const query = useCustomFields(task.collectionId);
   if (query.isPending) return <p role="status" className="detail-field-message">{t('common.loading')}</p>;
@@ -30,22 +42,22 @@ function FieldPicker({ task, onChoose }: { task: TaskDetailTask; onChoose: (fiel
   return (
     <>
       {query.isError && <p role="alert" className="detail-field-message detail-error-text">{t('customFields.loadFailed')}</p>}
-      {query.isSuccess && offered.length === 0 && <p className="detail-field-message">{t('customFields.noneToAdd')}</p>}
       {offered.length > 0 && (
         <ul className="detail-field-list" aria-label={t('customFields.title')}>
-          {offered.map((field, index) => {
-            const Icon = customFieldIcon(field.icon);
-            return (
-              <li key={field.id}>
-                <button type="button" className="page-menu-item" autoFocus={index === 0} onClick={() => onChoose(toFieldRef(field))}>
-                  <Icon size={14} aria-hidden="true" />
-                  <span className="page-menu-item-label">{field.name}</span>
-                </button>
-              </li>
-            );
-          })}
+          {offered.map((field, index) => (
+            <li key={field.id}>
+              <button type="button" className="page-menu-item" autoFocus={index === 0} onClick={() => onChoose(field)}>
+                <FieldIcon icon={field.icon} size={14} />
+                <span className="page-menu-item-label">{field.name}</span>
+              </button>
+            </li>
+          ))}
         </ul>
       )}
+      <button type="button" className="page-menu-item" autoFocus={offered.length === 0} onClick={onCreate}>
+        <Plus size={14} aria-hidden="true" />
+        <span className="page-menu-item-label">{t('customFields.create')}</span>
+      </button>
     </>
   );
 }

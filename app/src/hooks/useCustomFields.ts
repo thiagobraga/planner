@@ -1,13 +1,19 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { apiClearTaskField, apiSetTaskField, fetchCustomFields } from '../api/client';
-import { taskDetailQueryKey } from '../api/detailKeys';
+import {
+  apiClearTaskField,
+  apiCreateCustomField,
+  apiDeleteCustomField,
+  apiSetTaskField,
+  apiUpdateCustomField,
+  fetchCustomFields,
+} from '../api/client';
+import { CUSTOM_FIELDS_KEY, taskDetailQueryKey } from '../api/detailKeys';
+import type { CreateCustomFieldRequest, CustomField } from '../contracts/customField';
 import type { TaskDetailDto, TaskDetailField } from '../contracts/taskDetail';
 import { removeById, runOptimistic, upsertById } from '../stores/optimistic';
 import type { ApiTask } from '../types/api';
 import type { TaskFieldRef } from '../utils/customFields';
 import { refreshTaskViews } from '../utils/taskViews';
-
-export const CUSTOM_FIELDS_KEY = ['custom-fields'] as const;
 
 /** The optimistic helpers match entities by `id`. */
 type FieldRow = TaskDetailField & { id: string };
@@ -74,5 +80,33 @@ export function useClearTaskField(taskId: string) {
     mutationFn: (fieldId: string) =>
       editTaskFields(qc, taskId, (rows) => removeById(rows, fieldId), () => apiClearTaskField(taskId, fieldId)),
     onSettled: () => { void refreshTaskViews(qc); },
+  });
+}
+
+/** Creates a field, or changes `field` when given one; its scope stays as it was created. */
+export function useSaveCustomField(field?: CustomField) {
+  const qc = useQueryClient();
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: ({ collectionId, ...input }: CreateCustomFieldRequest) =>
+      field ? apiUpdateCustomField(field.id, input) : apiCreateCustomField({ ...input, collectionId }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: CUSTOM_FIELDS_KEY });
+      if (field) void refreshTaskViews(qc);
+    },
+  });
+}
+
+/** Not optimistic: it takes values from every task, so nothing disappears until the server has done it. */
+export function useDeleteCustomField(taskId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: (fieldId: string) => apiDeleteCustomField(fieldId),
+    onSuccess: (_result, fieldId) => {
+      writeTaskFields(qc, taskId, (rows) => removeById(rows, fieldId));
+      void qc.invalidateQueries({ queryKey: CUSTOM_FIELDS_KEY });
+      void refreshTaskViews(qc);
+    },
   });
 }

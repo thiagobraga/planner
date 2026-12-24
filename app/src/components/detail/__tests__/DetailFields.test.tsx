@@ -266,3 +266,123 @@ describe('who may change a field', () => {
     expect(screen.getByRole('button', { name: 'Edit Shared' })).toBeInTheDocument();
   });
 });
+
+describe('creating a field', () => {
+  async function openCreateForm() {
+    const add = await renderPanel();
+    fireEvent.click(add);
+    fireEvent.click(await screen.findByRole('button', { name: 'Create field' }));
+    expect(screen.getByLabelText('Name')).toHaveFocus();
+    return add;
+  }
+
+  it('creates a personal field and sets its value in one go', async () => {
+    const add = await openCreateForm();
+    type('Name', 'PR');
+    press('Pull request');
+    type('Link template (optional)', `${PR_URL}{value}`);
+    press('Save');
+    await screen.findByLabelText('Value');
+    expect(screen.getByLabelText('Value')).toHaveFocus();
+    type('Value', '649');
+    press('Save');
+
+    expect(await screen.findByRole('link', { name: 'PR 649' })).toHaveAttribute('href', `${PR_URL}649`);
+    expect(writes()).toEqual([
+      { method: 'POST', path: '/custom-fields', body: { name: 'PR', icon: 'pull-request', linkTemplate: `${PR_URL}{value}` } },
+      { method: 'PUT', path: `/tasks/${TASK}/fields/field-new`, body: { value: '649', url: null } },
+    ]);
+    await waitFor(() => expect(add).toHaveFocus());
+  });
+
+  it('creates a field for this collection only', async () => {
+    await openCreateForm();
+    type('Name', 'Branch');
+    type('Available in', 'collection');
+    press('Save');
+    await screen.findByLabelText('Value');
+    expect(writes()[0].body).toEqual({ name: 'Branch', icon: 'link', linkTemplate: null, collectionId: 'col' });
+  });
+
+  it('says next to the name that it is already taken', async () => {
+    server.failure = { status: 409, message: 'Duplicate' };
+    await openCreateForm();
+    type('Name', 'PR');
+    press('Save');
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('There is already a field with this name.'));
+    expect(screen.getByLabelText('Name')).toHaveValue('PR');
+    expect(screen.queryByLabelText('Value')).not.toBeInTheDocument();
+  });
+
+  it('shows a refused link template next to its input', async () => {
+    server.failure = { status: 400, message: 'Validation failed', details: [{ field: 'linkTemplate', message: 'Must contain {value}' }] };
+    await openCreateForm();
+    type('Name', 'PR');
+    type('Link template (optional)', 'https://example.org');
+    press('Save');
+    await waitFor(() => expect(screen.getByLabelText('Link template (optional)')).toHaveAccessibleDescription('Must contain {value}'));
+  });
+});
+
+describe('changing or deleting the field itself', () => {
+  beforeEach(() => {
+    server.definitions = [customField({ linkTemplate: `${PR_URL}{value}` })];
+    server.values = [fieldValue({ href: `${PR_URL}649` })];
+  });
+
+  it('renames a field and changes its icon and link, but not its scope', async () => {
+    await renderPanel();
+    press('Edit PR');
+    press('Edit field');
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('PR'));
+    expect(screen.getByRole('button', { name: 'Pull request' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.getByText('Only this collection')).toBeInTheDocument();
+    type('Name', 'Issue');
+    press('Issue');
+    type('Link template (optional)', 'https://example.org/issues/{value}');
+    press('Save');
+
+    expect(await screen.findByRole('link', { name: 'Issue 649' })).toHaveAttribute('href', 'https://example.org/issues/649');
+    expect(writes()).toEqual([
+      { method: 'PATCH', path: '/custom-fields/field-pr', body: { name: 'Issue', icon: 'issue', linkTemplate: 'https://example.org/issues/{value}' } },
+    ]);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Edit Issue' })).toHaveFocus());
+  });
+
+  it('deletes a field only after confirming, then moves focus to Add field', async () => {
+    const add = await renderPanel();
+    press('Edit PR');
+    press('Delete field');
+    const confirm = screen.getByRole('dialog', { name: 'Delete PR?' });
+    expect(confirm).toHaveTextContent('every task');
+    expect(within(confirm).getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    expect(writes()).toEqual([]);
+
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Delete field' }));
+    await waitFor(() => expect(screen.queryByText('649')).not.toBeInTheDocument());
+    expect(writes()).toEqual([{ method: 'DELETE', path: '/custom-fields/field-pr', body: {} }]);
+    await waitFor(() => expect(add).toHaveFocus());
+  });
+
+  it('Escape on the confirmation keeps the field and goes back to the popover', async () => {
+    await renderPanel();
+    press('Edit PR');
+    press('Delete field');
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Delete PR?' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete field' })).toHaveFocus();
+    expect(screen.getByLabelText('Value')).toHaveValue('649');
+    expect(writes()).toEqual([]);
+  });
+
+  it('keeps the field and says why when deleting fails', async () => {
+    server.failure = { status: 403, message: 'You cannot delete this field' };
+    await renderPanel();
+    press('Edit PR');
+    press('Delete field');
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Delete PR?' })).getByRole('button', { name: 'Delete field' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('You cannot delete this field');
+    expect(screen.getByRole('link', { name: 'PR 649' })).toBeInTheDocument();
+  });
+});

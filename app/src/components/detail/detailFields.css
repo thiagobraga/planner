@@ -69,6 +69,33 @@
   gap: 8px;
 }
 
+.detail-field-icons {
+  display: flex;
+  width: 100%;
+}
+
+.detail-field-icons > button {
+  flex: 1;
+  height: 32px;
+  padding: 0;
+}
+
+.detail-field-manage {
+  display: flex;
+  justify-content: space-between;
+  margin-block-start: 12px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--color-border);
+}
+
+.detail-field-manage .detail-error-text {
+  color: var(--color-danger-text);
+}
+
+.detail-panel--sheet .detail-field-popover .page-menu-item {
+  height: 44px;
+}
+
 .detail-field-list {
   margin: 0;
   padding: 0;
