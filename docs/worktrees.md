@@ -1,6 +1,6 @@
 # Worktree lifecycle
 
-Use for any non-trivial change (see Git in `CLAUDE.md`). Each worktree with a stack gets a letter, whichever agent works in it: `https://a.planner.local`, `https://b.planner.local` and so on. Never name a host after an agent or a task.
+Use for any non-trivial change (see Git in `CLAUDE.md`). Each worktree with a stack gets a letter, whichever agent works in it: `https://a.planner.local`, `https://b.planner.local` and so on.
 
 Take the first letter that no worktree uses. This lists the ones in use:
 
