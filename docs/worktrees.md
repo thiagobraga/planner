@@ -1,6 +1,14 @@
 # Worktree lifecycle
 
-Use for any non-trivial change (see Git in `CLAUDE.md`). `<name>` is a short unique name for the stack, normally your agent name in lowercase (`claude`, `codex`).
+Use for any non-trivial change (see Git in `CLAUDE.md`). Each worktree with a stack gets a letter, whichever agent works in it: `https://a.planner.local`, `https://b.planner.local` and so on. Never name a host after an agent or a task.
+
+Take the first letter that no worktree uses. This lists the ones in use:
+
+```bash
+git worktree list --porcelain | sed -n 's/^worktree //p' | while read -r dir; do grep -Hs '^APP_SUBDOMAIN=' "$dir/.env"; done
+```
+
+The letter also sets the ports, so two stacks never collide: `a` is 6532 and 6579, `b` is 6632 and 6679, and each next letter adds 100.
 
 ## 1. Create
 
@@ -12,18 +20,19 @@ Always inside the project's `.worktrees/` (gitignored). Never create sibling `..
 
 ## 2. Trust the new host
 
-A new subdomain needs a trusted certificate before the browser can open it over HTTPS (`ERR_CERT_AUTHORITY_INVALID` otherwise). Once per new subdomain: add it to `/p/linux/scripts/mkcert.conf` (or confirm a wildcard covers it), run `bash /p/linux/scripts/mkcert-local` to regenerate `/p/projects/proxy/certs/localhost.pem`, `docker restart traefik`, then add the `/etc/hosts` entries.
+Letters `a` to `h` are ready: skip this step. Another letter needs a trusted certificate before the browser can open it over HTTPS (`ERR_CERT_AUTHORITY_INVALID` otherwise). Once per new letter: add `<letter>.planner.local` and its `api.`, `site.`, `db.` and `coverage.` names to `/p/linux/scripts/mkcert.conf` (write every name out: mkcert fails with `*`), run `bash /p/linux/scripts/mkcert-local` to regenerate `/p/projects/proxy/certs/localhost.pem`, `docker restart traefik`, then add the `/etc/hosts` entries.
 
 ## 3. Set up
 
 In the worktree root, copy `.env.example` to `.env` and set:
 
 ```bash
-COMPOSE_PROJECT_NAME=planner-<name>
-APP_SUBDOMAIN=<name>.planner
-SITE_SUBDOMAIN=site.<name>.planner
-POSTGRES_PORT=<free port>   # default 6432 is taken by the main stack
-REDIS_PORT=<free port>      # default 6479 is taken by the main stack
+COMPOSE_PROJECT_NAME=planner-<slug>
+APP_SUBDOMAIN=<letter>.planner
+SITE_SUBDOMAIN=site.<letter>.planner
+CORS_ORIGIN=https://<letter>.planner.local
+POSTGRES_PORT=6532   # letter a; b is 6632
+REDIS_PORT=6579      # letter a; b is 6679
 ```
 
 Then:
@@ -37,7 +46,7 @@ Never symlink or share `node_modules` between worktrees. Verify with the worktre
 
 ## 4. Develop
 
-Keep the app open in a browser at `https://<name>.planner.local`.
+Keep the app open in a browser at `https://<letter>.planner.local`.
 
 ## 5. Finish
 
