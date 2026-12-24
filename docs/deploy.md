@@ -20,7 +20,11 @@ Deploys keep the running containers, so a new image reaches production only thro
 bash infra/scripts/deploy/refresh-infra.sh
 ```
 
-Run it from the production checkout in a quiet moment. It pulls the images, takes and restore-checks a database backup, then recreates Redis, the router and PostgreSQL one at a time. Each restart interrupts the service for a few seconds. If a container is not healthy on the new image, the script puts the previous image back and stops. It shares the deploy lock, so it cannot run during a deploy.
+Run it from the production checkout in a quiet moment. It pulls the images, takes and restore-checks a database backup, then recreates the router, Redis and PostgreSQL one at a time. Each restart interrupts the service for a few seconds. After each one it checks the container and the API through the router. It shares the deploy lock, so it cannot run during a deploy.
+
+While a service changes, its old image is kept locally as `<image>-previous`. If the change fails or the script is interrupted, the script puts that image back and stops. If the script is killed before it can do that, run it again: it restores the kept image first, then starts over.
+
+Every published build also keeps its own tag, `<image>-<run id>-<attempt>`, for a later manual rollback.
 
 The server must be able to pull `planner-nginx`, `planner-postgres` and `planner-redis` from GHCR, also for normal deploys. New packages can start out private: check their access once after the first publish, before the next deploy.
 
