@@ -1,0 +1,313 @@
+#!/bin/bash
+
+# planner - local development CLI for the Planner repository.
+# Commands: planner -h. Docs: docs/planner-cli.md (keep in sync).
+# Running ./planner once links it into ~/.local/bin. It drives the checkout that
+# holds the current directory, so each worktree uses its own stack.
+
+set -euo pipefail
+
+# ---------------------------------------------------------------------------
+# 1. Configuration
+# ---------------------------------------------------------------------------
+
+SELF="$(readlink -f "${BASH_SOURCE[0]}")"    # this script, symlinks resolved
+BIN_NAME="planner"                           # name of the PATH link
+QUIET=false                                  # set by -q: see run_step
+HEALTH_TIMEOUT="${PLANNER_HEALTH_TIMEOUT:-300}"  # seconds `health` waits
+VERIFY_PASSWORD='Correct-Horse-Battery-Staple-99!'  # throwaway verify users only
+ROOT=""                                      # checkout being driven (find_root)
+PROJECT="" SUBDOMAIN="" BASE="" API=""       # its compose project and URLs (load_stack)
+TARGET="app"                                 # app, debug or site (target_setup)
+COMPOSE=(docker compose)                     # compose command of the target
+SERVICES=()                                  # services of the target; empty means all
+
+# ---------------------------------------------------------------------------
+# 2. Internal helpers
+# ---------------------------------------------------------------------------
+
+# log <message>: print the Planner label in brick red.
+log() {
+  printf '\033[38;2;201;72;59m[planner]\033[0m %s\n' "$*"
+}
+
+# die <message>: print an error to stderr and exit 1.
+die() {
+  log "$*" >&2
+  exit 1
+}
+
+# usage: print the help text.
+usage() {
+  cat <<USAGE
+Usage: planner [command] [target] [options]
+
+  (none), -v, --version   Print the version
+  -u, --up, up            Start the containers of the target
+  -d, --down, down,
+  --stop, stop            Stop the containers (volumes are always kept)
+  -b, --build, build      Build the images
+  --health, health        Wait until the containers are running and healthy
+  --browser, browser      Open the target in Chrome
+  -l, --logs, logs        Follow the logs
+  -r, --run, run,
+  -s, --start, start      down, build, up, health, browser, logs in order
+  verify <subcommand>     Test user for browser checks (planner verify for the list)
+  -q, --quiet, quiet,
+  --silent, silent        Only status lines; docker output is shown on failure
+  -h, --help              Show this help
+
+Targets: app (default), debug, site
+USAGE
+}
+
+# link_cli: symlink this script into the first writable PATH directory
+# (~/.local/bin, then ~/bin). Does nothing when a working link already exists,
+# whatever it points at.
+link_cli() {
+  local dir target
+  for dir in "$HOME/.local/bin" "$HOME/bin"; do
+    case ":$PATH:" in *":$dir:"*) ;; *) continue ;; esac
+    [ -d "$dir" ] && [ -w "$dir" ] && { target="$dir/$BIN_NAME"; break; }
+  done
+  if [ -z "${target:-}" ]; then
+    mkdir -p "$HOME/.local/bin"
+    target="$HOME/.local/bin/$BIN_NAME"
+  fi
+
+  [ -e "$target" ] && return 0
+  ln -sf "$SELF" "$target"
+  log "Installed $target. Run 'planner' to check."
+  case ":$PATH:" in
+    *":$(dirname "$target"):"*) ;;
+    *) log "Warning: add $(dirname "$target") to PATH to use 'planner'." ;;
+  esac
+}
+
+# find_root: set ROOT to the repository that holds the current directory, so a
+# worktree uses its own compose.yml and .env. Falls back to the repository this
+# script lives in when the current directory is not a Planner checkout.
+find_root() {
+  local top
+  top="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+  if [ -n "$top" ] && [ -f "$top/compose.yml" ] && [ -d "$top/api" ] && [ -d "$top/app" ]; then
+    ROOT="$top"
+  else
+    ROOT="$(dirname "$SELF")"
+  fi
+}
+
+# env_value <name> <default>: value of a variable from the environment, else
+# from .env (the same precedence docker compose uses), else the default.
+env_value() {
+  local name=$1 default=$2 value
+  value="${!name:-}"
+  [ -n "$value" ] || value="$(sed -n "s/^$name=//p" "$ROOT/.env" 2>/dev/null | tail -n 1)"
+  echo "${value:-$default}"
+}
+
+# load_stack: derive the compose project and URLs of this checkout.
+load_stack() {
+  PROJECT="$(env_value COMPOSE_PROJECT_NAME planner)"
+  SUBDOMAIN="$(env_value APP_SUBDOMAIN planner)"
+  BASE="https://$SUBDOMAIN.local"
+  API="$BASE/api/v1"
+}
+
+# target_setup <target>: set the compose command and services of a target.
+# Site tasks run with the `site` profile; debug runs every debug service.
+target_setup() {
+  TARGET=$1
+  COMPOSE=(docker compose)
+  SERVICES=()
+  case "$TARGET" in
+    app) ;;
+    debug) COMPOSE=(docker compose --profile debug) ;;
+    site) export COMPOSE_PROFILES=site; SERVICES=(site) ;;
+  esac
+}
+
+# run_step <command...>: run a command. In quiet mode its output goes to a
+# temporary log that is printed (last 40 lines) only if the command fails.
+# Returns the command's exit status.
+run_step() {
+  if [ "$QUIET" != true ]; then
+    "$@"
+    return
+  fi
+  local out status=0
+  out="$(mktemp)"
+  "$@" >"$out" 2>&1 || status=$?
+  if [ "$status" -ne 0 ]; then
+    log "Failed (exit $status): $*" >&2
+    tail -n 40 "$out" >&2
+  fi
+  rm -f "$out"
+  return "$status"
+}
+
+# ---------------------------------------------------------------------------
+# 3. Stack commands
+# ---------------------------------------------------------------------------
+
+# cmd_version: print the CLI name and version from package.json.
+cmd_version() {
+  local version
+  version="$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' "$ROOT/package.json" | head -n 1)"
+  printf '\033[38;2;201;72;59mplanner\033[0m %s\n' "$version"
+}
+
+# cmd_up: start the containers of the target.
+cmd_up() {
+  cd "$ROOT"
+  log "[$TARGET] Starting containers..."
+  run_step "${COMPOSE[@]}" up -d "${SERVICES[@]}"
+}
+
+# cmd_down: stop the containers of the target. Never removes volumes: the main
+# stack's volume holds the dev database.
+cmd_down() {
+  cd "$ROOT"
+  log "[$TARGET] Stopping containers..."
+  run_step "${COMPOSE[@]}" down --timeout=0 "${SERVICES[@]}"
+}
+
+# cmd_build: build the images of the target.
+cmd_build() {
+  cd "$ROOT"
+  log "[$TARGET] Building images..."
+  run_step "${COMPOSE[@]}" build "${SERVICES[@]}"
+}
+
+# all_healthy <service...>: succeed when every container is running, and healthy
+# wherever it defines a healthcheck.
+all_healthy() {
+  local ready='(length > 0) and all(.[]; .State == "running" and ((.Health // "") == "" or .Health == "healthy"))'
+  [ "$("${COMPOSE[@]}" ps "$@" --format json | jq -s -r "$ready")" = "true" ]
+}
+
+# cmd_health: wait until the target's containers are ready, or fail after
+# HEALTH_TIMEOUT seconds.
+cmd_health() {
+  cd "$ROOT"
+  local services=("${SERVICES[@]}") waited=0
+  case "$TARGET" in
+    app) services=(app api) ;;
+    debug) mapfile -t services < <("${COMPOSE[@]}" config --services) ;;
+  esac
+  [ "${#services[@]}" -gt 0 ] || die "[$TARGET] no services to check"
+  [ "$QUIET" = true ] || log "[$TARGET] Waiting for ${services[*]} to be healthy..."
+  until all_healthy "${services[@]}"; do
+    [ "$waited" -lt "$HEALTH_TIMEOUT" ] || die "[$TARGET] ${services[*]} not healthy after ${HEALTH_TIMEOUT}s"
+    sleep 1
+    waited=$((waited + 1))
+  done
+  log "[$TARGET] Healthy"
+}
+
+# cmd_browser: open the target in Chrome, in the background. URLs follow the
+# checkout's subdomains; override with APP_URL, SITE_URL or DEBUG_URLS (space
+# separated). CHROME_APP_ID opens an app window instead of tabs and defaults to
+# the installed Planner app only for the main stack.
+cmd_browser() {
+  local urls_text app_id=${CHROME_APP_ID-} profile=${CHROME_PROFILE:-Default}
+  case "$TARGET" in
+    app)
+      urls_text=${APP_URL:-$BASE}
+      [ -n "${CHROME_APP_ID+x}" ] || { [ "$SUBDOMAIN" != planner ] || app_id=oadcfhophbkhdadhdnomdbnbhhnnbnke; }
+      ;;
+    site) urls_text=${SITE_URL:-https://$(env_value SITE_SUBDOMAIN site.planner).local} ;;
+    debug) urls_text=${DEBUG_URLS:-https://db.$SUBDOMAIN.local https://coverage.$SUBDOMAIN.local} ;;
+  esac
+  local urls
+  read -r -a urls <<<"$urls_text"
+  log "[$TARGET] Opening ${urls[*]}..."
+  export __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia __VK_LAYER_NV_optimus=NVIDIA_only
+  # Background, so the next step can start. App window if an id is set; if that
+  # launch fails, fall back to tabs.
+  {
+    if [ -n "$app_id" ]; then
+      google-chrome --profile-directory="$profile" --app-id="$app_id" &>/dev/null && exit 0
+    fi
+    google-chrome --profile-directory="$profile" "${urls[@]}" &>/dev/null
+  } &
+  disown
+}
+
+# cmd_logs: follow the logs of the target. Replaces this process.
+cmd_logs() {
+  cd "$ROOT"
+  log "[$TARGET] Following logs..."
+  exec "${COMPOSE[@]}" logs -f "${SERVICES[@]}"
+}
+
+# cmd_run: down, build, up, health, browser and logs, in that order. In quiet
+# mode the browser is skipped and the logs are not followed.
+cmd_run() {
+  cmd_down
+  cmd_build
+  cmd_up
+  cmd_health
+  [ "$QUIET" = true ] && return 0
+  cmd_browser
+  cmd_logs
+}
+
+# ---------------------------------------------------------------------------
+# 4. Verification
+# ---------------------------------------------------------------------------
+
+# planner verify lives in scripts/planner-verify.sh, next to this script. It
+# needs ROOT, PROJECT, SUBDOMAIN, BASE, API, COMPOSE and the helpers above.
+# shellcheck source=scripts/planner-verify.sh
+. "$(dirname "$SELF")/scripts/planner-verify.sh"
+
+# ---------------------------------------------------------------------------
+# 5. Argument parsing and dispatch
+# ---------------------------------------------------------------------------
+
+# main <args...>: link the CLI, parse words and flags, reject more than one
+# command or target, and run the selected command. `verify` takes the rest of
+# the arguments as its own.
+main() {
+  link_cli
+  find_root
+
+  local command="" target="" arg
+  set_command() { [ -z "$command" ] || die "only one command at a time ('$command' and '$1')"; command=$1; }
+  while [ $# -gt 0 ]; do
+    arg=$1
+    case "$arg" in
+      -v|--version|version) set_command version ;;
+      -h|--help|help) usage; exit 0 ;;
+      -u|--up|up) set_command up ;;
+      -d|--down|down|--stop|stop) set_command down ;;
+      -b|--build|build) set_command build ;;
+      --health|health) set_command health ;;
+      --browser|browser) set_command browser ;;
+      -l|--logs|logs) set_command logs ;;
+      -r|--run|run|-s|--start|start) set_command run ;;
+      verify) set_command verify; shift; break ;;
+      -q|--quiet|quiet|--silent|silent) QUIET=true ;;
+      app|debug|site) [ -z "$target" ] || die "only one target ('$target' and '$arg')"; target=$arg ;;
+      *) usage >&2; die "unknown option '$arg'" ;;
+    esac
+    shift
+  done
+
+  load_stack
+  target_setup "${target:-app}"
+  case "${command:-version}" in
+    version) cmd_version ;;
+    up) cmd_up ;;
+    down) cmd_down ;;
+    build) cmd_build ;;
+    health) cmd_health ;;
+    browser) cmd_browser ;;
+    logs) cmd_logs ;;
+    run) cmd_run ;;
+    verify) cmd_verify "$@" ;;
+  esac
+}
+
+main "$@"

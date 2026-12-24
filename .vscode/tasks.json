@@ -1,149 +1,610 @@
 {
   "version": "2.0.0",
   "tasks": [
+    // App section
+    // =========================================================================
+    // Tasks for building, running, checking, opening, and stopping the app.
+
+    // [app] 1. Run, wait, open, and follow logs in sequence
+    // -------------------------------------------------------------------------
     {
-      "label": "Docker Run",
-      "type": "shell",
-      "command": "bash .vscode/tasks.sh",
-      "problemMatcher": [],
+      "label": "[app] 1. Run",
+      "dependsOrder": "sequence",
       "group": {
         "kind": "build"
       },
       "icon": {
-        "id": "vm-running",
+        "id": "run",
+        "color": "terminal.ansiGreen"
+      },
+      "dependsOn": [
+        "[app] 1a. Down",
+        "[app] 1b. Build",
+        "[app] 1c. Up",
+        "[app] 1d. Healthy",
+        "[app] 1e. Browser",
+        "[app] 1f. Logs"
+      ],
+      "presentation": {
+        "clear": false,
+        "echo": false,
+        "focus": true,
+        "panel": "shared",
+        "reveal": "always",
+        "showReuseMessage": false
+      }
+    },
+
+    // [app] 1a. Down
+    // -------------------------------------------------------------------------
+    {
+      "label": "[app] 1a. Down",
+      "type": "shell",
+      "hide": true,
+      "command": "./planner && planner down app",
+      "icon": {
+        "id": "primitive-square",
+        "color": "terminal.ansiRed"
+      },
+      "presentation": {
+        "clear": false,
+        "echo": false,
+        "focus": true,
+        "panel": "shared",
+        "reveal": "always",
+        "showReuseMessage": false
+      }
+    },
+
+    // [app] 1b. Build
+    // -------------------------------------------------------------------------
+    {
+      "label": "[app] 1b. Build",
+      "type": "shell",
+      "hide": true,
+      "command": "planner build app",
+      "icon": {
+        "id": "build",
+        "color": "terminal.ansiMagenta"
+      },
+      "presentation": {
+        "clear": false,
+        "echo": false,
+        "focus": true,
+        "panel": "shared",
+        "reveal": "always",
+        "showReuseMessage": false
+      }
+    },
+
+    // [app] 1c. Up
+    // -------------------------------------------------------------------------
+    {
+      "label": "[app] 1c. Up",
+      "type": "shell",
+      "hide": true,
+      "command": "planner up app",
+      "icon": {
+        "id": "run",
+        "color": "terminal.ansiGreen"
+      },
+      "presentation": {
+        "clear": false,
+        "echo": false,
+        "focus": true,
+        "panel": "shared",
+        "reveal": "always",
+        "showReuseMessage": false
+      }
+    },
+
+    // [app] 1d. Healthy
+    // -------------------------------------------------------------------------
+    {
+      "label": "[app] 1d. Healthy",
+      "type": "shell",
+      "hide": true,
+      "command": "planner health app",
+      "icon": {
+        "id": "pulse",
+        "color": "terminal.ansiYellow"
+      },
+      "presentation": {
+        "clear": false,
+        "echo": false,
+        "focus": true,
+        "panel": "shared",
+        "reveal": "always",
+        "showReuseMessage": false
+      }
+    },
+
+    // [app] 1e. Browser
+    // -------------------------------------------------------------------------
+    {
+      "label": "[app] 1e. Browser",
+      "type": "shell",
+      "hide": true,
+      "command": "planner browser app",
+      "icon": {
+        "id": "browser",
+        "color": "terminal.ansiCyan"
+      },
+      "presentation": {
+        "clear": false,
+        "echo": false,
+        "focus": true,
+        "panel": "shared",
+        "reveal": "always",
+        "showReuseMessage": false
+      }
+    },
+
+    // [app] 1f. Logs
+    // -------------------------------------------------------------------------
+    {
+      "label": "[app] 1f. Logs",
+      "type": "shell",
+      "hide": true,
+      "command": "planner logs app",
+      "icon": {
+        "id": "output",
         "color": "terminal.ansiBlue"
       },
       "presentation": {
-        "clear": true,
+        "clear": false,
+        "echo": false,
         "focus": true,
         "panel": "shared",
         "reveal": "always",
         "showReuseMessage": false
       }
     },
+
+    // Debug section
+    // =========================================================================
+    // Tasks for the debug profile (pgadmin, coverage, ...): build, run, check, open, and stop.
+
+    // [debug] 2. Run, wait, open, and follow logs in sequence
+    // -------------------------------------------------------------------------
     {
-      "label": "Docker Logs",
-      "type": "shell",
-      "command": "docker compose logs -f",
-      "problemMatcher": [],
+      "label": "[debug] 2. Run",
+      "dependsOrder": "sequence",
       "group": {
-        "kind": "test"
+        "kind": "build"
       },
       "icon": {
-        "id": "file-text",
-        "color": "terminal.ansiWhite"
+        "id": "run",
+        "color": "terminal.ansiGreen"
       },
+      "dependsOn": [
+        "[debug] 2a. Down",
+        "[debug] 2b. Build",
+        "[debug] 2c. Up",
+        "[debug] 2d. Healthy",
+        "[debug] 2e. Browser",
+        "[debug] 2f. Logs"
+      ],
       "presentation": {
-        "clear": true,
+        "clear": false,
+        "echo": false,
         "focus": true,
         "panel": "shared",
         "reveal": "always",
         "showReuseMessage": false
       }
     },
+
+    // [debug] 2a. Down
+    // -------------------------------------------------------------------------
     {
-      "label": "Site Preview",
+      "label": "[debug] 2a. Down",
       "type": "shell",
-      "command": "bash .vscode/tasks-site.sh",
-      "problemMatcher": [],
-      "group": {
-        "kind": "test",
-        "isDefault": true
+      "hide": true,
+      "command": "planner down debug",
+      "icon": {
+        "id": "primitive-square",
+        "color": "terminal.ansiRed"
       },
+      "presentation": {
+        "clear": false,
+        "echo": false,
+        "focus": true,
+        "panel": "shared",
+        "reveal": "always",
+        "showReuseMessage": false
+      }
+    },
+
+    // [debug] 2b. Build
+    // -------------------------------------------------------------------------
+    {
+      "label": "[debug] 2b. Build",
+      "type": "shell",
+      "hide": true,
+      "command": "planner build debug",
+      "icon": {
+        "id": "build",
+        "color": "terminal.ansiMagenta"
+      },
+      "presentation": {
+        "clear": false,
+        "echo": false,
+        "focus": true,
+        "panel": "shared",
+        "reveal": "always",
+        "showReuseMessage": false
+      }
+    },
+
+    // [debug] 2c. Up
+    // -------------------------------------------------------------------------
+    {
+      "label": "[debug] 2c. Up",
+      "type": "shell",
+      "hide": true,
+      "command": "planner up debug",
+      "icon": {
+        "id": "run",
+        "color": "terminal.ansiGreen"
+      },
+      "presentation": {
+        "clear": false,
+        "echo": false,
+        "focus": true,
+        "panel": "shared",
+        "reveal": "always",
+        "showReuseMessage": false
+      }
+    },
+
+    // [debug] 2d. Healthy
+    // -------------------------------------------------------------------------
+    {
+      "label": "[debug] 2d. Healthy",
+      "type": "shell",
+      "hide": true,
+      "command": "planner health debug",
+      "icon": {
+        "id": "pulse",
+        "color": "terminal.ansiYellow"
+      },
+      "presentation": {
+        "clear": false,
+        "echo": false,
+        "focus": true,
+        "panel": "shared",
+        "reveal": "always",
+        "showReuseMessage": false
+      }
+    },
+
+    // [debug] 2e. Browser
+    // -------------------------------------------------------------------------
+    {
+      "label": "[debug] 2e. Browser",
+      "type": "shell",
+      "hide": true,
+      "command": "planner browser debug",
+      "icon": {
+        "id": "browser",
+        "color": "terminal.ansiCyan"
+      },
+      "presentation": {
+        "clear": false,
+        "echo": false,
+        "focus": true,
+        "panel": "shared",
+        "reveal": "always",
+        "showReuseMessage": false
+      }
+    },
+
+    // [debug] 2f. Logs
+    // -------------------------------------------------------------------------
+    {
+      "label": "[debug] 2f. Logs",
+      "type": "shell",
+      "hide": true,
+      "command": "planner logs debug",
+      "icon": {
+        "id": "output",
+        "color": "terminal.ansiBlue"
+      },
+      "presentation": {
+        "clear": false,
+        "echo": false,
+        "focus": true,
+        "panel": "shared",
+        "reveal": "always",
+        "showReuseMessage": false
+      }
+    },
+
+    // Site section
+    // =========================================================================
+    // Tasks for building, running, checking, opening, and stopping the site.
+
+    // [site] 3. Run, wait, open, and follow logs in sequence
+    // -------------------------------------------------------------------------
+    {
+      "label": "[site] 3. Run",
+      "dependsOrder": "sequence",
+      "group": {
+        "kind": "build"
+      },
+      "icon": {
+        "id": "rocket",
+        "color": "terminal.ansiMagenta"
+      },
+      "dependsOn": [
+        "[site] 3a. Down",
+        "[site] 3b. Build",
+        "[site] 3c. Up",
+        "[site] 3d. Healthy",
+        "[site] 3e. Browser",
+        "[site] 3f. Logs"
+      ],
+      "presentation": {
+        "clear": false,
+        "echo": false,
+        "focus": true,
+        "panel": "shared",
+        "reveal": "always",
+        "showReuseMessage": false
+      }
+    },
+
+    // [site] 3a. Down
+    // -------------------------------------------------------------------------
+    {
+      "label": "[site] 3a. Down",
+      "type": "shell",
+      "hide": true,
+      "command": "planner down site",
+      "icon": {
+        "id": "primitive-square",
+        "color": "terminal.ansiRed"
+      },
+      "presentation": {
+        "clear": false,
+        "echo": false,
+        "focus": true,
+        "panel": "shared",
+        "reveal": "always",
+        "showReuseMessage": false
+      }
+    },
+
+    // [site] 3b. Build
+    // -------------------------------------------------------------------------
+    {
+      "label": "[site] 3b. Build",
+      "type": "shell",
+      "hide": true,
+      "command": "planner build site",
+      "icon": {
+        "id": "build",
+        "color": "terminal.ansiMagenta"
+      },
+      "presentation": {
+        "clear": false,
+        "echo": false,
+        "focus": true,
+        "panel": "shared",
+        "reveal": "always",
+        "showReuseMessage": false
+      }
+    },
+
+    // [site] 3c. Up
+    // -------------------------------------------------------------------------
+    {
+      "label": "[site] 3c. Up",
+      "type": "shell",
+      "hide": true,
+      "command": "planner up site",
       "icon": {
         "id": "globe",
         "color": "terminal.ansiMagenta"
       },
       "presentation": {
-        "clear": true,
+        "clear": false,
+        "echo": false,
         "focus": true,
-        "panel": "dedicated",
+        "panel": "shared",
         "reveal": "always",
         "showReuseMessage": false
       }
     },
+
+    // [site] 3d. Healthy
+    // -------------------------------------------------------------------------
     {
-      "label": "Claude",
+      "label": "[site] 3d. Healthy",
       "type": "shell",
-      "command": "claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model sonnet",
-      "problemMatcher": [],
+      "hide": true,
+      "command": "planner health site",
       "icon": {
-        "id": "robot",
+        "id": "pulse",
         "color": "terminal.ansiYellow"
       },
       "presentation": {
-        "clear": true,
-        "focus": false,
-        "panel": "dedicated",
+        "clear": false,
+        "echo": false,
+        "focus": true,
+        "panel": "shared",
         "reveal": "always",
         "showReuseMessage": false
       }
     },
+
+    // [site] 3e. Browser
+    // -------------------------------------------------------------------------
     {
-      "label": "Codex",
+      "label": "[site] 3e. Browser",
       "type": "shell",
-      "command": "codex --dangerously-bypass-approvals-and-sandbox --no-daemon -m gpt-6-sol",
-      "problemMatcher": [],
+      "hide": true,
+      "command": "planner browser site",
       "icon": {
-        "id": "robot"
+        "id": "browser",
+        "color": "terminal.ansiCyan"
       },
       "presentation": {
-        "clear": true,
-        "focus": false,
-        "panel": "dedicated",
+        "clear": false,
+        "echo": false,
+        "focus": true,
+        "panel": "shared",
         "reveal": "always",
         "showReuseMessage": false
       }
     },
+
+    // [site] 3f. Logs
+    // -------------------------------------------------------------------------
     {
-      "label": "Antigravity",
+      "label": "[site] 3f. Logs",
       "type": "shell",
-      "command": "agy --dangerously-skip-permissions",
-      "problemMatcher": [],
+      "hide": true,
+      "command": "planner logs site",
       "icon": {
-        "id": "robot",
-        "color": "terminal.ansiGreen"
+        "id": "output",
+        "color": "terminal.ansiBlue"
       },
       "presentation": {
-        "clear": true,
-        "focus": false,
-        "panel": "dedicated",
+        "clear": false,
+        "echo": false,
+        "focus": true,
+        "panel": "shared",
         "reveal": "always",
         "showReuseMessage": false
       }
     },
+
+    // Agents section
+    // =========================================================================
+    // This section is for running AI agents. Each agent has
+    // its own task, and the "Agents" task depends on all of
+    // them, allowing you to run them in parallel.
+
+    // Run all agents in parallel
+    // -------------------------------------------------------------------------
     {
-      "label": "OpenCode",
-      "type": "shell",
-      "command": "opencode --auto",
-      "problemMatcher": [],
-      "icon": {
-        "id": "robot",
-        "color": "terminal.ansiBlack"
-      },
-      "presentation": {
-        "clear": true,
-        "focus": false,
-        "panel": "dedicated",
-        "reveal": "always",
-        "showReuseMessage": false
-      }
-    },
-    {
-      "label": "Dev",
-      "dependsOn": [
-        "Claude",
-        "Codex",
-        "Antigravity",
-        "OpenCode",
-        "Docker Run"
-      ],
+      "label": "All Agents",
       "dependsOrder": "parallel",
       "group": {
-        "kind": "build",
-        "isDefault": true
+        "kind": "test"
       },
-      "problemMatcher": []
+      "dependsOn": [
+        "claude",
+        "codex",
+        "antigravity",
+        "opencode"
+      ]
+    },
+
+    // Claude Code
+    // -------------------------------------------------------------------------
+    {
+      "label": "claude",
+      "type": "shell",
+      "command": "claude --allow-dangerously-skip-permissions --dangerously-skip-permissions --model haiku",
+      "group": {
+        "kind": "test"
+      },
+      "icon": {
+        "id": "claude",
+        "color": "terminal.ansiWhite"
+      },
+      "presentation": {
+        "clear": true,
+        "echo": false,
+        "focus": false,
+        "panel": "new",
+        "reveal": "always",
+        "showReuseMessage": false
+      },
+      "runOptions": {
+        "instanceLimit": 20
+      }
+    },
+
+    // Codex
+    // -------------------------------------------------------------------------
+    {
+      "label": "codex",
+      "type": "shell",
+      "command": "codex --dangerously-bypass-approvals-and-sandbox --no-daemon -m gpt-6.1-sol",
+      "group": {
+        "kind": "test"
+      },
+      "icon": {
+        "id": "openai",
+        "color": "terminal.ansiWhite"
+      },
+      "presentation": {
+        "clear": true,
+        "echo": false,
+        "focus": false,
+        "panel": "new",
+        "reveal": "always",
+        "showReuseMessage": false
+      },
+      "runOptions": {
+        "instanceLimit": 20
+      }
+    },
+
+    // Antigravity
+    // -------------------------------------------------------------------------
+    {
+      "label": "antigravity",
+      "type": "shell",
+      "command": "agy --dangerously-skip-permissions",
+      "group": {
+        "kind": "test"
+      },
+      "icon": {
+        "id": "google-gemini",
+        "color": "terminal.ansiWhite"
+      },
+      "presentation": {
+        "clear": true,
+        "echo": false,
+        "focus": false,
+        "panel": "new",
+        "reveal": "always",
+        "showReuseMessage": false
+      },
+      "runOptions": {
+        "instanceLimit": 20
+      }
+    },
+
+    // OpenCode
+    // -------------------------------------------------------------------------
+    {
+      "label": "opencode",
+      "type": "shell",
+      "command": "opencode --auto",
+      "group": {
+        "kind": "test"
+      },
+      "icon": {
+        "id": "robot",
+        "color": "terminal.ansiWhite"
+      },
+      "presentation": {
+        "clear": true,
+        "echo": false,
+        "focus": false,
+        "panel": "new",
+        "reveal": "always",
+        "showReuseMessage": false
+      },
+      "runOptions": {
+        "instanceLimit": 20
+      }
     }
   ]
 }
