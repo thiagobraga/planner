@@ -10,6 +10,15 @@ export PLANNER_QUEUE_PROJECT="planner-queue-test-$$"
 unset PLANNER_QUEUE_HELD
 mkdir -p "$HOME/.local/bin" "$tmp/work"
 ln -s "$PLANNER" "$HOME/.local/bin/planner"
+# `compose exec` prints its folder and arguments; everything else reaches the real Docker.
+mkdir "$tmp/bin"
+cat > "$tmp/bin/docker" <<STUB
+#!/usr/bin/env bash
+[[ "\$1 \$2" != 'compose exec' ]] || { echo "\$PWD: \${*:2}"; exit; }
+exec $(command -v docker) "\$@"
+STUB
+chmod +x "$tmp/bin/docker"
+export PATH="$tmp/bin:$PATH"
 trap 'docker rm -f "$PLANNER_QUEUE_PROJECT-redis-1" > /dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -43,6 +52,22 @@ grep -Fxq "$tmp/work" "$tmp/out" || fail "Folder was not kept: $(<"$tmp/out")"
 grep -Fq 'a b|--flag|' "$tmp/out" || fail "Arguments were not kept: $(<"$tmp/out")"
 [[ $(queue logs "$id") == "$(<"$tmp/out")" ]] || fail "logs and wait disagree"
 grep -Eq "^$id +failed" <(queue list) || fail "Failed job is not listed as failed"
+
+# `test` queues the suites of the checkout, from any folder in it.
+mkdir -p "$tmp/checkout/api/src" "$tmp/checkout/app"
+touch "$tmp/checkout/compose.yml"
+git -C "$tmp/checkout" init -q
+queue_test() { (cd "$tmp/checkout/api/src" && timeout 120 bash "$PLANNER" queue test "$@" 2> /dev/null); }
+suite() { queue wait "$1" | grep -Fx "$tmp/checkout: $2" > /dev/null || fail "Job $1 did not run '$2'"; }
+mapfile -t ids < <(queue_test)
+[[ ${#ids[@]} == 2 ]] || fail "test queued ${#ids[@]} jobs, expected 2"
+suite "${ids[0]}" 'exec -T api npm run test'
+suite "${ids[1]}" 'exec -T app npm run test'
+mapfile -t ids < <(queue_test -p 1 site e2e)
+suite "${ids[0]}" 'exec -T site npm run test'
+suite "${ids[1]}" 'exec -T app npm run test:e2e'
+if queue_test api nope > "$tmp/out"; then fail "An unknown suite was accepted"; fi
+[[ ! -s $tmp/out ]] || fail "An unknown suite still queued a job"
 
 # A folder that is gone fails its job and not the worker.
 mkdir "$tmp/gone"

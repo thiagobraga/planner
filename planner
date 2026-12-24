@@ -53,6 +53,7 @@ Usage: planner [command] [target] [options]
   -r, --run, run,
   -s, --start, start      down, build, up, health, browser, logs in order
   verify <subcommand>     Test user for browser checks (planner verify for the list)
+  queue test [suite...]   Queue the tests: api, app, site, e2e (default: api app)
   queue <subcommand>      Take turns running heavy commands (planner queue for the list)
   -q, --quiet, quiet,
   --silent, silent        Only status lines; docker output is shown on failure

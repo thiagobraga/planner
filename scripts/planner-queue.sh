@@ -18,6 +18,8 @@ Usage: planner queue <subcommand>
 
   run -- COMMAND            Wait for the turn, then run COMMAND here
   add [-p N] -- COMMAND     Queue COMMAND and print its job id (1 runs first, default 10)
+  test [-p N] [SUITE...]    Queue the tests of this checkout and print a job id per suite:
+                            api, app, site, e2e (default: api app)
   list                      Jobs: active, waiting, finished
   wait ID                   Wait for a job, print its output, return its exit status
   logs ID                   Print the output of a job so far
@@ -55,6 +57,27 @@ queue_job_id() {
   [[ ${1:-} =~ ^[0-9]+$ ]] || die "expected a job id"
 }
 
+# queue_test <priority> <suite...>: queue the tests of this checkout, one job per suite.
+queue_test() {
+  local priority=$1 suite id
+  shift
+  [ $# -gt 0 ] || set -- api app
+  for suite in "$@"; do
+    [[ $suite =~ ^(api|app|site|e2e)$ ]] || die "unknown suite '$suite', use api, app, site or e2e"
+  done
+  cd "$ROOT"
+  queue_up
+  for suite in "$@"; do
+    case "$suite" in
+      e2e) id="$(queue_node add "$priority" docker compose exec -T app npm run test:e2e)" ;;
+      *) id="$(queue_node add "$priority" docker compose exec -T "$suite" npm run test)" ;;
+    esac
+    log "$suite tests queued as job $id: planner queue wait $id" >&2
+    echo "$id"
+  done
+  queue_worker
+}
+
 # queue_logs <id>: print the output file of a job.
 queue_logs() {
   local file="$QUEUE_STATE_DIR/logs/$1.log"
@@ -78,7 +101,7 @@ cmd_queue() {
   QUEUE_USER="$(id -u):$(id -g)"
   export QUEUE_STATE_DIR QUEUE_USER
 
-  if [ "$subcommand" = add ] && [ "${1:-}" = -p ]; then
+  if [[ $subcommand =~ ^(add|test)$ ]] && [ "${1:-}" = -p ]; then
     priority=${2:-}
     [[ $priority =~ ^[1-9][0-9]{0,3}$ ]] || die "priority goes from 1 (first) to 9999"
     shift 2
@@ -94,6 +117,7 @@ cmd_queue() {
   case "$subcommand" in
     run) exec bash "$QUEUE_DIR/lock.sh" "$@" ;;
     add) queue_up; queue_node add "$priority" "$@"; queue_worker ;;
+    test) queue_test "$priority" "$@" ;;
     list) queue_up; queue_node list ;;
     wait)
       queue_up
