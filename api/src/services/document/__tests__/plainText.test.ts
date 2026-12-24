@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { documentToPlainText, referencedTaskIds, seedDocument } from "../plainText.js";
 import { validateDocument } from "../validate.js";
 

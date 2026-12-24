@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { applySearch, matchesQuery } from "../searchService.js";
 
 const arbText = fc.string({ minLength: 0, maxLength: 30 });
