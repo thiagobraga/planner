@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { parseFilter } from '../filterParser.js';
 import type { FilterExpr } from '../../types/filters.js';
 import { printFilter } from '../filterPrinter.js';

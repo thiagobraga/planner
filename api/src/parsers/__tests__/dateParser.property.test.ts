@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { parseDueDate } from '../dateParser.js';
 import { printDueDate } from '../datePrinter.js';
 import type { DueDate } from '../../types/recurrence.js';
