@@ -42,20 +42,20 @@ usage() {
   cat <<USAGE
 Usage: planner [command] [target] [options]
 
-  (none), -v, --version   Print the version
-  -u, --up, up            Start the containers of the target
-  -d, --down, down,
-  --stop, stop            Stop the containers (volumes are always kept)
-  -b, --build, build      Build the images
-  --health, health        Wait until the containers are running and healthy
-  --browser, browser      Open the target in Chrome
-  -l, --logs, logs        Follow the logs
-  -r, --run, run,
-  -s, --start, start      down, build, up, health, browser, logs in order
-  verify <subcommand>     Test user for browser checks (planner verify for the list)
-  -q, --quiet, quiet,
-  --silent, silent        Only status lines; docker output is shown on failure
-  -h, --help              Show this help
+  version, --version, -v   Print the version (default)
+  up, --up, -u             Start the containers of the target
+  down, --down, -d         Stop the containers (volumes are always kept)
+  stop, --stop             Same as down
+  build, --build, -b       Build the images
+  health, --health         Wait until the containers are running and healthy
+  browser, --browser       Open the target in Chrome
+  logs, --logs, -l         Follow the logs
+  run, --run, -r           down, build, up, health, browser, logs in order
+  start, --start, -s       Same as run
+  verify <subcommand>      Test user for browser checks (planner verify for the list)
+  quiet, --quiet, -q       Only status lines; docker output is shown on failure
+  silent, --silent         Same as quiet
+  help, --help, -h         Show this help
 
 Targets: app (default), debug, site
 USAGE
