@@ -18,21 +18,6 @@ export function validateQuery(q: string): { tooShort: boolean } {
   return { tooShort: q.length < MIN_QUERY_LENGTH };
 }
 
-// Pure matcher kept testable in isolation
-export function matchesQuery(haystack: string, needle: string): boolean {
-  return haystack.toLowerCase().includes(needle.toLowerCase());
-}
-
-export function applySearch<T extends { text: string; description?: string | null; updatedAt: string }>(
-  entities: T[],
-  query: string,
-): T[] {
-  return entities
-    .filter((e) => matchesQuery(e.text, query) || (e.description ? matchesQuery(e.description, query) : false))
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    .slice(0, MAX_PER_TYPE);
-}
-
 export async function searchEntities(userId: string, query: string): Promise<SearchResults> {
   const { tooShort } = validateQuery(query);
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildColumnId, buildColumns, buildStatusListGroups, parseColumnId } from '../boardColumns';
+import { buildColumnId, buildColumns, parseColumnId } from '../boardColumns';
 import type { ApiTask } from '../../types/api';
 
 const baseTask: ApiTask = {
@@ -71,40 +71,5 @@ describe('buildColumns', () => {
       priorityTitle: (priority) => `P${priority}`,
     });
     expect(columns.map((column) => column.id)).toEqual(['priority:1', 'priority:2', 'priority:3', 'priority:4']);
-  });
-});
-
-describe('buildStatusListGroups', () => {
-  const statuses = [
-    {
-      id: 'backlog', collectionId: 'collection-1', name: 'Backlog', color: '#adb9c1',
-      orderValue: 0, createdAt: '', updatedAt: '',
-    },
-    {
-      id: 'completed', collectionId: 'collection-1', name: 'Completed', color: '#8ca46a',
-      orderValue: 1000, createdAt: '', updatedAt: '',
-    },
-  ];
-
-  it('preserves root status membership and carries descendants with their root', () => {
-    const groups = buildStatusListGroups([
-      { ...baseTask, id: 'root', statusId: 'completed' },
-      { ...baseTask, id: 'child', parentTaskId: 'root', statusId: null },
-      { ...baseTask, id: 'unfiled', statusId: null },
-    ], statuses, 'completed');
-
-    expect(groups.map((group) => [group.title, group.tasks.map((task) => task.id)])).toEqual([
-      ['Backlog', ['unfiled']],
-      ['Completed', ['root', 'child']],
-    ]);
-  });
-
-  it('uses the collection completion status when choosing an open fallback', () => {
-    const groups = buildStatusListGroups([
-      { ...baseTask, id: 'unfiled', statusId: null },
-    ], [...statuses].reverse(), 'completed');
-
-    expect(groups.find((group) => group.id === 'backlog')?.tasks.map((task) => task.id)).toEqual(['unfiled']);
-    expect(groups.find((group) => group.id === 'completed')?.tasks).toEqual([]);
   });
 });

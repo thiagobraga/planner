@@ -9,20 +9,13 @@ vi.mock("../../db/pool.js", () => ({
   },
 }));
 
-import { searchEntities, matchesQuery, applySearch, validateQuery } from "../searchService.js";
+import { searchEntities, validateQuery } from "../searchService.js";
 
 beforeEach(() => {
   mockQuery.mockReset();
 });
 
 describe("searchService", () => {
-  describe("matchesQuery", () => {
-    it("is case-insensitive substring match", () => {
-      expect(matchesQuery("Hello World", "world")).toBe(true);
-      expect(matchesQuery("Hello", "HE")).toBe(true);
-      expect(matchesQuery("Hello", "x")).toBe(false);
-    });
-  });
 
   describe("validateQuery", () => {
     it("rejects queries > 200 chars", () => {
@@ -37,29 +30,6 @@ describe("searchService", () => {
     it("accepts 2-200 char queries", () => {
       expect(validateQuery("hi")).toEqual({ tooShort: false });
       expect(validateQuery("x".repeat(200))).toEqual({ tooShort: false });
-    });
-  });
-
-  describe("applySearch", () => {
-    it("filters, orders by updatedAt desc, and caps at 50", () => {
-      const items = Array.from({ length: 60 }, (_, i) => ({
-        text: i % 2 === 0 ? "match-me" : "no-match",
-        updatedAt: `2024-01-${String(i + 1).padStart(2, "0")}T00:00:00Z`,
-      }));
-      const result = applySearch(items, "match-me");
-      expect(result).toHaveLength(30); // 30 even items match
-      // Sorted desc by updatedAt
-      for (let i = 1; i < result.length; i++) {
-        expect(result[i - 1].updatedAt >= result[i].updatedAt).toBe(true);
-      }
-    });
-
-    it("matches against description fallback", () => {
-      const items = [
-        { text: "foo", description: "contains needle", updatedAt: "2024-01-01T00:00:00Z" },
-        { text: "bar", description: null, updatedAt: "2024-01-02T00:00:00Z" },
-      ];
-      expect(applySearch(items, "needle")).toHaveLength(1);
     });
   });
 

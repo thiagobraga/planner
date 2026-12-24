@@ -41,7 +41,6 @@ vi.mock("../rateLimitService.js", () => ({
   checkRegistrationRate: vi.fn().mockResolvedValue({ allowed: true, remaining: 3, retryAfterSeconds: 0 }),
   checkPasswordResetRate: vi.fn().mockResolvedValue({ allowed: true, remaining: 5, retryAfterSeconds: 0 }),
   incrementPasswordResetAttempts: vi.fn().mockResolvedValue(undefined),
-  getProgressiveDelay: vi.fn().mockReturnValue(0),
 }));
 
 const mockSendPasswordResetEmail = vi.fn().mockResolvedValue(undefined);

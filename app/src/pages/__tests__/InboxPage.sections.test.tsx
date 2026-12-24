@@ -81,9 +81,6 @@ vi.mock('../../hooks/useSync', () => ({
   useSync: vi.fn(),
 }));
 
-vi.mock('../../utils/phrases', () => ({
-  getPhrase: vi.fn(() => 'Dump it here. Sort it later.'),
-}));
 
 vi.mock('../../components/TaskList', () => ({
   TaskList: taskListMock,

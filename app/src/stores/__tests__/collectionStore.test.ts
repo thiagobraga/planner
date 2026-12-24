@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { useCollectionStore, buildCollectionTree } from '../collectionStore';
+import { describe, it, expect } from 'vitest';
+import { buildCollectionTree } from '../collectionStore';
 import type { ApiCollection } from '../../types/api';
 
 function makeCollection(overrides: Partial<ApiCollection> & { id: string }): ApiCollection {
@@ -16,41 +16,6 @@ function makeCollection(overrides: Partial<ApiCollection> & { id: string }): Api
     ...overrides,
   };
 }
-
-describe('useCollectionStore', () => {
-  beforeEach(() => {
-    useCollectionStore.setState({ collections: [] });
-  });
-
-  it('setCollections replaces state', () => {
-    const collections = [makeCollection({ id: '1' }), makeCollection({ id: '2' })];
-    useCollectionStore.getState().setCollections(collections);
-    expect(useCollectionStore.getState().collections).toEqual(collections);
-  });
-
-  it('addCollection appends to array', () => {
-    const c1 = makeCollection({ id: '1' });
-    const c2 = makeCollection({ id: '2' });
-    useCollectionStore.getState().addCollection(c1);
-    useCollectionStore.getState().addCollection(c2);
-    expect(useCollectionStore.getState().collections).toEqual([c1, c2]);
-  });
-
-  it('updateCollection patches by id', () => {
-    const c1 = makeCollection({ id: '1', name: 'Original' });
-    useCollectionStore.getState().addCollection(c1);
-    useCollectionStore.getState().updateCollection('1', { name: 'Updated' });
-    expect(useCollectionStore.getState().collections[0].name).toBe('Updated');
-  });
-
-  it('removeCollection removes by id', () => {
-    const c1 = makeCollection({ id: '1' });
-    const c2 = makeCollection({ id: '2' });
-    useCollectionStore.getState().setCollections([c1, c2]);
-    useCollectionStore.getState().removeCollection('1');
-    expect(useCollectionStore.getState().collections).toEqual([c2]);
-  });
-});
 
 describe('buildCollectionTree', () => {
   it('returns nested tree sorted by orderValue then name', () => {

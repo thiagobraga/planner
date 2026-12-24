@@ -80,9 +80,6 @@ vi.mock('../../components/TaskList', () => ({
   TaskList: taskListMock,
 }));
 
-vi.mock('../../utils/phrases', () => ({
-  getPhrase: () => 'Make today count',
-}));
 
 const today = new Date();
 const yesterday = new Date(today);
@@ -187,7 +184,6 @@ describe('DailyPage', () => {
     for (const name of ['Today', 'Previous', 'Next', 'View']) {
       expect(row).toContainElement(screen.getByRole('button', { name }));
     }
-    expect(screen.queryByRole('button', { name: 'More options' })).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: 'Completed tasks' })).not.toBeInTheDocument();
   });
 

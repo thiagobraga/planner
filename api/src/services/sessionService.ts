@@ -180,21 +180,3 @@ export async function deleteExpiredSessions(): Promise<number> {
   );
   return deleted.rowCount ?? 0;
 }
-
-export async function findValidSessionByUserId(
-  userId: string,
-): Promise<number | null> {
-  const result = await pool.query(
-    `SELECT id FROM sessions
-     WHERE user_id = $1
-       AND revoked_at IS NULL
-       AND (absolute_expires_at IS NULL OR absolute_expires_at > NOW())
-       AND (idle_expires_at IS NULL OR idle_expires_at > NOW())
-     ORDER BY last_seen_at DESC
-     LIMIT 1`,
-    [userId],
-  );
-
-  if (result.rows.length === 0) return null;
-  return (result.rows[0] as { id: number }).id;
-}
