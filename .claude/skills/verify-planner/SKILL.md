@@ -67,19 +67,7 @@ Show screenshots to the user as clickable markdown links to the files.
 
 ## Attach to the PR
 
-Every evidence file (screenshot, GIF, video) MUST be uploaded to the PR with `gh --attach`, in the same step that creates the PR or comments on it. A local path in the PR text is not evidence.
-
-```bash
-# new PR (always draft)
-gh pr create --draft --title "<title>" --body-file <dir>/pr.md --attach '<dir>/a-1280.png#Alt text'
-# existing PR
-gh pr comment <n> --body-file <dir>/evidence.md --attach '<dir>/a-1280.png#Alt text'
-```
-
-- Reference each file in the body as `![alt](./a-1280.png)`; paths are relative to the body file.
-- Needs `gh` 2.99.0 or later, up to 50 files per command. Images and GIFs over 10 MB: attach an MP4.
-- A partial upload still creates the PR but exits non-zero: check the exit code and that each file renders.
-- On someone else's PR, ask first. Never commit evidence to the repo.
+Every evidence file goes on the PR with `gh --attach`; follow "PR evidence" in `CLAUDE.md`. A local path in the PR text is not evidence. Never commit evidence to the repo.
 
 ## Cleanup
 

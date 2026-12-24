@@ -24,7 +24,9 @@ Maintained source for verifying user-facing behavior of Planner. Read this index
 
 ## Features
 
-- [Daily capture](./daily-capture.md): quick add from the Daily page, complete and reopen. Verified end to end.
+All four recipes were run on 2026-12-23.
+
+- [Daily capture](./daily-capture.md): quick add from the Daily page, complete and reopen.
 - [Collections board](./collections-board.md): collection page, board view, quick add inside a collection.
 - [Habits](./habits.md): create a habit, week timeline, navigation.
 - [Integrations and MCP](./integrations-mcp.md): mint an API token in Settings, use it as bearer on REST and `/mcp`, revoke it.

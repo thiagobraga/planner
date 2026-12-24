@@ -17,13 +17,13 @@ Habits are recurring practices tracked per day. The page shows a week timeline w
 Preconditions: baseline; the test user has no habits.
 
 - **Open.** Click `link "Habits"`. Heading and toolbar load with `Timeline view` control.
-- **Create.** Click `New habit…`, type `Verify stretch`, press `Enter`. The name appears in the timeline.
+- **Create.** Click `button "New habit…"`; it turns into `textbox "New habit…"`. Type `Verify stretch`, press `Enter`. The name appears in the timeline.
 - **Check storage.** SQL: `SELECT h.name FROM habits h JOIN users u ON u.id=h.user_id WHERE u.email='<test user email>'` returns `Verify stretch`.
 - **Week and navigation.** Seven `.habit-timeline-header-day` elements are visible. Read the range in `.date-nav-trigger`, click `Next` (aria-label), and the range text changes.
 - **Proof.** Screenshots at 1280 and 390 (`habits-1280.png`, `habits-390.png`).
 
 ## Gotchas
 
-- Not run during proof of this skill; handles come from `app/e2e/habitsToolbar.spec.ts` and `i18n/locales/en.ts` (`common.addHabit`). Table `habits` with columns `user_id`, `name` is confirmed.
+- Each day of a habit is a `checkbox "<name> <yyyy-mm-dd>"`; future days are disabled buttons.
 - On 390px the toolbar is `data-testid="page-toolbar-mobile"`, not `header .page-toolbar`.
 - `main` must not scroll horizontally at 390px.
