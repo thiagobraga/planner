@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.52.0](https://github.com/thiagobraga/planner/compare/v0.51.0...v0.52.0) (2026-12-24)
+
+
+### Added
+
+* **deploy:** run production on patched nginx, postgres and redis images ([e11d9cd](https://github.com/thiagobraga/planner/commit/e11d9cd4d11dc0feb1d1ab67109e7fbae249a61d))
+
 ## [0.51.0](https://github.com/thiagobraga/planner/compare/v0.50.0...v0.51.0) (2026-12-24)
 
 
