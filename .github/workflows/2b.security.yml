@@ -91,6 +91,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_IGNOREFILE: .docker/.trivyignore.yaml
         with:
           scan-type: 'config'
           scan-ref: '.docker'
@@ -166,6 +168,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      # Built here, not pulled, so a PR is scanned before anything is published.
+      - name: Build and start the image
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: bash infra/scripts/deploy/build-infra-image.sh "$IMAGE"
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: 'image'
@@ -173,7 +180,7 @@ jobs:
           scanners: 'vuln'
           format: 'sarif'
           output: 'trivy-infra.sarif'
-          # Current upstream tags have existing findings; publish them without blocking unrelated PRs.
+          # Findings without an Alpine fix must not block unrelated PRs.
           exit-code: '0'
           severity: 'HIGH,CRITICAL'
           limit-severities-for-sarif: true
@@ -190,7 +197,9 @@ jobs:
         if: always()
         env:
           IMAGE: ${{ matrix.image }}
-        run: echo "name=infra-${IMAGE%:*}" >> "$GITHUB_OUTPUT"
+        run: |
+          component=${IMAGE##*/planner-}
+          echo "name=infra-${component%:*}" >> "$GITHUB_OUTPUT"
       - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         if: always() && github.actor != 'dependabot[bot]'
         with:

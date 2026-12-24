@@ -179,6 +179,32 @@ updates:
         patterns:
           - '*'
 
+  - package-ecosystem: 'docker'
+    directories:
+      - '/.docker/nginx'
+      - '/.docker/postgres'
+      - '/.docker/redis'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+      time: '06:00'
+      timezone: 'America/Sao_Paulo'
+    cooldown:
+      default-days: 7
+    labels:
+      - 'docker'
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
+    ignore:
+      # The published tag names the major version, so a major bump is a planned migration.
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+    groups:
+      docker:
+        patterns:
+          - '*'
+
   - package-ecosystem: 'docker-compose'
     directory: '/'
     schedule:
@@ -196,6 +222,7 @@ updates:
     ignore:
       - dependency-name: 'postgres'
         update-types: ['version-update:semver-major']
+      - dependency-name: 'thiagobraga/planner-*'
     groups:
       compose:
         patterns:

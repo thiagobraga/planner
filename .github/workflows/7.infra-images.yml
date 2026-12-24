@@ -1,0 +1,91 @@
+name: 7. Infrastructure images
+
+# Publishes the nginx, PostgreSQL and Redis images production uses: the upstream
+# image plus every released Alpine fix. Production only moves to them when someone
+# runs infra/scripts/deploy/refresh-infra.sh on the server.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.docker/nginx/**'
+      - '.docker/postgres/**'
+      - '.docker/redis/**'
+      - 'compose.prod.yml'
+      - 'infra/scripts/deploy/build-infra-image.sh'
+      - '.github/workflows/7.infra-images.yml'
+  schedule:
+    - cron: '0 5 * * 1' # every Monday 05:00 UTC, before the scheduled CI scan
+  workflow_dispatch:
+
+concurrency:
+  group: infra-images
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  discover:
+    name: 7a. Discover images
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      images: ${{ steps.images.outputs.images }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - id: images
+        name: Read images from production Compose
+        run: |
+          set -euo pipefail
+          images=$(docker compose --profile setup -f compose.prod.yml config --images | sort -u | jq -R . | jq -sc .)
+          echo "images=$images" >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: 7b. Publish ${{ matrix.image }}
+    needs: discover
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.discover.outputs.images) }}
+    env:
+      IMAGE: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Build and start the image
+        run: bash infra/scripts/deploy/build-infra-image.sh "$IMAGE"
+      # Only Alpine packages with a released fix: those are what this image exists to patch.
+      # Upstream binaries such as gosu are reported by 2b instead.
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'image'
+          scan-ref: ${{ matrix.image }}
+          scanners: 'vuln'
+          vuln-type: 'os'
+          ignore-unfixed: true
+          format: 'table'
+          exit-code: '1'
+          severity: 'HIGH,CRITICAL'
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # The run-numbered tag keeps every published build available for a rollback,
+      # and the attempt keeps a re-run from replacing the build of the first one.
+      - name: Push
+        run: |
+          build="$IMAGE-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          docker tag "$IMAGE" "$build"
+          docker push "$build"
+          docker push "$IMAGE"
