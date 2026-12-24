@@ -6,8 +6,8 @@ import { defineProject } from "vitest/config";
 // service hostnames), so in-container runs are unchanged.
 const defaultDbUser = process.env.POSTGRES_USER ?? "planner";
 const defaultDbPassword = process.env.POSTGRES_PASSWORD ?? "planner";
-process.env.DATABASE_URL ??= `postgres://${defaultDbUser}:${defaultDbPassword}@localhost:5432/planner_test`;
-process.env.REDIS_URL ??= `redis://:${process.env.REDIS_PASSWORD ?? "planner"}@localhost:6379`;
+process.env.DATABASE_URL ??= `postgres://${defaultDbUser}:${defaultDbPassword}@localhost:${process.env.POSTGRES_PORT ?? 6432}/planner_test`;
+process.env.REDIS_URL ??= `redis://:${process.env.REDIS_PASSWORD ?? "planner"}@localhost:${process.env.REDIS_PORT ?? 6479}`;
 
 export default defineProject({
   test: {
