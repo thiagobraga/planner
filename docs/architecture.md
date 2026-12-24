@@ -42,6 +42,7 @@ What each service, hook and store is for. File names are easy to list; this reco
 - `hooks/useDailyTasks.ts`: one Daily range (`['daily', from, to]`). `utils/viewRange.ts` resolves the Layout, Style and Range model; `utils/dailyRange.ts` maps `/daily/<layout>` and redirects old slugs.
 - `components/toolbar/`: `PageToolbar` (title row on desktop, bar above the navbar on phones). `useDailyView.ts` and `useBoardPreferences.ts` hold per-page view state saved in preferences.
 - `hooks/usePageShortcuts.ts` with `stores/pageShortcutsStore.ts`: the page on screen answers the `view:*` shortcuts.
+- `components/collections/CollectionsSidebar.tsx` with `stores/collectionsSidebarStore.ts`: the collection tree over any screen. The Collections page registers its split and delete handlers in the store.
 - `hooks/shortcuts.ts`: pure chord-aware matcher. `hooks/keySequence.ts`: multi-key sequences (`wasd` toggles debug mode).
 - `stores/optimistic.ts`: `runOptimistic`, `applyOptimistic`, `revertOptimistic`: undoes only its own change, only on real failure, no timer.
 - `components/detail/`: task detail panel. `TaskDetailHost` reads `?task=<id>` and lazy-loads the Tiptap editor. `stores/taskDetailStore.ts` is the imperative bridge (open, close, focus return, unsaved-draft guard). `utils/detailOpen.ts` decides which clicks and keys open it.
