@@ -3,6 +3,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import type { TaskDetailClaim, TaskDetailCollection, TaskDetailSection, TaskDetailStatus, TaskDetailTask } from '../../contracts/taskDetail';
 import type { TranslationKey } from '../../i18n/catalogs';
 import { scheduleTimeText } from '../../utils/taskTime';
+import { FieldChips } from '../FieldChips';
 import { DeadlineChip, LabelChips, PriorityChip, RecurrenceChip, ScheduleChip } from '../TaskItemMeta';
 import { CollectionChip, TaskMetaChip } from '../ui/Chip';
 import { ProgressBar } from '../ui/ProgressBar';
@@ -47,6 +48,7 @@ export function DetailProperties({
         {property('detail.deadline', task.deadlineDate && <DeadlineChip date={task.deadlineDate} time={task.deadlineTime} />, 'detail.noDeadline')}
         {property('detail.priority', task.priority >= 1 && task.priority <= 3 && <PriorityChip priority={task.priority} />, 'detail.noPriority')}
         {property('detail.labels', task.labels.length > 0 && <LabelChips labels={task.labels} />, 'detail.noTags')}
+        {task.fields.length > 0 && property('customFields.title', <FieldChips fields={task.fields} />)}
         {claim && property('detail.claim', (
           <>
             <span className="detail-claim">{t('detail.claimedBy', { label: claim.label })}</span>
