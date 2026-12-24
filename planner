@@ -52,6 +52,7 @@ Usage: planner [command] [target] [options]
   logs, --logs, -l         Follow the logs
   run, --run, -r           down, build, up, health, browser, logs in order
   start, --start, -s       Same as run
+  check host [letter]      Find a free host letter for a worktree (a.planner.local, ...)
   verify <subcommand>      Test user for browser checks (planner verify for the list)
   quiet, --quiet, -q       Only status lines; docker output is shown on failure
   silent, --silent         Same as quiet
@@ -262,13 +263,17 @@ cmd_run() {
 # shellcheck source=scripts/planner-verify.sh
 . "$(dirname "$SELF")/scripts/planner-verify.sh"
 
+# planner check lives in scripts/planner-check.sh. It needs ROOT and the helpers above.
+# shellcheck source=scripts/planner-check.sh
+. "$(dirname "$SELF")/scripts/planner-check.sh"
+
 # ---------------------------------------------------------------------------
 # 5. Argument parsing and dispatch
 # ---------------------------------------------------------------------------
 
 # main <args...>: link the CLI, parse words and flags, reject more than one
-# command or target, and run the selected command. `verify` takes the rest of
-# the arguments as its own.
+# command or target, and run the selected command. `verify` and `check` take
+# the rest of the arguments as their own.
 main() {
   link_cli
   find_root
@@ -288,6 +293,7 @@ main() {
       -l|--logs|logs) set_command logs ;;
       -r|--run|run|-s|--start|start) set_command run ;;
       verify) set_command verify; shift; break ;;
+      check) set_command check; shift; break ;;
       -q|--quiet|quiet|--silent|silent) QUIET=true ;;
       app|debug|site) [ -z "$target" ] || die "only one target ('$target' and '$arg')"; target=$arg ;;
       *) usage >&2; die "unknown option '$arg'" ;;
@@ -307,6 +313,7 @@ main() {
     logs) cmd_logs ;;
     run) cmd_run ;;
     verify) cmd_verify "$@" ;;
+    check) cmd_check "$@" ;;
   esac
 }
 
