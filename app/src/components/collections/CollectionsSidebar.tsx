@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useMatch, useNavigate } from 'react-router';
-import { Plus } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { useCollectionsTree } from '../../hooks/useCollectionsTree';
-import { NARROW_VIEWPORT_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
+import { NARROW_VIEWPORT_QUERY, PHONE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   COLLECTIONS_SIDEBAR_ID,
@@ -10,6 +10,7 @@ import {
   useCollectionsSidebarStore,
 } from '../../stores/collectionsSidebarStore';
 import type { CollectionSplitDirection, CollectionTreeNode } from '../../types/collections';
+import { trapTab } from '../../utils/focusTrap';
 import { ConfirmModal } from '../ConfirmModal';
 import { CollectionRow } from './CollectionRow';
 import './CollectionsSidebar.css';
@@ -34,6 +35,7 @@ function OpenCollectionsSidebar() {
   const navigate = useNavigate();
   const ref = useRef<HTMLElement>(null);
   const activeId = useMatch('/collection/:id')?.params.id;
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const canSplit = !useMediaQuery(NARROW_VIEWPORT_QUERY);
   const addRootOnOpen = useCollectionsSidebarStore((state) => state.addRootOnOpen);
   const {
@@ -64,12 +66,16 @@ function OpenCollectionsSidebar() {
 
   return (
     <>
+      {isPhone && <div className="collections-sidebar-scrim" aria-hidden="true" />}
       <section
         ref={ref}
         id={COLLECTIONS_SIDEBAR_ID}
         className="collections-sidebar"
+        role={isPhone ? 'dialog' : undefined}
+        aria-modal={isPhone || undefined}
         aria-label={t('collections.tree')}
         tabIndex={-1}
+        onKeyDown={isPhone ? (event) => trapTab(event, ref.current) : undefined}
       >
         <header className="collections-sidebar-header">
           <h2 className="m-0 min-w-0 flex-1 truncate text-base leading-6 font-semibold text-ink">{t('nav.collections')}</h2>
@@ -82,6 +88,17 @@ function OpenCollectionsSidebar() {
           >
             <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
           </button>
+          {isPhone && (
+            <button
+              type="button"
+              className="collections-sidebar-button"
+              onClick={() => useCollectionsSidebarStore.getState().close({ restoreFocus: true })}
+              title={t('common.close')}
+              aria-label={t('common.close')}
+            >
+              <X size={16} strokeWidth={1.5} aria-hidden="true" />
+            </button>
+          )}
         </header>
 
         <div className="collections-sidebar-list">

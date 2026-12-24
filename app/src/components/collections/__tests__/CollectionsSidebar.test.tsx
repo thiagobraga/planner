@@ -259,7 +259,7 @@ describe('collections sidebar and the Collections page', () => {
 
     expect(await screen.findByRole('heading', { name: 'Select a collection' })).toBeVisible();
     expect(router.state.location.pathname).toBe('/collections');
-    expect(querySidebar()).toBeNull();
+    await waitFor(() => expect(querySidebar()).toBeNull());
   });
 });
 
@@ -350,5 +350,70 @@ describe('collections sidebar keyboard', () => {
     expect(sidebar).not.toBeInTheDocument();
     expect(apiUpdateCollection).not.toHaveBeenCalled();
     expect(apiCreateCollection).not.toHaveBeenCalled();
+  });
+});
+
+describe('collections drawer on phones', () => {
+  beforeEach(() => setViewportWidth(390));
+
+  it('opens as a modal from the page header, with one toggle on screen', async () => {
+    renderShell('/daily');
+    const drawer = await openSidebar('dialog');
+    expect(drawer).toHaveAttribute('aria-modal', 'true');
+    expect(drawer).toHaveFocus();
+    const toggle = await findToggle();
+    expect(toggle.closest('header')).toContainElement(screen.getByRole('heading', { level: 1, name: 'Daily' }));
+  });
+
+  it('opens from a collection and goes away on a pick', async () => {
+    renderShell(`/collection/${WORK_ID}`);
+    const drawer = await openSidebar('dialog');
+    fireEvent.click(within(drawer).getByRole('link', { name: 'Home' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+    expect(querySidebar()).toBeNull();
+  });
+
+  it('returns focus to the toggle from the close button and from Esc', async () => {
+    renderShell('/daily');
+    const drawer = await openSidebar('dialog');
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Close' }));
+    expect(querySidebar()).toBeNull();
+    expect(await findToggle()).toHaveFocus();
+
+    await openSidebar('dialog');
+    press('Escape');
+    expect(querySidebar()).toBeNull();
+    expect(await findToggle()).toHaveFocus();
+  });
+
+  it('closes from the area outside the drawer', async () => {
+    renderShell('/daily');
+    const drawer = await openSidebar('dialog');
+    fireEvent.click(drawer.previousElementSibling!);
+    expect(querySidebar()).toBeNull();
+  });
+
+  it('keeps Tab inside', async () => {
+    renderShell('/daily');
+    const drawer = await openSidebar('dialog');
+    const first = within(drawer).getByRole('button', { name: 'Add collection' });
+    const last = within(drawer).getByRole('button', { name: 'Actions for Home' });
+
+    last.focus();
+    press('Tab');
+    expect(first).toHaveFocus();
+    fireEvent.keyDown(first, { key: 'Tab', shiftKey: true });
+    expect(last).toHaveFocus();
+    drawer.focus();
+    fireEvent.keyDown(drawer, { key: 'Tab', shiftKey: true });
+    expect(last).toHaveFocus();
+  });
+
+  it('offers no split', async () => {
+    renderShell('/daily');
+    const drawer = await openSidebar('dialog');
+    fireEvent.contextMenu(within(drawer).getByRole('link', { name: 'Home' }), { clientX: 100, clientY: 100 });
+    expect(screen.queryByRole('menuitem', { name: /Split/ })).toBeNull();
+    expect(screen.getByRole('menuitem', { name: 'Rename' })).toBeVisible();
   });
 });

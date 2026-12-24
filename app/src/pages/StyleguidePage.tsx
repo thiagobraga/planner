@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Plus, Calendar, Trash2, Search, ListTodo, Kanban, EyeOff, FileClock } from 'lucide-react';
+import { CollectionsSidebarToggle } from '../components/collections/CollectionsSidebarToggle';
 import { PlannerIcon } from '../components/nav/navIcons';
 import { NAV_ITEMS } from '../components/nav/navItems';
 import { TopBarItem } from '../components/nav/TopBarItem';
@@ -116,6 +117,7 @@ export function StyleguidePage() {
   return (
     <div className="pb-24 text-ink">
       <header className="page-header-copy sticky-page-header">
+        <CollectionsSidebarToggle placement="header" />
         <div className="page-header-copy-text">
           <h1 className="m-0 h-6 p-0 text-lg leading-6 font-semibold text-ink">Styleguide</h1>
         </div>

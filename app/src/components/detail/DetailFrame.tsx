@@ -1,17 +1,7 @@
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { closeTaskDetails, useTaskDetailStore } from '../../stores/taskDetailStore';
 import type { DetailLayout } from '../../types/detail';
-
-const FOCUSABLE =
-  'a[href]:not([tabindex="-1"]), button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]):not([tabindex="-1"]), select:not([disabled]):not([tabindex="-1"]), [contenteditable="true"]:not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])';
-
-function isVisibleFocusable(el: HTMLElement): boolean {
-  if (el === document.activeElement) return true;
-  if (el.closest('[hidden], [aria-hidden="true"]')) return false;
-  const style = window.getComputedStyle?.(el);
-  if (style && (style.display === 'none' || style.visibility === 'hidden')) return false;
-  return true;
-}
+import { trapTab } from '../../utils/focusTrap';
 
 /**
  * Desktop: a non-modal aside, focus stays where the user clicked unless they
@@ -30,21 +20,6 @@ export function DetailFrame({ layout, label, children }: { layout: DetailLayout;
     ref.current?.focus({ preventScroll: true });
   }, [focusRequest, modal]);
 
-  const trapTab = (event: KeyboardEvent<HTMLElement>) => {
-    if (!modal || event.key !== 'Tab' || !ref.current) return;
-    const items = [...ref.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(isVisibleFocusable);
-    if (items.length === 0) return;
-    const first = items[0];
-    const last = items[items.length - 1];
-    if (event.shiftKey && (document.activeElement === first || document.activeElement === ref.current)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  };
-
   if (modal) {
     return (
       <>
@@ -56,7 +31,7 @@ export function DetailFrame({ layout, label, children }: { layout: DetailLayout;
           aria-label={label}
           tabIndex={-1}
           className="detail-panel detail-panel--sheet"
-          onKeyDown={trapTab}
+          onKeyDown={(event) => trapTab(event, ref.current)}
         >
           <span className="detail-sheet-handle" aria-hidden="true" />
           {children}
