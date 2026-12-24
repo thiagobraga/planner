@@ -50,7 +50,7 @@ Keep the app open in a browser at `https://<letter>.planner.local`. `planner` co
 
 ## 5. Finish
 
-Mark the PR ready once implementation and verification are done. Keep the stack running during review.
+Mark the PR ready as "Finish the PR" in `CLAUDE.md` says. Keep the stack running during review.
 
 After you merge the PR (when the user asks), clean up only this task's leftovers, once the branch is merged and the worktree has no uncommitted work: `docker compose down -v` inside the worktree, then from the main checkout `git worktree remove .worktrees/<slug>` and `git branch -d <branch>`. Never remove the main stack's volumes: they hold the dev database. If the task used no worktree, run `docker compose down` for the stack you started and keep its volumes.
 
