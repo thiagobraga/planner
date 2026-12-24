@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.53.0](https://github.com/thiagobraga/planner/compare/v0.52.1...v0.53.0) (2026-12-24)
+
+
+### Added
+
+* **app:** show recognised parts while typing a task ([6f333cc](https://github.com/thiagobraga/planner/commit/6f333ccd99978279e12086d87d1299f3cd5d37ec))
+
 ## [0.52.1](https://github.com/thiagobraga/planner/compare/v0.52.0...v0.52.1) (2026-12-24)
 
 
