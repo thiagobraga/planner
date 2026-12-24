@@ -2,11 +2,13 @@
 
 Use for any non-trivial change (see Git in `CLAUDE.md`). Each worktree with a stack gets a letter, whichever agent works in it: `https://a.planner.local`, `https://b.planner.local` and so on.
 
-Take the first letter that no worktree uses. This lists the ones in use:
+Use the first letter that is off. If `a`, `b` and `c` are running and `d` is not, use `d`:
 
 ```bash
-git worktree list --porcelain | sed -n 's/^worktree //p' | while read -r dir; do grep -Hs '^APP_SUBDOMAIN=' "$dir/.env"; done
+for l in {a..h}; do docker ps --format '{{.Labels}}' | grep -qF "(\`$l.planner.local\`)" || { echo "$l"; break; }; done
 ```
+
+A stopped stack does not keep its letter. If another one took it, pick again before starting it.
 
 The letter also sets the ports, so two stacks never collide: `a` is 6532 and 6579, `b` is 6632 and 6679, and each next letter adds 100.
 
