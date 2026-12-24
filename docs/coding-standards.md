@@ -7,6 +7,7 @@ Which standards a tool checks, which are convention only, and how to add a check
 | Standard | Check | Runs in |
 | -------- | ----- | ------- |
 | Lint (`@eslint/js` and `typescript-eslint` recommended, unused variables, React hooks rules in `app`) | `npm run lint` per package | pre-commit (packages you touched), pre-push, CI 2a Quality |
+| No module or export that only tests use (`api`, `app`) | `npm run lint:dead-code` (knip, production mode), part of `npm run lint` | pre-commit, pre-push, CI |
 | TypeScript strict | `npm run typecheck` (`api`, `site`), `tsc -b` inside the `app` build | pre-push build, CI |
 | Tests and coverage | `npm test`, `npm run coverage` | pre-push, CI |
 | Files under 420 lines (legacy files held by `infra/scripts/ci/line-limits-baseline.tsv`) | `infra/scripts/ci/check-line-limits.sh` | pre-push, CI |
@@ -26,6 +27,15 @@ No tool checks these yet, so review has to:
 - Design tokens instead of raw colors, fonts and spacing.
 - Every mutation records activity and publishes a sync event.
 - The comment rules in `CLAUDE.md`.
+- No test that only proves a removed feature is gone.
+
+## Dead code check
+
+`knip.json` (`api`) and `knip.jsonc` (`app`) list the entry points. When it reports an export:
+
+- Delete the export and its tests. This is almost always the answer.
+- Test-only reset of module state: tag it `@internal` with a reason.
+- Code whose first user is in another open PR: add it to `ignoreIssues` with the PR number.
 
 ## Adding a check
 
