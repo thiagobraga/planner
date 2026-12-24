@@ -43,6 +43,7 @@ What each service, hook and store is for. File names are easy to list; this reco
 - `components/toolbar/`: `PageToolbar` (title row on desktop, bar above the navbar on phones). `useDailyView.ts` and `useBoardPreferences.ts` hold per-page view state saved in preferences.
 - `hooks/usePageShortcuts.ts` with `stores/pageShortcutsStore.ts`: the page on screen answers the `view:*` shortcuts.
 - `hooks/shortcuts.ts`: pure chord-aware matcher. `hooks/keySequence.ts`: multi-key sequences (`wasd` toggles debug mode).
+- `hooks/useBackTwiceToExit.ts` with `components/BackExitToast.tsx`: in the installed Android app, a copy of the first history entry lets Back ask once before it leaves.
 - `stores/optimistic.ts`: `runOptimistic`, `applyOptimistic`, `revertOptimistic`: undoes only its own change, only on real failure, no timer.
 - `components/detail/`: task detail panel. `TaskDetailHost` reads `?task=<id>` and lazy-loads the Tiptap editor. `stores/taskDetailStore.ts` is the imperative bridge (open, close, focus return, unsaved-draft guard). `utils/detailOpen.ts` decides which clicks and keys open it.
 - `hooks/useDocumentDraft.ts`: 800ms debounced save on `baseRevision`; a 409 keeps the draft; remote updates never replace a dirty draft.
