@@ -1,3 +1,11 @@
+/* iOS bounces a scroller even while the indicator follows the finger. */
+.main-content,
+.collections-tree-pane,
+.collections-detail-pane,
+.collections-split-pane {
+  overscroll-behavior-y: none;
+}
+
 /* Takes no room in the page. The disc waits above the scroller's top edge, which clips it. */
 .pull-to-refresh {
   position: sticky;
