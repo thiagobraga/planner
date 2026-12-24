@@ -1,0 +1,24 @@
+# Redis for `planner queue`, one per machine. Started by the first `planner queue add`.
+# It has no network: whoever writes to this queue runs commands as the user, so the only
+# way in is a socket inside the user's private state folder.
+services:
+  redis:
+    image: redis:8-alpine
+    command:
+      - redis-server
+      - --port 0
+      - --unixsocket /queue/redis.sock
+      - --unixsocketperm 700
+      - --dir /queue/redis
+      - --appendonly yes
+      - --maxmemory-policy noeviction
+    user: ${QUEUE_USER:?}
+    network_mode: none
+    restart: "no"
+    volumes:
+      - ${QUEUE_STATE_DIR:?}:/queue
+    healthcheck:
+      test: ["CMD", "redis-cli", "-s", "/queue/redis.sock", "ping"]
+      interval: 1s
+      timeout: 3s
+      retries: 30

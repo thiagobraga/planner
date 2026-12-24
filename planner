@@ -54,6 +54,8 @@ Usage: planner [command] [target] [options]
   start, --start, -s       Same as run
   check host [letter]      Find a free host letter for a worktree (a.planner.local, ...)
   verify <subcommand>      Test user for browser checks (planner verify for the list)
+  queue test [suite...]    Queue the tests: api, app, site, e2e (default: api app)
+  queue <subcommand>       Take turns running heavy commands (planner queue for the list)
   quiet, --quiet, -q       Only status lines; docker output is shown on failure
   silent, --silent         Same as quiet
   help, --help, -h         Show this help
@@ -255,13 +257,16 @@ cmd_run() {
 }
 
 # ---------------------------------------------------------------------------
-# 4. Verification
+# 4. Verification and queue
 # ---------------------------------------------------------------------------
 
 # planner verify lives in scripts/planner-verify.sh, next to this script. It
 # needs ROOT, PROJECT, SUBDOMAIN, BASE, API, COMPOSE and the helpers above.
 # shellcheck source=scripts/planner-verify.sh
 . "$(dirname "$SELF")/scripts/planner-verify.sh"
+
+# shellcheck source=scripts/planner-queue.sh
+. "$(dirname "$SELF")/scripts/planner-queue.sh"
 
 # planner check lives in scripts/planner-check.sh. It needs ROOT and the helpers above.
 # shellcheck source=scripts/planner-check.sh
@@ -272,7 +277,7 @@ cmd_run() {
 # ---------------------------------------------------------------------------
 
 # main <args...>: link the CLI, parse words and flags, reject more than one
-# command or target, and run the selected command. `verify` and `check` take
+# command or target, and run the selected command. `verify`, `queue` and `check` take
 # the rest of the arguments as their own.
 main() {
   link_cli
@@ -292,8 +297,7 @@ main() {
       --browser|browser) set_command browser ;;
       -l|--logs|logs) set_command logs ;;
       -r|--run|run|-s|--start|start) set_command run ;;
-      verify) set_command verify; shift; break ;;
-      check) set_command check; shift; break ;;
+      verify|queue|check) set_command "$arg"; shift; break ;;
       -q|--quiet|quiet|--silent|silent) QUIET=true ;;
       app|debug|site) [ -z "$target" ] || die "only one target ('$target' and '$arg')"; target=$arg ;;
       *) usage >&2; die "unknown option '$arg'" ;;
@@ -313,6 +317,7 @@ main() {
     logs) cmd_logs ;;
     run) cmd_run ;;
     verify) cmd_verify "$@" ;;
+    queue) cmd_queue "$@" ;;
     check) cmd_check "$@" ;;
   esac
 }
