@@ -70,11 +70,11 @@ Boundaries:
 
 - TypeScript strict; no `any` without justification.
 - Shared types go in `app/src/types/` or `api/src/types/`; a type used by one module may stay with it.
-- Wire types (API request/response shapes) go in `api/src/contracts` and `app/src/contracts`: byte-identical, type-only; edit both, verify with `scripts/check-contracts.sh`.
+- Wire types (API request/response shapes) go in `api/src/contracts` and `app/src/contracts`: byte-identical, type-only; edit both, verify with `infra/scripts/ci/check-contracts.sh`.
 - Comments only when they add what the code cannot say: a non-obvious why, an external constraint, or a complex block. Never narrate the code, keep commented-out code, or write notes that go stale when the code changes. If code needs a comment to be understood, rename or restructure it first. Fix lint and type errors instead of suppressing them.
 - No backwards-compat shims for removed code; delete cleanly.
 - Validate at system boundaries (user input, external APIs).
-- Keep hand-written code files under 420 lines, aim for 300. Split a file when you touch it, no mass refactor. Tests, e2e, migrations and generated files are exempt. `scripts/check-line-limits.sh` enforces this in CI and pre-push.
+- Keep hand-written code files under 420 lines, aim for 300. Split a file when you touch it, no mass refactor. Tests, e2e, migrations and generated files are exempt. `infra/scripts/ci/check-line-limits.sh` enforces this in CI and pre-push.
 
 [docs/coding-standards.md](docs/coding-standards.md) lists which standards a tool checks, which rely on review, and how to add a check.
 
@@ -133,5 +133,5 @@ Before a feature or non-trivial fix, write a plan: what changes from the user's 
 - [docs/mcp.md](docs/mcp.md): before adding or changing an MCP tool.
 - [docs/coding-standards.md](docs/coding-standards.md): before adding or changing a lint rule, test gate or CI check.
 - [docs/worktrees.md](docs/worktrees.md): before creating or removing a worktree, including SSL for a new host.
-- [docs/planner-cli.md](docs/planner-cli.md): before changing `planner`, its VS Code tasks, `scripts/planner-check.sh`, `scripts/planner-verify.sh` or `scripts/queue/`, or when you verify a change in the browser.
+- [docs/planner-cli.md](docs/planner-cli.md): before changing `planner`, its VS Code tasks, `infra/scripts/dev/planner-check.sh`, `infra/scripts/dev/planner-verify.sh` or `infra/scripts/dev/queue/`, or when you verify a change in the browser.
 - [docs/deploy.md](docs/deploy.md): before touching compose production files, deploy, backup or rollback.

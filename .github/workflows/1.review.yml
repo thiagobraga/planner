@@ -48,19 +48,19 @@ jobs:
         with:
           persist-credentials: false
       - name: Skip classifier tests
-        run: bash scripts/ci-changes.test.sh
+        run: bash infra/scripts/ci/ci-changes.test.sh
       - name: Hook package routing tests
-        run: bash scripts/hooks.test.sh
+        run: bash infra/scripts/ci/hooks.test.sh
       - name: Planner CLI tests
         run: |
-          bash scripts/planner.test.sh
-          bash scripts/queue/lock.test.sh
-          bash scripts/queue/queue.test.sh
-          bash scripts/planner-check.test.sh
+          bash infra/scripts/dev/planner.test.sh
+          bash infra/scripts/dev/queue/lock.test.sh
+          bash infra/scripts/dev/queue/queue.test.sh
+          bash infra/scripts/dev/planner-check.test.sh
       - name: Line limit and contract check tests
         run: |
-          bash scripts/check-line-limits.test.sh
-          bash scripts/check-contracts.test.sh
+          bash infra/scripts/ci/check-line-limits.test.sh
+          bash infra/scripts/ci/check-contracts.test.sh
       - name: Backup and restore check against PostgreSQL 18
         env:
           PGHOST: localhost
@@ -71,12 +71,12 @@ jobs:
         run: |
           docker run --rm --network host --volume "$PWD:/repo:ro" --workdir /repo \
             --env PGHOST --env PGPORT --env PGUSER --env PGPASSWORD --env PGDATABASE \
-            postgres:18 bash -ec 'bash scripts/db-backup.test.sh; bash scripts/db-restore-check.test.sh'
+            postgres:18 bash -ec 'bash infra/scripts/backup/db-backup.test.sh; bash infra/scripts/backup/db-restore-check.test.sh'
       - name: Deploy and rollback script tests
         run: |
-          bash scripts/blue-green-deploy.test.sh
-          bash scripts/db-restore.test.sh
-          bash scripts/db-docker.test.sh
+          bash infra/scripts/deploy/blue-green-deploy.test.sh
+          bash infra/scripts/backup/db-restore.test.sh
+          bash infra/scripts/backup/db-docker.test.sh
       - name: actionlint
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
       - name: zizmor

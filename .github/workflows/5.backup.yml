@@ -47,8 +47,8 @@ jobs:
             "$SSH_USER@$SSH_HOST" \
             'set -euo pipefail && \
              cd /p/projects/planner && \
-             dump=$(BACKUP_SHA=daily bash scripts/db-backup.sh --docker) && \
-             bash scripts/db-restore-check.sh --docker "$dump" >&2 && \
+             dump=$(BACKUP_SHA=daily bash infra/scripts/backup/db-backup.sh --docker) && \
+             bash infra/scripts/backup/db-restore-check.sh --docker "$dump" >&2 && \
              cat "$dump.json"' > metadata.json
           # Only the sidecar's known metadata fields reach the summary.
           {

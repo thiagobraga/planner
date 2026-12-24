@@ -62,8 +62,12 @@ BACKUP_DIR="$tie_dir" BACKUP_RETENTION=1 BACKUP_SHA=zzz PATH="$TEMP_ROOT/bin:$PA
 new_dump=$(BACKUP_DIR="$tie_dir" BACKUP_RETENTION=1 BACKUP_SHA=aaa PATH="$TEMP_ROOT/bin:$PATH" bash "$SCRIPT_DIR/db-backup.sh")
 [[ -f $new_dump ]] || fail "Newest same-second dump was pruned"
 
+# Without BACKUP_DIR, dumps go where db-restore.sh looks for them.
+default_dump=$(cd "$TEMP_ROOT" && env -u BACKUP_DIR bash "$SCRIPT_DIR/db-backup.sh")
+[[ -f "$TEMP_ROOT/infra/state/backups/${default_dump##*/}" ]] || fail "Default folder is not infra/state/backups: $default_dump"
+
 # Bad input is rejected before touching the database.
 if BACKUP_SHA='x;rm' bash "$SCRIPT_DIR/db-backup.sh" 2> /dev/null; then fail "Unsafe BACKUP_SHA was accepted"; fi
 if BACKUP_RETENTION=0 bash "$SCRIPT_DIR/db-backup.sh" 2> /dev/null; then fail "Zero retention was accepted"; fi
 
-echo 'db-backup: 5 scenarios passed'
+echo 'db-backup: 6 scenarios passed'

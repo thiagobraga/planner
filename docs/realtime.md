@@ -16,7 +16,7 @@ The socket authenticates with the session cookie (`withCredentials`, client in `
 
 ## Payload
 
-The wire type is `SyncEvent` in `contracts/sync.ts`. `api/src/contracts` and `app/src/contracts` must stay byte-identical (`scripts/check-contracts.sh`), types only.
+The wire type is `SyncEvent` in `contracts/sync.ts`. `api/src/contracts` and `app/src/contracts` must stay byte-identical (`infra/scripts/ci/check-contracts.sh`), types only.
 
 ```typescript
 {
@@ -54,7 +54,7 @@ Check in order: the event is published after the commit, its shape matches `cont
 
 ## Adding an entity
 
-1. Add the literal to `SyncEntityType` in `contracts/sync.ts` of both `api` and `app`, then run `bash scripts/check-contracts.sh`.
+1. Add the literal to `SyncEntityType` in `contracts/sync.ts` of both `api` and `app`, then run `bash infra/scripts/ci/check-contracts.sh`.
 2. Publish after every mutation of the entity, including delete (`tx.emit()` or `publishEvent()`).
 3. Handle it in `useSync`, with the handler wrapped in `useCallback`.
 

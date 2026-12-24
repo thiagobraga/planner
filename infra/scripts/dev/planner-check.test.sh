@@ -3,7 +3,7 @@
 # gh are stubs: $STACKS holds one running stack per line (letter, project, folder).
 set -euo pipefail
 
-PLANNER=$(cd "$(dirname "$0")/.." && pwd)/planner
+PLANNER=$(cd "$(dirname "$0")/../../.." && pwd)/planner
 tmp=$(mktemp -d)
 listener="" sleeper=""
 trap 'kill $listener $sleeper 2>/dev/null || true; rm -rf "$tmp"' EXIT

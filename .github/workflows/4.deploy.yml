@@ -51,8 +51,8 @@ jobs:
           CORS_ORIGIN: https://planner.example.com
           IMAGE_TAG: 0123456789abcdef0123456789abcdef01234567
         run: |
-          bash -n scripts/blue-green-deploy.sh scripts/blue-green-deploy.test.sh
-          bash scripts/blue-green-deploy.test.sh
+          bash -n infra/scripts/deploy/blue-green-deploy.sh infra/scripts/deploy/blue-green-deploy.test.sh
+          bash infra/scripts/deploy/blue-green-deploy.test.sh
           docker compose --profile setup -f compose.prod.yml config --quiet
           for color in blue green; do
             COLOR="$color" docker compose -f compose.prod.color.yml config --quiet
@@ -222,7 +222,7 @@ jobs:
              git fetch --quiet origin && \
              git merge --ff-only ${{ github.sha }} && \
              export CORS_ORIGIN=https://planner.thiagobraga.dev && \
-             bash scripts/blue-green-deploy.sh ${{ github.sha }}"
+             bash infra/scripts/deploy/blue-green-deploy.sh ${{ github.sha }}"
 
       - name: Verify app and API through public router
         run: |

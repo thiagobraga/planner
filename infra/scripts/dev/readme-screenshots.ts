@@ -4,7 +4,7 @@
  * Registers a throwaway account on a running dev stack, seeds fictional data
  * through the API, then captures 3 screens x desktop/mobile x light/dark.
  *
- *   node scripts/readme-screenshots.ts
+ *   node infra/scripts/dev/readme-screenshots.ts
  *
  * Env: `SCREENSHOT_BASE_URL` (default https://planner.local).
  */
@@ -17,12 +17,12 @@ import type { APIRequestContext, Browser } from '@playwright/test';
 
 // Playwright is an app dependency; resolve it from there instead of adding a root package.
 const { chromium, request: apiRequest } = createRequire(
-  path.resolve(import.meta.dirname, '../app/package.json'),
+  path.resolve(import.meta.dirname, '../../../app/package.json'),
 )('@playwright/test') as typeof import('@playwright/test');
 
 const BASE_URL = process.env.SCREENSHOT_BASE_URL ?? 'https://planner.local';
 const API = '/api/v1';
-const OUT_DIR = path.resolve(import.meta.dirname, '../.github/assets');
+const OUT_DIR = path.resolve(import.meta.dirname, '../../../.github/assets');
 
 const SCREENS = [
   { name: 'daily-list', route: '/daily/list' },

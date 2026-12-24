@@ -4,21 +4,21 @@ set -euo pipefail
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ROOT=$(mktemp -d)
 trap 'rm -rf "$ROOT"' EXIT
-mkdir -p "$ROOT/scripts" "$ROOT/deploy/backups" "$ROOT/bin"
-cp "$SCRIPT_DIR/db-restore.sh" "$ROOT/scripts/"
-cat > "$ROOT/scripts/db-docker.sh" <<'STUB'
+mkdir -p "$ROOT/infra/scripts/backup" "$ROOT/infra/state/backups" "$ROOT/bin"
+cp "$SCRIPT_DIR/db-restore.sh" "$ROOT/infra/scripts/backup/"
+cat > "$ROOT/infra/scripts/backup/db-docker.sh" <<'STUB'
 db_in_docker() {
   printf 'restore %s\n' "$*" >> "$MOCK_LOG"
   [[ ${MOCK_FAIL_APPLY:-0} != 1 ]]
 }
 STUB
-cat > "$ROOT/scripts/db-restore-check.sh" <<'STUB'
+cat > "$ROOT/infra/scripts/backup/db-restore-check.sh" <<'STUB'
 printf 'check %s\n' "$*" >> "$MOCK_LOG"
 STUB
-cat > "$ROOT/scripts/db-backup.sh" <<'STUB'
+cat > "$ROOT/infra/scripts/backup/db-backup.sh" <<'STUB'
 printf 'backup keep=%s\n' "${BACKUP_KEEP_DUMP:-}" >> "$MOCK_LOG"
 if [[ ${BACKUP_KEEP_DUMP:-} != "$SELECTED_DUMP" ]]; then rm -f "$SELECTED_DUMP"; fi
-echo "$ROOT/deploy/backups/safety.dump"
+echo "$ROOT/infra/state/backups/safety.dump"
 STUB
 cat > "$ROOT/bin/docker" <<'MOCK'
 #!/usr/bin/env bash
@@ -40,15 +40,15 @@ case "$1" in
 esac
 MOCK
 chmod +x "$ROOT/bin/docker"
-echo blue > "$ROOT/deploy/.active-color"
-SELECTED_DUMP="$ROOT/deploy/backups/20261118T033000Z-old.dump"
+echo blue > "$ROOT/infra/state/.active-color"
+SELECTED_DUMP="$ROOT/infra/state/backups/20261118T033000Z-old.dump"
 export SELECTED_DUMP MOCK_LOG="$ROOT/log" ROOT
 touch "$SELECTED_DUMP"
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 run_restore() {
-  BACKUP_DIR="$ROOT/deploy/backups" BACKUP_RETENTION=1 PATH="$ROOT/bin:$PATH" \
-    bash "$ROOT/scripts/db-restore.sh" "$(basename "$SELECTED_DUMP")" > "$ROOT/out" 2>&1
+  BACKUP_DIR="$ROOT/infra/state/backups" BACKUP_RETENTION=1 PATH="$ROOT/bin:$PATH" \
+    bash "$ROOT/infra/scripts/backup/db-restore.sh" "$(basename "$SELECTED_DUMP")" > "$ROOT/out" 2>&1
 }
 
 run_restore || fail "Restore failed: $(<"$ROOT/out")"

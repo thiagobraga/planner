@@ -6,12 +6,14 @@ if [[ $# -ne 1 || ! $1 =~ ^[0-9a-fA-F]{40}$ ]]; then
   exit 2
 fi
 
-ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-DEPLOY_DIR="$ROOT_DIR/deploy"
-UPSTREAM_FILE="$DEPLOY_DIR/00-upstreams.conf"
-STATE_FILE="$DEPLOY_DIR/.active-color"
-IMAGE_FILE="$DEPLOY_DIR/.active-image"
-PREVIOUS_IMAGE_FILE="$DEPLOY_DIR/.previous-image"
+ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
+ROUTER_DIR="$ROOT_DIR/infra/config/router"
+STATE_DIR="$ROOT_DIR/infra/state"
+LEGACY_DIR="$ROOT_DIR/deploy"
+UPSTREAM_FILE="$ROUTER_DIR/00-upstreams.conf"
+STATE_FILE="$STATE_DIR/.active-color"
+IMAGE_FILE="$STATE_DIR/.active-image"
+PREVIOUS_IMAGE_FILE="$STATE_DIR/.previous-image"
 PUBLIC_URL=${PUBLIC_URL:-${CORS_ORIGIN:-}}
 if [[ -z $PUBLIC_URL ]]; then
   echo "Set PUBLIC_URL or CORS_ORIGIN to verify the deployed host" >&2
@@ -20,13 +22,52 @@ fi
 PUBLIC_URL=${PUBLIC_URL%/}
 export IMAGE_TAG=$1
 
-mkdir -p "$DEPLOY_DIR"
+mkdir -p "$STATE_DIR"
 cd "$ROOT_DIR"
-exec 9>"$DEPLOY_DIR/.deploy.lock"
+exec 9>"$STATE_DIR/.deploy.lock"
 flock -n 9 || { echo "Another deployment is running" >&2; exit 1; }
 
-# shellcheck source=scripts/prod-postgres.sh
-source scripts/prod-postgres.sh
+# Hosts deployed before infra/ existed keep their state in deploy/, which the running
+# router still mounts. Scripts from that time lock this file instead.
+if [[ -f $LEGACY_DIR/.deploy.lock ]]; then
+  exec 8<"$LEGACY_DIR/.deploy.lock"
+  flock -n 8 || { echo "Another deployment is running" >&2; exit 1; }
+fi
+# Git moved this file out of deploy/. Without it, a router that restarts before the
+# switch comes back with nothing to serve.
+if [[ -f $LEGACY_DIR/00-upstreams.conf && ! -e $LEGACY_DIR/10-router.conf ]]; then
+  cp "$ROUTER_DIR/10-router.conf" "$LEGACY_DIR/"
+fi
+
+# Copies, so the old folder stays as a way back. Never replaces a file in infra/, and
+# .active-color goes last: until it exists, an interrupted migration starts again.
+migrate_legacy_state() {
+  [[ -f $LEGACY_DIR/.active-color && ! -f $STATE_FILE ]] || return 0
+  echo "Copying the state in $LEGACY_DIR to $STATE_DIR"
+  local file
+  if [[ ! -e $ROUTER_DIR/00-upstreams.conf ]]; then
+    cp -p "$LEGACY_DIR/00-upstreams.conf" "$ROUTER_DIR/"
+  fi
+  while IFS= read -r -d '' file; do
+    [[ ! -e $STATE_DIR/$file ]] || continue
+    mkdir -p "$(dirname "$STATE_DIR/$file")"
+    cp -p "$LEGACY_DIR/$file" "$STATE_DIR/$file.tmp"
+    mv "$STATE_DIR/$file.tmp" "$STATE_DIR/$file"
+  done < <(
+    cd "$LEGACY_DIR"
+    for file in backups .active-image .previous-image .active-color; do
+      [[ ! -e $file ]] || find -L "$file" -type f -print0
+    done
+  )
+  if [[ ! -f $STATE_FILE ]]; then
+    echo "The state in $LEGACY_DIR was not fully copied" >&2
+    return 1
+  fi
+}
+migrate_legacy_state
+
+# shellcheck source=infra/scripts/deploy/prod-postgres.sh
+source infra/scripts/deploy/prod-postgres.sh
 shared_project=$(prod_shared_project planner-prod-postgres)
 postgres_major=18
 existing_image=$(docker inspect -f '{{.Config.Image}}' planner-prod-postgres 2>/dev/null || true)
@@ -65,6 +106,20 @@ write_state() {
   tmp=$(mktemp "$file.XXXXXX")
   printf '%s\n' "$value" > "$tmp"
   mv -f "$tmp" "$file"
+}
+
+# A reload needs a running router, and only sees the folder it was created with. Any
+# other router is replaced. -ef also matches when either path goes through a symlink.
+activate_upstreams() {
+  local mounted
+  mounted=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/etc/nginx/conf.d"}}{{.Source}}{{end}}{{end}}' planner-prod-router 2>/dev/null || true)
+  if is_running planner-prod-router && [[ $mounted -ef $ROUTER_DIR ]]; then
+    docker exec planner-prod-router nginx -t &&
+      docker exec planner-prod-router nginx -s reload
+  else
+    shared_compose run --rm --no-deps -T router nginx -t &&
+      shared_compose up -d --no-deps --force-recreate router
+  fi
 }
 
 wait_for_health() {
@@ -148,7 +203,7 @@ rollback() {
     if [[ $switch_started == true ]]; then
       if [[ -n $active ]]; then
         write_upstreams "$active"
-        docker exec planner-prod-router nginx -s reload || true
+        activate_upstreams || true
         verify_public "$active" || echo "Rollback public verification failed" >&2
       elif [[ $legacy_stopped == true ]]; then
         shared_compose stop router || true
@@ -179,8 +234,8 @@ wait_for_container_health planner-prod-postgres
 wait_for_container_health planner-prod-redis
 color_compose "$next" pull api app
 # A dump that does not restore is no backup: both must pass before migrations run.
-backup_path=$(BACKUP_SHA=${IMAGE_TAG:0:12} bash scripts/db-backup.sh --docker)
-bash scripts/db-restore-check.sh --docker "$backup_path"
+backup_path=$(BACKUP_SHA=${IMAGE_TAG:0:12} bash infra/scripts/backup/db-backup.sh --docker)
+bash infra/scripts/backup/db-restore-check.sh --docker "$backup_path"
 color_compose "$next" up -d --no-deps --force-recreate migrate
 migration_exit=$(timeout 180 docker wait "planner-$next-migrate")
 if [[ $migration_exit != 0 ]]; then
@@ -203,8 +258,7 @@ if [[ $legacy == true ]]; then
 elif [[ -z $active ]]; then
   shared_compose up -d --no-deps router
 else
-  docker exec planner-prod-router nginx -t
-  docker exec planner-prod-router nginx -s reload
+  activate_upstreams
 fi
 
 verify_public "$next"

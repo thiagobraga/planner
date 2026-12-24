@@ -260,17 +260,17 @@ cmd_run() {
 # 4. Verification and queue
 # ---------------------------------------------------------------------------
 
-# planner verify lives in scripts/planner-verify.sh, next to this script. It
+# planner verify lives in infra/scripts/dev/planner-verify.sh, next to this script. It
 # needs ROOT, PROJECT, SUBDOMAIN, BASE, API, COMPOSE and the helpers above.
-# shellcheck source=scripts/planner-verify.sh
-. "$(dirname "$SELF")/scripts/planner-verify.sh"
+# shellcheck source=infra/scripts/dev/planner-verify.sh
+. "$(dirname "$SELF")/infra/scripts/dev/planner-verify.sh"
 
-# shellcheck source=scripts/planner-queue.sh
-. "$(dirname "$SELF")/scripts/planner-queue.sh"
+# shellcheck source=infra/scripts/dev/planner-queue.sh
+. "$(dirname "$SELF")/infra/scripts/dev/planner-queue.sh"
 
-# planner check lives in scripts/planner-check.sh. It needs ROOT and the helpers above.
-# shellcheck source=scripts/planner-check.sh
-. "$(dirname "$SELF")/scripts/planner-check.sh"
+# planner check lives in infra/scripts/dev/planner-check.sh. It needs ROOT and the helpers above.
+# shellcheck source=infra/scripts/dev/planner-check.sh
+. "$(dirname "$SELF")/infra/scripts/dev/planner-check.sh"
 
 # ---------------------------------------------------------------------------
 # 5. Argument parsing and dispatch

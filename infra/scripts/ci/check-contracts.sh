@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-root=${CONTRACT_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}
+root=${CONTRACT_ROOT:-$(cd "$(dirname "$0")/../../.." && pwd)}
 api="$root/api/src/contracts"
 app="$root/app/src/contracts"
 [[ -d $api && -d $app ]] || { echo "Both contract directories are required" >&2; exit 1; }

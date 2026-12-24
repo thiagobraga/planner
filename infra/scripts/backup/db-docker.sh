@@ -5,16 +5,14 @@
 
 PG_CONTAINER=${PG_CONTAINER:-planner-prod-postgres}
 
-db_docker_root() { cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd; }
-
 db_secret() { docker exec "$PG_CONTAINER" cat "/run/secrets/$1"; }
 
 # db_in_docker <script> [args...]: host paths under BACKUP_DIR are mapped to /backups.
 db_in_docker() (
-  local script=$1 root backup_dir user db pass num major tmp arg output status keep_dump
+  local script=$1 script_dir backup_dir user db pass num major tmp arg output status keep_dump
   shift
-  root=$(db_docker_root)
-  backup_dir=${BACKUP_DIR:-$root/deploy/backups}
+  script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+  backup_dir=${BACKUP_DIR:-$script_dir/../../state/backups}
   mkdir -p "$backup_dir"
   chmod 700 "$backup_dir"
   backup_dir=$(cd "$backup_dir" && pwd)
@@ -53,7 +51,7 @@ db_in_docker() (
   fi
   status=0
   output=$(docker run --rm --network "container:$PG_CONTAINER" --user "$(id -u):$(id -g)" \
-    -v "$root/scripts:/scripts:ro" -v "$backup_dir:/backups" -v "$tmp/pgpass:/pgpass:ro" \
+    -v "$script_dir:/scripts:ro" -v "$backup_dir:/backups" -v "$tmp/pgpass:/pgpass:ro" \
     -e PGHOST=localhost -e PGPORT=5432 -e PGUSER="$user" -e PGDATABASE="$db" -e PGPASSFILE=/pgpass \
     -e BACKUP_DIR=/backups -e BACKUP_SHA -e BACKUP_RETENTION -e RESTORE_DB \
     -e BACKUP_KEEP_DUMP="$keep_dump" \

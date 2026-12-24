@@ -10,11 +10,11 @@ on:
         required: true
         default: app
       sha:
-        description: 'app mode: 40-character image SHA to redeploy; empty uses deploy/.previous-image'
+        description: 'app mode: 40-character image SHA to redeploy; empty uses infra/state/.previous-image'
         type: string
         required: false
       confirm:
-        description: 'db-restore mode: exact dump file name from deploy/backups (e.g. 20261118T033000Z-daily.dump). DATA-LOSING'
+        description: 'db-restore mode: exact dump file name from infra/state/backups (e.g. 20261118T033000Z-daily.dump). DATA-LOSING'
         type: string
         required: false
 
@@ -83,10 +83,10 @@ jobs:
         run: |
           # shellcheck disable=SC2016
           if [ "$MODE" = app ]; then
-            if [ -n "$SHA" ]; then target=$(printf %q "$SHA"); else target='"$(cat deploy/.previous-image)"'; fi
-            remote="export CORS_ORIGIN=https://planner.thiagobraga.dev && bash scripts/blue-green-deploy.sh $target"
+            if [ -n "$SHA" ]; then target=$(printf %q "$SHA"); else target='"$(cat infra/state/.previous-image)"'; fi
+            remote="export CORS_ORIGIN=https://planner.thiagobraga.dev && bash infra/scripts/deploy/blue-green-deploy.sh $target"
           else
-            remote="bash scripts/db-restore.sh $(printf %q "$CONFIRM")"
+            remote="bash infra/scripts/backup/db-restore.sh $(printf %q "$CONFIRM")"
           fi
           ssh -i ~/.ssh/deploy_key \
             -o UserKnownHostsFile=~/.ssh/known_hosts \

@@ -7,13 +7,13 @@
 set -euo pipefail
 
 if [[ ${1:-} == --docker ]]; then
-  # shellcheck source=scripts/db-docker.sh
+  # shellcheck source=infra/scripts/backup/db-docker.sh
   source "$(dirname "${BASH_SOURCE[0]}")/db-docker.sh"
   db_in_docker db-backup.sh
   exit
 fi
 
-BACKUP_DIR=${BACKUP_DIR:-deploy/backups}
+BACKUP_DIR=${BACKUP_DIR:-infra/state/backups}
 BACKUP_RETENTION=${BACKUP_RETENTION:-14}
 BACKUP_SHA=${BACKUP_SHA:-$(git rev-parse --short=12 HEAD 2>/dev/null || echo manual)}
 : "${PGDATABASE:?Set PGDATABASE}"

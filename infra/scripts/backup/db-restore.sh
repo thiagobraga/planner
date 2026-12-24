@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# DATA-LOSING: replaces the live production database with a dump from deploy/backups.
+# DATA-LOSING: replaces the live production database with a dump from infra/state/backups.
 # Every write since that dump is lost. Run only from the 6. Rollback workflow.
 #   db-restore.sh <dump file name>    host side: checks, safety backup, stop api, restore, health
 #   db-restore.sh --apply <dump>      in the client container: pg_restore over PGDATABASE
@@ -22,23 +22,23 @@ if [[ $# -ne 1 || ! $1 =~ ^[0-9]{8}T[0-9]{6}Z-[0-9A-Za-z]{1,40}\.dump$ ]]; then
   exit 2
 fi
 
-ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 cd "$ROOT_DIR"
-export BACKUP_DIR=${BACKUP_DIR:-$ROOT_DIR/deploy/backups}
+export BACKUP_DIR=${BACKUP_DIR:-$ROOT_DIR/infra/state/backups}
 dump="$BACKUP_DIR/$1"
 [[ -f $dump ]] || { echo "No such dump: $1" >&2; exit 1; }
-# shellcheck source=scripts/db-docker.sh
-source "$ROOT_DIR/scripts/db-docker.sh"
+# shellcheck source=infra/scripts/backup/db-docker.sh
+source "$ROOT_DIR/infra/scripts/backup/db-docker.sh"
 
-exec 9>"$ROOT_DIR/deploy/.deploy.lock"
+exec 9>"$ROOT_DIR/infra/state/.deploy.lock"
 flock -n 9 || { echo "A deployment is running" >&2; exit 1; }
 
-active=$(<"$ROOT_DIR/deploy/.active-color")
+active=$(<"$ROOT_DIR/infra/state/.active-color")
 [[ $active == blue || $active == green ]] || { echo "Invalid active color: $active" >&2; exit 1; }
 active_api="planner-$active-api"
 
-bash scripts/db-restore-check.sh --docker "$dump"
-safety=$(BACKUP_SHA=prerestore BACKUP_KEEP_DUMP="$dump" bash scripts/db-backup.sh --docker)
+bash infra/scripts/backup/db-restore-check.sh --docker "$dump"
+safety=$(BACKUP_SHA=prerestore BACKUP_KEEP_DUMP="$dump" bash infra/scripts/backup/db-backup.sh --docker)
 echo "Safety backup before restore: $safety" >&2
 
 writers=()

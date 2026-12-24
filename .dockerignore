@@ -5,6 +5,7 @@
 .vscode
 dist
 docs
+infra
 node_modules
 **/node_modules
 secrets/

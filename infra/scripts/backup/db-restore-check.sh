@@ -7,7 +7,7 @@
 set -euo pipefail
 
 if [[ ${1:-} == --docker ]]; then
-  # shellcheck source=scripts/db-docker.sh
+  # shellcheck source=infra/scripts/backup/db-docker.sh
   source "$(dirname "${BASH_SOURCE[0]}")/db-docker.sh"
   db_in_docker db-restore-check.sh "${@:2}"
   exit

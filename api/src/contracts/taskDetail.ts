@@ -1,5 +1,5 @@
 // Shared wire contract. api/src/contracts and app/src/contracts must stay
-// byte-identical (scripts/check-contracts.sh): types only, no imports.
+// byte-identical (infra/scripts/ci/check-contracts.sh): types only, no imports.
 
 /** One entry as the detail panel reads it; the full task row carries more fields. */
 export interface TaskDetailItem {
