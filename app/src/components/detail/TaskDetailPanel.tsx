@@ -8,6 +8,7 @@ import { useDocumentDraft } from '../../hooks/useDocumentDraft';
 import { closeTaskDetails, openTaskDetails, setDetailMode, useTaskDetailStore } from '../../stores/taskDetailStore';
 import { getSocket, getSocketId } from '../../utils/socket';
 import { referencedTaskIds } from '../../utils/documentContent';
+import { refreshTaskViews } from '../../utils/taskViews';
 import { embeddedCoverage, flattenSubtree, leafProgress } from '../../utils/subtree';
 import { DetailFrame } from './DetailFrame';
 import { DetailHeader } from './DetailHeader';
@@ -72,10 +73,7 @@ function DetailBody({ taskId, layout, mode, onModeChange }: { taskId: string; la
     };
   }, [status, unsaved, t]);
 
-  // Lists behind the panel skip this tab's own sync echo, so a change made here must refresh them too.
-  const refresh = () => Promise.all(
-    [['task-detail'], ['collection'], ['inbox'], ['daily']].map((queryKey) => qc.invalidateQueries({ queryKey })),
-  );
+  const refresh = () => refreshTaskViews(qc);
   const toggle = (id: string, completed: boolean) => {
     void apiSetTaskCompleted(id, completed).catch(() => {}).finally(refresh);
   };
