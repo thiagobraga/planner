@@ -19,7 +19,7 @@ test('can move a task between sections near the bottom of a scrolled collection'
     const row = page.locator(`[data-task-id="${source.id}"]`);
     const targetRow = page.locator(`[data-task-id="${target.id}"]`);
     await expect(targetRow).toBeVisible();
-    await page.locator('.collections-detail-pane').evaluate((pane) => { pane.scrollTop = pane.scrollHeight; });
+    await page.locator('main').evaluate((main) => { main.scrollTop = main.scrollHeight; });
     const start = (await row.boundingBox())!;
     const end = (await targetRow.boundingBox())!;
     const x = start.x + 100;

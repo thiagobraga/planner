@@ -113,13 +113,15 @@ test('logo, page heading, content column, and dot grid align across all views in
         const shotPath = `dist/screenshots/alignment/${route.name}-${mode}.png`;
         const png = await page.screenshot({ path: shotPath });
 
+        // With no free margin the wordmark starts one grid cell in, after the collections button.
+        const brandOffset = fullWidth ? 24 : 0;
         expect(
-          Math.abs(metrics.brandX - metrics.colX),
+          Math.abs(metrics.brandX - metrics.colX - brandOffset),
           `${route.name} (${mode}): BulletPlanner(${metrics.brandX}) vs column(${metrics.colX})`,
         ).toBeLessThanOrEqual(1);
         expect(
-          Math.abs(metrics.h1X - metrics.brandX),
-          `${route.name} (${mode}): h1(${metrics.h1X}) vs BulletPlanner(${metrics.brandX})`,
+          Math.abs(metrics.h1X - metrics.colX),
+          `${route.name} (${mode}): h1(${metrics.h1X}) vs column(${metrics.colX})`,
         ).toBeLessThanOrEqual(1);
         expect(
           Math.abs(metrics.topRowRight - metrics.colRight),
