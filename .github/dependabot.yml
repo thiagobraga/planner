@@ -64,7 +64,9 @@ updates:
           - '*'
 
   - package-ecosystem: 'npm'
-    directory: '/'
+    directories:
+      - '/'
+      - '/scripts/queue'
     schedule:
       interval: 'weekly'
       day: 'monday'
