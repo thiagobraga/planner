@@ -321,6 +321,23 @@ Mostly flat. Depth is carried first by three quiet mechanisms: (1) tint, by step
 - **Task metadata:** Use a short recurrence label and keep the full rule in the tooltip. Task dates default to numbers, with the year shown only outside the current year. The Daily heading format is an independent setting.
 - **Custom fields:** One chip in two halves: a 12px icon and the field name on the tint, the value in Ink on the plain half. An underlined value is a link; the whole chip opens it in a new tab and never opens or drags the task. Long values truncate, with the full text in the tooltip. Chips use the same order and style in rows, board cards and the detail panel.
 
+### Recognised words (natural input)
+
+Every field where a task is typed (`NaturalInputField`) shows what it understood while the user writes.
+
+- **Keys:** `#` introduces a tag, spelled as the task row shows it. `@` introduces a collection, which has no symbol on screen. A number alone (`#630`) stays in the title, and so does the name of an archived collection.
+- **New names:** A `#name` or `@name` that does not exist yet is recognised too, as one word, and saving the task creates it. A collection that exists wins over a new one.
+- **Tint:** Recognised words get Dot Grey at 70% alpha behind them, 3px radius. The text colour does not change, and neighbouring parts stay separate. The tint never moves the text or the caret.
+- **Slots:** A row of eight below the text, always in this order: date, time, duration, deadline, collection, tag, priority, repeat. Icons: `Calendar`, `Clock`, `Hourglass`, `AlarmClock`, `Folder`, `Tag`, `Flag`, `Repeat`. The row wraps when it does not fit.
+- **Empty slot:** The 12px icon alone, Ink Light at 45%.
+- **Lit slot:** A 20px Dot Grey pill, 8px radius, no border: icon, value in 11px Ink, x button. The value reads as it will on the task row, except priority, which reads `P1` to `P3`. Each typed tag has its own pill.
+- **New mark:** A pill whose tag or collection does not exist yet has a 10px `Plus` icon right before the value. Its tooltip and accessible name read "New tag" or "New collection". Nothing else announces it.
+- **The x:** Undoes that recognition, so the words go back into the title. On a new name it is how the user refuses: nothing is created. Focus stays in the text.
+- **Editing a title:** Only words typed during this edit are recognised. What the title already said stays plain text.
+- **When it shows:** Always in the Quick Add dialog. Elsewhere only while the field has focus and something is recognised.
+
+Kinds differ by icon only, because the palette forbids a colour per kind.
+
 ### Inputs / Fields
 
 - **Style:** 1px Border, 8px radius, Cream Paper background, Lora 13–14px, Ink text, 40px tall. A leading icon (e.g. search `⌕`) sits 8px before the value.

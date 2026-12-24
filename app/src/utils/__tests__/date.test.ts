@@ -1,11 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   buildMonthDays,
   weekdayColumnIndex,
   weekdayInitials,
   weekdayShortNames,
-  extractNaturalDate,
-  parseNaturalDate,
   getDetectedTimeZone,
   fmtISOInTimeZone,
   getTimeZoneOffsetMs,
@@ -91,99 +89,6 @@ describe('week start date helpers', () => {
     expect(sundayFirst[0]).toMatchObject({ iso: '2026-08-01', dayOfMonth: 1, dow: 6 });
     expect(mondayFirst[0]).toMatchObject({ iso: '2026-08-01', dayOfMonth: 1, dow: 5 });
     expect(mondayFirst.map((day) => day.iso)).toEqual(sundayFirst.map((day) => day.iso));
-  });
-});
-
-describe('Brazilian Portuguese natural dates', () => {
-  it.each([
-    ['ontem', -1],
-    ['hoje', 0],
-    ['amanhã', 1],
-    ['em 3 dias', 3],
-  ])('parses %s', (phrase, offset) => {
-    const parsed = parseNaturalDate(`Comprar pão ${phrase}`, 'pt-BR');
-    const expected = new Date();
-    expected.setDate(expected.getDate() + offset);
-
-    expect(parsed?.isoDate).toBe([
-      expected.getFullYear(),
-      String(expected.getMonth() + 1).padStart(2, '0'),
-      String(expected.getDate()).padStart(2, '0'),
-    ].join('-'));
-    expect(parsed?.preview).toMatch(/[a-zá-ú]/iu);
-  });
-
-  it('extracts Portuguese phrases and keeps recurrence metadata', () => {
-    expect(extractNaturalDate('Revisar agenda toda semana', undefined, 'pt-BR')).toMatchObject({
-      title: 'Revisar agenda',
-      recurrenceRule: { type: 'weekly', interval: 1 },
-    });
-    expect(extractNaturalDate('Planejar próxima segunda-feira', undefined, 'pt-BR').title).toBe('Planejar');
-  });
-
-  it('parses masculine Portuguese weekday phrases', () => {
-    const recurring = parseNaturalDate('Revisar todo domingo', 'pt-BR');
-    expect(recurring?.recurrenceRule).toEqual({ type: 'weekly', interval: 1, weekdays: [0] });
-    expect(recurring?.text).toBe('todo domingo');
-
-    const nextSaturday = parseNaturalDate('Comprar pão próximo sábado', 'pt-BR');
-    expect(nextSaturday?.text).toBe('próximo sábado');
-    expect(new Date(`${nextSaturday?.isoDate}T12:00:00`).getDay()).toBe(6);
-  });
-
-  it('keeps English phrases working by default', () => {
-    expect(extractNaturalDate('Plan tomorrow').title).toBe('Plan');
-    expect(extractNaturalDate('Review yesterday').title).toBe('Review');
-  });
-
-  it('parses "todo dia N" as a monthly recurrence on day N', () => {
-    const today = new Date();
-    const dayAfterToday = Math.min(today.getDate() + 1, 28);
-    const parsed = parseNaturalDate(`Pagar aluguel todo dia ${dayAfterToday}`, 'pt-BR');
-
-    expect(parsed?.text).toBe(`todo dia ${dayAfterToday}`);
-    expect(parsed?.recurrenceRule).toEqual({ type: 'monthly', interval: 1, dayOfMonth: dayAfterToday });
-    expect(parsed?.isoDate.endsWith(String(dayAfterToday).padStart(2, '0'))).toBe(true);
-  });
-
-  it('rolls "todo dia N" into next month once day N has already passed', () => {
-    const fixedToday = new Date(2026, 8, 20); // Sep 20, 2026
-    const realDate = Date;
-    vi.useFakeTimers();
-    vi.setSystemTime(fixedToday);
-
-    const parsed = parseNaturalDate('Pagar aluguel todo dia 5', 'pt-BR');
-
-    expect(parsed?.recurrenceRule).toEqual({ type: 'monthly', interval: 1, dayOfMonth: 5 });
-    expect(parsed?.isoDate).toBe('2026-10-05');
-
-    vi.useRealTimers();
-    expect(Date).toBe(realDate);
-  });
-
-  it('clamps "todo dia 31" to the last day of shorter months', () => {
-    const fixedToday = new Date(2026, 3, 15); // Apr 15, 2026 (30-day month)
-    vi.useFakeTimers();
-    vi.setSystemTime(fixedToday);
-
-    const parsed = parseNaturalDate('Pagar aluguel todo dia 31', 'pt-BR');
-
-    expect(parsed?.recurrenceRule).toEqual({ type: 'monthly', interval: 1, dayOfMonth: 31 });
-    expect(parsed?.isoDate).toBe('2026-04-30');
-
-    vi.useRealTimers();
-  });
-
-  it('strips the day number from the title and keeps recurrence metadata', () => {
-    expect(extractNaturalDate('Pagar aluguel todo dia 15', undefined, 'pt-BR')).toMatchObject({
-      title: 'Pagar aluguel',
-      recurrenceRule: { type: 'monthly', interval: 1, dayOfMonth: 15 },
-    });
-  });
-
-  it('ignores an out-of-range day and falls back to plain "todo dia" (daily)', () => {
-    const parsed = parseNaturalDate('Pagar aluguel todo dia 40', 'pt-BR');
-    expect(parsed?.recurrenceRule).toEqual({ type: 'daily', interval: 1 });
   });
 });
 

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ApiError,
-  apiCreateTask,
   apiCreateStatus,
   apiMoveTask,
   apiSetCollectionCompletionStatus,
@@ -10,10 +9,13 @@ import {
   apiUpdateSection,
   apiUpdateStatus,
 } from '../../api/client';
+import { createTaskFromDraft } from '../../api/naturalInputCreate';
 import { useI18n } from '../../i18n/I18nContext';
-import { buildColumns, withHidden } from '../../utils/boardColumns';
-import { columnScope } from '../../utils/boardMove';
+import { buildColumnId, buildColumns, columnDefaults, withHidden } from '../../utils/boardColumns';
+import { columnScope, getGroupValue } from '../../utils/boardMove';
 import type { BoardColumn as BoardColumnModel } from '../../types/board';
+import type { NaturalInputSubmission } from '../../types/naturalInput';
+import type { Task } from '../../types/task';
 import { useBoardColumnDrag } from '../../hooks/useBoardColumnDrag';
 import { useBoardDrag } from '../../hooks/useBoardDrag';
 import { ConfirmModal } from '../ConfirmModal';
@@ -130,33 +132,52 @@ export function CollectionBoard(props: CollectionBoardProps) {
       .catch(reportError);
   }, [invalidate, props.collectionId, reportError]);
 
-  const handleCreateTask = useCallback(async (title: string, column: BoardColumnModel) => {
+  const columnOf = useCallback((task: Pick<Task, 'collectionId' | 'priority' | 'sectionId' | 'statusId'>) => {
+    if (task.collectionId !== props.collectionId) return undefined;
+    return columns.find((column) => column.id === buildColumnId(props.groupBy, getGroupValue(task, props.groupBy)));
+  }, [columns, props.collectionId, props.groupBy]);
+
+  /** In a cut column the card goes right below the last one shown, or it stays unseen. */
+  const showCard = useCallback(async (taskId: string, column: BoardColumnModel) => {
+    if (column.hidden) {
+      await apiMoveTask(taskId, {
+        parentTaskId: null,
+        collectionId: props.collectionId,
+        scope: columnScope(props.groupBy, props.collectionId, column.value),
+        position: column.tasks.length,
+        afterTaskId: column.tasks.at(-1)?.id ?? null,
+      });
+    }
+    props.limits?.grow(column.id);
+  }, [props.collectionId, props.groupBy, props.limits]);
+
+  const handleCreateTask = useCallback(async (submission: NaturalInputSubmission, { value }: BoardColumnModel) => {
+    const { collectionId, groupBy } = props;
     setBoardError(null);
     try {
-      const created = await apiCreateTask({
-        title,
-        collectionId: props.collectionId,
-        priority: props.groupBy === 'priority' ? column.value as number : undefined,
-        sectionId: props.groupBy === 'section' ? column.value as string | null : undefined,
-      });
-      // In a cut column the card goes right below the last one shown, or it stays unseen.
-      if (props.groupBy === 'status' || column.hidden) {
-        await apiMoveTask(created.id, {
-          parentTaskId: null,
-          collectionId: props.collectionId,
-          ...(props.groupBy === 'status' ? { statusId: column.value as string } : {}),
-          scope: columnScope(props.groupBy, props.collectionId, column.value),
-          position: column.tasks.length,
-          ...(column.hidden ? { afterTaskId: column.tasks.at(-1)?.id ?? null } : {}),
-        });
-      }
-      props.limits?.grow(column.id);
+      const created = await createTaskFromDraft(submission, { collectionId, ...columnDefaults(groupBy, value) });
+      const landedIn = columnOf(created);
+      if (landedIn) await showCard(created.id, landedIn);
+      // Its own board can be open in the pane beside this one.
+      else void queryClient.invalidateQueries({ queryKey: ['collection', created.collectionId] });
       await invalidate();
     } catch (error) {
       reportError(error);
       throw error;
     }
-  }, [invalidate, props.collectionId, props.groupBy, props.limits, reportError]);
+  }, [columnOf, invalidate, props, queryClient, reportError, showCard]);
+
+  const commitEdit = props.taskListProps?.onEditCommit;
+  const handleEditCommit = useCallback(async (taskId: string, submission: NaturalInputSubmission) => {
+    setBoardError(null);
+    const saved = await commitEdit?.(taskId, submission);
+    // A subtask is in no column of its own.
+    const from = columns.find((column) => column.tasks.some((task) => task.id === taskId));
+    const to = saved && from && columnOf(saved);
+    if (to && to !== from) await showCard(taskId, to).catch(reportError);
+    await invalidate();
+    return saved;
+  }, [columnOf, columns, commitEdit, invalidate, reportError, showCard]);
 
   const handleRenameColumn = useCallback((columnId: string, name: string) => {
     const column = columns.find((candidate) => candidate.id === columnId);
@@ -251,7 +272,7 @@ export function CollectionBoard(props: CollectionBoardProps) {
         }}
         onCreateTask={handleCreateTask}
         presentation={props.presentation ?? 'kanban'}
-        taskListProps={{ ...props.taskListProps, activeDragId }}
+        taskListProps={{ ...props.taskListProps, activeDragId, onEditCommit: handleEditCommit }}
       />
       {columnDrag.deleteModal && <ColumnDeleteModal {...columnDrag.deleteModal} />}
       <ConfirmModal

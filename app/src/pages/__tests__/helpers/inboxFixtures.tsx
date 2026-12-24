@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import type { Preferences, ApiCollection, ApiSection, ApiStatus } from '../../types/api';
-import type { Task } from '../../../types/task';
+import type { Task, TaskItemProps } from '../../../types/task';
 import type { TaskOrderScope } from '../../types/drag';
 
 export const basePreferences: Preferences = {
@@ -76,6 +76,7 @@ export const taskListMock = vi.fn(
     editingId,
     onTaskToggle,
     onStartEdit,
+    onCreateRow,
     onEditCommit,
     onEditCancel,
     onDelete,
@@ -89,7 +90,8 @@ export const taskListMock = vi.fn(
     editingId?: string;
     onTaskToggle?: (id: string) => void;
     onStartEdit?: (id: string) => void;
-    onEditCommit?: (id: string, title: string) => void;
+    onCreateRow?: TaskItemProps['onCreateRow'];
+    onEditCommit?: TaskItemProps['onEditCommit'];
     onEditCancel?: (id: string) => void;
     onDelete?: (id: string) => void;
     onAddBelow?: (id: string) => void;
@@ -126,11 +128,15 @@ export const taskListMock = vi.fn(
           </button>
           <button
             data-testid={`commit-${task.id}`}
-            onClick={() => onEditCommit?.(task.id, 'Edited title')}
+            onClick={() =>
+              task.id.startsWith('temp-')
+                ? void onCreateRow?.(task.id, { title: 'Edited title', labelIds: [], newTagNames: [] })?.catch(() => {})
+                : void onEditCommit?.(task.id, { title: 'Edited title', labelIds: [], newTagNames: [] })?.catch(() => {})
+            }
           >
             commit
           </button>
-          <button data-testid={`commit-blank-${task.id}`} onClick={() => onEditCommit?.(task.id, '')}>
+          <button data-testid={`commit-blank-${task.id}`} onClick={() => void onEditCommit?.(task.id, { title: '', labelIds: [], newTagNames: [] })}>
             commit blank
           </button>
           <button data-testid={`cancel-edit-${task.id}`} onClick={() => onEditCancel?.(task.id)}>

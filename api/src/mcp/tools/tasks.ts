@@ -56,6 +56,7 @@ export function registerTaskTools(server: McpServer, ctx: McpAuthContext): void 
         from_completion: fromCompletion,
         until,
         deadline: z.string().optional().describe(DATE_HINT),
+        duration_minutes: z.number().int().min(1).max(1440).optional(),
         priority: z.number().int().min(1).max(4).optional().describe("1 is highest, 4 is none"),
         collection: z.string().optional().describe("Collection name or id"),
         parent: taskId.optional().describe("Parent task id. Omit collection when using a parent."),
@@ -68,7 +69,7 @@ export function registerTaskTools(server: McpServer, ctx: McpAuthContext): void 
     (args) =>
       runTool(async () => {
         const timeZone = await getUserTimezone(ctx.userId);
-        const input: CreateTaskInput = { title: args.title, description: args.notes, priority: args.priority, type: args.type };
+        const input: CreateTaskInput = { title: args.title, description: args.notes, priority: args.priority, type: args.type, durationMinutes: args.duration_minutes };
         if (!args.due && (args.from_completion !== undefined || args.until !== undefined)) {
           throw new ToolInputError('from_completion and until need a repeating due such as "every saturday".');
         }

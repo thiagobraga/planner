@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError, apiCreateTask, apiRenameTask, apiSetTaskCompleted, fetchTaskDetail } from '../../api/client';
+import { ApiError, apiSetTaskCompleted, fetchTaskDetail } from '../../api/client';
 import { taskDetailQueryKey } from '../../api/detailKeys';
+import { createTaskFromDraft } from '../../api/naturalInputCreate';
+import { updateTaskFromDraft } from '../../api/naturalInputUpdate';
 import { useI18n } from '../../i18n/I18nContext';
 import { useDocumentDraft } from '../../hooks/useDocumentDraft';
 import { closeTaskDetails, openTaskDetails, setDetailMode, useTaskDetailStore } from '../../stores/taskDetailStore';
@@ -17,7 +19,9 @@ import { DetailDocument, SaveStateLabel } from './DetailDocument';
 import { DetailTaskRows } from './DetailTaskRows';
 import { DetailActivity } from './DetailActivity';
 import type { SyncEvent } from '../../contracts/sync';
-import type { DetailLayout, DetailMode } from '../../types/detail';
+import type { TaskDetailDto } from '../../contracts/taskDetail';
+import type { CreateSubtask, DetailLayout, DetailMode } from '../../types/detail';
+import type { NaturalInputSubmission } from '../../types/naturalInput';
 import './detailPanel.css';
 import './detailContent.css';
 import './detailEditor.css';
@@ -106,10 +110,22 @@ function DetailBody({ taskId, layout, mode, onModeChange }: { taskId: string; la
     onToggle: toggle,
     onOpen: (id: string) => openTaskDetails(id, { focusPanel: true }),
   };
-  const createTask = async (title: string) => {
-    const created = await apiCreateTask({ title, collectionId: detail.task.collectionId, parentTaskId: taskId });
+  const saveTitle = async (submission: NaturalInputSubmission) => {
+    const { id, collectionId, dueDate, labels } = detail.task;
+    try {
+      const saved = await updateTaskFromDraft({ id, collectionId, dueDate: dueDate ?? undefined, labels }, submission);
+      // The next edit adds its tags to these, and it can come before the refetch.
+      if (saved.labels) {
+        qc.setQueryData<TaskDetailDto>(taskDetailQueryKey(id), (current) => current && { ...current, task: { ...current.task, labels: saved.labels! } });
+      }
+    } finally {
+      await refresh();
+    }
+  };
+  const createSubtask: CreateSubtask = async (submission) => {
+    const created = await createTaskFromDraft(submission, { collectionId: detail.task.collectionId, parentTaskId: taskId });
     await refresh();
-    return created.id;
+    return created.parentTaskId === taskId ? created.id : null;
   };
 
   return (
@@ -121,7 +137,7 @@ function DetailBody({ taskId, layout, mode, onModeChange }: { taskId: string; la
         onModeChange={onModeChange}
         progress={progress}
         saveState={<SaveStateLabel status={status} ready={draftReady} />}
-        onRename={(title) => void apiRenameTask(taskId, title).catch(() => {}).finally(refresh)}
+        onSaveTitle={saveTitle}
         onToggle={() => toggle(taskId, !detail.task.isCompleted)}
       />
       <div className="detail-body">
@@ -132,7 +148,7 @@ function DetailBody({ taskId, layout, mode, onModeChange }: { taskId: string; la
         ) : (
           <>
             <DetailProperties task={detail.task} collection={detail.collection} section={detail.section} status={detail.status} progress={progress} claim={detail.claim} />
-            <DetailDocument draft={draft} title={detail.task.title} references={references} onCreateTask={createTask} />
+            <DetailDocument draft={draft} title={detail.task.title} references={references} onCreateTask={createSubtask} />
             {otherRows.length > 0 && (
               <section className="detail-section detail-section--compact" aria-labelledby="detail-other-subtasks">
                 <h3 id="detail-other-subtasks" className="detail-section-label">{t('detail.otherSubtasks')}</h3>
