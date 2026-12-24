@@ -119,6 +119,7 @@ test('Esc peels one layer at a time and ends on the toggle', async ({ page, api 
     await page.keyboard.press('c');
     const sidebar = collectionsSidebar(page);
     await expect(sidebar).toBeFocused();
+    await expect(sidebar).toHaveCSS('outline-style', 'none');
     await sidebar.getByRole('link', { name: collection.name }).focus();
     await sidebar.getByRole('button', { name: `Actions for ${collection.name}` }).press('Enter');
     await expect(page.getByRole('menu')).toBeVisible();

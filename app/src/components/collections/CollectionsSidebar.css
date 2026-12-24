@@ -13,8 +13,7 @@
   box-shadow: var(--shadow-overlay);
 }
 
-.collections-sidebar:focus,
-.collections-sidebar:focus-visible {
+:root .collections-sidebar:focus-visible {
   outline: none;
 }
 
@@ -111,9 +110,11 @@
   transition: background-color var(--motion-fast) ease;
 }
 
-.collections-sidebar-button:hover,
-.collections-sidebar-toggle:hover {
-  background: var(--planner-sidebar-hover-bg);
+@media (hover: hover) {
+  .collections-sidebar-button:hover,
+  .collections-sidebar-toggle:hover {
+    background: var(--planner-sidebar-hover-bg);
+  }
 }
 
 .collections-sidebar-toggle[aria-expanded='true'] {
