@@ -34,12 +34,12 @@ test('a note and a parent plan with six subtasks among paragraphs', async ({ api
     await quickAdd.fill(`${captured} today`);
     await quickAdd.press('Enter');
     await page.getByText(captured, { exact: true }).dblclick();
-    await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveValue(captured);
+    await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveText(captured);
     await closePanel(page);
 
     await page.goto('/inbox');
     await page.locator(`[data-task-id="${note.id}"]`).getByText(note.title).dblclick();
-    await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveValue(note.title);
+    await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveText(note.title);
     await editor(page).click();
     await page.keyboard.type('Why this matters');
     await expect(panel(page).getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
@@ -49,7 +49,7 @@ test('a note and a parent plan with six subtasks among paragraphs', async ({ api
     const parent = await api.createTask({ title: unique('Plan'), collectionId: collection.id });
     await openBoard(page, collection.id);
     await page.locator(`[data-card-id="${parent.id}"] h3`).dblclick();
-    await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveValue(parent.title);
+    await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveText(parent.title);
 
     // Keyboard only, like someone writing: text, Ctrl+Shift+T, title, Enter, keep typing.
     // q and / are global shortcuts; inside the editor they must stay text.
@@ -131,7 +131,7 @@ test('a subtask row on a card opens that subtask, not its parent', async ({ api,
     await page.getByRole('button', { name: `Expand subtasks of ${parent.title}` }).click();
 
     await page.locator(`[data-card-id="${parent.id}"]`).getByText('Only the child', { exact: true }).dblclick();
-    await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveValue('Only the child');
+    await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveText('Only the child');
     await expect(page).toHaveURL(new RegExp(`task=${child.id}`));
     expect((await api.fetchCollectionView(collection.id)).tasks.find((entry) => entry.id === child.id)?.isCompleted).toBe(false);
   } finally {

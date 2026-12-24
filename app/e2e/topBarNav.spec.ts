@@ -109,6 +109,21 @@ test('menus toggle, dismiss, restore focus and navigate with the keyboard', asyn
   await expect(page.getByRole('menu')).toHaveCount(0);
 });
 
+test('keyboard shortcuts stay within reach on a screen shorter than their list', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto('/daily/list');
+  await expect(page.getByRole('button', { name: 'Planner menu', exact: true })).toBeVisible();
+  await page.keyboard.press('?');
+  const dialog = page.getByRole('dialog', { name: 'Keyboard Shortcuts' });
+  await expect(dialog.getByRole('heading', { name: 'Keyboard Shortcuts' })).toBeInViewport({ ratio: 1 });
+  await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeInViewport({ ratio: 1 });
+  const lastShortcut = dialog.getByRole('row').last();
+  await lastShortcut.scrollIntoViewIfNeeded();
+  await expect(lastShortcut).toBeInViewport({ ratio: 1 });
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+});
+
 test('planner menu hangs from the right edge of its button', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/daily/list');

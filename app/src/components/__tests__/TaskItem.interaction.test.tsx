@@ -1,9 +1,10 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent } from '@testing-library/react';
 import { SortableContext } from '@dnd-kit/sortable';
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { TaskItem } from '../TaskItem';
 import { NO_DRAG_ATTR } from '../dnd/sensors';
 import { PlannerDragProvider } from '../../contexts/PlannerDragContext';
+import { renderWithProviders } from '../../test/render';
 import type { Task } from '../../types/task';
 
 vi.mock('../../utils/detailPrefetch', () => ({ warmTaskDetail: vi.fn() }));
@@ -18,7 +19,7 @@ function renderRow(props: Partial<React.ComponentProps<typeof TaskItem>> = {}, t
     type: 'task',
     ...task,
   };
-  return render(
+  return renderWithProviders(
     <PlannerDragProvider>
       <SortableContext items={[full.id]}>
         <TaskItem task={full} {...props} />
@@ -26,6 +27,11 @@ function renderRow(props: Partial<React.ComponentProps<typeof TaskItem>> = {}, t
     </PlannerDragProvider>,
   );
 }
+
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('[]', { headers: { 'content-type': 'application/json' } })));
+});
+afterEach(() => vi.unstubAllGlobals());
 
 const row = () => screen.getByRole('button', { name: 'Write the thing' });
 

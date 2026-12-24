@@ -4,26 +4,16 @@ import type { StoreSection, Task } from './task';
 type Setter<T> = Dispatch<SetStateAction<T>>;
 
 export interface InboxTaskRowsOptions {
-  tasks: Task[];
+  /** The Inbox itself; unknown until it has loaded. */
+  collectionId: string | undefined;
   tasksRef: MutableRefObject<Task[]>;
   setTasks: Setter<Task[]>;
   setEditingId: Setter<string | undefined>;
   setSelectedId: Setter<string | undefined>;
   setIndentError: Setter<boolean>;
   invalidate: () => Promise<void>;
-  locale: 'en' | 'pt-BR';
   hideCompletedTasks: boolean;
   includeCompleted: boolean;
-}
-
-export interface InboxAddOptions {
-  input: string;
-  setInput: Setter<string>;
-  setSectionTaskInput: Setter<Record<string, string>>;
-  setTasks: Setter<Task[]>;
-  setEditingId: Setter<string | undefined>;
-  invalidate: () => Promise<void>;
-  locale: 'en' | 'pt-BR';
 }
 
 export interface InboxDeletingSection {

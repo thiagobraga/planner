@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { SortableContext } from '@dnd-kit/sortable';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TaskItem } from '../TaskItem';
@@ -6,6 +6,7 @@ import { PlannerDragProvider } from '../../contexts/PlannerDragContext';
 import { OPEN_DELAY_MS, useTaskDetailStore } from '../../stores/taskDetailStore';
 import { useCheckboxStore } from '../../stores/checkboxStore';
 import { useTaskSelectionStore } from '../../stores/taskSelectionStore';
+import { renderWithProviders } from '../../test/render';
 import type { Task } from '../../types/task';
 
 vi.mock('../../utils/detailPrefetch', () => ({ warmTaskDetail: vi.fn() }));
@@ -14,7 +15,7 @@ const open = vi.fn();
 
 function renderRow(props: Partial<React.ComponentProps<typeof TaskItem>> = {}) {
   const task: Task = { id: 't1', title: 'Write the thing', priority: 4, isCompleted: false, orderValue: 0, type: 'task', dueDate: '2026-11-20' };
-  return render(
+  return renderWithProviders(
     <PlannerDragProvider>
       <SortableContext items={[task.id]}>
         <TaskItem task={task} {...props} />
@@ -29,12 +30,14 @@ const settle = () => act(() => { vi.advanceTimersByTime(OPEN_DELAY_MS + 10); });
 describe('TaskItem: opening details', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('[]', { headers: { 'content-type': 'application/json' } })));
     open.mockClear();
     useTaskDetailStore.setState({ taskId: null, navigator: { open, close: vi.fn() }, origin: null, leaveGuard: null });
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
     act(() => useCheckboxStore.setState({ enabled: false }));
   });
 
