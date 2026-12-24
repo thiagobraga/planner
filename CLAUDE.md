@@ -37,6 +37,8 @@ Run `docker compose exec <svc> npm run <script>`:
 | `typecheck` | `api`, `site` |
 | `test:e2e` (Playwright) | `app`, `site` |
 
+**Heavy commands take turns.** Run `test`, `test:e2e`, `build`, `coverage` and `git push` through `planner queue run -- <command>`, so agents in other worktrees do not run theirs at the same time. A single test file or a lint does not need it. To queue one and go on working, use `planner queue add` ([docs/planner-cli.md](docs/planner-cli.md)).
+
 Single test file: `docker compose exec <svc> npm exec vitest run src/path/to/file.test.ts`
 
 `./planner` (repo root, linked into `~/.local/bin`) starts, stops, builds, opens and checks the stacks (`planner run`) and manages a throwaway verification user (`planner verify`). It drives the checkout that holds the current directory, so a worktree uses its own stack.
@@ -131,5 +133,5 @@ Before a feature or non-trivial fix, write a plan: what changes from the user's 
 - [docs/mcp.md](docs/mcp.md): before adding or changing an MCP tool.
 - [docs/coding-standards.md](docs/coding-standards.md): before adding or changing a lint rule, test gate or CI check.
 - [docs/worktrees.md](docs/worktrees.md): before creating or removing a worktree, including SSL for a new host.
-- [docs/planner-cli.md](docs/planner-cli.md): before changing `planner`, its VS Code tasks or `scripts/planner-verify.sh`, or when you verify a change in the browser.
+- [docs/planner-cli.md](docs/planner-cli.md): before changing `planner`, its VS Code tasks, `scripts/planner-verify.sh` or `scripts/queue/`, or when you verify a change in the browser.
 - [docs/deploy.md](docs/deploy.md): before touching compose production files, deploy, backup or rollback.

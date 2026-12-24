@@ -34,6 +34,32 @@ Targets: `app` (default: api, app, postgres, redis), `debug` (the compose `debug
 
 The VS Code tasks in `.vscode/tasks.json` call these commands. The first one runs `./planner` to create the link; the others call `planner`.
 
+## Queue
+
+Agents in several worktrees share one machine, so heavy commands (`test`, `test:e2e`, `build`, `coverage`, and pushes, whose hook runs them) take turns: one at a time, across all checkouts. Nothing here starts on its own.
+
+```sh
+planner queue run -- docker compose exec -T api npm run test   # wait for the turn, then run here
+planner queue run -- git push                                  # also covers the pre-push checks
+```
+
+`run` keeps the folder, output and exit status of the command, and needs no service: it is a file lock (`flock`) that the kernel frees when the command ends or is killed. While it waits it prints which command holds the turn. The pre-push hook takes the same lock, but only after `git push` has opened its connection; `queue run -- git push` waits first.
+
+To do something else while a command waits, or to choose the order, queue it with BullMQ:
+
+```sh
+id=$(planner queue add -- docker compose exec -T app npm run test)   # returns at once
+planner queue add -p 1 -- COMMAND   # ahead of the default priority, 10
+planner queue list                  # active, waiting, and the last finished jobs
+planner queue wait "$id"            # wait, print the output, return the exit status
+planner queue logs "$id"            # output so far
+planner queue down                  # stop the queue's Redis; history is kept
+```
+
+The first of these starts a Redis container (`planner-queue`) and installs BullMQ in `scripts/queue/`. `add` starts a worker, which exits when the queue is empty. Queued jobs take the same lock as `run`. A job whose worker died is marked failed and not repeated. State and output live in `~/.local/state/planner/queue/`.
+
+Stopping `docker compose exec` from outside (Ctrl+C, a timeout) frees the turn, but the process inside the container can keep running.
+
 ## Verify
 
 A throwaway user to check the app with, one per checkout.
@@ -54,4 +80,6 @@ To run several copies of Planner at once, use one worktree each (see [worktrees.
 
 - `planner`: stack commands, argument parsing.
 - `scripts/planner-verify.sh`: `planner verify`, sourced by `planner`.
+- `scripts/planner-queue.sh`: `planner queue`, sourced by `planner`.
+- `scripts/queue/`: the lock (`lock.sh`), the BullMQ client and worker (`queue.mjs`), its Redis (`compose.yml`) and their tests.
 - `scripts/planner.test.sh`: tests with stubbed `docker` and `curl`; run by CI.
