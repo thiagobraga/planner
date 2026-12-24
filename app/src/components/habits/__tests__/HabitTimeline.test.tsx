@@ -36,7 +36,6 @@ vi.mock('@dnd-kit/sortable', () => ({
 
 vi.mock('../../../api/client', () => ({
   fetchHabits: vi.fn().mockResolvedValue([]),
-  fetchHabitGroups: vi.fn().mockResolvedValue([]),
   fetchPreferences: vi.fn().mockResolvedValue({
     userId: 'test',
     timeZone: 'UTC',
@@ -196,15 +195,6 @@ describe('HabitTimeline', () => {
     rerender(<HabitTimeline {...defaultProps} weekAnchor={anchor} weekStart="monday" />);
     expect(letters(container)).toEqual(['M', 'T', 'W', 'T', 'F', 'S', 'S']);
     expect(numbers(container)).toEqual(['13', '14', '15', '16', '17', '18', '19']);
-  });
-
-  it('shows the whole week without day paging or a week selector of its own', () => {
-    render(<HabitTimeline {...defaultProps} />, { wrapper: createWrapper() });
-
-    expect(screen.queryByRole('button', { name: 'Previous days' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Next days' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Previous week' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Today' })).not.toBeInTheDocument();
   });
 
   it('does not dim the days after today', () => {

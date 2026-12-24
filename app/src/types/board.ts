@@ -1,8 +1,7 @@
-import type { ComponentProps, HTMLAttributes, ReactNode } from 'react';
+import type { HTMLAttributes } from 'react';
 import type { ApiSection, ApiStatus, ApiTask, BoardOrder } from './api';
 import type { BoardGroupBy } from './drag';
-import type { Task, TaskListCallbacks } from './task';
-import type { TaskList } from '../components/TaskList';
+import type { TaskListCallbacks } from './task';
 import type { LeafProgress } from './detail';
 import type { ColumnLimits } from './columns';
 
@@ -20,19 +19,6 @@ export interface BoardColumn {
   tasks: ApiTask[];
   /** Cards of this column the server holds back until "Load more". */
   hidden?: number;
-}
-
-export interface StatusListTask {
-  id: string;
-  parentTaskId?: string;
-  statusId?: string | null;
-}
-
-export interface StatusListGroup<T> {
-  id: string;
-  title: string;
-  color: string;
-  tasks: T[];
 }
 
 export interface BoardColumnDeleteOption {
@@ -138,17 +124,6 @@ export interface BoardCardChecklistProps {
   /** Direct child counts by task id, shown on rows that have their own subtasks. */
   childCounts?: ReadonlyMap<string, number>;
   onToggle?: (taskId: string, completed: boolean) => void;
-}
-
-export type SharedTaskListProps = Omit<
-  ComponentProps<typeof TaskList>,
-  'tasks' | 'containerId' | 'sectionId' | 'dayDate'
->;
-
-export interface StatusTaskListProps {
-  groups: StatusListGroup<Task>[];
-  taskListProps: SharedTaskListProps;
-  afterFirstGroup?: ReactNode;
 }
 
 export interface ColumnDeleteModalProps {

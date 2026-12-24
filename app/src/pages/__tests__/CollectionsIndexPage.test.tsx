@@ -134,13 +134,6 @@ describe('CollectionsLayout', () => {
     expect(title.tagName.toLowerCase()).toBe('h1');
   });
 
-  it('does not render a subtitle', async () => {
-    renderPage();
-
-    await screen.findByRole('heading', { level: 1, name: 'Collections' });
-    expect(screen.queryByText('Your projects at a glance')).not.toBeInTheDocument();
-  });
-
   it('renders parent and child collections in the hierarchy', async () => {
     renderPage();
 

@@ -50,9 +50,6 @@ vi.mock('../../components/TaskList', () => ({
   ),
 }));
 
-vi.mock('../../utils/phrases', () => ({
-  getPhrase: () => 'Make today count',
-}));
 
 function dateKey(d: Date): string {
   const year = d.getFullYear();

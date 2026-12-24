@@ -5,7 +5,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { HabitsPage } from '../HabitsPage';
 import {
   fetchHabits,
-  fetchHabitGroups,
   fetchPreferences,
   apiUpdateHabitGroup,
   apiToggleHabitCompletion,
@@ -15,7 +14,6 @@ import type { HabitNode } from '../../utils/habitTree';
 vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
   fetchHabits: vi.fn(),
-  fetchHabitGroups: vi.fn(),
   fetchPreferences: vi.fn(),
   apiCreateHabit: vi.fn(),
   apiUpdateHabit: vi.fn(),
@@ -34,9 +32,6 @@ vi.mock('../../hooks/useHabitDrag', () => ({
   useHabitDrag: () => ({ activeDragId: null }),
 }));
 
-vi.mock('../../utils/phrases', () => ({
-  getPhrase: () => 'Small reps build large lives.',
-}));
 
 vi.mock('../../utils/habitGroupIcon', () => ({
   randomHabitGroupIcon: () => '☀️',
@@ -75,7 +70,6 @@ vi.mock('../../components/habits/HabitCalendar', () => ({
 }));
 
 const mockFetchHabits = vi.mocked(fetchHabits);
-const mockFetchHabitGroups = vi.mocked(fetchHabitGroups);
 const mockFetchPreferences = vi.mocked(fetchPreferences);
 const mockApiUpdateHabitGroup = vi.mocked(apiUpdateHabitGroup);
 const mockApiToggleHabitCompletion = vi.mocked(apiToggleHabitCompletion);
@@ -101,7 +95,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.removeItem('planner.habits.view.v1');
   mockFetchHabits.mockResolvedValue({ habits: [], groups: [] });
-  mockFetchHabitGroups.mockResolvedValue([]);
   mockApiUpdateHabitGroup.mockReset();
   mockApiToggleHabitCompletion.mockReset();
   mockFetchPreferences.mockResolvedValue({

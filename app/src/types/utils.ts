@@ -52,8 +52,6 @@ export interface ParsedDate {
 
 export type FontOption = 'lora' | 'playpen' | 'hubballi';
 
-export type PhraseSection = 'daily' | 'inbox' | 'habits' | 'upcoming' | 'monthly';
-
 export type QueuedMutationMethod = 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
 export interface QueuedMutation {

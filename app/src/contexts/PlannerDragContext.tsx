@@ -42,9 +42,8 @@ import { PlannerDragContext, INDENT_PX } from './usePlannerDrag';
  *
  * It has to live above both: dragging a task onto a sidebar collection crosses
  * from the page into the nav, and a drop can only be seen by a context that
- * contains both ends of the gesture. Nested contexts inside TaskList and
- * CollectionTreeNav made that drop invisible, so they are removed in favour of
- * plain SortableContexts registered under this one.
+ * contains both ends of the gesture. Lists register plain SortableContexts under
+ * this one; a nested DndContext would make that drop invisible.
  *
  * The provider owns lifecycle, presentation and announcements; it knows nothing
  * about what a move *means*. Each page registers handlers for its own entity

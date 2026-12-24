@@ -14,7 +14,7 @@ function renderChangelog(markdown?: string) {
 }
 
 describe('ChangelogPage', () => {
-  it('renders bundled releases without a subtitle and uses external-link icons instead of underlines', () => {
+  it('renders bundled releases and uses external-link icons instead of underlines', () => {
     const doc = parseChangelogMarkdown(CHANGELOG_MARKDOWN);
     const firstLink = doc.sections[0]?.heading.find((n) => n.type === 'link');
     const secondLink = doc.sections[1]?.heading.find((n) => n.type === 'link');
@@ -24,9 +24,8 @@ describe('ChangelogPage', () => {
     const firstVersion = firstLink.children.map((c) => ('value' in c ? c.value : '')).join('');
     const secondVersion = secondLink.children.map((c) => ('value' in c ? c.value : '')).join('');
 
-    const { container } = renderChangelog();
+    renderChangelog();
     expect(screen.getByRole('heading', { level: 1, name: 'Changelog' })).toBeInTheDocument();
-    expect(container.querySelector('.page-header-subtitle')).not.toBeInTheDocument();
 
     const releaseHeadings = screen.getAllByRole('heading', { level: 2 });
     expect(releaseHeadings).toHaveLength(doc.sections.length);

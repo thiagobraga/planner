@@ -7,14 +7,13 @@ import { DailyRoute } from '../DailyRoutes';
 import { dailyView } from '../../test/dailyFixtures';
 import { I18nProvider } from '../../i18n/I18nContext';
 import { useSync, type SyncEvent } from '../../hooks/useSync';
-import { fetchDaily, fetchPreferences, fetchCollections, fetchSections } from '../../api/client';
+import { fetchDaily, fetchPreferences, fetchCollections } from '../../api/client';
 import type { ApiTask, Preferences } from '../../types/api';
 import type { Task } from '../../components/TaskItem';
 
 const mockFetchDaily = vi.mocked(fetchDaily);
 const mockFetchPreferences = vi.mocked(fetchPreferences);
 const mockFetchCollections = vi.mocked(fetchCollections);
-const mockFetchSections = vi.mocked(fetchSections);
 const mockUseSync = vi.mocked(useSync);
 
 vi.mock('../../api/client', async (importOriginal) => ({
@@ -22,7 +21,6 @@ vi.mock('../../api/client', async (importOriginal) => ({
   fetchDaily: vi.fn(),
   fetchPreferences: vi.fn(),
   fetchCollections: vi.fn(),
-  fetchSections: vi.fn(),
   fetchCollectionView: vi.fn(() => new Promise(() => {})),
   apiUpdateTask: vi.fn(),
 }));
@@ -31,7 +29,6 @@ vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ logout: vi.fn()
 vi.mock('../../hooks/useTaskDrag', () => ({ useTaskDrag: () => ({ activeDragId: null }) }));
 vi.mock('../../hooks/useSync', () => ({ useSync: vi.fn() }));
 vi.mock('../../hooks/useMidnightTimer', () => ({ useMidnightTimer: vi.fn() }));
-vi.mock('../../utils/phrases', () => ({ getPhrase: () => 'Make today count' }));
 vi.mock('../../components/TaskList', () => ({
   TaskList: ({ tasks, renderBadge, onRightClick }: {
     tasks: Task[];
@@ -108,7 +105,6 @@ describe('DailyPage collection chip', () => {
     expect(row).toHaveTextContent('Bills');
     expect(screen.getByTestId('task-t2')).not.toHaveTextContent('Inbox');
     expect(mockFetchCollections).not.toHaveBeenCalled();
-    expect(mockFetchSections).not.toHaveBeenCalled();
   });
 
   it('loads collections when the task menu opens', async () => {

@@ -1,5 +1,4 @@
 import type { Dispatch, KeyboardEvent, RefObject, SetStateAction } from 'react';
-import type { ApiCollection } from './api';
 import type { StoreSection, Task, TaskListCallbacks, TaskListProps } from './task';
 
 export interface FlatCollection {
@@ -8,25 +7,6 @@ export interface FlatCollection {
   color: string;
   parentId: string | null;
   depth: number;
-}
-
-export interface CollectionTreeRowProps {
-  item: FlatCollection;
-  depth: number;
-  isActive: boolean;
-  isEditing: boolean;
-  hasChildren: boolean;
-  isExpanded: boolean;
-  draft: string;
-  onNavigate: () => void;
-  onStartRename: () => void;
-  onDraftChange: (v: string) => void;
-  onCommitRename: () => void;
-  onCancelRename: () => void;
-  onToggleCollapsed: () => void;
-  onAddSub: () => void;
-  onDelete: () => void;
-  onColorCommit: (color: string) => void;
 }
 
 export type CollectionSplitDirection = 'vertical' | 'horizontal';
@@ -53,14 +33,6 @@ export interface CollectionTreeNode {
   orderValue: number;
   isInbox: boolean;
   children: CollectionTreeNode[];
-}
-
-export interface CollectionState {
-  collections: ApiCollection[];
-  setCollections: (collections: ApiCollection[]) => void;
-  addCollection: (collection: ApiCollection) => void;
-  updateCollection: (id: string, updates: Partial<ApiCollection>) => void;
-  removeCollection: (id: string) => void;
 }
 
 export interface CollectionRowColorPickerTarget {

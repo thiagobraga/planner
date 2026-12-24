@@ -176,15 +176,6 @@ describe('CollectionsPage', () => {
     const title = await screen.findByText('Test Collection');
     const row = title.closest('.page-header-row');
     expect(row).toContainElement(screen.getByRole('button', { name: 'View' }));
-    expect(screen.queryByRole('button', { name: 'Window' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'More options' })).not.toBeInTheDocument();
-  });
-
-  it('does not render Inbox header', async () => {
-    renderPage();
-
-    await screen.findByText('Test Collection');
-    expect(screen.queryByText('Inbox')).not.toBeInTheDocument();
   });
 
   it('renders add task input', async () => {

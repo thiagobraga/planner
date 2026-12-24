@@ -79,9 +79,6 @@ vi.mock('../../hooks/useSync', () => ({
   useSync: vi.fn(),
 }));
 
-vi.mock('../../utils/phrases', () => ({
-  getPhrase: vi.fn(() => 'Dump it here. Sort it later.'),
-}));
 
 vi.mock('../../components/TaskList', () => ({
   TaskList: taskListMock,
@@ -121,7 +118,6 @@ describe('InboxPage', () => {
 
     const row = (await screen.findByText('Inbox')).closest('.page-header-row');
     expect(row).toContainElement(screen.getByRole('button', { name: 'View' }));
-    expect(screen.queryByRole('button', { name: 'Window' })).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: 'Notes' })).not.toBeInTheDocument();
   });
 

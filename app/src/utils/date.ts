@@ -149,15 +149,6 @@ export function buildWeekDays(
   });
 }
 
-export function formatWeekRangeLabel(start: Date, end: Date, locale: 'en' | 'pt-BR' = 'en'): string {
-  const sameMonth = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
-  const dayFmt = new Intl.DateTimeFormat(locale, { day: 'numeric' });
-  const monthDayFmt = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' });
-  const startLabel = monthDayFmt.format(start);
-  const endLabel = sameMonth ? dayFmt.format(end) : monthDayFmt.format(end);
-  return `${startLabel} - ${endLabel}, ${end.getFullYear()}`;
-}
-
 export function formatWeekRangeNumeric(start: Date, end: Date, locale: 'en' | 'pt-BR' = 'en'): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   const short = (d: Date) => (locale === 'pt-BR' ? `${pad(d.getDate())}/${pad(d.getMonth() + 1)}` : `${pad(d.getMonth() + 1)}/${pad(d.getDate())}`);

@@ -252,15 +252,6 @@ export interface TreeNode {
   collectionId?: string;
 }
 
-export interface IndentResult<T> {
-  /** The list with the task (and its subtree) re-indented, or the original list unchanged. */
-  tasks: T[];
-  /** The new parent id to persist (`null` = top level). Only meaningful when `changed`. */
-  parentTaskId: string | null;
-  /** False when the keypress was a no-op - callers should skip the API call. */
-  changed: boolean;
-}
-
 export interface TaskLike {
   id: string;
   parentTaskId?: string | null;
