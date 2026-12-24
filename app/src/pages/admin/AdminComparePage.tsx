@@ -42,7 +42,7 @@ const FEATURES: CompareFeature[] = [
   { key: 'yearlyRecurrence', category: '', planner: 'yes', todoist: 'yes', habitica: 'yes', microsoftTodo: 'yes', googleTasks: 'no', rememberTheMilk: 'yes', jira: 'yes' },
   { key: 'customRecurrence', category: '', planner: 'no', todoist: 'yes', habitica: 'no', microsoftTodo: 'no', googleTasks: 'no', rememberTheMilk: 'yes', jira: 'yes' },
 
-  { key: 'reminders', category: 'Reminders & Notifications', planner: 'yes', todoist: 'yes', habitica: 'yes', microsoftTodo: 'yes', googleTasks: 'yes', rememberTheMilk: 'yes', jira: 'yes' },
+  { key: 'reminders', category: 'Reminders & Notifications', planner: 'no', todoist: 'yes', habitica: 'yes', microsoftTodo: 'yes', googleTasks: 'yes', rememberTheMilk: 'yes', jira: 'yes' },
   { key: 'pushNotifications', category: '', planner: 'no', todoist: 'yes', habitica: 'yes', microsoftTodo: 'yes', googleTasks: 'yes', rememberTheMilk: 'yes', jira: 'yes' },
   { key: 'emailReminders', category: '', planner: 'no', todoist: 'yes', habitica: 'yes', microsoftTodo: 'yes', googleTasks: 'yes', rememberTheMilk: 'yes', jira: 'yes' },
   { key: 'locationReminders', category: '', planner: 'no', todoist: 'yes', habitica: 'no', microsoftTodo: 'yes', googleTasks: 'no', rememberTheMilk: 'yes', jira: 'no' },
