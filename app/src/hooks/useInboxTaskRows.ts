@@ -27,6 +27,7 @@ export function apiToTask(t: ApiTask): Task {
     isCompleted: t.isCompleted,
     orderValue: t.orderValue,
     labels: t.labels,
+    fields: t.fields,
     indent: t.depth,
     type: t.type,
     createdAt: t.createdAt };

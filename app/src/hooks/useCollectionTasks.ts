@@ -33,6 +33,7 @@ export function apiToTask(t: ApiTask): Task {
     isCompleted: t.isCompleted,
     orderValue: t.orderValue,
     labels: t.labels,
+    fields: t.fields,
     indent: t.depth,
     type: t.type,
     // Siblings with equal order values fall back to creation time; without it
