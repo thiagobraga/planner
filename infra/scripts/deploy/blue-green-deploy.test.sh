@@ -244,6 +244,17 @@ run_deploy || fail "PG18 deployment failed"
 assert_contains '-f compose.prod.yml up -d --no-recreate postgres redis' "$MOCK_LOG"
 assert_not_contains 'compose.prod.pg16.yml' "$MOCK_LOG"
 
+setup_case patched_database
+export MOCK_POSTGRES_IMAGE=ghcr.io/thiagobraga/planner-postgres:18-alpine
+run_deploy || fail "Patched PG18 image was rejected"
+assert_contains '-f compose.prod.yml up -d --no-recreate postgres redis' "$MOCK_LOG"
+
+setup_case patched_wrong_major
+export MOCK_POSTGRES_IMAGE=ghcr.io/thiagobraga/planner-postgres:19-alpine
+if run_deploy; then fail "Patched PG19 container was accepted"; fi
+assert_contains 'disagrees with deploy state' "$CASE_ROOT/output.log"
+assert_not_contains 'docker compose' "$MOCK_LOG"
+
 setup_case legacy_database
 export MOCK_POSTGRES_IMAGE=postgres:16-alpine
 if run_deploy; then fail "PG16 container was accepted"; fi
@@ -367,4 +378,4 @@ chmod 755 "$CASE_ROOT/deploy/backups/postgres18"
 [[ ! -e "$CASE_ROOT/infra/state/.active-color" ]] || fail "An incomplete migration was marked as done"
 [[ $(recreations) == 0 ]] || fail "An incomplete migration touched the router"
 
-echo 'blue-green-deploy: 26 scenarios passed'
+echo 'blue-green-deploy: 28 scenarios passed'

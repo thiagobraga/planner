@@ -1,7 +1,7 @@
 import { AppError } from "../utils/AppError.js";
 import { findLeafProgress } from "../repositories/taskDetailRepository.js";
 import { pageColumns } from "./columnPage.js";
-import type { BoardPageTask, ColumnGroupBy, ColumnRequest, LeafProgress } from "../types/columnPage.js";
+import type { BoardOrder, BoardPageTask, ColumnGroupBy, ColumnRequest, LeafProgress } from "../types/columnPage.js";
 
 // Column ids are the client's own: see buildColumnId and slotTaskIntoColumn in app/src/utils.
 const LIMIT_ENTRY = /^((?:status|section|priority|day):[A-Za-z0-9-]{1,64}|migrate)=(\d{1,5})$/;
@@ -43,7 +43,7 @@ export const isoDay = (value: unknown): string =>
 export function pageBoardTasks<T extends BoardPageTask>(
   tasks: T[],
   request: ColumnRequest,
-  boardOrder: { status: Record<string, number>; priority: Record<string, number> },
+  boardOrder: BoardOrder,
 ) {
   const { groupBy, limits } = request;
   const positions = groupBy === "status" || groupBy === "priority" ? boardOrder[groupBy] : {};
@@ -58,6 +58,13 @@ export function pageBoardTasks<T extends BoardPageTask>(
       return task.statusId ? `status:${task.statusId}` : null;
     },
   });
+}
+
+/** Paging needs every position; the client only reads those of the cards it received. */
+export function boardOrderOf(tasks: { id: string }[], boardOrder: BoardOrder): BoardOrder {
+  const pick = (positions: Record<string, number>) =>
+    Object.fromEntries(tasks.filter(({ id }) => id in positions).map(({ id }) => [id, positions[id]]));
+  return { status: pick(boardOrder.status), priority: pick(boardOrder.priority) };
 }
 
 /** Daily columns: one per day from today on, and Migrate for everything overdue, newest date first. */

@@ -144,6 +144,8 @@ export CORS_ORIGIN=https://planner.thiagobraga.dev
 bash infra/scripts/deploy/blue-green-deploy.sh "$(cat infra/state/.previous-image)"
 ```
 
+PostgreSQL, Redis and the router run patched images built from `.docker/`. Deploys do not update these containers; `infra/scripts/deploy/refresh-infra.sh` does. See [docs/deploy.md](docs/deploy.md).
+
 The first rollout from the legacy single-app stack briefly releases port 8080 before the router can bind it, so a short 502 window is unavoidable on that bootstrap with the host nginx configuration unchanged. Later rollouts keep the router bound. Migrations must remain backward-compatible because the old API serves while the new color migrates and starts. A failed switch restores the old router target before the old color is stopped. Do not use `docker compose down -v` for deployment or rollback.
 
 ### Production PostgreSQL 18
@@ -280,17 +282,18 @@ It reads only `plan.md` and `task.md`, and running it again adds nothing.
 
 Workflow files and names are numbered in the order work happens. Each job carries the workflow number plus a letter (`2b`, `4c`), so the Actions sidebar keeps the order.
 
-`ci.yml` is the only entry point. It decides what runs and calls the numbered reusable workflows, so one run in the Actions list shows the whole chain.
+`ci.yml` is the entry point for PRs, pushes and releases. It decides what runs and calls the numbered reusable workflows, so one run in the Actions list shows the whole chain. `7.infra-images.yml` runs on its own.
 
-| Workflow           | Runs when                                                                        | Does                                                                                                                                                        |
-| ------------------ | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ci.yml`           | PR and push to `main`, Monday schedule, by hand                                  | 0a detects changed paths, then calls the workflows below                                                                                                    |
-| `1.review.yml`     | PR                                                                               | 1a fails on high-severity dependency changes; 1b lints workflows with actionlint and zizmor, only when the PR touches `.github/`                            |
-| `2a.quality.yml`   | After changed-path detection                                                     | App/API lint, tests, build, E2E; site lint, typecheck, coverage, build and standalone E2E for site/shared theme changes or non-PR runs                      |
-| `2b.security.yml`  | In parallel with 2a                                                              | `npm audit` for root/API/app/site, secret scan, SBOM, Dockerfile and Compose checks, infra image scans; CodeQL for source/workflow changes                  |
-| `2c.container.yml` | PR touching `api/`, `app/`, `site/`, `.docker/`, Compose or root `package*.json` | Builds the api, app and site images and scans them with Trivy                                                                                               |
-| `3.release.yml`    | Push to `main`, after 2a and 2b passed                                           | 3a skips if `main` moved on; 3b release-please opens or updates the release PR, or on its merge creates the tag and a **draft** release                     |
-| `4.deploy.yml`     | After 3 created a release, or by hand from `main`                                | 4a validates blue/green scripts; 4b builds SHA images; 4c scans them; 4d moves `latest` and `vX.Y.Z`; 4e deploys to the VPS; 4f publishes the draft release |
+| Workflow             | Runs when                                                                        | Does                                                                                                                                                        |
+| -------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`             | PR and push to `main`, Monday schedule, by hand                                  | 0a detects changed paths, then calls the workflows below                                                                                                    |
+| `1.review.yml`       | PR                                                                               | 1a fails on high-severity dependency changes; 1b lints workflows with actionlint and zizmor, only when the PR touches `.github/`                            |
+| `2a.quality.yml`     | After changed-path detection                                                     | App/API lint, tests, build, E2E; site lint, typecheck, coverage, build and standalone E2E for site/shared theme changes or non-PR runs                      |
+| `2b.security.yml`    | In parallel with 2a                                                              | `npm audit` for root/API/app/site, secret scan, SBOM, Dockerfile and Compose checks, infra image scans; CodeQL for source/workflow changes                  |
+| `2c.container.yml`   | PR touching `api/`, `app/`, `site/`, `.docker/`, Compose or root `package*.json` | Builds the api, app and site images and scans them with Trivy                                                                                               |
+| `3.release.yml`      | Push to `main`, after 2a and 2b passed                                           | 3a skips if `main` moved on; 3b release-please opens or updates the release PR, or on its merge creates the tag and a **draft** release                     |
+| `4.deploy.yml`       | After 3 created a release, or by hand from `main`                                | 4a validates blue/green scripts; 4b builds SHA images; 4c scans them; 4d moves `latest` and `vX.Y.Z`; 4e deploys to the VPS; 4f publishes the draft release |
+| `7.infra-images.yml` | Monday schedule, push to `main` that changes its files, by hand                  | 7a finds the nginx, PostgreSQL and Redis images; 7b builds, starts, scans and publishes them. `refresh-infra.sh` puts them in production                    |
 
 - Release is published last: the tag exists and the GitHub Release stays a draft until 4e deployed and the public health check passed. A failed deploy rolls back and leaves the draft unpublished.
 - Deploy only follows a release merge and only runs from `main`. A manual run from another branch skips every job.
