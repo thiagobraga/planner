@@ -113,11 +113,13 @@ function DetailBody({ taskId, layout, mode, onModeChange }: { taskId: string; la
     onOpen: (id: string) => openTaskDetails(id, { focusPanel: true }),
   };
   const saveTitle = async (submission: NaturalInputSubmission) => {
-    const { task: { id, collectionId, dueDate }, labels } = detail;
+    const { id, collectionId, dueDate, labels } = detail.task;
     try {
       const saved = await updateTaskFromDraft({ id, collectionId, dueDate: dueDate ?? undefined, labels }, submission);
       // The next edit adds its tags to these, and it can come before the refetch.
-      if (saved.labels) qc.setQueryData<TaskDetailDto>(taskDetailQueryKey(id), (current) => current && { ...current, labels: saved.labels! });
+      if (saved.labels) {
+        qc.setQueryData<TaskDetailDto>(taskDetailQueryKey(id), (current) => current && { ...current, task: { ...current.task, labels: saved.labels! } });
+      }
     } finally {
       await refresh();
     }

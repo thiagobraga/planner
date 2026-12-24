@@ -137,7 +137,7 @@ describe('updateTaskFromDraft', () => {
     const row = task({ labels: undefined });
 
     it('asks for them, and keeps them next to a typed one', async () => {
-      replies['GET /tasks/task-1'] = () => ({ labels: [home] });
+      replies['GET /tasks/task-1'] = () => ({ task: { labels: [home] } });
       await updateTaskFromDraft(row, draft({ labelIds: ['label-family'] }));
       expect(writes).toEqual([[TASK, { title: 'call anna', labelIds: ['label-home', 'label-family'] }]]);
     });

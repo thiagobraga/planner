@@ -19,7 +19,7 @@ export function hasTypedFields(submission: NaturalInputSubmission): boolean {
 /** The whole set the task ends up with, because the API replaces it. */
 async function labelIdsWith(typed: TypedLabels, task: EditedTask): Promise<string[]> {
   // Daily loads its rows without labels, and sending only the typed ones would delete the others.
-  const labels = task.labels ?? (await fetchTaskDetail(task.id)).labels;
+  const labels = task.labels ?? (await fetchTaskDetail(task.id)).task.labels;
   return [...new Set([...labels.map(({ id }) => id), ...(await createTypedLabels(typed))])];
 }
 
