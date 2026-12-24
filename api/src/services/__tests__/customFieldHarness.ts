@@ -28,7 +28,8 @@ export function customFieldHarness() {
     state.events = [];
   });
   afterEach(async () => {
-    await Promise.all([state.owner.cleanup(), state.member.cleanup(), state.stranger.cleanup()]);
+    // One at a time: these users share collections and tasks, so parallel cascades can deadlock.
+    for (const user of [state.owner, state.member, state.stranger]) await user.cleanup();
   });
 
   async function share(collectionId: string, userId: string) {
