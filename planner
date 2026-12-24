@@ -53,6 +53,7 @@ Usage: planner [command] [target] [options]
   -r, --run, run,
   -s, --start, start      down, build, up, health, browser, logs in order
   verify <subcommand>     Test user for browser checks (planner verify for the list)
+  queue <subcommand>      Take turns running heavy commands (planner queue for the list)
   -q, --quiet, quiet,
   --silent, silent        Only status lines; docker output is shown on failure
   -h, --help              Show this help
@@ -254,7 +255,7 @@ cmd_run() {
 }
 
 # ---------------------------------------------------------------------------
-# 4. Verification
+# 4. Verification and queue
 # ---------------------------------------------------------------------------
 
 # planner verify lives in scripts/planner-verify.sh, next to this script. It
@@ -262,13 +263,16 @@ cmd_run() {
 # shellcheck source=scripts/planner-verify.sh
 . "$(dirname "$SELF")/scripts/planner-verify.sh"
 
+# shellcheck source=scripts/planner-queue.sh
+. "$(dirname "$SELF")/scripts/planner-queue.sh"
+
 # ---------------------------------------------------------------------------
 # 5. Argument parsing and dispatch
 # ---------------------------------------------------------------------------
 
 # main <args...>: link the CLI, parse words and flags, reject more than one
-# command or target, and run the selected command. `verify` takes the rest of
-# the arguments as its own.
+# command or target, and run the selected command. `verify` and `queue` take
+# the rest of the arguments as their own.
 main() {
   link_cli
   find_root
@@ -287,7 +291,7 @@ main() {
       --browser|browser) set_command browser ;;
       -l|--logs|logs) set_command logs ;;
       -r|--run|run|-s|--start|start) set_command run ;;
-      verify) set_command verify; shift; break ;;
+      verify|queue) set_command "$arg"; shift; break ;;
       -q|--quiet|quiet|--silent|silent) QUIET=true ;;
       app|debug|site) [ -z "$target" ] || die "only one target ('$target' and '$arg')"; target=$arg ;;
       *) usage >&2; die "unknown option '$arg'" ;;
@@ -307,6 +311,7 @@ main() {
     logs) cmd_logs ;;
     run) cmd_run ;;
     verify) cmd_verify "$@" ;;
+    queue) cmd_queue "$@" ;;
   esac
 }
 
