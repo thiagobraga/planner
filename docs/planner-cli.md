@@ -58,7 +58,7 @@ planner queue logs "$id"            # output so far
 planner queue down                  # stop the queue's Redis; history is kept
 ```
 
-The first of these starts a Redis container (`planner-queue`) and installs BullMQ in `scripts/queue/`. `add` starts a worker, which exits when the queue is empty. Queued jobs take the same lock as `run`. A job whose worker died is marked failed and not repeated. State and output live in `~/.local/state/planner/queue/`.
+The first of these starts a Redis container (`planner-queue`) and installs BullMQ in `infra/scripts/dev/queue/`. `add` starts a worker, which exits when the queue is empty. Queued jobs take the same lock as `run`. A job whose worker died is marked failed and not repeated. State and output live in `~/.local/state/planner/queue/`.
 
 Stopping `docker compose exec` from outside (Ctrl+C, a timeout) frees the turn, but the process inside the container can keep running.
 
@@ -90,8 +90,8 @@ To run several copies of Planner at once, use one worktree each (see [worktrees.
 ## Files
 
 - `planner`: stack commands, argument parsing.
-- `scripts/planner-verify.sh`: `planner verify`, sourced by `planner`.
-- `scripts/planner-queue.sh`: `planner queue`, sourced by `planner`.
-- `scripts/queue/`: the lock (`lock.sh`), the BullMQ client and worker (`queue.mjs`), its Redis (`compose.yml`) and their tests.
-- `scripts/planner-check.sh`: `planner check`, sourced by `planner`.
-- `scripts/planner.test.sh`, `scripts/planner-check.test.sh`: tests with stubbed commands; run by CI.
+- `infra/scripts/dev/planner-verify.sh`: `planner verify`, sourced by `planner`.
+- `infra/scripts/dev/planner-queue.sh`: `planner queue`, sourced by `planner`.
+- `infra/scripts/dev/queue/`: the lock (`lock.sh`), the BullMQ client and worker (`queue.mjs`), its Redis (`compose.yml`) and their tests.
+- `infra/scripts/dev/planner-check.sh`: `planner check`, sourced by `planner`.
+- `infra/scripts/dev/planner.test.sh`, `infra/scripts/dev/planner-check.test.sh`: tests with stubbed commands; run by CI.

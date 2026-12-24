@@ -9,9 +9,9 @@ Which standards a tool checks, which are convention only, and how to add a check
 | Lint (`@eslint/js` and `typescript-eslint` recommended, unused variables, React hooks rules in `app`) | `npm run lint` per package | pre-commit (packages you touched), pre-push, CI 2a Quality |
 | TypeScript strict | `npm run typecheck` (`api`, `site`), `tsc -b` inside the `app` build | pre-push build, CI |
 | Tests and coverage | `npm test`, `npm run coverage` | pre-push, CI |
-| Files under 420 lines (legacy files held by `scripts/line-limits-baseline.tsv`) | `scripts/check-line-limits.sh` | pre-push, CI |
-| Identical `api` and `app` contracts | `scripts/check-contracts.sh` | pre-push, CI |
-| Production edge headers | `scripts/production-edge.test.sh` | CI |
+| Files under 420 lines (legacy files held by `infra/scripts/ci/line-limits-baseline.tsv`) | `infra/scripts/ci/check-line-limits.sh` | pre-push, CI |
+| Identical `api` and `app` contracts | `infra/scripts/ci/check-contracts.sh` | pre-push, CI |
+| Production edge headers | `infra/scripts/deploy/production-edge.test.sh` | CI |
 
 Setup, once per clone: `bash .hooks/setup-hooks.sh`.
 
