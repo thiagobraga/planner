@@ -17,9 +17,8 @@ import {
   matchRepeat,
   matchTag,
   matchTime,
-  type Candidate,
-  type Matcher,
 } from './naturalInputMatchers';
+import type { Candidate, Matcher } from '../types/naturalInput';
 
 interface KindEntry {
   kind: NaturalInputKind;
