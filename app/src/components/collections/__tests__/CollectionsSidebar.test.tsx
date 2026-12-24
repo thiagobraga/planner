@@ -15,7 +15,6 @@ import { useTaskSelectionStore } from '../../../stores/taskSelectionStore';
 import {
   chooseRowAction,
   collections,
-  DESIGN_ID,
   emptyView,
   findToggle,
   HOME_ID,
@@ -207,13 +206,13 @@ describe('collections sidebar and the Collections page', () => {
     expect(apiUpdateCollection).toHaveBeenCalledExactlyOnceWith(HOME_ID, { name: 'House' });
   });
 
-  it('opens the collection when split is chosen where there is nothing to split', async () => {
-    const { router } = renderShell('/daily');
+  it('offers split only on the Collections page', async () => {
+    renderShell('/daily');
     const sidebar = await openSidebar();
-    chooseRowAction(sidebar, 'Design', 'Split vertically');
-    expect(await screen.findByRole('heading', { level: 1, name: /Design/ })).toBeVisible();
-    expect(router.state.location.pathname).toBe(`/collection/${DESIGN_ID}`);
-    expect(querySidebar()).toBeNull();
+    fireEvent.contextMenu(within(sidebar).getByRole('link', { name: 'Design' }), { clientX: 100, clientY: 100 });
+
+    expect(screen.getByRole('menuitem', { name: 'Rename' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /Split/ })).toBeNull();
   });
 
   it('shows no tree until the sidebar opens', async () => {

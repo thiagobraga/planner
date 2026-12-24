@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { useLocation, useMatch, useNavigate } from 'react-router';
+import { useLocation, useMatch } from 'react-router';
 import { Plus, X } from 'lucide-react';
 import { useCollectionsTree } from '../../hooks/useCollectionsTree';
-import { NARROW_VIEWPORT_QUERY, PHONE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
+import { PHONE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   COLLECTIONS_SIDEBAR_ID,
@@ -32,11 +32,10 @@ export function CollectionsSidebar() {
 
 function OpenCollectionsSidebar() {
   const { t } = useI18n();
-  const navigate = useNavigate();
   const ref = useRef<HTMLElement>(null);
   const activeId = useMatch('/collection/:id')?.params.id;
   const isPhone = useMediaQuery(PHONE_QUERY);
-  const canSplit = !useMediaQuery(NARROW_VIEWPORT_QUERY);
+  const splitOnPage = useCollectionsSidebarStore((state) => state.page?.onSplit);
   const addRootOnOpen = useCollectionsSidebarStore((state) => state.addRootOnOpen);
   const {
     collections, addingRoot, startAddRoot, handleSaveRoot, cancelEditing,
@@ -57,12 +56,10 @@ function OpenCollectionsSidebar() {
     return () => document.removeEventListener('click', closeFromOutside, true);
   }, []);
 
-  const handleSplit = (node: CollectionTreeNode, direction: CollectionSplitDirection) => {
-    const { page, close } = useCollectionsSidebarStore.getState();
-    if (page?.onSplit) page.onSplit(node.id, direction);
-    else navigate(`/collection/${node.id}`);
-    close();
-  };
+  const handleSplit = splitOnPage && ((node: CollectionTreeNode, direction: CollectionSplitDirection) => {
+    splitOnPage(node.id, direction);
+    closeSidebar();
+  });
 
   return (
     <>
@@ -141,7 +138,7 @@ function OpenCollectionsSidebar() {
                 depth={0}
                 {...rowProps}
                 onPick={closeSidebar}
-                onSplit={canSplit ? handleSplit : undefined}
+                onSplit={handleSplit}
               />
             ))
           )}

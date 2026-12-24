@@ -143,7 +143,7 @@ The system explicitly rejects the visual idioms of its category: Todoist's satur
 
 The open collection fills the page column (720px, or 100% with Full width), like every other screen. There is no permanent tree: it lives in the collections sidebar.
 
-- **Split panes:** At 768px and wider, right-clicking a collection offers Split vertically and Split horizontally. Each pane scrolls on its own and has a close button. Where there is nothing to split, both open the collection.
+- **Split panes:** At 768px and wider, right-clicking a collection offers Split vertically and Split horizontally. Each pane scrolls on its own and has a close button. Other screens do not offer them. On the landing, both open the collection.
 - **Title menu:** Clicking the active collection title lists its child collections and Add sub-collection.
 - **Landing:** `/collections` shows the page title, "Select a collection" and two buttons, Open collections and New collection. The second opens the sidebar with the name field ready.
 
