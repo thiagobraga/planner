@@ -75,6 +75,8 @@ jobs:
       - name: Deploy and rollback script tests
         run: |
           bash infra/scripts/deploy/blue-green-deploy.test.sh
+          bash infra/scripts/deploy/refresh-infra.test.sh
+          bash infra/scripts/deploy/build-infra-image.test.sh
           bash infra/scripts/backup/db-restore.test.sh
           bash infra/scripts/backup/db-docker.test.sh
       - name: actionlint

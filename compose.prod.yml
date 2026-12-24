@@ -2,7 +2,7 @@ services:
   # Compose creates these shared networks before a color references them as external.
   network-init:
     profiles: [setup]
-    image: nginx:1.31.11-alpine
+    image: ghcr.io/thiagobraga/planner-nginx:1-alpine
     entrypoint: ["true"]
     networks: [backend, egress]
     read_only: true
@@ -11,7 +11,7 @@ services:
     restart: "no"
 
   router:
-    image: nginx:1.31.11-alpine
+    image: ghcr.io/thiagobraga/planner-nginx:1-alpine
     container_name: planner-prod-router
     # The stock image starts as root, which without DAC_OVERRIDE cannot mkdir in
     # the uid 101 tmpfs below; nginx exited at startup and restart-looped.
@@ -40,7 +40,7 @@ services:
 
   postgres:
     container_name: planner-prod-postgres
-    image: postgres:18-alpine
+    image: ghcr.io/thiagobraga/planner-postgres:18-alpine
     entrypoint:
       - sh
       - -ec
@@ -76,7 +76,7 @@ services:
 
   redis:
     container_name: planner-prod-redis
-    image: redis:8-alpine
+    image: ghcr.io/thiagobraga/planner-redis:8-alpine
     networks: [data]
     # Shell form is required: the exec form does not invoke a shell, so
     # $(cat ...) would be passed to redis-server as a literal password string.
