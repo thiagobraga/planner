@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.52.1](https://github.com/thiagobraga/planner/compare/v0.52.0...v0.52.1) (2026-12-24)
+
+
+### Changed
+
+* **api:** send board positions and labels for returned tasks only ([95b8daa](https://github.com/thiagobraga/planner/commit/95b8daa0811d80750c5872fa11c113717c7ecbf4))
+
 ## [0.52.0](https://github.com/thiagobraga/planner/compare/v0.51.0...v0.52.0) (2026-12-24)
 
 
