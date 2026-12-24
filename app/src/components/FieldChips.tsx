@@ -1,7 +1,7 @@
 import type { TaskDetailField } from '../contracts/taskDetail';
 import { httpHref } from '../utils/customFields';
 import { NO_DRAG_ATTR } from './dnd/sensors';
-import { CUSTOM_FIELD_ICONS, isCustomFieldIcon } from './customFieldIcons';
+import { customFieldIcon } from './customFieldIcons';
 import { TaskMetaChip } from './ui/Chip';
 import './FieldChips.css';
 
@@ -9,7 +9,7 @@ export type FieldChipValue = Pick<TaskDetailField, 'fieldId' | 'name' | 'icon' |
 
 /** A custom field as name | value. With a link the whole chip opens it in a new tab and never acts on the task. */
 export function FieldChip({ field }: { field: FieldChipValue }) {
-  const Icon = CUSTOM_FIELD_ICONS[isCustomFieldIcon(field.icon) ? field.icon : 'link'];
+  const Icon = customFieldIcon(field.icon);
   const href = httpHref(field.href);
   const title = `${field.name}: ${field.value}`;
   const chip = (
