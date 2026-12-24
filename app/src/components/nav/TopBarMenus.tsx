@@ -20,7 +20,7 @@ export function TopBarMenus({ menu, mobile, navStyle, saving, onStyleChange, pho
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: prefs } = useQuery({ queryKey: ['preferences'], queryFn: fetchPreferences, refetchOnMount: false });
-  const visibility = useTaskVisibilityPreferences(prefs, () => queryClient.invalidateQueries({ queryKey: ['daily'] }));
+  const visibility = useTaskVisibilityPreferences(prefs, () => void queryClient.invalidateQueries({ queryKey: ['daily'] }));
   const hideCompleted = prefs?.hideCompletedTasks ?? false;
   const showNotes = prefs?.showNotes ?? true;
   const completedLast = prefs?.moveCompletedToEnd ?? true;
@@ -40,8 +40,8 @@ export function TopBarMenus({ menu, mobile, navStyle, saving, onStyleChange, pho
   let items: ContextMenuItem[];
   const utilities: ContextMenuItem[] = [
     ...(mobile ? [{ type: 'item' as const, label: t('common.search'), icon: <Search size={16} />, onClick: onOpenSearch }] : []),
-    { type: 'item', label: t('common.settings'), icon: <Settings size={16} />, shortcut: mobile ? undefined : 'g s', onClick: () => navigate('/settings') },
-    { type: 'item', label: t('nav.help'), icon: <HelpCircle size={16} />, onClick: () => navigate('/help') },
+    { type: 'item', label: t('common.settings'), icon: <Settings size={16} />, shortcut: mobile ? undefined : 'g s', onClick: () => void navigate('/settings') },
+    { type: 'item', label: t('nav.help'), icon: <HelpCircle size={16} />, onClick: () => void navigate('/help') },
     ...(!mobile ? [{ type: 'item' as const, label: t('shell.keyboardShortcuts'), icon: <Keyboard size={16} />, shortcut: '?', onClick: onOpenShortcuts }] : []),
     ...(user?.role === 'admin' ? [
       { type: 'separator' as const },

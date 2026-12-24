@@ -12,7 +12,7 @@ const PT_ON_EVERY = ['aos domingos', 'às segundas', 'às terças', 'às quartas
 /** Every week, Monday to Friday: the "Weekdays" preset. */
 export function isWeekdaysRule(rule: RecurrenceRule | null): boolean {
   if (!rule || rule.type !== 'weekly' || rule.interval !== 1) return false;
-  const days = [...(rule.weekdays ?? [])].sort();
+  const days = [...(rule.weekdays ?? [])].sort((a, b) => a - b);
   return days.join(',') === '1,2,3,4,5';
 }
 

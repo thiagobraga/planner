@@ -55,7 +55,7 @@ export function ForgotPasswordPage() {
 
   return (
     <AuthShell subtitle={t('auth.resetPassword')}>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+      <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-3">
         <p className="text-[13px] leading-6 text-ink-light">
           {t('auth.resetIntro')}
         </p>

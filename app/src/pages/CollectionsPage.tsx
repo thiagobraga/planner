@@ -74,7 +74,7 @@ export function CollectionsPage({
   }, [data]);
 
   const invalidate = useCallback(
-    () => qc.invalidateQueries({ queryKey: ['collection', id] }),
+    () => void qc.invalidateQueries({ queryKey: ['collection', id] }),
     [qc, id],
   );
 

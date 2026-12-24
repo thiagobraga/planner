@@ -126,7 +126,7 @@ function RevealToken({ rawToken, onDone }: { rawToken: string; onDone: () => voi
         <Button
           variant="secondary"
           size="lg"
-          onClick={handleCopy}
+          onClick={() => void handleCopy()}
           leftIcon={copied ? <Check size={16} strokeWidth={1.5} /> : <Copy size={16} strokeWidth={1.5} />}
         >
           {copied ? t('settings.apiTokens.copied') : t('settings.apiTokens.copy')}

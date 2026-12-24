@@ -88,7 +88,7 @@ export function SettingsAppearance({ preferences, updateMutation, panelHeadingId
   const disabled = updateMutation.isPending;
 
   const handleFontChange = (nextFont: FontOption) => {
-    ensureFontLoaded(nextFont);
+    void ensureFontLoaded(nextFont);
     updateMutation.mutate({ font: nextFont });
   };
 

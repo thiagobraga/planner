@@ -271,7 +271,7 @@ export function CollectionTreeNav() {
               hasChildren={parentIds.has(item.id)}
               isExpanded={!collapsedIds.has(item.id) || revealedIds.has(item.id)}
               draft={draft}
-              onNavigate={() => navigate(`/collection/${item.id}`)}
+              onNavigate={() => void navigate(`/collection/${item.id}`)}
               onStartRename={() => {
                 setEditingId(item.id);
                 setDraft(item.name);

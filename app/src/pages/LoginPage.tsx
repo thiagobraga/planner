@@ -41,7 +41,7 @@ export function LoginPage() {
 
   return (
     <AuthShell>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+      <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-3">
         <Input
           type="email"
           placeholder={t('auth.email')}

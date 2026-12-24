@@ -41,6 +41,7 @@ export function CollectionBoard(props: CollectionBoardProps) {
     () => queryClient.invalidateQueries({ queryKey: props.queryKey }),
     [props.queryKey, queryClient],
   );
+  const refresh = useCallback(() => void invalidate(), [invalidate]);
 
   useEffect(() => {
     // The seed creates default statuses and files status-less tasks; once both are done it is a
@@ -81,7 +82,7 @@ export function CollectionBoard(props: CollectionBoardProps) {
     setColumns,
     statuses: props.statuses,
     sections: props.sections,
-    onError: invalidate,
+    onError: refresh,
     deleteMessage: (groupBy, taskCount) => taskCount === 0
       ? t('board.deleteColumnEmptyMessage')
       : groupBy === 'section'
@@ -99,8 +100,8 @@ export function CollectionBoard(props: CollectionBoardProps) {
     completionStatusId,
     setTasks: setBoardTasks,
     setBoardOrder,
-    onError: invalidate,
-    onMoved: invalidate,
+    onError: refresh,
+    onMoved: refresh,
     onCardEntered: props.limits?.grow,
   });
 
@@ -127,10 +128,10 @@ export function CollectionBoard(props: CollectionBoardProps) {
             tasks: [],
           },
         ]);
-        invalidate();
+        refresh();
       })
       .catch(reportError);
-  }, [invalidate, props.collectionId, reportError]);
+  }, [props.collectionId, refresh, reportError]);
 
   const columnOf = useCallback((task: Pick<Task, 'collectionId' | 'priority' | 'sectionId' | 'statusId'>) => {
     if (task.collectionId !== props.collectionId) return undefined;
@@ -223,10 +224,10 @@ export function CollectionBoard(props: CollectionBoardProps) {
         })));
         setCompletionStatusId(statusId);
         setPendingCompletionColumnId(null);
-        invalidate();
+        refresh();
       })
       .catch(reportError);
-  }, [columns, invalidate, props.collectionId, reportError]);
+  }, [columns, props.collectionId, refresh, reportError]);
 
   const handleMarkCompletion = useCallback((columnId: string) => {
     const column = columns.find((candidate) => candidate.id === columnId);

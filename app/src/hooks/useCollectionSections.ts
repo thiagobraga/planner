@@ -38,7 +38,7 @@ export function useCollectionSections(opts: {
   setTasks: Dispatch<SetStateAction<Task[]>>;
   sections: StoreSection[];
   setSections: Dispatch<SetStateAction<StoreSection[]>>;
-  invalidate: () => Promise<void>;
+  invalidate: () => void;
 }) {
   const { id, tasks, setTasks, sections, setSections, invalidate } = opts;
 

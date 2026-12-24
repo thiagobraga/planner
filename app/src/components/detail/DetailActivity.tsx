@@ -63,7 +63,7 @@ export function DetailActivity({ taskId }: { taskId: string }) {
           ))}
         </ol>
       )}
-      <form className="detail-comment-form" onSubmit={submit}>
+      <form className="detail-comment-form" onSubmit={(event) => void submit(event)}>
         <textarea
           aria-label={t('detail.commentLabel')}
           placeholder={t('detail.commentPlaceholder')}

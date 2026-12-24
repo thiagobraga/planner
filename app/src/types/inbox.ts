@@ -11,7 +11,7 @@ export interface InboxTaskRowsOptions {
   setEditingId: Setter<string | undefined>;
   setSelectedId: Setter<string | undefined>;
   setIndentError: Setter<boolean>;
-  invalidate: () => Promise<void>;
+  invalidate: () => void;
   hideCompletedTasks: boolean;
   includeCompleted: boolean;
 }
@@ -37,5 +37,5 @@ export interface InboxSectionsOptions {
   setSectionContextMenu: Setter<InboxSectionMenu | null>;
   deletingSection: InboxDeletingSection | null;
   setDeletingSection: Setter<InboxDeletingSection | null>;
-  invalidate: () => Promise<void>;
+  invalidate: () => void;
 }

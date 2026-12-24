@@ -121,7 +121,7 @@ export function AppShell() {
 
   useEffect(() => {
     if (preferences?.font) {
-      ensureFontLoaded(preferences.font);
+      void ensureFontLoaded(preferences.font);
     }
   }, [preferences?.font]);
 
