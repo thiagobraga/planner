@@ -4,6 +4,7 @@ import type { RecurrenceRule } from './task';
 import type { DailyViewSettings, InboxGroupBy, ViewLayout, ViewStyle } from './view';
 import type { BoardGroupBy, TaskOrderScope } from './drag';
 import type { LeafProgress } from './detail';
+import type { TaskFieldValue } from '../contracts/customField';
 
 export interface ValidationDetail {
   field: string;
@@ -42,6 +43,7 @@ export interface ApiTask {
   completedAt?: string | null;
   statusId?: string | null;
   labels?: LabelSummary[];
+  fields?: TaskFieldValue[];
   /** Board requests (`columns=`) only: done and total leaf tasks below the card, counted by the API. */
   progress?: LeafProgress;
   /** Joined by the Daily view only; create, update and sync payloads leave them out. */

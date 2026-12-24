@@ -4,7 +4,8 @@ import pool from "../../db/pool.js";
 import { redisClient } from "../../db/redis.js";
 import { AppError } from "../../utils/AppError.js";
 import type { TaskRow } from "../../types/task.js";
-import { attachLabels, verifyLabelOwnership } from "../labelService.js";
+import { verifyLabelOwnership } from "../labelService.js";
+import { attachLabelsAndFields } from "./attach.js";
 import { runMutation } from "../mutationRunner.js";
 import { getAccessibleTask } from "./access.js";
 import { taskEvent } from "./events.js";
@@ -97,7 +98,7 @@ export async function batchCreateTasks(userId: string, input: BatchCreateTasksIn
     const ordered = existing.taskIds
       .map((id) => byId.get(id))
       .filter((t): t is ReturnType<typeof formatTask> => Boolean(t));
-    const tasks = await attachLabels(ordered);
+    const tasks = await attachLabelsAndFields(ordered);
     return { tasks, deduplicated: true };
   }
 
@@ -209,7 +210,7 @@ export async function batchCreateTasks(userId: string, input: BatchCreateTasksIn
       createdRows.push(result.rows[0]);
     }
 
-    const formatted = await attachLabels(createdRows.map(formatTask), tx.client);
+    const formatted = await attachLabelsAndFields(createdRows.map(formatTask), tx.client);
     for (const task of formatted) {
       await tx.recordActivity({
         userId,

@@ -180,6 +180,45 @@ describe("Account export and deletion routes (real PostgreSQL + Redis)", () => {
     expect(document.markdown).toBe("## Goal\n\nShip **it**.\n\n- [ ] Task for primary\n");
   });
 
+  it("exports custom fields and values, with nobody else's personal fields beyond the chips on visible tasks", async () => {
+    const collectionId = (await pool.query("SELECT id FROM collections WHERE user_id = $1", [userId])).rows[0].id;
+    const taskId = (await pool.query("SELECT id FROM tasks WHERE user_id = $1", [userId])).rows[0].id;
+    const { rows: [foreign] } = await pool.query("SELECT t.id, t.collection_id FROM tasks t WHERE t.user_id = $1", [otherUserId]);
+    await pool.query("INSERT INTO collaborators (collection_id, user_id) VALUES ($1, $2)", [collectionId, otherUserId]);
+    // Written while the user was in the other's collection, which they have left since.
+    const orphanId = crypto.randomUUID();
+    await pool.query("INSERT INTO tasks (id, user_id, collection_id, title) VALUES ($1, $2, $3, 'Left behind')", [orphanId, userId, foreign.collection_id]);
+
+    const field = async (name: string, scope: { userId?: string; collectionId?: string }, template: string | null = null) => {
+      const id = crypto.randomUUID();
+      await pool.query("INSERT INTO custom_fields (id, user_id, collection_id, name, icon, link_template) VALUES ($1, $2, $3, $4, 'link', $5)", [id, scope.userId ?? null, scope.collectionId ?? null, name, template]);
+      return id;
+    };
+    const value = (task: string, fieldId: string, text: string, url: string | null = null) =>
+      pool.query("INSERT INTO task_field_values (task_id, field_id, value, url) VALUES ($1, $2, $3, $4)", [task, fieldId, text, url]);
+    const estimate = await field("Estimate", { userId });
+    const pr = await field("PR", { collectionId }, "https://github.com/a/b/pull/{value}");
+    const theirs = await field("Their note", { userId: otherUserId }, "https://private.example/{value}");
+    await value(taskId, estimate, "3 days");
+    await value(taskId, pr, "649", "https://x.example/649");
+    await value(taskId, theirs, "seen as a chip");
+    await value(foreign.id, theirs, "never seen");
+    await value(orphanId, theirs, "no longer seen");
+
+    const res = await request(app).get(`${API}/account/export`).set("Cookie", sessionCookie);
+
+    expect(res.body.customFields).toEqual([
+      { id: estimate, collectionId: null, name: "Estimate", icon: "link", linkTemplate: null, createdAt: expect.any(String), updatedAt: expect.any(String) },
+      { id: pr, collectionId, name: "PR", icon: "link", linkTemplate: "https://github.com/a/b/pull/{value}", createdAt: expect.any(String), updatedAt: expect.any(String) },
+    ]);
+    expect(res.body.taskFieldValues).toMatchObject([
+      { taskId, fieldId: estimate, fieldName: "Estimate", value: "3 days", url: null },
+      { taskId, fieldId: pr, fieldName: "PR", value: "649", url: "https://x.example/649" },
+      { taskId, fieldId: theirs, fieldName: "Their note", value: "seen as a chip", url: null },
+    ]);
+    expect(JSON.stringify(res.body)).not.toMatch(/private\.example|never seen|no longer seen/);
+  });
+
   it("DELETE /account cascades deletion across all tables, clears cookies, and invalidates session", async () => {
     const del = await sessionDelete("/account");
 

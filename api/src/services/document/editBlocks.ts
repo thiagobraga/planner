@@ -3,7 +3,7 @@ import { v4 as uuidv4 } from "uuid";
 import { AppError } from "../../utils/AppError.js";
 import type { DocumentNode, TaskDocumentDto } from "../../contracts/document.js";
 import type { TaskRow } from "../../types/task.js";
-import { attachLabels } from "../labelService.js";
+import { attachLabelsAndFields } from "../task/attach.js";
 import { runMutation } from "../mutationRunner.js";
 import { getAccessibleTask } from "../task/access.js";
 import { taskEvent } from "../task/events.js";
@@ -194,7 +194,7 @@ export async function editTaskDocumentBlocks(
          RETURNING *`,
         [createdTaskId, userId, owner.collection_id, owner.section_id, parentId, operation.title.trim(), depth],
       );
-      const [formattedChild] = await attachLabels([formatTask(inserted.rows[0])], tx.client);
+      const [formattedChild] = await attachLabelsAndFields([formatTask(inserted.rows[0])], tx.client);
       await tx.recordActivity({
         userId,
         collectionId: formattedChild.collectionId,
@@ -228,7 +228,7 @@ export async function editTaskDocumentBlocks(
       "UPDATE tasks SET description = $2, updated_at = NOW() WHERE id = $1 RETURNING *",
       [owner.id, derived === "" ? null : derived],
     );
-    const [formattedOwner] = await attachLabels([formatTask(updatedOwner.rows[0])], tx.client);
+    const [formattedOwner] = await attachLabelsAndFields([formatTask(updatedOwner.rows[0])], tx.client);
     const document = documentDto(savedRow);
 
     await tx.recordActivity({

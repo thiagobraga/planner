@@ -180,6 +180,14 @@ export const TaskItem = memo(function TaskItem({
         role="button"
         tabIndex={isEditing ? -1 : 0}
       >
+        {!isEditing && onToggleSubtasks && (subtreeIds?.length ?? 0) > 1 && (
+          <SubtasksCaret
+            className="task-item-subtasks-toggle"
+            expanded={!subtasksCollapsed}
+            label={t(subtasksCollapsed ? 'task.expandSubtasks' : 'task.collapseSubtasks', { title: task.title })}
+            onToggle={() => onToggleSubtasks(task.id)}
+          />
+        )}
         {task.type === 'note' ? (
           <span
             aria-hidden="true"
@@ -262,14 +270,6 @@ export const TaskItem = memo(function TaskItem({
           )}
           {debug && <DebugCard id={task.id} orderValue={task.orderValue} createdAt={task.createdAt} level={renderedDepth ?? task.indent ?? 0} parentId={task.parentTaskId} />}
         </span>
-        {!isEditing && onToggleSubtasks && (subtreeIds?.length ?? 0) > 1 && (
-          <SubtasksCaret
-            className="task-item-subtasks-toggle"
-            expanded={!subtasksCollapsed}
-            label={t(subtasksCollapsed ? 'task.expandSubtasks' : 'task.collapseSubtasks', { title: task.title })}
-            onToggle={() => onToggleSubtasks(task.id)}
-          />
-        )}
       </div>
       {failedEdit && (
         <p role="alert" className="m-0 text-sm leading-6 text-danger-text" style={{ paddingLeft: `${(depth + 1) * 24}px` }}>

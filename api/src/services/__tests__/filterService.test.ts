@@ -146,6 +146,7 @@ describe("filterService", () => {
     it("returns results for valid filter", async () => {
       mockQuery.mockResolvedValueOnce({ rows: [makeRow({ query: "collection:work" })] }); // filter lookup
       mockQuery.mockResolvedValueOnce({ rows: [{ id: "t1", title: "Task", description: null, priority: 2, due_date: null, is_completed: false, collection_name: "work", assignee_email: null, label_names: [] }] }); // tasks
+      mockQuery.mockResolvedValueOnce({ rows: [] }); // custom field values
 
       const results = await evaluateSavedFilter("filter-1", "user-1", "2024-06-15");
 
