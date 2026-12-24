@@ -40,12 +40,10 @@ import {
   checkLoginRate,
   incrementLoginAttempts,
   clearLoginRate,
-  getProgressiveDelay,
   checkRegistrationRate,
   incrementRegistrationAttempts,
   checkPasswordResetRate,
   incrementPasswordResetAttempts,
-  isMemFallbackActive,
   resetMemFallbackFlag,
 } from "../rateLimitService.js";
 
@@ -182,30 +180,6 @@ describe("clearLoginRate", () => {
     mockDel.mockRejectedValue(new Error("Redis connection lost"));
 
     await expect(clearLoginRate("user@example.com", "1.2.3.4")).resolves.toBeUndefined();
-  });
-});
-
-describe("getProgressiveDelay", () => {
-  it("returns 0 delay for 0-4 attempts", () => {
-    expect(getProgressiveDelay(0)).toBe(0);
-    expect(getProgressiveDelay(3)).toBe(0);
-    expect(getProgressiveDelay(4)).toBe(0);
-  });
-
-  it("returns 1000ms delay for 5-7 attempts", () => {
-    expect(getProgressiveDelay(5)).toBe(1000);
-    expect(getProgressiveDelay(6)).toBe(1000);
-    expect(getProgressiveDelay(7)).toBe(1000);
-  });
-
-  it("returns 2000ms delay for 8-9 attempts", () => {
-    expect(getProgressiveDelay(8)).toBe(2000);
-    expect(getProgressiveDelay(9)).toBe(2000);
-  });
-
-  it("returns 0 delay for 10+ attempts (already locked out)", () => {
-    expect(getProgressiveDelay(10)).toBe(0);
-    expect(getProgressiveDelay(15)).toBe(0);
   });
 });
 
@@ -357,7 +331,6 @@ describe("production fallback", () => {
 
     const result = await checkLoginRate("user@example.com", "1.2.3.4");
     expect(result.allowed).toBe(true);
-    expect(isMemFallbackActive()).toBe(true);
     expect(console.warn).toHaveBeenCalled();
   });
 
@@ -366,7 +339,7 @@ describe("production fallback", () => {
 
     const result = await checkLoginRate("user@example.com", "1.2.3.4");
     expect(result.allowed).toBe(true);
-    expect(isMemFallbackActive()).toBe(true);
+    expect(console.warn).toHaveBeenCalled();
   });
 
   it("counts in memory when incrementing fails on Redis", async () => {
@@ -386,7 +359,6 @@ describe("production fallback", () => {
 
     await incrementLoginAttempts("devmem@example.com", "9.9.9.9");
 
-    expect(isMemFallbackActive()).toBe(false);
     const result = await checkLoginRate("devmem@example.com", "9.9.9.9");
     expect(result.remaining).toBe(9);
   });

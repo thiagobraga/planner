@@ -71,12 +71,6 @@ function startSessionRevalidation(io: IOServer): NodeJS.Timeout {
   }, SESSION_REVALIDATION_INTERVAL_MS);
 }
 
-let ioInstance: IOServer | null = null;
-
-export function getIO(): IOServer | null {
-  return ioInstance;
-}
-
 export async function publishEvent(event: SyncEvent): Promise<void> {
   try {
     const channel = event.audience === "current-collection-members" ? COLLECTION_MEMBERS_CHANNEL : SYNC_CHANNEL;
@@ -267,6 +261,5 @@ export async function attachSyncServer(httpServer: HTTPServer): Promise<IOServer
 
   startSessionRevalidation(io);
 
-  ioInstance = io;
   return io;
 }

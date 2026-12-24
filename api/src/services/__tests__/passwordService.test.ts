@@ -4,7 +4,6 @@ import {
   validatePassword,
   hashPassword,
   verifyArgon2id,
-  generateResetToken,
 } from "../passwordService.js";
 
 describe("validatePassword", () => {
@@ -74,13 +73,5 @@ describe("hashPassword and verifyArgon2id", () => {
     const hash = await hashPassword("correct horse battery staple");
     const ok = await verifyArgon2id(hash, "wrong password");
     expect(ok).toBe(false);
-  });
-});
-
-describe("generateResetToken", () => {
-  it("generates a 64-character hex token", () => {
-    const token = generateResetToken();
-    expect(token).toHaveLength(64);
-    expect(/^[a-f0-9]+$/.test(token)).toBe(true);
   });
 });

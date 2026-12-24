@@ -50,16 +50,3 @@ export function formatTaskLine(task: McpTaskLike, collectionNames: Map<string, s
   parts.push(`id:${task.id}`);
   return parts.join(" · ");
 }
-
-export function formatTaskList(
-  tasks: McpTaskLike[],
-  collectionNames: Map<string, string>,
-  empty = "No tasks.",
-): string {
-  if (tasks.length === 0) return empty;
-  const lines = tasks.slice(0, MAX_LISTED).map((task) => formatTaskLine(task, collectionNames));
-  if (tasks.length > MAX_LISTED) {
-    lines.push(moreLine(tasks.length - MAX_LISTED, MAX_LISTED));
-  }
-  return lines.join("\n");
-}
