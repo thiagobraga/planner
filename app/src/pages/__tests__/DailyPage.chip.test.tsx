@@ -6,10 +6,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DailyRoute } from '../DailyRoutes';
 import { dailyView } from '../../test/dailyFixtures';
 import { I18nProvider } from '../../i18n/I18nContext';
-import { useSync, type SyncEvent } from '../../hooks/useSync';
+import { useSync } from '../../hooks/useSync';
 import { fetchDaily, fetchPreferences, fetchCollections, fetchSections } from '../../api/client';
 import type { ApiTask, Preferences } from '../../types/api';
 import type { Task } from '../../components/TaskItem';
+import type { SyncEvent } from '../../contracts/sync';
 
 const mockFetchDaily = vi.mocked(fetchDaily);
 const mockFetchPreferences = vi.mocked(fetchPreferences);

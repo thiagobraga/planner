@@ -6,7 +6,7 @@ import { loadDocumentEditor } from '../../utils/detailPrefetch';
 import { TaskReferenceContext } from './TaskReferenceContext';
 import type { useDocumentDraft } from '../../hooks/useDocumentDraft';
 import type { SaveStatus } from '../../types/detail';
-import type { TranslationKey } from '../../i18n/catalogs';
+import type { TranslationKey } from '../../types/i18n';
 
 const DocumentEditor = lazy(() => loadDocumentEditor().then((m) => ({ default: m.DocumentEditor })));
 

@@ -1,4 +1,4 @@
-import type { TranslationKey } from '../i18n/catalogs';
+import type { TranslationKey } from './i18n';
 
 export interface Rgb {
   r: number;

@@ -1,7 +1,7 @@
 import { useState, useCallback, useRef } from 'react';
 import { useI18n } from '../i18n/I18nContext';
-import type { TranslationKey } from '../i18n/catalogs';
 import type { FilterBarProps, Token, TokenType } from '../types/widgets';
+import type { TranslationKey } from '../types/i18n';
 
 // Simple syntax highlighting token types
 const KEYWORDS = ['today', 'overdue', 'no date', 'p1', 'p2', 'p3', 'p4', 'assigned to: me'];
