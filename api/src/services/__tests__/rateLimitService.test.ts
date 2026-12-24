@@ -334,12 +334,14 @@ describe("production fallback", () => {
     expect(console.warn).toHaveBeenCalled();
   });
 
-  it("activates the memory fallback when Redis is not ready", async () => {
+  it("falls back to memory and warns once while Redis is not ready", async () => {
     state.isReady = false;
 
     const result = await checkLoginRate("user@example.com", "1.2.3.4");
     expect(result.allowed).toBe(true);
-    expect(console.warn).toHaveBeenCalled();
+
+    await checkLoginRate("user@example.com", "1.2.3.4");
+    expect(console.warn).toHaveBeenCalledTimes(1);
   });
 
   it("counts in memory when incrementing fails on Redis", async () => {
