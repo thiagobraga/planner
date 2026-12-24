@@ -39,7 +39,7 @@ Run `docker compose exec <svc> npm run <script>`:
 
 Single test file: `docker compose exec <svc> npm exec vitest run src/path/to/file.test.ts`
 
-`./planner` (repo root, linked into `~/.local/bin`) starts, stops, builds, opens and checks the stacks (`planner run`) and manages a throwaway verification user (`planner verify`). It drives the checkout that holds the current directory, so a worktree uses its own stack.
+`./planner` (repo root, linked into `~/.local/bin`) starts, stops, builds, opens and checks the stacks (`planner run`), manages a throwaway verification user (`planner verify`) and finds a free worktree host (`planner check host`). It drives the checkout that holds the current directory, so a worktree uses its own stack.
 
 In-container API tests run against the dev database, not `planner_test`. Scope all test cleanup to rows the test created; never truncate.
 
@@ -111,7 +111,7 @@ Before a feature or non-trivial fix, write a plan: what changes from the user's 
 - Branches `type/short-kebab-slug`, same convention for PR titles. If a harness assigns a generic branch name, push a semantic one and open the PR from it unless told to keep the assigned name.
 - **Where to work.** Trivial change (docs, comments, config, copy; nothing to run) on a clean tree: work in the main checkout, branch from `origin/main`, commit, push, open the PR, return to the previous branch. Anything else, or a dirty tree: a worktree in `.worktrees/<slug>` and a draft PR before developing. In a fresh clone with no dev stack (cloud or mobile session), a branch is enough.
 - **Dirty tree.** Never stash, reset or discard changes you did not make. To pull in a dirty main checkout, ask the user first.
-- Each worktree has its own `.env` (`COMPOSE_PROJECT_NAME`, `APP_SUBDOMAIN`, ports) and `node_modules`; see [docs/worktrees.md](docs/worktrees.md). Never tear one down unless asked or its PR was just merged by you.
+- Each worktree has its own `.env` (`COMPOSE_PROJECT_NAME`, `APP_SUBDOMAIN`, ports) and `node_modules`. To start one, run the block in [docs/worktrees.md](docs/worktrees.md): `planner check host` picks its host (`a.planner.local` to `h.planner.local`) and the block starts the stack. Never tear one down unless asked, its PR was just merged by you, or `planner check host` does it.
 - **After merging a PR** (only when the user asks you to): remove what that work left behind (its worktree, local branch, `planner-<slug>` containers and volumes) and complete its Planner card (status `Concluído`). Steps in [docs/worktrees.md](docs/worktrees.md) and [docs/planner-workflow.md](docs/planner-workflow.md).
 - Every commit body ends with the trailer for the model that wrote it, on the last line:
   - Claude Code: `Co-Authored-By: Claude <model> <noreply@anthropic.com>`
@@ -131,5 +131,5 @@ Before a feature or non-trivial fix, write a plan: what changes from the user's 
 - [docs/mcp.md](docs/mcp.md): before adding or changing an MCP tool.
 - [docs/coding-standards.md](docs/coding-standards.md): before adding or changing a lint rule, test gate or CI check.
 - [docs/worktrees.md](docs/worktrees.md): before creating or removing a worktree, including SSL for a new host.
-- [docs/planner-cli.md](docs/planner-cli.md): before changing `planner`, its VS Code tasks or `scripts/planner-verify.sh`, or when you verify a change in the browser.
+- [docs/planner-cli.md](docs/planner-cli.md): before changing `planner`, its VS Code tasks, `scripts/planner-check.sh` or `scripts/planner-verify.sh`, or when you verify a change in the browser.
 - [docs/deploy.md](docs/deploy.md): before touching compose production files, deploy, backup or rollback.

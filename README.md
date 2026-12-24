@@ -319,7 +319,7 @@ Two coverage reports are browsable on the coverage host: the Vitest report at `h
 
 Prerequisites:
 
-- The `coverage.planner.local` entry in `/etc/hosts`. TLS is provided by Traefik and is pre-configured for this host. In isolated worktree stacks the host is `coverage.<agent>.planner.local`, for example `coverage.claude.planner.local`.
+- The `coverage.planner.local` entry in `/etc/hosts`. TLS is provided by Traefik and is pre-configured for this host. In isolated worktree stacks the host is `coverage.<letter>.planner.local`, for example `coverage.a.planner.local`.
 
 ```bash
 docker compose up -d                                    # includes the coverage container

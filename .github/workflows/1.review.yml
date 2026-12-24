@@ -52,7 +52,9 @@ jobs:
       - name: Hook package routing tests
         run: bash scripts/hooks.test.sh
       - name: Planner CLI tests
-        run: bash scripts/planner.test.sh
+        run: |
+          bash scripts/planner.test.sh
+          bash scripts/planner-check.test.sh
       - name: Line limit and contract check tests
         run: |
           bash scripts/check-line-limits.test.sh
