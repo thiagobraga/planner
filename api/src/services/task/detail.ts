@@ -3,13 +3,13 @@ import {
   findTaskAncestors,
   findTaskDescendants,
   findTaskDetailMeta,
-  type DetailItemRow,
 } from '../../repositories/taskDetailRepository.js';
 import type { TaskRow } from '../../types/task.js';
 import { formatTimeFields } from '../../utils/taskTime.js';
 import { attachLabelsAndFields } from './attach.js';
 import { getAccessibleTask } from './access.js';
 import { readTaskClaim } from './claim.js';
+import type { DetailItemRow } from '../../types/task.js';
 
 function formatDetailItem(row: DetailItemRow): TaskDetailItem {
   return {

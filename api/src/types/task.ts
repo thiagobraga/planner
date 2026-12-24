@@ -215,3 +215,20 @@ export interface RenumberOrderTableScopeOptions {
   movedPriority: number;
   movedIsCompleted: boolean;
 }
+
+export type DetailItemRow = Pick<
+  TaskRow,
+  | "id"
+  | "parent_task_id"
+  | "collection_id"
+  | "section_id"
+  | "title"
+  | "type"
+  | "is_completed"
+  | "status_id"
+  | "priority"
+  | "due_date"
+  | "deadline_date"
+  | "order_value"
+  | "depth"
+>;

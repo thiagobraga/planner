@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from
 import crypto from "node:crypto";
 import pool from "../../db/pool.js";
 import { redisPubClient, redisSubClient } from "../../db/redis.js";
-import type { SyncEvent } from "../syncService.js";
 import {
   createTask,
   updateTask,
@@ -13,6 +12,7 @@ import {
   reorderTask,
   reorganizeTasks,
 } from "../taskService.js";
+import type { SyncEvent } from "../../contracts/sync.js";
 
 describe("taskService lifecycle, rollback, and Redis sync (real PostgreSQL + Redis)", () => {
   let userId: string;

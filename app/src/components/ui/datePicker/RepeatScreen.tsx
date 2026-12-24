@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { ChevronDown, Repeat } from 'lucide-react';
 import { useI18n } from '../../../i18n/I18nContext';
-import type { TranslationKey } from '../../../i18n/catalogs';
 import type { RecurrenceRule } from '../../../types/task';
 import { fmtISO, weekdayInitials } from '../../../utils/date';
 import { parseISODate } from '../../../utils/dateQuickOptions';
@@ -18,6 +17,7 @@ import {
   fieldShell,
 } from './parts';
 import type { RepeatPreset, RepeatScreenProps, RepeatUnit } from '../../../types/ui';
+import type { TranslationKey } from '../../../types/i18n';
 
 const UNIT_LABELS: Record<RepeatUnit, TranslationKey> = {
   daily: 'recurrence.days',

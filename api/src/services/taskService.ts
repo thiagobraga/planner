@@ -6,11 +6,7 @@ import { lockFieldsToSet, writeTaskFields } from './customField/values.js';
 import { runMutation } from './mutationRunner.js';
 import type {
   CreateTaskInput,
-  MoveTaskInput,
-  ReorganizeMove,
-  TaskOrderScope,
   TaskRow,
-  UpdateTaskInput,
 } from '../types/task.js';
 import type { TaskFieldChange } from '../types/customField.js';
 import { getAccessibleTask } from './task/access.js';
@@ -36,14 +32,6 @@ export {
   reorderTask,
   moveTask,
   reorganizeTasks,
-};
-
-export type {
-  CreateTaskInput,
-  UpdateTaskInput,
-  TaskOrderScope,
-  MoveTaskInput,
-  ReorganizeMove,
 };
 
 /** `fieldChanges` are custom field values to create the task with: a refused one creates nothing. */

@@ -2,8 +2,8 @@ import { expect, it } from "vitest";
 import pool from "../../db/pool.js";
 import { redisClient, redisPubClient } from "../../db/redis.js";
 import { createTestUserWithCollection } from "../../test/fixtures.js";
-import type { SyncEvent } from "../syncService.js";
 import { createSection, deleteSection, updateSection } from "../sectionService.js";
+import type { SyncEvent } from "../../contracts/sync.js";
 
 it("publishes committed section changes and records activity", async () => {
   const fixture = await createTestUserWithCollection();

@@ -1,7 +1,7 @@
 import { FolderOpen, Inbox, Repeat2 } from 'lucide-react';
 import { CalendarDayIcon } from './navIcons';
 import type { NavItem, NavStyle } from '../../types/navigation';
-import type { TranslationKey } from '../../i18n/catalogs';
+import type { TranslationKey } from '../../types/i18n';
 
 export const NAV_ITEMS: NavItem[] = [
   { to: '/daily', labelKey: 'nav.daily', Icon: CalendarDayIcon },

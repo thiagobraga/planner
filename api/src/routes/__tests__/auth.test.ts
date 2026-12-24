@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import request from "supertest";
 import { createApp } from "./testUtils.js";
 import { AppError } from "../../utils/AppError.js";
-import type { ValidationError } from "../../utils/validate.js";
 
 const mockRegister = vi.fn();
 const mockLogin = vi.fn();
@@ -63,6 +62,7 @@ vi.mock("../../services/rateLimitService.js", () => ({
 }));
 
 import authRoutes from "../auth.js";
+import type { ValidationError } from "../../types/validation.js";
 
 const app = createApp(authRoutes, "/api/v1/auth");
 

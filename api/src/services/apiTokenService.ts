@@ -1,6 +1,6 @@
 import pool from "../db/pool.js";
 import { AppError } from "../utils/AppError.js";
-import { validate, type ValidationError } from "../utils/validate.js";
+import { validate } from "../utils/validate.js";
 import { securityLog } from "../utils/securityLogger.js";
 import { generateRawToken, hashToken } from "./sessionService.js";
 import { SESSION_TOUCH_INTERVAL_SECONDS } from "../config.js";
@@ -14,6 +14,7 @@ import {
   type CreateApiTokenInput,
   type CreatedApiToken,
 } from "../types/apiToken.js";
+import type { ValidationError } from "../types/validation.js";
 
 /** Recognizable prefix so secret scanners can flag leaked tokens. */
 export const PERSONAL_TOKEN_PREFIX = "plnr_";

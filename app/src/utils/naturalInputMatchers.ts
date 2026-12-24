@@ -1,22 +1,9 @@
 import type { Locale } from '../types/i18n';
-import type { NaturalInputContext, NaturalInputFields } from '../types/naturalInput';
+import type { Candidate, Matcher, NaturalDatePattern, NaturalInputContext, Reading } from '../types/naturalInput';
 import { collectionNameKey } from './collectionName';
 import { fmtISO } from './date';
 import { toLabelName } from './labelName';
-import { naturalDatePatterns, shortWeekdayPattern, type NaturalDatePattern } from './naturalDatePatterns';
-
-interface Reading {
-  patch: Partial<NaturalInputFields>;
-  /** Used only for fields no other span sets. */
-  fallback?: Partial<NaturalInputFields>;
-}
-
-export interface Candidate extends Reading {
-  start: number;
-  end: number;
-}
-
-export type Matcher = (input: string, ctx: NaturalInputContext) => Candidate[];
+import { naturalDatePatterns, shortWeekdayPattern } from './naturalDatePatterns';
 
 // `\b` treats accented letters as word edges, and would find the "friday" in
 // "@friday", "friday's" or "/friday".

@@ -3,8 +3,6 @@ import {
   moveTask,
   reopenTask,
   updateTask,
-  type CreateTaskInput,
-  type UpdateTaskInput,
 } from "../services/taskService.js";
 import { attachLabelsAndFields } from "../services/task/attach.js";
 import { listCollections } from "../services/collectionService.js";
@@ -27,6 +25,7 @@ import {
   withRecurrenceOptions,
 } from "./resolve.js";
 import { collectionNameMap, getUserTimezone } from "./toolkit.js";
+import type { CreateTaskInput, UpdateTaskInput } from "../types/task.js";
 
 /** The line every write answers with, so the result needs no second read. */
 export async function describeTask(ctx: McpAuthContext, task: McpTaskLike): Promise<string> {

@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { I18nextProvider, useTranslation } from 'react-i18next';
-import type { I18nContextValue, Locale, TranslationKey } from '../types/i18n';
+import type { I18nContextValue, TranslationKey } from '../types/i18n';
 import {
   createI18nInstance,
   detectInitialLocale,
   LOCALE_STORAGE_KEY,
   resolveLocale,
 } from './i18n';
-
-export type { Locale };
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [instance] = useState(() => createI18nInstance(detectInitialLocale()));

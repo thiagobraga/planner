@@ -1,7 +1,7 @@
 import i18next, { type i18n as I18nInstance, type Resource } from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import { englishCatalog, portugueseBrazilCatalog, type TranslationCatalog } from './catalogs';
-import type { Locale } from '../types/i18n';
+import { englishCatalog, portugueseBrazilCatalog } from './catalogs';
+import type { Locale, TranslationCatalog } from '../types/i18n';
 
 export const SUPPORTED_LOCALES = ['en', 'pt-BR'] as const satisfies readonly Locale[];
 export const LOCALE_STORAGE_KEY = 'planner_locale';

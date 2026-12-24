@@ -1,4 +1,4 @@
-import type { TranslationKey } from '../i18n/catalogs';
+import type { TranslationKey } from './i18n';
 
 export type CompareStatus = 'yes' | 'no' | 'partial' | 'unknown';
 export type CompareProduct = 'planner' | 'todoist' | 'habitica' | 'microsoftTodo' | 'googleTasks' | 'rememberTheMilk' | 'jira';

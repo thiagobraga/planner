@@ -7,10 +7,11 @@ import { DailyRoute } from '../DailyRoutes';
 import { dailyView } from '../../test/dailyFixtures';
 import { HOME } from '../../test/fakePlannerApi';
 import { I18nProvider } from '../../i18n/I18nContext';
-import { useSync, type SyncEvent } from '../../hooks/useSync';
+import { useSync } from '../../hooks/useSync';
 import { fetchDaily, fetchPreferences, fetchCollections } from '../../api/client';
 import type { ApiTask, Preferences } from '../../types/api';
 import type { Task } from '../../components/TaskItem';
+import type { SyncEvent } from '../../contracts/sync';
 
 const mockFetchDaily = vi.mocked(fetchDaily);
 const mockFetchPreferences = vi.mocked(fetchPreferences);
