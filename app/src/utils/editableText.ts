@@ -59,3 +59,8 @@ export function blurOnEscape(event: { key: string; currentTarget: HTMLElement; p
   event.preventDefault();
   event.currentTarget.blur();
 }
+
+export function focusAtEnd(el: HTMLElement): void {
+  el.focus();
+  setCaret(el, getText(el).length);
+}

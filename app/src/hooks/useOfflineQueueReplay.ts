@@ -2,6 +2,10 @@ import { useEffect } from 'react';
 import { getSocket } from '../utils/socket';
 import { getQueuedMutationsForUser, removeMutation, remapQueuedId } from '../utils/offlineQueue';
 import { request } from '../api/client';
+import { queryClient } from '../api/queryClient';
+
+/** The lists a typed name is looked up in, by the path that adds to them. */
+const NAME_LISTS: Record<string, string[]> = { '/collections': ['collections'], '/labels': ['labels'] };
 
 export function useOfflineQueueReplay(userId: string | null): void {
   useEffect(() => {
@@ -25,6 +29,8 @@ export function useOfflineQueueReplay(userId: string | null): void {
             const serverId = (response as { id?: string } | undefined)?.id;
             if (serverId && serverId !== mutation.clientEntityId) {
               await remapQueuedId(mutation.clientEntityId, serverId);
+              const nameList = NAME_LISTS[mutation.path];
+              if (nameList) void queryClient.invalidateQueries({ queryKey: nameList });
               const refreshed = await getQueuedMutationsForUser(userId);
               const remainingIds = new Set(mutations.slice(i + 1).map((m) => m.id));
               mutations = [...mutations.slice(0, i + 1), ...refreshed.filter((m) => remainingIds.has(m.id))];

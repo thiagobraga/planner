@@ -23,10 +23,11 @@ import { useBoardPreferences } from '../hooks/useBoardPreferences';
 import { useCollectionBreadcrumbs } from '../hooks/useCollectionBreadcrumbs';
 import { useCollectionSections } from '../hooks/useCollectionSections';
 import { useColumnLimits } from '../hooks/useColumnLimits';
-import { apiToTask, useCollectionTasks } from '../hooks/useCollectionTasks';
+import { useCollectionTasks } from '../hooks/useCollectionTasks';
 import type { TaskIndentMenuContext, TaskListContextMenuHandler } from '../types/taskIndent';
 import { SectionDeleteModal } from '../components/SectionDeleteModal';
 import { useI18n } from '../i18n/I18nContext';
+import { apiToTask } from '../utils/taskRows';
 import type { StoreSection, Task } from '../types/task';
 import { isCollectionUnavailable, useCollectionView } from '../hooks/useCollectionView';
 import { CollectionLoadState, CollectionNotFound } from '../components/collections/CollectionViewState';
@@ -44,7 +45,7 @@ export function CollectionsPage({
   isSecondaryPane?: boolean;
   onNavigateCollection?: (targetId: string) => void;
 } = {}) {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   const params = useParams();
   const id = collectionId ?? params.id ?? '';
   const onSplit = useCollectionSplit();
@@ -78,16 +79,12 @@ export function CollectionsPage({
   );
 
   const {
-    input,
-    setInput,
     editingId,
-    sectionTaskInput,
-    setSectionTaskInput,
     setSelectedId,
     indentError,
     setIndentError,
-    handleAddAtEnd,
-    handleAddSectionTask,
+    handleAdd,
+    handleCreateRow,
     handleAddNoteKeyDown,
     handleAddBelow,
     handleAddAbove,
@@ -101,7 +98,6 @@ export function CollectionsPage({
     handleToggle,
   } = useCollectionTasks({
     id,
-    locale,
     tasks,
     setTasks,
     hideCompletedTasks: preferences?.hideCompletedTasks ?? false,
@@ -174,6 +170,7 @@ export function CollectionsPage({
     editingId,
     completedLast,
     onStartEdit: handleStartEdit,
+    onCreateRow: handleCreateRow,
     onEditCommit: handleEditCommit,
     onEditCancel: handleEditCancel,
     onDelete: handleDelete,
@@ -265,10 +262,8 @@ export function CollectionsPage({
             taskListProps={taskListProps}
             onTaskToggle={handleToggle}
             topLevelGroup={topLevelGroup}
-            input={{
-              input, setInput, sectionTaskInput, setSectionTaskInput,
-              handleAddAtEnd, handleAddSectionTask, handleAddNoteKeyDown,
-            }}
+            onAdd={handleAdd}
+            onAddKeyDown={handleAddNoteKeyDown}
             sections={{
               sectionGroups, editingSectionId, addingSection, setEditingSectionId,
               handleAddSection, handleDeleteSection, handleCommitSectionName,

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -11,10 +11,10 @@ import type {
 } from '../../types/drag';
 import { buildSubtreeIndex, flattenTasks } from '../../utils/taskProjection';
 import { BoardCard } from './BoardCard';
+import { BoardCardComposer } from './BoardCardComposer';
 import { LoadMoreButton } from './LoadMoreButton';
 import { BoardColumnHeader } from './BoardColumnHeader';
 import { TaskAddInput } from '../TaskAddInput';
-import { useI18n } from '../../i18n/I18nContext';
 import type { Task } from '../../types/task';
 import { countChildren, leafProgress } from '../../utils/subtree';
 import type { BoardColumnProps } from '../../types/board';
@@ -60,15 +60,9 @@ export function BoardColumn({
   presentation = 'kanban',
   taskListProps,
 }: BoardColumnProps) {
-  const { t } = useI18n();
   const subtreeIndex = useMemo(() => buildSubtreeIndex(flattenTasks(allTasks)), [allTasks]);
   const childCounts = useMemo(() => countChildren(allTasks), [allTasks]);
   const journalTasks = useMemo(() => columnTaskTree(column.tasks, allTasks), [allTasks, column.tasks]);
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const addButtonRef = useRef<HTMLButtonElement>(null);
   const canEdit = groupBy === 'status' || (groupBy === 'section' && column.value !== null);
   const canReorder = groupBy !== 'priority' && column.value !== null;
   const dragData: BoardColumnDragData = {
@@ -114,29 +108,6 @@ export function BoardColumn({
     setActivatorNodeRef(node);
     setHeaderDropRef(node);
   }, [setActivatorNodeRef, setHeaderDropRef]);
-
-  const closeEditor = () => {
-    setEditing(false);
-    setDraft('');
-    setFailed(false);
-    requestAnimationFrame(() => addButtonRef.current?.focus());
-  };
-
-  const saveTask = async (event: React.FormEvent) => {
-    event.preventDefault();
-    const title = draft.trim();
-    if (!title || saving || !onCreate) return;
-    setSaving(true);
-    setFailed(false);
-    try {
-      await onCreate(title, column);
-      closeEditor();
-    } catch {
-      setFailed(true);
-    } finally {
-      setSaving(false);
-    }
-  };
 
   return (
     <section
@@ -192,43 +163,9 @@ export function BoardColumn({
           ))
         )}
         {column.hidden ? <LoadMoreButton list={presentation === 'kanban-list'} onClick={() => onLoadMore?.(column.id)} /> : null}
-        {presentation === 'kanban-list' && onCreate && (
-          <TaskAddInput onCreate={(title) => onCreate(title, column)} />
-        )}
-        {presentation === 'kanban' && editing && (
-          <form className="board-card daily-board-editor" onSubmit={saveTask}>
-            <input
-              autoFocus
-              aria-label={t('quickAdd.taskTitle')}
-              placeholder={t('common.addTask')}
-              autoComplete="off"
-              value={draft}
-              disabled={saving}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape' && !saving) {
-                  event.preventDefault();
-                  closeEditor();
-                }
-              }}
-            />
-            {failed && <p role="alert">{t('board.addTaskFailed')}</p>}
-            <div className="daily-board-editor-actions">
-              <button className="daily-board-editor-save" type="submit" disabled={saving || !draft.trim()}>{t('common.save')}</button>
-              <button className="daily-board-editor-cancel" type="button" disabled={saving} onClick={closeEditor}>{t('common.cancel')}</button>
-            </div>
-          </form>
-        )}
-        {presentation === 'kanban' && <button
-          ref={addButtonRef}
-          type="button"
-          className="daily-board-add-task"
-          hidden={editing || !onCreate}
-          onClick={() => setEditing(true)}
-        >
-          <span aria-hidden="true" className="daily-board-add-icon">+</span>
-          <span>{t('common.addTask')}</span>
-        </button>}
+        {onCreate && (presentation === 'kanban-list'
+          ? <TaskAddInput onCreate={(submission) => onCreate(submission, column)} />
+          : <BoardCardComposer onCreate={(submission) => onCreate(submission, column)} />)}
       </div>
     </section>
   );

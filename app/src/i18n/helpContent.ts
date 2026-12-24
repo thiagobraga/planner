@@ -46,7 +46,7 @@ const english: HelpContent = {
       items: [
         'Create collections to group related tasks. Collections can be nested up to four levels deep.',
         'Drag tasks onto Inbox in the top bar to move them out of a collection.',
-        'Add @label tags to classify tasks.',
+        'Add #label tags to classify tasks.',
       ],
     },
     {
@@ -148,7 +148,7 @@ const portugueseBrazil: HelpContent = {
       items: [
         'Crie coleções para agrupar tarefas relacionadas. Elas podem ter até quatro níveis.',
         'Arraste tarefas para a Caixa de entrada na barra superior para removê-las de uma coleção.',
-        'Adicione etiquetas como @etiqueta para classificar tarefas.',
+        'Adicione etiquetas como #etiqueta para classificar tarefas.',
       ],
     },
     {

@@ -34,14 +34,6 @@ export async function apiCreateComment(taskId: string, body: string): Promise<Ta
   });
 }
 
-export async function apiRenameTask(taskId: string, title: string): Promise<void> {
-  await request<unknown>(`/tasks/${encodeURIComponent(taskId)}`, {
-    method: 'PATCH',
-    headers: PANEL_SOURCE,
-    body: JSON.stringify({ title }),
-  });
-}
-
 export async function apiSetTaskCompleted(taskId: string, completed: boolean): Promise<void> {
   await request<unknown>(`/tasks/${encodeURIComponent(taskId)}/${completed ? 'complete' : 'reopen'}`, {
     method: 'POST',

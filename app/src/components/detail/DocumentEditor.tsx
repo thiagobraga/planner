@@ -9,6 +9,7 @@ import { DocumentBubbleMenu } from './DocumentBubbleMenu';
 import { DocumentTaskComposer } from './DocumentTaskComposer';
 import { TaskReference } from './taskReferenceNode';
 import type { DocumentNode } from '../../contracts/document';
+import type { CreateSubtask } from '../../types/detail';
 
 interface DocumentEditorProps {
   /** Replaces the editor content whenever it changes. */
@@ -18,7 +19,7 @@ interface DocumentEditorProps {
   labelledBy: string;
   onEdit: (content: DocumentNode) => void;
   /** Creates a real child task for a new block and resolves to its id. */
-  onCreateTask: (title: string) => Promise<string>;
+  onCreateTask: CreateSubtask;
 }
 
 /** StarterKit narrowed to the server allowlist: no underline, headings 1-3, http/https/mailto links. */
