@@ -5,6 +5,7 @@ import { ContextMenu } from '../ui/ContextMenu';
 const REST_MS = 200;
 const TO_THE_RIGHT = new DOMRect(180, 8, 200, 300);
 const TO_THE_LEFT = new DOMRect(-180, 8, 200, 300);
+const TALL = new DOMRect(180, 8, 280, 490);
 
 const onEdit = vi.fn();
 const onClose = vi.fn();
@@ -49,7 +50,7 @@ function openMoveTo(childRect = TO_THE_RIGHT) {
   const view = render(<ContextMenu items={items} position={{ x: 10, y: 10 }} onClose={onClose} />);
   movePointer(item('Move to'), 60, 12);
   placeChild('Inbox', childRect);
-  movePointer(item('Move to'), 100, 12);
+  for (const y of [4, 8, 12]) movePointer(item('Move to'), 100, y);
   return view;
 }
 
@@ -142,6 +143,28 @@ describe('ContextMenu aiming at an open child', () => {
 });
 
 describe('ContextMenu not aiming at the open child', () => {
+  it.each([
+    ['straight down', 100],
+    ['down and away', 98],
+  ])('switches on the first item reached moving %s beside a tall child', (_, x) => {
+    openMoveTo(TALL);
+    for (const y of [14, 18, 22]) movePointer(item('Move to'), 100, y);
+
+    movePointer(item('Edit'), x, 26);
+
+    expect(isOpen('Inbox')).toBe(false);
+  });
+
+  it('keeps the child open when a diagonal crosses the item edge with a vertical step', () => {
+    openMoveTo(TALL);
+    movePointer(item('Move to'), 102, 18);
+    movePointer(item('Move to'), 104, 22);
+
+    movePointer(item('Edit'), 104, 26);
+
+    expect(isOpen('Inbox')).toBe(true);
+  });
+
   it('switches at once when the pointer goes straight down', () => {
     openMoveTo();
 
@@ -153,7 +176,7 @@ describe('ContextMenu not aiming at the open child', () => {
 
   it('switches at once when the pointer goes straight down right beside the submenu', () => {
     openMoveTo();
-    movePointer(item('Move to'), 172, 12);
+    for (const y of [12, 16, 20]) movePointer(item('Move to'), 172, y);
 
     movePointer(item('Edit'), 172, 36);
 

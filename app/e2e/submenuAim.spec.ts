@@ -24,10 +24,11 @@ test('moving diagonally from Set date to Postpone keeps the date picker and its 
     title, dueDate: new Date().toISOString().slice(0, 10), recurrenceRule: { type: 'daily', interval: 1 },
   });
   try {
-    await page.setViewportSize({ width: 1280, height: 1200 });
+    await page.setViewportSize({ width: 1280, height: 1400 });
     const { picker, setDate } = await openSetDate(page, title);
     const input = picker.getByLabel('Type a date');
     await input.fill('next fri');
+    await expect(picker.getByText('No date found in that text')).toBeVisible();
 
     await page.mouse.move(setDate.x + setDate.width * 0.6, setDate.y + setDate.height / 2);
     const postpone = picker.getByRole('button', { name: /^Postpone/ });
@@ -51,6 +52,22 @@ test('resting on another item switches the submenu', async ({ page, api }) => {
     await page.getByRole('menuitem', { name: 'Collection', exact: true }).hover();
     await expect(picker).toHaveCount(0);
     await expect(page.locator('.ui-context-menu-panel')).toHaveCount(2);
+  } finally {
+    await api.delete(`/tasks/${task.id}`);
+  }
+});
+
+test('moving straight down to the next item switches at once', async ({ page, api }) => {
+  const title = `Submenu down ${Date.now()}`;
+  const task = await api.createTask({ title, dueDate: new Date().toISOString().slice(0, 10) });
+  try {
+    await page.setViewportSize({ width: 1280, height: 1400 });
+    const { picker, setDate } = await openSetDate(page, title);
+    const next = (await page.getByRole('menuitem', { name: 'Collection', exact: true }).boundingBox())!;
+    const x = setDate.x + setDate.width * 0.6;
+    await page.mouse.move(x, setDate.y + setDate.height / 2);
+    await page.mouse.move(x, next.y + next.height / 2, { steps: 24 });
+    expect(await picker.count()).toBe(0);
   } finally {
     await api.delete(`/tasks/${task.id}`);
   }

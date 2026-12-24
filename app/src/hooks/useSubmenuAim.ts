@@ -2,16 +2,19 @@ import { useLayoutEffect, useRef, type MouseEvent, type RefObject } from 'react'
 
 const REST_MS = 200;
 const TOLERANCE_PX = 5;
-const MAX_APEX_SHIFT_RATIO = 0.05;
+// The triangle starts a few moves back, so one vertical step in a diagonal does not count as turning away.
+const TRAIL_LENGTH = 3;
 
 interface Point {
   x: number;
   y: number;
 }
 
-interface AimOrigin extends Point {
+interface AimOrigin {
   index: number;
-  /** Shortest distance to the child reached since the pointer left this point. */
+  /** Last pointer positions on the open item, oldest first. */
+  trail: Point[];
+  /** Shortest distance to the child reached since the pointer left the open item. */
   closest: number;
 }
 
@@ -27,24 +30,21 @@ const pointOf = (event: MouseEvent): Point => ({ x: event.clientX, y: event.clie
  * Horizontal distance left to the child, or null when the pointer is not heading there:
  * outside the triangle from the origin to the child's near side, or backing away from it.
  */
-function distanceWhenAiming(child: DOMRect, origin: AimOrigin, pointer: Point): number | null {
-  const isRightward = origin.x <= child.left;
-  if (!isRightward && origin.x < child.right) return null;
+function distanceWhenAiming(child: DOMRect, { trail: [apex], closest }: AimOrigin, pointer: Point): number | null {
+  const isRightward = apex.x < child.left;
+  if (!isRightward && apex.x <= child.right) return null;
 
   const direction = isRightward ? 1 : -1;
   const nearX = isRightward ? child.left : child.right;
   const distance = Math.max(0, (nearX - pointer.x) * direction);
-  if (distance > origin.closest + TOLERANCE_PX) return null;
+  if (distance > closest + TOLERANCE_PX) return null;
 
-  // Scaled down beside the child, where a fixed shift would widen the triangle enough to cover a straight-down move.
-  const apexShift = Math.min(TOLERANCE_PX, Math.abs(nearX - origin.x) * MAX_APEX_SHIFT_RATIO);
-  const apexX = origin.x - apexShift * direction;
   // Capped because the child overlaps the menu: the pointer can pass its near side and still be on an item.
-  const progress = Math.min(1, (pointer.x - apexX) / (nearX - apexX));
+  const progress = Math.min(1, (pointer.x - apex.x) / (nearX - apex.x));
   if (progress < 0) return null;
 
-  const top = origin.y + (child.top - origin.y) * progress;
-  const bottom = origin.y + (child.bottom - origin.y) * progress;
+  const top = apex.y + (child.top - apex.y) * progress;
+  const bottom = apex.y + (child.bottom - apex.y) * progress;
   return pointer.y >= top && pointer.y <= bottom ? distance : null;
 }
 
@@ -59,7 +59,8 @@ export function useSubmenuAim({ panelRef, openIndex, onSwitch }: SubmenuAimOptio
   };
 
   const recordOrigin = (index: number, point: Point) => {
-    originRef.current = { index, ...point, closest: Infinity };
+    const trail = originRef.current?.index === index ? originRef.current.trail : [];
+    originRef.current = { index, trail: [...trail, point].slice(-TRAIL_LENGTH), closest: Infinity };
   };
 
   const switchTo = (index: number, point: Point) => {
