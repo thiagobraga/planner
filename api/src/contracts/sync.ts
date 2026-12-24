@@ -7,6 +7,7 @@ export type SyncEntityType =
   | 'section'
   | 'status'
   | 'label'
+  | 'custom_field'
   | 'comment'
   | 'reminder'
   | 'preferences'

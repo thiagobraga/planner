@@ -196,14 +196,17 @@ describe("collectionService", () => {
         query: mockClientQuery,
         release: mockRelease,
       });
+      mockClientQuery.mockImplementation(async (sql: string) => ({
+        rows: sql.includes("WITH RECURSIVE tree") ? [{ id: "col-1" }, { id: "child-1" }] : [],
+      }));
 
       const result = await deleteCollection("col-1", "user-1");
 
       expect(result).toEqual({ success: true });
       expect(mockClientQuery).toHaveBeenCalledWith("BEGIN");
       expect(mockClientQuery).toHaveBeenCalledWith(
-        "DELETE FROM tasks WHERE collection_id = $1",
-        ["col-1"],
+        "DELETE FROM tasks WHERE collection_id = ANY($1::uuid[])",
+        [["col-1", "child-1"]],
       );
       expect(mockClientQuery).toHaveBeenCalledWith("COMMIT");
       expect(mockPublishEvent).toHaveBeenCalledTimes(1);

@@ -4,7 +4,7 @@ import { AppError } from "../utils/AppError.js";
 import type { DocumentNode, TaskDocumentDto } from "../contracts/document.js";
 import type { TaskRow } from "../types/task.js";
 import { runMutation } from "./mutationRunner.js";
-import { attachLabels } from "./labelService.js";
+import { attachLabelsAndFields } from "./task/attach.js";
 import { getAccessibleTask } from "./task/access.js";
 import { taskEvent } from "./task/events.js";
 import { formatTask } from "./task/format.js";
@@ -61,7 +61,7 @@ export async function putTaskDocument(taskId: string, userId: string, body: unkn
       "UPDATE tasks SET description = $2, updated_at = NOW() WHERE id = $1 RETURNING *",
       [taskId, derived === "" ? null : derived],
     );
-    const [formatted] = await attachLabels([formatTask(updated.rows[0])], tx.client);
+    const [formatted] = await attachLabelsAndFields([formatTask(updated.rows[0])], tx.client);
     const document = documentDto(row);
 
     await tx.recordActivity({

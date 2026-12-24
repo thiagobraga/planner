@@ -5,7 +5,7 @@ import type { RecurrenceRule } from '../../types/recurrence.js';
 import type { TaskRow } from '../../types/task.js';
 import { AppError } from '../../utils/AppError.js';
 import { formatTimeFields } from '../../utils/taskTime.js';
-import { attachLabels } from '../labelService.js';
+import { attachLabelsAndFields } from './attach.js';
 import { runMutation } from '../mutationRunner.js';
 import { addDaysISO, getUserTimezone, localDateInTimezone } from '../viewService.js';
 import { getAccessibleTask } from './access.js';
@@ -54,7 +54,7 @@ export function postponeRecurringTask(taskId: string, userId: string, expectedDu
       [taskId, next],
     );
     await rescheduleDescendants(tx.client, taskId, next);
-    const [updated] = await attachLabels([formatTask(rows[0])], tx.client);
+    const [updated] = await attachLabelsAndFields([formatTask(rows[0])], tx.client);
     await tx.recordActivity({
       userId, collectionId: updated.collectionId, entityType: 'task', entityId: taskId, eventType: 'task_updated',
       beforeData: { dueDate: currentDate },

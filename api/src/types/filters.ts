@@ -1,3 +1,5 @@
+import type { TaskFieldValue } from "../contracts/customField.js";
+
 export type FilterExpr =
   | { type: 'and'; left: FilterExpr; right: FilterExpr }
   | { type: 'or'; left: FilterExpr; right: FilterExpr }
@@ -50,6 +52,8 @@ export interface EvalTask {
   assigneeUser?: string | null;
   isCompleted: boolean;
 }
+
+export type FilteredTask = EvalTask & { fields: TaskFieldValue[] };
 
 export interface EvalContext {
   today: string;

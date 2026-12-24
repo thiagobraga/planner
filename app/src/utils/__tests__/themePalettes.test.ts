@@ -70,6 +70,17 @@ describe('Planner theme palettes', () => {
     }
   });
 
+  it('keeps custom field chips readable on both halves', () => {
+    for (const theme of THEME_PALETTES) {
+      const tokens = theme.semantics;
+      for (const background of ['--planner-page-bg', '--planner-card-bg', '--planner-overlay-bg']) {
+        for (const amount of [0, 0.3]) {
+          expect(contrast(tokens['--color-ink'], tint(tokens['--color-border-subtle'], tokens[background], amount)), `${theme.id}: chip on ${background}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
+  });
+
   it('keeps state text readable on tinted badges and menus', () => {
     for (const theme of THEME_PALETTES) {
       const tokens = theme.semantics;

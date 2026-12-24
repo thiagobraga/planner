@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient } from '@tanstack/react-query';
 import { typeText } from '../../../test/editableText';
 import { renderWithProviders } from '../../../test/render';
+import { fieldValue } from '../../../test/customFields';
 import { TaskDetailHost } from '../TaskDetailHost';
 import { clearDocumentDrafts } from '../../../hooks/useDocumentDraft';
 import { openTaskDetails, useTaskDetailStore } from '../../../stores/taskDetailStore';
@@ -28,7 +29,7 @@ const item = (id: string, title: string, parentTaskId: string | null, extra: Par
 });
 
 const openTask = (id: string, title: string, parentTaskId: string | null, extra: Partial<TaskDetailTask> = {}): TaskDetailTask => ({
-  ...item(id, title, parentTaskId), dueTime: null, endTime: null, durationMinutes: null, deadlineTime: null, recurrenceRule: null, labels: [], ...extra,
+  ...item(id, title, parentTaskId), dueTime: null, endTime: null, durationMinutes: null, deadlineTime: null, recurrenceRule: null, labels: [], fields: [], ...extra,
 });
 
 const COLLECTION = { id: 'col', name: 'Work', color: '#7a9e7e' };
@@ -44,6 +45,7 @@ const details: Record<string, TaskDetailDto> = {
       deadlineDate: '2026-12-24', deadlineTime: '17:00',
       recurrenceRule: { type: 'weekly', interval: 1, weekdays: [2] },
       labels: [{ id: 'l1', name: 'urgent', color: '#d9534f' }],
+      fields: [fieldValue({ href: 'https://github.com/o/r/pull/649' })],
     }),
     collection: COLLECTION, section: { id: 'sec1', name: 'Backlog' }, status: STATUS,
     ancestors: [], claim: null,
@@ -462,6 +464,7 @@ describe('TaskDetailPanel', () => {
     expect(deadline.querySelector('.ui-meta-chip')).toHaveClass('text-danger-text');
     expect(within(propertyValue(properties, 'Priority')).getByText('!1').closest('.ui-meta-chip')).toHaveClass('text-danger-text');
     expect(propertyValue(properties, 'Tags')).toHaveTextContent('#urgent');
+    expect(within(propertyValue(properties, 'Fields')).getByRole('link', { name: 'PR 649' })).toHaveAttribute('href', 'https://github.com/o/r/pull/649');
   });
 
   it('shows the duration alone in Date when the task has no date or time', async () => {

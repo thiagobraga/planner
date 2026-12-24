@@ -41,6 +41,7 @@ export function formatTaskLine(task: McpTaskLike, collectionNames: Map<string, s
 
   const labels = task.labelNames ?? task.labels?.map((l) => l.name) ?? [];
   for (const label of labels) parts.push(`@${label}`);
+  for (const field of task.fields ?? []) parts.push(`${field.name}:${field.value}`);
 
   const collection = task.collectionName ?? (task.collectionId ? collectionNames.get(task.collectionId) : undefined);
   if (collection) parts.push(`#${collection}`);
