@@ -1,4 +1,4 @@
-import { useId, useRef, useEffect, memo } from 'react';
+import { useId, memo, useState } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { NO_DRAG_ATTR } from './dnd/sensors';
@@ -8,29 +8,17 @@ import { useTaskSelectionStore } from '../stores/taskSelectionStore';
 import { usePlannerDrag } from '../contexts/usePlannerDrag';
 import { priorityClasses } from './taskPriorityClasses';
 import type { TaskItemProps } from '../types/task';
-import { getCaret, getText, setCaret } from '../utils/editableText';
-import { EditableText } from './ui/EditableText';
 import { DebugCard } from './DebugCard';
 import { useCheckboxStore } from '../stores/checkboxStore';
 import { Checkbox } from './ui/Checkbox';
 import { SubtasksCaret } from './ui/SubtasksCaret';
 import { TaskItemMeta } from './TaskItemMeta';
+import { TaskTitleEditor } from './TaskTitleEditor';
 import { useDebugStore } from '../stores/debugStore';
 import { isOpenDetailsClick, isOpenDetailsKey } from '../utils/detailOpen';
 import { cancelPendingOpen, handleRowClick, openTaskDetails } from '../stores/taskDetailStore';
 import { isNativeContextMenu, isTouchContextMenu } from '../utils/contextMenu';
-
-/**
- * Markdown-style prefixes that switch a row's type when typed at the start of
- * the line, mirroring how the same characters read in the journal itself.
- */
-const CONVERSION_MARKERS: Record<string, 'task' | 'note' | 'event'> = {
-  '-': 'note',
-  '[': 'task',
-  ']': 'task',
-  '*': 'task',
-  '(': 'event',
-};
+import { isTempId } from '../utils/taskRows';
 
 export const TaskItem = memo(function TaskItem({
   task,
@@ -48,6 +36,7 @@ export const TaskItem = memo(function TaskItem({
   collectionBadge,
   onToggle,
   onStartEdit,
+  onCreateRow,
   onEditCommit,
   onEditCancel,
   onDelete,
@@ -62,6 +51,7 @@ export const TaskItem = memo(function TaskItem({
   const isSelected = useTaskSelectionStore((s) => s.selectedTaskIds.has(task.id));
   const selectTask = useTaskSelectionStore((s) => s.selectTask);
   const debug = useDebugStore((s) => s.enabled);
+  const [failedEdit, setFailedEdit] = useState('');
   const { activeDrag, hasMoved, overId } = usePlannerDrag();
   const dragData: TaskDragData = {
     kind: 'task',
@@ -79,16 +69,6 @@ export const TaskItem = memo(function TaskItem({
     id: task.id,
     data: dragData,
   });
-
-  const editRef = useRef<HTMLDivElement>(null);
-  const committedRef = useRef(false);
-
-  useEffect(() => {
-    if (isEditing && editRef.current) {
-      editRef.current.focus();
-      setCaret(editRef.current, getText(editRef.current).length);
-    }
-  }, [isEditing]);
 
   const depth = projectedDepth ?? renderedDepth ?? task.indent ?? 0;
   const style = {
@@ -111,7 +91,8 @@ export const TaskItem = memo(function TaskItem({
     } else if (e.key === 'Enter' && e.shiftKey) {
       e.preventDefault();
       cancelPendingOpen();
-      onStartEdit?.(task.id);
+      // A row still being saved has no task to rename yet.
+      if (!isTempId(task.id)) onStartEdit?.(task.id);
     } else if (e.key === 'Enter') {
       e.preventDefault();
       cancelPendingOpen();
@@ -131,238 +112,170 @@ export const TaskItem = memo(function TaskItem({
     }
   };
 
-  const handleEditEnter = (title: string) => {
-    committedRef.current = true;
-    onEditCommit?.(task.id, title);
-    onAddBelow?.(task.id);
-  };
-
-  const handleEditKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const value = getText(e.currentTarget);
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      committedRef.current = true;
-      onEditCancel?.(task.id);
-    } else if (e.key === 'Backspace' && value === '') {
-      e.preventDefault();
-      committedRef.current = true;
-      onDelete?.(task.id);
-    } else if (e.key === '-' && value === '' && task.type !== 'note') {
-      e.preventDefault();
-      onConvertType?.(task.id, 'note');
-    } else if (e.key === '(' && value === '' && task.type !== 'event') {
-      e.preventDefault();
-      onConvertType?.(task.id, 'event');
-    } else if (
-      (e.key === '[' || e.key === ']' || e.key === '*') &&
-      value === '' &&
-      task.type !== 'task'
-    ) {
-      e.preventDefault();
-      onConvertType?.(task.id, 'task');
-    } else if (e.key === ' ') {
-      // Same conversion, but on a row that already has text: the marker only
-      // counts as a prefix when it is the whole of what precedes the caret.
-      const el = e.currentTarget;
-      const target = CONVERSION_MARKERS[value[0]];
-      const caret = getCaret(el);
-      if (caret.start === 1 && caret.end === 1 && target && task.type !== target) {
-        e.preventDefault();
-        el.textContent = value.slice(1);
-        setCaret(el, 0);
-        onConvertType?.(task.id, target);
-      }
-    } else if (e.key === 'Tab') {
-      e.preventDefault();
-      const caret = getCaret(e.currentTarget);
-      onIndent?.(task.id, e.shiftKey ? -1 : 1);
-      requestAnimationFrame(() => {
-        const el = editRef.current;
-        if (!el) return;
-        el.focus();
-        setCaret(el, caret.start, caret.end);
-      });
-    }
-  };
-
-  // Mobile virtual keyboards often send keydown as key: 'Unidentified' (or skip
-  // it) for '-', '*', '(', so the char lands in the input untouched; this
-  // catches it after the fact and applies the same marker conversion.
-  const handleEditChange = (value: string, el: HTMLDivElement) => {
-    const match = value.match(/^([-*(]|\[|\])(\s|$)/);
-    const target = match ? CONVERSION_MARKERS[match[1]] : undefined;
-    if (match && target && task.type !== target) {
-      el.textContent = value.slice(match[0].length);
-      setCaret(el, 0);
-      onConvertType?.(task.id, target);
-    }
-  };
-
-  const handleEditBlur = (e: React.FocusEvent<HTMLDivElement>) => {
-    if (!committedRef.current) {
-      onEditCommit?.(task.id, getText(e.currentTarget));
-    }
-    committedRef.current = false;
-  };
-
   return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      data-task-id={task.id}
-      {...attributes}
-      {...listeners}
-      className={`task-item group ${isEditing ? 'task-item--editing' : ''} ${isSelected ? 'task-item--selected' : ''} ${departed ? 'task-item--departed' : isDragging ? 'task-item--placeholder' : task.isCompleted || dimmed ? 'opacity-[0.35]' : ''}`}
-      aria-labelledby={isEditing ? undefined : labelId}
-      aria-label={isEditing ? task.title : undefined}
-      aria-pressed={isSelected}
-      onClick={(e) => {
-        if (isEditing) return;
-        if ((e.target as HTMLElement).closest(`[${NO_DRAG_ATTR}]`)) return;
-        selectTask(task.id, e.ctrlKey || e.metaKey);
-        const row = e.currentTarget;
-        row.focus();
-        // Click or tap: select and show the menu. Double: open details.
-        if (!isOpenDetailsClick(e)) return;
-        const position = { x: e.clientX, y: e.clientY };
-        handleRowClick(
-          task.id,
-          () => onRightClick?.(task.id, position),
-          () => {
-            window.getSelection()?.removeAllRanges();
-            openTaskDetails(task.id, { origin: row, focusPanel: true });
-          },
-        );
-      }}
-      onPointerUp={(e) => {
-        // Activation is distance-based (see PRESS_ACTIVATION in dnd/sensors.ts),
-        // so a stationary click never activates dnd-kit and this branch is a
-        // no-op for the common case - native onClick above handles it. This is
-        // a safety net for the rarer gesture that crosses the activation
-        // distance and then settles back near its origin before release: once
-        // activated, dnd-kit swallows the click that would otherwise follow it
-        // (stopPropagation on the next document click, see AbstractPointerSensor
-        // .handleStart in @dnd-kit/core), so selecting here - pointerup is
-        // never swallowed - is what keeps that gesture selecting too.
-        if (isEditing) return;
-        if ((e.target as HTMLElement).closest(`[${NO_DRAG_ATTR}]`)) return;
-        const drag = activeDrag ?? undefined;
-        // overId only moves to another droppable once collision detection
-        // actually picks a different target - a container included, per
-        // plannerCollisionDetection's end-of-list resolution - so this still
-        // catches a settled-back gesture that resolves onto something other
-        // than this row without meaning to.
-        const stayedOnSelf = overId === null || overId === task.id;
-        if (isTaskDrag(drag) && drag.taskId === task.id && (!hasMoved || stayedOnSelf)) {
+    <>
+      <div
+        ref={setNodeRef}
+        style={style}
+        data-task-id={task.id}
+        {...attributes}
+        {...listeners}
+        className={`task-item group ${isEditing ? 'task-item--editing' : ''} ${isSelected ? 'task-item--selected' : ''} ${departed ? 'task-item--departed' : isDragging ? 'task-item--placeholder' : task.isCompleted || dimmed ? 'opacity-[0.35]' : ''}`}
+        aria-labelledby={isEditing ? undefined : labelId}
+        aria-label={isEditing ? task.title : undefined}
+        aria-pressed={isSelected}
+        onClick={(e) => {
+          if (isEditing) return;
+          if ((e.target as HTMLElement).closest(`[${NO_DRAG_ATTR}]`)) return;
           selectTask(task.id, e.ctrlKey || e.metaKey);
-          e.currentTarget.focus();
-        }
-      }}
-      onContextMenu={(e) => {
-        if (isNativeContextMenu(e)) return;
-        e.preventDefault();
-        if (isTouchContextMenu(e)) return;
-        cancelPendingOpen();
-        onRightClick?.(task.id, { x: e.clientX, y: e.clientY });
-      }}
-      onKeyDown={(e) => {
-        listeners?.onKeyDown?.(e);
-        handleRowKeyDown(e);
-      }}
-      role="button"
-      tabIndex={isEditing ? -1 : 0}
-    >
-      {task.type === 'note' ? (
-        <span
-          aria-hidden="true"
-          className="task-item-note-indicator h-6 w-6 flex items-center justify-center text-[10px] font-normal text-ink select-none shrink-0"
-        >
-          -
-        </span>
-      ) : task.type === 'event' ? (
-        <span
-          aria-hidden="true"
-          className="task-item-event-indicator h-6 w-6 flex items-center justify-center text-base font-normal text-ink select-none shrink-0"
-        >
-          ○
-        </span>
-      ) : showCheckboxes ? (
-        <span className="task-item-checkbox h-6 w-6 flex items-center justify-center shrink-0" {...{ [NO_DRAG_ATTR]: '' }}>
-          <Checkbox
-            checked={task.isCompleted}
+          const row = e.currentTarget;
+          row.focus();
+          // Click or tap: select and show the menu. Double: open details.
+          if (!isOpenDetailsClick(e)) return;
+          const position = { x: e.clientX, y: e.clientY };
+          handleRowClick(
+            task.id,
+            () => onRightClick?.(task.id, position),
+            () => {
+              window.getSelection()?.removeAllRanges();
+              openTaskDetails(task.id, { origin: row, focusPanel: true });
+            },
+          );
+        }}
+        onPointerUp={(e) => {
+          // Activation is distance-based (see PRESS_ACTIVATION in dnd/sensors.ts),
+          // so a stationary click never activates dnd-kit and this branch is a
+          // no-op for the common case - native onClick above handles it. This is
+          // a safety net for the rarer gesture that crosses the activation
+          // distance and then settles back near its origin before release: once
+          // activated, dnd-kit swallows the click that would otherwise follow it
+          // (stopPropagation on the next document click, see AbstractPointerSensor
+          // .handleStart in @dnd-kit/core), so selecting here - pointerup is
+          // never swallowed - is what keeps that gesture selecting too.
+          if (isEditing) return;
+          if ((e.target as HTMLElement).closest(`[${NO_DRAG_ATTR}]`)) return;
+          const drag = activeDrag ?? undefined;
+          // overId only moves to another droppable once collision detection
+          // actually picks a different target - a container included, per
+          // plannerCollisionDetection's end-of-list resolution - so this still
+          // catches a settled-back gesture that resolves onto something other
+          // than this row without meaning to.
+          const stayedOnSelf = overId === null || overId === task.id;
+          if (isTaskDrag(drag) && drag.taskId === task.id && (!hasMoved || stayedOnSelf)) {
+            selectTask(task.id, e.ctrlKey || e.metaKey);
+            e.currentTarget.focus();
+          }
+        }}
+        onContextMenu={(e) => {
+          if (isNativeContextMenu(e)) return;
+          e.preventDefault();
+          if (isTouchContextMenu(e)) return;
+          cancelPendingOpen();
+          onRightClick?.(task.id, { x: e.clientX, y: e.clientY });
+        }}
+        onKeyDown={(e) => {
+          listeners?.onKeyDown?.(e);
+          handleRowKeyDown(e);
+        }}
+        role="button"
+        tabIndex={isEditing ? -1 : 0}
+      >
+        {!isEditing && onToggleSubtasks && (subtreeIds?.length ?? 0) > 1 && (
+          <SubtasksCaret
+            className="task-item-subtasks-toggle"
+            expanded={!subtasksCollapsed}
+            label={t(subtasksCollapsed ? 'task.expandSubtasks' : 'task.collapseSubtasks', { title: task.title })}
+            onToggle={() => onToggleSubtasks(task.id)}
+          />
+        )}
+        {task.type === 'note' ? (
+          <span
+            aria-hidden="true"
+            className="task-item-note-indicator h-6 w-6 flex items-center justify-center text-[10px] font-normal text-ink select-none shrink-0"
+          >
+            -
+          </span>
+        ) : task.type === 'event' ? (
+          <span
+            aria-hidden="true"
+            className="task-item-event-indicator h-6 w-6 flex items-center justify-center text-base font-normal text-ink select-none shrink-0"
+          >
+            ○
+          </span>
+        ) : showCheckboxes ? (
+          <span className="task-item-checkbox h-6 w-6 flex items-center justify-center shrink-0" {...{ [NO_DRAG_ATTR]: '' }}>
+            <Checkbox
+              checked={task.isCompleted}
+              aria-label={task.isCompleted
+                ? t('task.reopen', { title: task.title })
+                : t('task.complete', { title: task.title })}
+              onChange={() => undefined}
+              onClick={(e) => { e.stopPropagation(); handleCheckClick(e); }}
+              onDoubleClick={(e) => e.stopPropagation()}
+              className="[&_.ui-checkbox-box]:mt-0"
+            />
+          </span>
+        ) : (
+          <button
+            type="button"
+            {...{ [NO_DRAG_ATTR]: '' }}
             aria-label={task.isCompleted
               ? t('task.reopen', { title: task.title })
               : t('task.complete', { title: task.title })}
-            onChange={() => undefined}
+            aria-pressed={task.isCompleted}
             onClick={(e) => { e.stopPropagation(); handleCheckClick(e); }}
             onDoubleClick={(e) => e.stopPropagation()}
-            className="[&_.ui-checkbox-box]:mt-0"
-          />
-        </span>
-      ) : (
-        <button
-          type="button"
-          {...{ [NO_DRAG_ATTR]: '' }}
-          aria-label={task.isCompleted
-            ? t('task.reopen', { title: task.title })
-            : t('task.complete', { title: task.title })}
-          aria-pressed={task.isCompleted}
-          onClick={(e) => { e.stopPropagation(); handleCheckClick(e); }}
-          onDoubleClick={(e) => e.stopPropagation()}
-          style={task.isCompleted ? {
-            fontSize: 'var(--icon-check-size, 26px)',
-            transform: 'translateY(var(--icon-check-offset, 0px))',
-          } : undefined}
-          className={`task-item-toggle h-6 w-6 flex items-center justify-center ${task.isCompleted ? 'font-bold' : ''} overflow-hidden ${priorityClasses[task.priority]} select-none shrink-0 cursor-pointer bg-transparent border-0 p-0`}
-        >
-          {task.isCompleted ? '×' : (
-            // A drawn shape, not a font glyph: a bullet character's optical
-            // center shifts with font hinting/rendering, which is exactly what
-            // put the dot visibly off-center from the title text next to it.
-            <span aria-hidden="true" className="block w-[3px] h-[3px] rounded-full bg-current" />
-          )}
-        </button>
-      )}
-
-      <span id={labelId} className="task-item-title-area flex-1 flex flex-wrap items-center min-w-0">
-        {isEditing ? (
-          <EditableText
-            ref={editRef}
-            {...{ [NO_DRAG_ATTR]: '' }}
-            defaultValue={task.title}
-            aria-label={t('quickAdd.taskTitle')}
-            className="task-item-title-input task-input flex-1 w-full min-h-6 leading-6 text-sm text-ink bg-transparent border-0 outline-none p-0"
-            spellCheck={false}
-            onKeyDown={handleEditKeyDown}
-            onValueChange={handleEditChange}
-            onEnter={handleEditEnter}
-            onBlur={handleEditBlur}
-          />
-        ) : (
-          <>
-            <span
-              className={`task-item-title-text flex items-center min-h-6 leading-6 text-sm wrap-break-word ${task.isCompleted ? 'line-through text-ink-light' : 'text-ink'} ${task.type === 'note' && dimNotes ? 'text-ink-light' : ''}`}
-            >
-              {task.title}
-            </span>
-
-            <TaskItemMeta
-              task={task}
-              hideDueDate={hideDueDate}
-              collectionBadge={collectionBadge}
-            />
-          </>
+            style={task.isCompleted ? {
+              fontSize: 'var(--icon-check-size, 26px)',
+              transform: 'translateY(var(--icon-check-offset, 0px))',
+            } : undefined}
+            className={`task-item-toggle h-6 w-6 flex items-center justify-center ${task.isCompleted ? 'font-bold' : ''} overflow-hidden ${priorityClasses[task.priority]} select-none shrink-0 cursor-pointer bg-transparent border-0 p-0`}
+          >
+            {task.isCompleted ? '×' : (
+              // A drawn shape, not a font glyph: a bullet character's optical
+              // center shifts with font hinting/rendering, which is exactly what
+              // put the dot visibly off-center from the title text next to it.
+              <span aria-hidden="true" className="block w-[3px] h-[3px] rounded-full bg-current" />
+            )}
+          </button>
         )}
-        {debug && <DebugCard id={task.id} orderValue={task.orderValue} createdAt={task.createdAt} level={renderedDepth ?? task.indent ?? 0} parentId={task.parentTaskId} />}
-      </span>
-      {!isEditing && onToggleSubtasks && (subtreeIds?.length ?? 0) > 1 && (
-        <SubtasksCaret
-          className="task-item-subtasks-toggle"
-          expanded={!subtasksCollapsed}
-          label={t(subtasksCollapsed ? 'task.expandSubtasks' : 'task.collapseSubtasks', { title: task.title })}
-          onToggle={() => onToggleSubtasks(task.id)}
-        />
+
+        <span id={labelId} className="task-item-title-area flex-1 flex flex-wrap items-center min-w-0">
+          {isEditing ? (
+            <TaskTitleEditor
+              task={task}
+              onCreateRow={onCreateRow}
+              onEditCommit={onEditCommit}
+              onEditFailedChange={setFailedEdit}
+              onEditCancel={onEditCancel}
+              onDelete={onDelete}
+              onAddBelow={onAddBelow}
+              onIndent={onIndent}
+              onConvertType={onConvertType}
+            />
+          ) : (
+            <>
+              <span
+                className={`task-item-title-text flex items-center min-h-6 leading-6 text-sm wrap-break-word ${task.isCompleted ? 'line-through text-ink-light' : 'text-ink'} ${task.type === 'note' && dimNotes ? 'text-ink-light' : ''}`}
+              >
+                {task.title}
+              </span>
+
+              <TaskItemMeta
+                task={task}
+                hideDueDate={hideDueDate}
+                collectionBadge={collectionBadge}
+              />
+            </>
+          )}
+          {debug && <DebugCard id={task.id} orderValue={task.orderValue} createdAt={task.createdAt} level={renderedDepth ?? task.indent ?? 0} parentId={task.parentTaskId} />}
+        </span>
+      </div>
+      {failedEdit && (
+        <p role="alert" className="m-0 text-sm leading-6 text-danger-text" style={{ paddingLeft: `${(depth + 1) * 24}px` }}>
+          {t('task.saveFailed', { text: failedEdit })}
+        </p>
       )}
-    </div>
+    </>
   );
 });

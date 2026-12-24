@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DailyRoute } from '../DailyRoutes';
 import { dailyView } from '../../test/dailyFixtures';
+import { HOME } from '../../test/fakePlannerApi';
 import { I18nProvider } from '../../i18n/I18nContext';
 import { useSync, type SyncEvent } from '../../hooks/useSync';
 import { fetchDaily, fetchPreferences, fetchCollections, fetchSections } from '../../api/client';
@@ -100,23 +101,25 @@ beforeEach(() => {
 });
 
 describe('DailyPage collection chip', () => {
-  it('renders the chip from task fields without fetching collections or sections', async () => {
+  it('renders the chip from task fields without waiting for the collections', async () => {
+    mockFetchCollections.mockReturnValue(new Promise(() => {}));
     renderPage();
 
     const row = await screen.findByTestId('task-t1');
     expect(row).toHaveTextContent('finance');
     expect(row).toHaveTextContent('Bills');
     expect(screen.getByTestId('task-t2')).not.toHaveTextContent('Inbox');
-    expect(mockFetchCollections).not.toHaveBeenCalled();
     expect(mockFetchSections).not.toHaveBeenCalled();
   });
 
-  it('loads collections when the task menu opens', async () => {
+  it('lists the collections in the task menu', async () => {
+    mockFetchCollections.mockResolvedValue([HOME]);
     renderPage();
 
     fireEvent.contextMenu(await screen.findByTestId('task-t1'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Collection' }));
 
-    await waitFor(() => expect(mockFetchCollections).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole('menuitem', { name: 'Home' })).toBeInTheDocument();
   });
 
   it('keeps the chip when a synced update carries no names', async () => {

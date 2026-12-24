@@ -5,11 +5,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DailyRoute } from '../DailyRoutes';
 import { runPageShortcut } from '../../stores/pageShortcutsStore';
 import { dailyView } from '../../test/dailyFixtures';
+import { typeText } from '../../test/editableText';
 import { queriesSettled } from '../../test/render';
 import { formatDueDate } from '../../utils/formatDueDate';
 import { I18nProvider } from '../../i18n/I18nContext';
 import { PlannerDragProvider } from '../../contexts/PlannerDragContext';
-import { fetchDaily, fetchPreferences, fetchCollections, fetchInboxTasks, apiCreateTask, apiUpdatePreferences } from '../../api/client';
+import { fetchDaily, fetchPreferences, fetchCollections, fetchInboxTasks, apiUpdatePreferences } from '../../api/client';
+import { apiCreateTask } from '../../api/tasks';
 import type { ApiTask, Preferences } from '../../types/api';
 
 const mockFetchDaily = vi.mocked(fetchDaily);
@@ -17,13 +19,17 @@ const mockFetchPreferences = vi.mocked(fetchPreferences);
 const mockFetchCollections = vi.mocked(fetchCollections);
 const mockApiUpdatePreferences = vi.mocked(apiUpdatePreferences);
 
+vi.mock('../../api/tasks', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../api/tasks')>()),
+  apiCreateTask: vi.fn(),
+}));
+
 vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
   fetchDaily: vi.fn(),
   fetchPreferences: vi.fn(),
   fetchCollections: vi.fn(),
   apiToggleTask: vi.fn(),
-  apiCreateTask: vi.fn(),
   apiUpdatePreferences: vi.fn(),
   fetchInboxTasks: vi.fn(),
 }));
@@ -150,7 +156,7 @@ describe('DailyPage week kanban view', () => {
     fireEvent.click(column.getByRole('button', { name: 'New task…' }));
     const input = column.getByRole('textbox', { name: 'Task title' });
     expect(input).toHaveFocus();
-    fireEvent.change(input, { target: { value: 'Plan the day' } });
+    typeText(input, 'Plan the day');
     fireEvent.submit(input.closest('form')!);
     await waitFor(() => expect(apiCreateTask).toHaveBeenCalledWith(expect.objectContaining({ title: 'Plan the day', dueDate: todayKey })));
     expect(await column.findByRole('heading', { name: 'Plan the day' })).toBeInTheDocument();
@@ -170,10 +176,10 @@ describe('DailyPage week kanban view', () => {
     expect(apiCreateTask).not.toHaveBeenCalled();
     fireEvent.click(column.getByRole('button', { name: 'New task…' }));
     const input = column.getByRole('textbox');
-    fireEvent.change(input, { target: { value: 'Undated task' } });
+    typeText(input, 'Undated task');
     fireEvent.submit(input.closest('form')!);
     expect(await column.findByRole('alert')).toHaveTextContent('Could not add task');
-    expect(input).toHaveValue('Undated task');
+    expect(input).toHaveTextContent('Undated task');
     expect(apiCreateTask).toHaveBeenCalledWith(expect.objectContaining({ dueDate: undefined }));
   });
 

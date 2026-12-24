@@ -1,43 +1,20 @@
 import { useCallback } from 'react';
-import { apiCreateTask, apiDeleteTask, apiToggleTask, apiUpdateTask } from '../api/client';
-import type { ApiTask } from '../types/api';
+import { apiDeleteTask, apiToggleTask, apiUpdateTask } from '../api/client';
 import type { Task, TaskSchedule } from '../types/task';
 import type { TaskIndentHandler } from '../types/taskIndent';
-import { extractNaturalDate } from '../utils/date';
 import { resolveTaskIndent } from '../utils/taskIndent';
 import { persistTaskIndent } from '../utils/persistTaskIndent';
-import { applySchedule, scheduleFieldsFromApi, withTimeZones } from '../utils/taskTime';
+import { apiToTask, tempId } from '../utils/taskRows';
+import { applySchedule, withTimeZones } from '../utils/taskTime';
 import type { InboxTaskRowsOptions } from '../types/inbox';
-import { confirmTaskDelete, holdsWork } from '../utils/deleteGuard';
+import { confirmTaskDelete } from '../utils/deleteGuard';
 import { useI18n } from '../i18n/I18nContext';
 import { focusAfterDelete } from '../utils/focusAfterDelete';
-
-export function apiToTask(t: ApiTask): Task {
-  return {
-    id: t.id,
-    title: t.title,
-    description: t.description,
-    priority: t.priority,
-    collectionId: t.collectionId,
-    sectionId: t.sectionId,
-    statusId: t.statusId,
-    parentTaskId: t.parentTaskId ?? undefined,
-    dueDate: t.dueDate ?? undefined,
-    ...scheduleFieldsFromApi(t),
-    isCompleted: t.isCompleted,
-    orderValue: t.orderValue,
-    labels: t.labels,
-    indent: t.depth,
-    type: t.type,
-    createdAt: t.createdAt };
-}
-
-let tempCounter = 0;
-export function tempId() { return `temp-${++tempCounter}`; }
+import { useTitleEdit } from './useTitleEdit';
 
 /** Row-level task actions for the Inbox list: add above/below, rename, convert, schedule, delete, indent, toggle. */
 export function useInboxTaskRows({
-  tasks, tasksRef, setTasks, setEditingId, setSelectedId, setIndentError, invalidate, locale, hideCompletedTasks, includeCompleted }: InboxTaskRowsOptions) {
+  collectionId, tasksRef, setTasks, setEditingId, setSelectedId, setIndentError, invalidate, hideCompletedTasks, includeCompleted }: InboxTaskRowsOptions) {
   const { t } = useI18n();
   const calculateMidpointOrder = (taskList: Task[], index: number, type: 'above' | 'below') => {
     const current = taskList[index].orderValue;
@@ -54,6 +31,7 @@ export function useInboxTaskRows({
     const tid = tempId();
     setTasks((prev) => {
       const idx = prev.findIndex((t) => t.id === afterId);
+      if (idx === -1) return prev;
       const computedOrderValue = calculateMidpointOrder(prev, idx, 'below');
       const next = [...prev];
       next.splice(idx + 1, 0, {
@@ -98,45 +76,9 @@ export function useInboxTaskRows({
     setEditingId(id);
   }, [setEditingId]);
 
-  const handleEditCommit = useCallback((id: string, title: string) => {
-    const trimmed = title.trim();
-    setEditingId(undefined);
-    if (!trimmed) {
-      // Clearing a title never takes subtasks or notes with it; the rename is dropped instead.
-      if (holdsWork(tasksRef.current.find((t) => t.id === id), tasksRef.current)) return;
-      setTasks((prev) => prev.filter((t) => t.id !== id));
-      if (!id.startsWith('temp-')) apiDeleteTask(id).catch(() => invalidate());
-      return;
-    }
-    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, title: trimmed } : t)));
-    if (id.startsWith('temp-')) {
-      const currentTask = tasks.find((t) => t.id === id);
-      const parentTaskId = currentTask?.parentTaskId ?? undefined;
-      const currentIndent = currentTask?.indent ?? 0;
-
-      const extracted = extractNaturalDate(trimmed, undefined, locale);
-
-      // was a new row - create it, keeping whichever type it was opened as
-      apiCreateTask({
-        title: extracted.title,
-        priority: 4,
-        sectionId: currentTask?.sectionId,
-        parentTaskId,
-        depth: currentIndent,
-        type: currentTask?.type ?? 'task',
-        dueDate: extracted.dueDate,
-        recurrenceRule: extracted.recurrenceRule,
-        orderValue: currentTask?.orderValue ?? 0 })
-        .then((created) => {
-          setTasks((prev) => prev.map((t) => (t.id === id ? { ...apiToTask(created), orderValue: t.orderValue } : t)));
-        })
-        .catch(() => {
-          setTasks((prev) => prev.filter((t) => t.id !== id));
-        });
-    } else {
-      apiUpdateTask(id, { title: trimmed }).catch(() => invalidate());
-    }
-  }, [tasks, invalidate, locale, setEditingId, setTasks, tasksRef]);
+  const getRows = useCallback(() => tasksRef.current, [tasksRef]);
+  const handleEditCommit = useTitleEdit({
+    collectionId, getRows, setRows: setTasks, setEditingId, refresh: invalidate, toRow: apiToTask });
 
   const handleConvertType = useCallback((taskId: string, type: 'task' | 'note' | 'event') => {
     setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, type } : t)));

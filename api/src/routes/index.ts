@@ -1,6 +1,7 @@
 import { Router, type Router as RouterType } from "express";
 import taskRoutes from "./tasks.js";
 import labelRoutes from "./labels.js";
+import customFieldRoutes, { taskFieldRouter } from "./customFields.js";
 import collectionRoutes from "./collections.js";
 import sectionRoutes from "./sections.js";
 import statusRoutes from "./statuses.js";
@@ -44,6 +45,8 @@ router.use("/oauth", requireSession, oauthRoutes);
 
 router.use("/tasks", taskRoutes);
 router.use("/labels", labelRoutes);
+router.use("/custom-fields", customFieldRoutes);
+router.use("/tasks/:taskId/fields", taskFieldRouter);
 router.use("/collections", collectionRoutes);
 router.use("/views", viewRoutes);
 router.use("/daily", dailyRoutes);

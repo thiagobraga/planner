@@ -12,11 +12,12 @@ import { postponeRecurringTask, previewPostponeDate } from "../../services/task/
 import { AppError } from "../../utils/AppError.js";
 import type { McpAuthContext } from "../../types/mcp.js";
 import { dateKey } from "../format.js";
-import { describeTask, placeTask, reloadTask, setCompleted, setFields, setStatus } from "../taskOps.js";
+import { describeTask, destinationCollectionId, placeTask, reloadTask, setCompleted, setFields, setStatus } from "../taskOps.js";
 import {
   assertUuid,
   resolveCollection,
   resolveDue,
+  resolveFieldChanges,
   resolveLabels,
   ToolInputError,
   withRecurrenceOptions,
@@ -39,6 +40,9 @@ const until = z
   .optional()
   .describe(`With a repeating due: last day an occurrence may fall on. ${DATE_HINT}`);
 
+const fieldValue = z.union([z.string(), z.object({ value: z.string(), url: z.string().nullable().optional() })]);
+const FIELDS_HINT = 'Custom fields by name (see list_custom_fields), e.g. {"PR": "649"}. Use {"value": "Login screen", "url": "https://..."} to give a value its own link.';
+
 export function registerTaskTools(server: McpServer, ctx: McpAuthContext): void {
   server.registerTool(
     "create_task",
@@ -52,10 +56,12 @@ export function registerTaskTools(server: McpServer, ctx: McpAuthContext): void 
         from_completion: fromCompletion,
         until,
         deadline: z.string().optional().describe(DATE_HINT),
+        duration_minutes: z.number().int().min(1).max(1440).optional(),
         priority: z.number().int().min(1).max(4).optional().describe("1 is highest, 4 is none"),
         collection: z.string().optional().describe("Collection name or id"),
         parent: taskId.optional().describe("Parent task id. Omit collection when using a parent."),
         labels: z.array(z.string()).max(20).optional().describe("Existing label names or ids"),
+        fields: z.record(z.string(), fieldValue).optional().describe(FIELDS_HINT),
         type: z.enum(["task", "note", "event"]).optional(),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
@@ -63,7 +69,7 @@ export function registerTaskTools(server: McpServer, ctx: McpAuthContext): void 
     (args) =>
       runTool(async () => {
         const timeZone = await getUserTimezone(ctx.userId);
-        const input: CreateTaskInput = { title: args.title, description: args.notes, priority: args.priority, type: args.type };
+        const input: CreateTaskInput = { title: args.title, description: args.notes, priority: args.priority, type: args.type, durationMinutes: args.duration_minutes };
         if (!args.due && (args.from_completion !== undefined || args.until !== undefined)) {
           throw new ToolInputError('from_completion and until need a repeating due such as "every saturday".');
         }
@@ -84,7 +90,11 @@ export function registerTaskTools(server: McpServer, ctx: McpAuthContext): void 
         if (args.collection) input.collectionId = (await resolveCollection(ctx.userId, args.collection)).id;
         if (args.labels) input.labelIds = await resolveLabels(ctx.userId, args.labels);
 
-        return `Created ${await describeTask(ctx, await createTask(ctx.userId, input))}`;
+        const fieldChanges = args.fields
+          ? await resolveFieldChanges(ctx.userId, args.fields, { collectionId: await destinationCollectionId(ctx, input) })
+          : [];
+
+        return `Created ${await describeTask(ctx, await createTask(ctx.userId, input, fieldChanges))}`;
       }),
   );
 
@@ -92,7 +102,7 @@ export function registerTaskTools(server: McpServer, ctx: McpAuthContext): void 
     "update_task",
     {
       title: "Update task",
-      description: "Change a task's title, notes, due date, deadline, priority or labels. Pass null to clear due, deadline or notes. labels replaces the whole set. To change status, send it in a separate call with only id and status.",
+      description: "Change a task's title, notes, due date, deadline, priority, labels or custom fields. Pass null to clear due, deadline or notes. labels replaces the whole set. To change status, send it in a separate call with only id and status.",
       inputSchema: {
         id: taskId,
         status: z.string().nullable().optional().describe("Status name or id in the task’s collection. A completion status completes the task and its subtasks. Null clears only the status."),
@@ -104,6 +114,7 @@ export function registerTaskTools(server: McpServer, ctx: McpAuthContext): void 
         deadline: z.string().nullable().optional().describe(`${DATE_HINT} null clears it.`),
         priority: z.number().int().min(1).max(4).optional(),
         labels: z.array(z.string()).max(20).optional(),
+        fields: z.record(z.string(), fieldValue.nullable()).optional().describe(`${FIELDS_HINT} null clears a field; fields left out stay as they are.`),
         type: z.enum(["task", "note", "event"]).optional(),
         duration_minutes: z.number().int().min(1).max(1440).nullable().optional(),
       },
@@ -112,11 +123,11 @@ export function registerTaskTools(server: McpServer, ctx: McpAuthContext): void 
     (args) =>
       runTool(async () => {
         assertUuid(args.id, "task id");
-        const { id, status, ...fields } = args;
+        const { id, status, ...edits } = args;
         if (status === undefined) {
-          await setFields(ctx, id, fields);
+          await setFields(ctx, id, edits);
         } else {
-          if (Object.values(fields).some((value) => value !== undefined)) {
+          if (Object.values(edits).some((value) => value !== undefined)) {
             throw new ToolInputError("Send status in a separate update_task call with only id and status.");
           }
           await setStatus(ctx, id, status);

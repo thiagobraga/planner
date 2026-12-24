@@ -69,6 +69,8 @@ Show screenshots to the user as clickable markdown links to the files.
 
 Every evidence file goes on the PR with `gh --attach`; follow "PR evidence" in `CLAUDE.md`. A local path in the PR text is not evidence. Never commit evidence to the repo.
 
+Then finish the PR: see "Finish the PR" in `CLAUDE.md`. Verification ends when the PR is ready, not when the screenshot is attached.
+
 ## Cleanup
 
 ```bash

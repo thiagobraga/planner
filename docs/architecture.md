@@ -26,6 +26,7 @@ What each service, hook and store is for. File names are easy to list; this reco
 - `import/`: Markdown spec import (`importJobs.ts` runs background batches, state in Redis): dry-run preview, one-transaction apply with an `import_manifests` row, exact retry returns the earlier import, undo deletes only unchanged tasks.
 - `filterService.ts` and `filterEvaluator.ts`: saved filters over the Peggy DSL.
 - `statusService.ts`: task statuses (defaults, delete and shared checks in `status/`); `completionSync.ts` reconciles completion with the collection's completion status.
+- `customFieldService.ts` and `customField/`: custom fields, their values on tasks and safe links (`link.ts`). `task/attach.ts` adds labels and fields to every task the API returns; use it instead of reading either alone.
 - `emailService.ts`: Resend wrapper; prints reset links to the console when `RESEND_API_KEY` is unset.
 
 ### Other
@@ -45,6 +46,15 @@ What each service, hook and store is for. File names are easy to list; this reco
 - `hooks/shortcuts.ts`: pure chord-aware matcher. `hooks/keySequence.ts`: multi-key sequences (`wasd` toggles debug mode).
 - `stores/optimistic.ts`: `runOptimistic`, `applyOptimistic`, `revertOptimistic`: undoes only its own change, only on real failure, no timer.
 - `components/detail/`: task detail panel. `TaskDetailHost` reads `?task=<id>` and lazy-loads the Tiptap editor. `stores/taskDetailStore.ts` is the imperative bridge (open, close, focus return, unsaved-draft guard). `utils/detailOpen.ts` decides which clicks and keys open it.
+- `hooks/useNaturalInputDraft.ts`: draft of a task, new or being renamed, typed as text. `utils/naturalInputParser.ts` recognises the fields (one table of kinds, in order of precedence); `api/naturalInputCreate.ts` creates the task and holds the rule that typed values win over the place's defaults. `api/typedLabels.ts` and `api/typedCollection.ts` turn typed names into ids and create the ones that do not exist, before the task is saved. Started from an existing title, the draft recognises only what is typed during the edit.
+- `components/naturalInput/NaturalInputField.tsx`: the text field for a task, new or being renamed. It owns the draft, tints the recognised words (`NaturalInputHighlight`), shows them in the slot row (`NaturalInputChipRow`) and hands the submission to the surface around it, which saves it.
+- Where a new task is typed, each surface passes its place as defaults to `createTaskFromDraft`, and keeps the row only if the created task belongs there:
+  - `components/TaskAddInput.tsx`: the add line of lists and notebook columns. `components/board/BoardCardComposer.tsx`: the new card of card columns. `components/detail/DocumentTaskComposer.tsx`: a new subtask.
+  - `components/TaskTitleEditor.tsx`: the title of a row being edited. A row not saved yet goes to `onCreateRow`, an existing one to `onEditCommit`.
+  - `hooks/useListTaskCreate.ts` (Inbox and collection lists), `hooks/useDailyTaskCreate.ts` (Daily) and `components/board/CollectionBoard.tsx` create the task and settle its row.
+- Where an existing title is edited, `api/naturalInputUpdate.ts` saves it and the surface puts the row where the answer says:
+  - `hooks/useTitleEdit.ts`: `onEditCommit` of every list. The boards wrap it to show the row in the column it lands in (`components/board/CollectionBoard.tsx`, `hooks/useDailyColumns.ts`).
+  - `components/detail/DetailTitle.tsx`: the title in the detail panel. `TaskDetailPanel` saves it and refreshes the lists behind it.
 - `hooks/useDocumentDraft.ts`: 800ms debounced save on `baseRevision`; a 409 keeps the draft; remote updates never replace a dirty draft.
 
 ### State layers
