@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.50.0](https://github.com/thiagobraga/planner/compare/v0.49.0...v0.50.0) (2026-12-24)
+
+
+### Added
+
+* **cli:** add planner queue for heavy commands ([72a2ff3](https://github.com/thiagobraga/planner/commit/72a2ff365679f4d79bb4c67ee662a4f55941e6e6))
+* **cli:** add planner queue test ([4b1e0ae](https://github.com/thiagobraga/planner/commit/4b1e0ae6c4964e55f3f7ee3037fbd6f5bcf6ac3e))
+* **cli:** find a free worktree host with planner check host ([cca2502](https://github.com/thiagobraga/planner/commit/cca2502eedad8152c916bdf9354e1f6f1a1a66af))
+* **cli:** give each worktree a letter host ([c78b326](https://github.com/thiagobraga/planner/commit/c78b326b5a7387ffe9a70a58fc890590928bdaf9))
+
+
+### Fixed
+
+* **app:** keep daily rows when completing one right after loading fails ([bb79bdc](https://github.com/thiagobraga/planner/commit/bb79bdc27393252c3eaa38ee8223e7ca3113a3bb))
+* **app:** keep daily rows when completing one right after loading fails ([fa2d589](https://github.com/thiagobraga/planner/commit/fa2d589f5e8f5ed579b7e3d365930b75dcdb06b4))
+
 ## [0.49.0](https://github.com/thiagobraga/planner/compare/v0.48.0...v0.49.0) (2026-12-24)
 
 
