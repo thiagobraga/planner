@@ -83,3 +83,10 @@ describe("isSafeUrl", () => {
     "https://user@x.example", "https://@x.example", "https://x.example/a b", "https://x.example\\@evil.example", "https://x.example:99999/",
   ])("rejects %j", (url) => expect(isSafeUrl(url)).toBe(false));
 });
+
+it("links nowhere rather than to an address of unbounded size", () => {
+  const template = `https://example.com/${"{value}".repeat(289)}`;
+  expect(isLinkTemplate(template)).toBe(true);
+  expect(resolveFieldLink("\u4e2d".repeat(500), null, template).href).toBeNull();
+  expect(resolveFieldLink("\u4e2d".repeat(500), null, "https://example.com/{value}").href).toHaveLength(20 + 4500);
+});

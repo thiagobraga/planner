@@ -1,6 +1,8 @@
 import type { TaskFieldValue } from "../../contracts/customField.js";
 
 const PLACEHOLDER = "{value}";
+// Fits the longest template with the longest value once, encoded. A template that repeats the value could go far beyond.
+const MAX_HREF = 8192;
 // Scheme and host with no credentials, and whatever ends the host.
 const HTTP_HOST = /^https?:\/\/[^/?#\\\s@{}]+(?=[/?#]|$)/i;
 const HTTP_HOST_THEN_MORE = /^https?:\/\/[^/?#\\\s@{}]+[/?#]/i;
@@ -39,7 +41,8 @@ export function resolveFieldLink(
 ): Pick<TaskFieldValue, "href" | "display"> {
   if (url !== null) return { href: parseHttpUrl(url)?.href ?? null, display: value };
   if (template !== null) {
-    return { href: isLinkTemplate(template) ? parseHttpUrl(expand(template, value))?.href ?? null : null, display: value };
+    const href = isLinkTemplate(template) ? parseHttpUrl(expand(template, value))?.href : undefined;
+    return { href: href && href.length <= MAX_HREF ? href : null, display: value };
   }
   const own = parseHttpUrl(value);
   return own ? { href: own.href, display: own.host } : { href: null, display: value };

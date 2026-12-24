@@ -1,9 +1,8 @@
 import type { PoolClient } from "pg";
-import { v4 as uuidv4 } from "uuid";
 import type { CustomFieldRow, CustomFieldScope } from "../../types/customField.js";
 import type { Mutation } from "../../types/mutation.js";
 import { formatCustomField, isNameTaken, lockScope } from "./access.js";
-import { customFieldActivity, customFieldEvent, emitFieldChange } from "./events.js";
+import { customFieldActivity, emitFieldChange } from "./events.js";
 import { MAX_NAME } from "./validate.js";
 
 const MIN_COLLECTION_NAME = 24;
@@ -18,7 +17,7 @@ function nameWithCollection(name: string, collectionName: string, attempt: numbe
   return clip(name, MAX_NAME - [...suffix].length) + suffix;
 }
 
-async function freeName(client: PoolClient, scope: CustomFieldScope, name: string, collectionName: string): Promise<string> {
+export async function freeName(client: PoolClient, scope: CustomFieldScope, name: string, collectionName: string): Promise<string> {
   let candidate = name;
   for (let attempt = 1; await isNameTaken(client, scope, candidate); attempt++) {
     candidate = nameWithCollection(name, collectionName, attempt);
@@ -96,39 +95,5 @@ export async function keepFieldsUsedElsewhere(tx: Mutation, collectionIds: strin
       beforeData: { title: row.name, collectionId: row.collection_id },
     });
     await emitFieldChange(tx, ownerId, field, "updated");
-  }
-}
-
-/**
- * For an owner who is leaving, so cannot inherit: each collection whose tasks
- * still use a field of these collections gets its own copy, and the values move
- * to it. Call it once the collections' own tasks are deleted.
- */
-export async function handOverFieldsUsedElsewhere(tx: Mutation, collectionIds: string[], leavingUserId: string): Promise<void> {
-  const { rows } = await tx.client.query<CustomFieldRow & { collection_name: string; heir_id: string }>(
-    `SELECT DISTINCT f.*, c.name AS collection_name, t.collection_id AS heir_id
-     FROM custom_fields f
-     INNER JOIN collections c ON c.id = f.collection_id
-     INNER JOIN task_field_values v ON v.field_id = f.id
-     INNER JOIN tasks t ON t.id = v.task_id
-     WHERE f.collection_id = ANY($1::uuid[]) AND t.collection_id <> ALL($1::uuid[]) AND t.user_id <> $2
-     ORDER BY heir_id, f.name, f.id`,
-    [collectionIds, leavingUserId],
-  );
-  for (const row of rows) {
-    const heir: CustomFieldScope = { column: "collection_id", id: row.heir_id };
-    await lockScope(tx.client, heir);
-    const name = await freeName(tx.client, heir, row.name, row.collection_name);
-    const copy = await tx.client.query<CustomFieldRow>(
-      `INSERT INTO custom_fields (id, collection_id, name, icon, link_template) VALUES ($1, $2, $3, $4, $5) RETURNING *`,
-      [uuidv4(), row.heir_id, name, row.icon, row.link_template],
-    );
-    const field = formatCustomField(copy.rows[0]);
-    await tx.client.query(
-      `UPDATE task_field_values v SET field_id = $1 FROM tasks t
-       WHERE t.id = v.task_id AND v.field_id = $2 AND t.collection_id = $3`,
-      [field.id, row.id, row.heir_id],
-    );
-    tx.emit(customFieldEvent(leavingUserId, field, "created"));
   }
 }

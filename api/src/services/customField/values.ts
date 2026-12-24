@@ -98,10 +98,14 @@ export async function setTaskFields(taskId: string, userId: string, changes: Tas
   });
 }
 
+/** Locks the fields, so one being deleted right now is left out instead of failing the copy. */
 export async function copyTaskFields(client: PoolClient, fromTaskId: string, toTaskId: string): Promise<void> {
   await client.query(
     `INSERT INTO task_field_values (task_id, field_id, value, url)
-     SELECT $2, field_id, value, url FROM task_field_values WHERE task_id = $1`,
+     SELECT $2, v.field_id, v.value, v.url
+     FROM task_field_values v INNER JOIN custom_fields f ON f.id = v.field_id
+     WHERE v.task_id = $1
+     FOR KEY SHARE OF f`,
     [fromTaskId, toTaskId],
   );
 }

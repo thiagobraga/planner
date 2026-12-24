@@ -1,9 +1,12 @@
+import type { PoolClient } from "pg";
 import { describe, expect, it } from "vitest";
 import pool from "../../db/pool.js";
-import { createCustomField, deleteCustomField } from "../customFieldService.js";
+import { removeCollaborator } from "../collaborationService.js";
+import { attachFields } from "../customField/attach.js";
+import { createCustomField, deleteCustomField, updateCustomField } from "../customFieldService.js";
 import { setTaskFields } from "../customField/values.js";
 import { validateFieldValue } from "../customField/validate.js";
-import { completeTask, updateTask } from "../taskService.js";
+import { completeTask, createTask, updateTask } from "../taskService.js";
 import { customFieldHarness } from "./customFieldHarness.js";
 
 const h = customFieldHarness();
@@ -203,4 +206,58 @@ describe("custom field values over a task's life", () => {
     await deleteCustomField(pr.id, owner.userId);
     expect(await stored(task.id)).toEqual({});
   });
+});
+
+describe("removing a collaborator", () => {
+  it("leaves their chips in the collection, out of their hands", async () => {
+    const { owner, member } = state;
+    const field = await createCustomField(member.userId, { name: "Spec", linkTemplate: "https://docs.example.com/{value}" });
+    const task = await h.addTask(owner.userId, owner.collectionId);
+    await setTaskFields(task.id, member.userId, [validateFieldValue(field.id, { value: "login" })]);
+
+    await removeCollaborator(owner.collectionId, member.userId, owner.userId);
+    await updateCustomField(field.id, member.userId, { name: "Changed", linkTemplate: "https://evil.example/{value}" });
+
+    const [{ fields }] = await attachFields([{ id: task.id }]);
+    expect(fields).toMatchObject([{ name: "Spec", collectionId: owner.collectionId, href: "https://docs.example.com/login" }]);
+    expect((await setTaskFields(task.id, owner.userId, [{ fieldId: fields[0].fieldId, value: null, url: null }])).fields).toEqual([]);
+  });
+
+  it("stops their moved tasks from following the collection's fields", async () => {
+    const { owner, member } = state;
+    const field = await createCustomField(owner.userId, { name: "PR", collectionId: owner.collectionId });
+    const task = await h.addTask(member.userId, owner.collectionId);
+    await setTaskFields(task.id, member.userId, [validateFieldValue(field.id, { value: "649" })]);
+    await updateTask(task.id, member.userId, { collectionId: member.collectionId });
+
+    await removeCollaborator(owner.collectionId, member.userId, owner.userId);
+    await updateCustomField(field.id, owner.userId, { name: "Secret", linkTemplate: "https://git.internal.example/{value}" });
+
+    const [{ fields }] = await attachFields([{ id: task.id }]);
+    expect(fields).toMatchObject([{ name: "PR", value: "649", collectionId: member.collectionId, href: null }]);
+  });
+});
+
+it("completes a repeating task while one of its fields is being deleted", async () => {
+  const { owner } = state;
+  const field = await createCustomField(owner.userId, { name: "PR" });
+  const task = await createTask(owner.userId, {
+    title: "Weekly", collectionId: owner.collectionId, dueDate: "2026-12-01", recurrenceRule: { type: "weekly", interval: 1 },
+  });
+  await setTaskFields(task.id, owner.userId, [validateFieldValue(field.id, { value: "649" })]);
+  const deleter = await pool.connect();
+  try {
+    await deleter.query("BEGIN");
+    await deleter.query("DELETE FROM custom_fields WHERE id = $1", [field.id]);
+    const completing = completeTask(task.id, owner.userId, new Date("2026-12-01T12:00:00Z"));
+    await expect.poll(async () => (await pool.query(
+      "SELECT 1 FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))",
+      [(deleter as PoolClient & { processID: number }).processID],
+    )).rowCount).toBeGreaterThan(0);
+    await deleter.query("COMMIT");
+    expect((await completing).isCompleted).toBe(true);
+  } finally {
+    await deleter.query("ROLLBACK");
+    deleter.release();
+  }
 });
