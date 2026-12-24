@@ -99,7 +99,7 @@ describe("MCP task actions", () => {
     }
     for (const [tool, args] of [["get_collection", { collection: "Work" }], ["get_today", {}], ["filter_tasks", { query: "#Work" }]] as const) {
       const first = await h.ok(agent, tool, args);
-      expect(first, tool).toContain("offset: 100");
+      expect(first, tool).toContain("...and 5 more. Call again with offset: 100.");
       const second = await h.ok(agent, tool, { ...args, offset: 100 });
       expect(second.match(/Item \d{3}/g), tool).toHaveLength(5);
       expect(second, tool).not.toContain("offset: ");
