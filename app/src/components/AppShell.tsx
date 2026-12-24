@@ -6,6 +6,7 @@ import { useCheckboxStore } from '../stores/checkboxStore';
 import { Outlet, useNavigate, useLocation } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { TopBar } from './nav/TopBar';
+import { PullToRefresh } from './PullToRefresh';
 import { QuickAdd } from './QuickAdd';
 import { SearchOverlay } from './SearchOverlay';
 import { Button } from './ui/Button';
@@ -314,6 +315,7 @@ export function AppShell() {
                   ...(preferences?.showDots === false ? { backgroundImage: 'none' } : {}),
                 }}
               >
+                <PullToRefresh />
                 <div className="page-container mx-auto w-full max-w-page">
                   <Outlet />
                 </div>
