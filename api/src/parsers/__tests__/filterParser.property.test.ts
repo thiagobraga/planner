@@ -43,8 +43,8 @@ const arbExpr: fc.Arbitrary<FilterExpr> = fc.letrec((tie) => ({
 })).expr;
 
 describe('Property 2: Filter parser round-trip (Requirements 16.6, 16.7)', () => {
-  it('parse(print(e)) === e for arbitrary FilterExpr', () => {
-    fc.assert(
+  it('parse(print(e)) === e for arbitrary FilterExpr', async () => {
+    await fc.assert(
       fc.property(arbExpr, (expr) => {
         const printed = printFilter(expr);
         const parsed = parseFilter(printed);

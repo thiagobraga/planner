@@ -30,8 +30,8 @@ describe("resolveFieldLink", () => {
     expect(resolveFieldLink("alert(1)", null, "javascript:{value}").href).toBeNull();
   });
 
-  it("never lets a value leave the template's host", () => {
-    fc.assert(
+  it("never lets a value leave the template's host", async () => {
+    await fc.assert(
       fc.property(
         fc.string({ unit: "grapheme", minLength: 1, maxLength: 60 }),
         fc.constantFrom("https://host.example/{value}", "https://host.example?q={value}", "https://host.example#{value}", "https://host.example/a/{value}/b"),

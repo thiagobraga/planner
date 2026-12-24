@@ -21,8 +21,8 @@ const arbEntity = fc.record({
 const arbQuery = fc.string({ minLength: 2, maxLength: 20 });
 
 describe("Property 23: Search correctness (Requirements 17.1, 17.2, 17.3)", () => {
-  it("result contains exactly the entities whose text/description matches case-insensitively", () => {
-    fc.assert(
+  it("result contains exactly the entities whose text/description matches case-insensitively", async () => {
+    await fc.assert(
       fc.property(fc.array(arbEntity, { maxLength: 100 }), arbQuery, (entities, q) => {
         const result = applySearch(entities, q);
 
@@ -42,8 +42,8 @@ describe("Property 23: Search correctness (Requirements 17.1, 17.2, 17.3)", () =
     );
   });
 
-  it("result is ordered by updatedAt descending and capped at 50", () => {
-    fc.assert(
+  it("result is ordered by updatedAt descending and capped at 50", async () => {
+    await fc.assert(
       fc.property(fc.array(arbEntity, { maxLength: 100 }), arbQuery, (entities, q) => {
         const result = applySearch(entities, q);
         expect(result.length).toBeLessThanOrEqual(50);
@@ -55,8 +55,8 @@ describe("Property 23: Search correctness (Requirements 17.1, 17.2, 17.3)", () =
     );
   });
 
-  it("when match count > 50, returns top 50 by updatedAt desc (no excluded entity is newer than included)", () => {
-    fc.assert(
+  it("when match count > 50, returns top 50 by updatedAt desc (no excluded entity is newer than included)", async () => {
+    await fc.assert(
       fc.property(fc.array(arbEntity, { minLength: 51, maxLength: 200 }), (entities) => {
         // Ensure every entity matches by using a query present in all text values
         const q = "X";

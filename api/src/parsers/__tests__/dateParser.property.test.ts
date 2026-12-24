@@ -54,8 +54,8 @@ const arbRecurringDue: fc.Arbitrary<DueDate> = fc.tuple(arbRecurrence, fc.option
   });
 
 describe('date parser <-> printer round-trip (Property 1, Requirements 13.8/13.9)', () => {
-  it('absolute date with optional time: parse(print(d)) === d', () => {
-    fc.assert(
+  it('absolute date with optional time: parse(print(d)) === d', async () => {
+    await fc.assert(
       fc.property(arbAbsoluteDue, (due) => {
         const printed = printDueDate(due);
         const parsed = parseDueDate(printed);
@@ -67,8 +67,8 @@ describe('date parser <-> printer round-trip (Property 1, Requirements 13.8/13.9
     );
   });
 
-  it('recurrence with optional time: parse(print(d)).recurrence === d.recurrence', () => {
-    fc.assert(
+  it('recurrence with optional time: parse(print(d)).recurrence === d.recurrence', async () => {
+    await fc.assert(
       fc.property(arbRecurringDue, (due) => {
         const printed = printDueDate(due);
         const parsed = parseDueDate(printed, { now: new Date('2024-06-15T00:00:00Z') });

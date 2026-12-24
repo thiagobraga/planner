@@ -392,8 +392,8 @@ describe('projection invariants', () => {
     })
     .filter((habits) => habits.length > 0);
 
-  it('never loses, duplicates or splits a habit, whatever the drop', () => {
-    fc.assert(
+  it('never loses, duplicates or splits a habit, whatever the drop', async () => {
+    await fc.assert(
       fc.property(
         arbHabits,
         fc.integer({ min: 0, max: 20 }),

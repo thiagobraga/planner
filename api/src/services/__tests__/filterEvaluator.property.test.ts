@@ -55,8 +55,8 @@ function tagWithIndex(tasks: EvalTask[]): EvalTask[] {
 }
 
 describe('Property 22: Filter evaluation correctness (Requirements 16.8)', () => {
-  it('and: A & B == intersection of A and B', () => {
-    fc.assert(
+  it('and: A & B == intersection of A and B', async () => {
+    await fc.assert(
       fc.property(arbExpr, arbExpr, fc.array(arbTask, { maxLength: 20 }), (left, right, rawTasks) => {
         const tasks = tagWithIndex(rawTasks);
         const andIds = new Set(evaluateFilter({ type: 'and', left, right }, tasks, ctx).map(t => t.id));
@@ -69,8 +69,8 @@ describe('Property 22: Filter evaluation correctness (Requirements 16.8)', () =>
     );
   });
 
-  it('or: A | B == union of A and B', () => {
-    fc.assert(
+  it('or: A | B == union of A and B', async () => {
+    await fc.assert(
       fc.property(arbExpr, arbExpr, fc.array(arbTask, { maxLength: 20 }), (left, right, rawTasks) => {
         const tasks = tagWithIndex(rawTasks);
         const orIds = new Set(evaluateFilter({ type: 'or', left, right }, tasks, ctx).map(t => t.id));
@@ -83,8 +83,8 @@ describe('Property 22: Filter evaluation correctness (Requirements 16.8)', () =>
     );
   });
 
-  it('not: !A == complement of A relative to input tasks', () => {
-    fc.assert(
+  it('not: !A == complement of A relative to input tasks', async () => {
+    await fc.assert(
       fc.property(arbExpr, fc.array(arbTask, { maxLength: 20 }), (e, rawTasks) => {
         const tasks = tagWithIndex(rawTasks);
         const notIds = new Set(evaluateFilter({ type: 'not', expr: e }, tasks, ctx).map(t => t.id));
@@ -96,8 +96,8 @@ describe('Property 22: Filter evaluation correctness (Requirements 16.8)', () =>
     );
   });
 
-  it('result preserves input order and contains only input tasks', () => {
-    fc.assert(
+  it('result preserves input order and contains only input tasks', async () => {
+    await fc.assert(
       fc.property(arbExpr, fc.array(arbTask, { maxLength: 20 }), (e, rawTasks) => {
         const tasks = tagWithIndex(rawTasks);
         const result = evaluateFilter(e, tasks, ctx);
@@ -112,8 +112,8 @@ describe('Property 22: Filter evaluation correctness (Requirements 16.8)', () =>
     );
   });
 
-  it('double negation: !!A == A', () => {
-    fc.assert(
+  it('double negation: !!A == A', async () => {
+    await fc.assert(
       fc.property(arbExpr, fc.array(arbTask, { maxLength: 20 }), (e, rawTasks) => {
         const tasks = tagWithIndex(rawTasks);
         const direct = evaluateFilter(e, tasks, ctx).map(t => t.id);

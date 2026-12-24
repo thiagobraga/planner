@@ -53,8 +53,8 @@ function dateAsDays(date: string | Date): number {
 }
 
 describe('Property 3: Recurrence strict monotonicity (Requirements 14.2, 14.9)', () => {
-  it('next occurrence is strictly after the current due date for any valid rule', () => {
-    fc.assert(
+  it('next occurrence is strictly after the current due date for any valid rule', async () => {
+    await fc.assert(
       fc.property(arbValidDate, arbAnyRule, (date, rule) => {
         const due: DueDate = { date };
         const next = computeNextOccurrence(due, rule);
@@ -64,8 +64,8 @@ describe('Property 3: Recurrence strict monotonicity (Requirements 14.2, 14.9)',
     );
   });
 
-  it('iterating yields a strictly increasing sequence (10 steps)', () => {
-    fc.assert(
+  it('iterating yields a strictly increasing sequence (10 steps)', async () => {
+    await fc.assert(
       fc.property(arbValidDate, arbAnyRule, (date, rule) => {
         let current: DueDate = { date, recurrence: rule };
         let prev = dateAsDays(current.date);
@@ -82,8 +82,8 @@ describe('Property 3: Recurrence strict monotonicity (Requirements 14.2, 14.9)',
 });
 
 describe('Property 4: Recurrence weekday correctness (Requirements 14.4)', () => {
-  it('weekly with weekdays always lands on one of those weekdays', () => {
-    fc.assert(
+  it('weekly with weekdays always lands on one of those weekdays', async () => {
+    await fc.assert(
       fc.property(arbValidDate, fc.uniqueArray(arbWeekday, { minLength: 1, maxLength: 7 }), arbInterval, (date, weekdays, interval) => {
         const rule: RecurrenceRule = { type: 'weekly', interval, weekdays };
         const next = computeNextOccurrence({ date }, rule);
@@ -97,8 +97,8 @@ describe('Property 4: Recurrence weekday correctness (Requirements 14.4)', () =>
 });
 
 describe('Property 5: Recurrence N-day arithmetic (Requirements 14.5)', () => {
-  it('every N days advances exactly N days', () => {
-    fc.assert(
+  it('every N days advances exactly N days', async () => {
+    await fc.assert(
       fc.property(arbValidDate, arbInterval, (date, interval) => {
         const rule: RecurrenceRule = { type: 'daily', interval };
         const next = computeNextOccurrence({ date }, rule);
@@ -110,11 +110,11 @@ describe('Property 5: Recurrence N-day arithmetic (Requirements 14.5)', () => {
 });
 
 describe('Property 6: Recurrence time preservation (Requirements 14.6)', () => {
-  it('time component is preserved across any rule type', () => {
+  it('time component is preserved across any rule type', async () => {
     const arbTime = fc.tuple(fc.integer({ min: 0, max: 23 }), fc.integer({ min: 0, max: 59 }))
       .map(([h, m]) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
 
-    fc.assert(
+    await fc.assert(
       fc.property(arbValidDate, arbTime, arbAnyRule, (date, time, rule) => {
         const due: DueDate = { date, time };
         const next = computeNextOccurrence(due, rule);
@@ -130,8 +130,8 @@ describe('Property 5: Monthly recurrence edge cases (Requirements 14.5, 14.9)', 
     return new Date(year, month, 0).getDate();
   }
 
-  it('monthly targeting day 31 clamps to last day of target month', () => {
-    fc.assert(
+  it('monthly targeting day 31 clamps to last day of target month', async () => {
+    await fc.assert(
       fc.property(arbValidDate, arbInterval, (date, interval) => {
         const rule: RecurrenceRule = { type: 'monthly', interval, dayOfMonth: 31 };
         const next = computeNextOccurrence({ date }, rule);
@@ -143,8 +143,8 @@ describe('Property 5: Monthly recurrence edge cases (Requirements 14.5, 14.9)', 
     );
   });
 
-  it('monthly never produces a day exceeding the target month length', () => {
-    fc.assert(
+  it('monthly never produces a day exceeding the target month length', async () => {
+    await fc.assert(
       fc.property(
         arbValidDate,
         arbInterval,
