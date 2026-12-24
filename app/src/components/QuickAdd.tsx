@@ -28,6 +28,8 @@ export function QuickAdd({ isOpen, ...props }: QuickAddProps) {
 function QuickAddDialog({ onClose, onSubmit }: Omit<QuickAddProps, 'isOpen'>) {
   const { t } = useI18n();
   const [text, setText] = useState('');
+  const [hasFailed, setHasFailed] = useState(false);
+  const textRef = useRef('');
   const fieldRef = useRef<NaturalInputFieldHandle>(null);
   const isEmpty = !text.trim();
 
@@ -38,9 +40,21 @@ function QuickAddDialog({ onClose, onSubmit }: Omit<QuickAddProps, 'isOpen'>) {
     }
   };
 
-  const handleSubmit = (submission: NaturalInputSubmission) => {
-    onSubmit(...readPrefix(text, submission));
-    onClose();
+  const changeText = (next: string) => {
+    textRef.current = next;
+    setText(next);
+  };
+
+  const handleSubmit = async (submission: NaturalInputSubmission) => {
+    setHasFailed(false);
+    try {
+      await onSubmit(...readPrefix(text, submission));
+      // By now the next task may be half typed, or this dialog closed and another one open.
+      if (fieldRef.current && !textRef.current) onClose();
+    } catch (error) {
+      setHasFailed(true);
+      throw error;
+    }
   };
 
   const handleOverlayClick = (e: React.MouseEvent) => {
@@ -80,10 +94,12 @@ function QuickAddDialog({ onClose, onSubmit }: Omit<QuickAddProps, 'isOpen'>) {
             label={t('quickAdd.taskTitle')}
             placeholder={t('quickAdd.placeholder')}
             textClassName="text-[15px] leading-6 text-ink caret-ink"
-            onTextChange={setText}
+            onTextChange={changeText}
             onKeyDown={handleKeyDown}
             onSubmit={handleSubmit}
           />
+
+          {hasFailed && <p role="alert" className="m-0 mt-3 text-sm leading-6 text-danger-text">{t('board.addTaskFailed')}</p>}
 
           {/* Footer */}
           <div className="mt-3 flex justify-between items-center h-6">

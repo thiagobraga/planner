@@ -55,6 +55,23 @@ describe('AppShell quick add', () => {
       priority: 2,
       type: 'task',
     });
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('keeps the dialog open with the text when the task cannot be saved', async () => {
+    apiCreateTask.mockRejectedValueOnce(new Error('Unavailable'));
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+    const client = createTestQueryClient();
+    renderWithProviders(<AppShell />, client);
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+
+    fireEvent.keyDown(window, { key: 'q' });
+    const input = await screen.findByRole('textbox', { name: 'Task title' });
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    typeText(input, 'call anna @calls');
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(input).toHaveTextContent('call anna @calls');
   });
 });

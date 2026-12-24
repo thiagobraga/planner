@@ -37,7 +37,8 @@ export type QuickAddType = NonNullable<CreateTaskInput['type']>;
 export interface QuickAddProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (submission: NaturalInputSubmission, type: QuickAddType) => void;
+  /** The dialog closes once the task is saved, and gives the text back if the promise rejects. */
+  onSubmit: (submission: NaturalInputSubmission, type: QuickAddType) => Promise<unknown>;
 }
 
 export interface SearchResult {

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { typeText } from '../../test/editableText';
@@ -78,7 +78,7 @@ describe('QuickAdd', () => {
     fireEvent.click(addButton());
 
     expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ title: 'buy groceries', labelIds: [], newTagNames: [] }, 'task');
-    expect(onClose).toHaveBeenCalled();
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
   it('Enter submits every recognised field', async () => {
@@ -98,7 +98,49 @@ describe('QuickAdd', () => {
       },
       'task',
     );
-    expect(onClose).toHaveBeenCalled();
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  describe('while the task is being saved', () => {
+    let save = { succeed: () => {}, fail: () => {} };
+    beforeEach(() => {
+      onSubmit.mockImplementationOnce(() => new Promise<void>((succeed, reject) => {
+        save = { succeed, fail: () => reject(new Error('Unavailable')) };
+      }));
+    });
+
+    it('brings the text back with an error line when it fails', async () => {
+      await renderQuickAdd();
+      typeText(input(), 'buy seeds @Garden #errand tomorrow');
+      fireEvent.click(screen.getByRole('button', { name: 'Remove date' }));
+      fireEvent.keyDown(input(), { key: 'Enter' });
+      await act(async () => save.fail());
+
+      expect(input()).toHaveTextContent('buy seeds @Garden #errand tomorrow');
+      expect(screen.queryByRole('button', { name: 'Remove date' })).not.toBeInTheDocument();
+      expect(screen.getByRole('alert')).toHaveTextContent('Could not add task. Try again.');
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('stays open when the next task is half typed by then', async () => {
+      await renderQuickAdd();
+      typeText(input(), 'buy seeds');
+      fireEvent.keyDown(input(), { key: 'Enter' });
+      typeText(input(), 'buy pots');
+      await act(async () => save.succeed());
+
+      expect(onClose).not.toHaveBeenCalled();
+      expect(input()).toHaveTextContent('buy pots');
+    });
+
+    it('does not close a dialog opened again since', async () => {
+      const { unmount } = await renderQuickAdd();
+      typeText(input(), 'buy seeds');
+      fireEvent.keyDown(input(), { key: 'Enter' });
+      unmount();
+      await act(async () => save.succeed());
+      expect(onClose).not.toHaveBeenCalled();
+    });
   });
 
   it('always shows the slots, and fills them with what is recognised', async () => {
