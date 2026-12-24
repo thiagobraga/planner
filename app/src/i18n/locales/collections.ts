@@ -1,5 +1,6 @@
 export const collectionsEnglish = {
   'collections.sidebar': 'Collections sidebar',
+  'collections.toggleShortcut': 'Open or close collections',
   'collections.tree': 'Collection tree',
   'collections.details': 'Collection details',
   'collections.back': 'Back to collections',
@@ -21,6 +22,7 @@ export const collectionsEnglish = {
 
 export const collectionsPortuguese = {
   'collections.sidebar': 'Barra lateral de coleções',
+  'collections.toggleShortcut': 'Abrir ou fechar coleções',
   'collections.tree': 'Árvore de coleções',
   'collections.details': 'Detalhes da coleção',
   'collections.back': 'Voltar às coleções',

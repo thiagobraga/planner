@@ -30,6 +30,7 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
                 ['g d', t('shell.goDaily')],
                 ['g h', t('shell.goHabits')],
                 ['g s', t('shell.goSettings')],
+                ['g c', t('collections.toggleShortcut')],
                 ['v l', t('shell.viewList')],
                 ['v k', t('shell.viewColumns')],
                 ['v s', t('shell.viewStyle')],

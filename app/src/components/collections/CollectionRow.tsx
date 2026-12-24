@@ -112,7 +112,10 @@ export function CollectionRow({ node, depth, ...props }: CollectionRowProps) {
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => {
               if (e.key === 'Enter') props.onSaveRename(node);
-              if (e.key === 'Escape') props.onCancelRename();
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                props.onCancelRename();
+              }
             }}
             onBlur={() => props.onSaveRename(node)}
             className="collections-inline-input col-start-2 col-span-2 min-w-0 h-6 text-xs leading-6 text-ink bg-transparent border-0 border-b border-border-subtle px-0"
@@ -230,7 +233,10 @@ export function CollectionRow({ node, depth, ...props }: CollectionRowProps) {
             onChange={(e) => props.setEditingName(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') props.onSaveNewSub(node.id);
-              if (e.key === 'Escape') props.onCancelNewSub();
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                props.onCancelNewSub();
+              }
             }}
             onBlur={() => props.onSaveNewSub(node.id)}
             className="collections-inline-input col-start-2 min-w-0 w-full h-6 text-xs leading-6 text-ink bg-transparent border-0 border-b border-border-subtle px-0 placeholder:text-ink-light/45"

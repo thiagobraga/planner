@@ -92,6 +92,7 @@ export const DEFAULT_BINDINGS: Binding[] = [
   { keys: ['g', 'd'], context: 'global', action: 'navigate:daily' },
   { keys: ['g', 'h'], context: 'global', action: 'navigate:habits' },
   { keys: ['g', 's'], context: 'global', action: 'navigate:settings' },
+  { keys: ['g', 'c'], context: 'global', action: 'collections:toggle' },
   // View: the page that registered a handler (usePageShortcuts) decides what each one means.
   { keys: ['v', 'l'], context: 'global', action: 'view:layout:list' },
   { keys: ['v', 'k'], context: 'global', action: 'view:layout:columns' },

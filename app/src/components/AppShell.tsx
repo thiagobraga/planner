@@ -30,6 +30,7 @@ import { useScrollbarWidth } from '../hooks/useScrollbarWidth';
 import { useI18n } from '../i18n/I18nContext';
 import { useVersionCheck } from '../hooks/useVersionCheck';
 import { useTaskSelectionStore } from '../stores/taskSelectionStore';
+import { useCollectionsSidebarStore } from '../stores/collectionsSidebarStore';
 import { useDebugStore } from '../stores/debugStore';
 import { AgentNotice } from './AgentNotice';
 import { describeAgentChange } from '../utils/agentNotice';
@@ -186,11 +187,19 @@ export function AppShell() {
           setHelpOpen((v) => !v);
           break;
         case 'dialog:close': {
-          // The active overlay closes first; the detail panel and selection only when nothing else did.
-          const hasOtherOverlay = Boolean(document.querySelector('[role="dialog"]:not(.detail-panel), [role="menu"]'));
+          // The active overlay closes first, then the collections sidebar; the detail panel and
+          // selection only when nothing else did.
+          const hasOtherOverlay = Boolean(
+            document.querySelector('[role="dialog"]:not(.detail-panel, .collections-sidebar), [role="menu"]'),
+          );
           if (!consumed && !quickAddOpen && !searchOpen && !helpOpen && !hasOtherOverlay) {
-            useTaskSelectionStore.getState().clearSelection();
-            closeTaskDetails();
+            const sidebar = useCollectionsSidebarStore.getState();
+            if (sidebar.isOpen) {
+              sidebar.close({ restoreFocus: true });
+            } else {
+              useTaskSelectionStore.getState().clearSelection();
+              closeTaskDetails();
+            }
           }
           setQuickAddOpen(false);
           setSearchOpen(false);
@@ -208,6 +217,9 @@ export function AppShell() {
           break;
         case 'navigate:settings':
           navigate('/settings');
+          break;
+        case 'collections:toggle':
+          useCollectionsSidebarStore.getState().toggle();
           break;
         case 'view:fullWidth':
           toggleFullWidth();

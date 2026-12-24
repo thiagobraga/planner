@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   apiAddSavedColor,
@@ -10,6 +10,8 @@ import {
   fetchPreferences,
   fetchSavedColors,
 } from '../../../api/client';
+import { useTaskDetailStore } from '../../../stores/taskDetailStore';
+import { useTaskSelectionStore } from '../../../stores/taskSelectionStore';
 import {
   chooseRowAction,
   collections,
@@ -168,5 +170,97 @@ describe('collections sidebar', () => {
     expect(apiDeleteCollection).toHaveBeenCalledWith(HOME_ID);
     expect(sidebar).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/daily');
+  });
+});
+
+const press = (key: string) => fireEvent.keyDown(document.activeElement ?? document.body, { key });
+
+describe('collections sidebar keyboard', () => {
+  it('opens and closes with g c', async () => {
+    renderShell('/daily');
+    await findToggle();
+    press('g');
+    press('c');
+    expect(screen.getByRole('region', { name: 'Collection tree' })).toHaveFocus();
+    press('g');
+    press('c');
+    expect(querySidebar()).toBeNull();
+  });
+
+  it('lists g c with the other shortcuts', async () => {
+    renderShell('/daily');
+    await findToggle();
+    press('?');
+    const row = within(screen.getByRole('dialog', { name: 'Keyboard Shortcuts' })).getByRole('row', { name: /Open or close collections/ });
+    expect(row).toHaveTextContent(/g.*c/);
+  });
+
+  it('closes on Esc before task details and the selection, and returns focus to the button', async () => {
+    renderShell('/daily');
+    await openSidebar();
+    const closeDetails = vi.fn();
+    act(() => {
+      useTaskDetailStore.setState({ taskId: 'task-1', navigator: { open: vi.fn(), close: closeDetails } });
+      useTaskSelectionStore.getState().selectTask('task-1', false);
+    });
+
+    press('Escape');
+    expect(querySidebar()).toBeNull();
+    expect(await findToggle()).toHaveFocus();
+    expect(closeDetails).not.toHaveBeenCalled();
+    expect(useTaskSelectionStore.getState().selectedTaskIds.size).toBe(1);
+
+    press('Escape');
+    expect(closeDetails).toHaveBeenCalledOnce();
+    expect(useTaskSelectionStore.getState().selectedTaskIds.size).toBe(0);
+    act(() => useTaskDetailStore.setState({ taskId: null, origin: null }));
+  });
+
+  it('closes a menu, a color picker and a confirmation first', async () => {
+    renderShell('/daily');
+    const sidebar = await openSidebar();
+
+    fireEvent.contextMenu(within(sidebar).getByRole('link', { name: 'Home' }), { clientX: 100, clientY: 100 });
+    press('Escape');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(sidebar).toHaveFocus();
+
+    fireEvent.click(within(sidebar).getByRole('button', { name: 'Change color for Home' }));
+    press('Escape');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(sidebar).toHaveFocus();
+
+    chooseRowAction(sidebar, 'Home', 'Delete');
+    press('Escape');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(sidebar).toHaveFocus();
+
+    press('Escape');
+    expect(sidebar).not.toBeInTheDocument();
+    expect(apiDeleteCollection).not.toHaveBeenCalled();
+  });
+
+  it('drops a name being typed first', async () => {
+    renderShell('/daily');
+    const sidebar = await openSidebar();
+
+    startRename(sidebar, 'Home', 'House');
+    press('Escape');
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(sidebar).toHaveFocus();
+
+    chooseRowAction(sidebar, 'Home', 'Add sub-collection');
+    press('Escape');
+    expect(screen.queryByRole('textbox')).toBeNull();
+
+    fireEvent.click(within(sidebar).getByRole('button', { name: 'Add collection' }));
+    press('Escape');
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(sidebar).toBeInTheDocument();
+
+    press('Escape');
+    expect(sidebar).not.toBeInTheDocument();
+    expect(apiUpdateCollection).not.toHaveBeenCalled();
+    expect(apiCreateCollection).not.toHaveBeenCalled();
   });
 });

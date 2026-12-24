@@ -103,7 +103,10 @@ function OpenCollectionsSidebar() {
                 onChange={(e) => rowProps.setEditingName(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleSaveRoot();
-                  if (e.key === 'Escape') cancelEditing();
+                  if (e.key === 'Escape') {
+                    e.preventDefault();
+                    cancelEditing();
+                  }
                 }}
                 onBlur={handleSaveRoot}
                 className="collections-inline-input col-start-2 min-w-0 w-full h-6 text-sm leading-6 text-ink bg-transparent border-0 border-b border-border-subtle px-0 placeholder:text-ink-light/45"
