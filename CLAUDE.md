@@ -68,7 +68,6 @@ Boundaries:
 
 ## Conventions
 
-- TypeScript strict; no `any` without justification.
 - Shared types go in `app/src/types/` or `api/src/types/`; a type used by one module may stay with it.
 - Wire types (API request/response shapes) go in `api/src/contracts` and `app/src/contracts`: byte-identical, type-only; edit both, verify with `infra/scripts/ci/check-contracts.sh`.
 - Comments only when they add what the code cannot say: a non-obvious why, an external constraint, or a complex block. Never narrate the code, keep commented-out code, or write notes that go stale when the code changes. If code needs a comment to be understood, rename or restructure it first. Fix lint and type errors instead of suppressing them.
