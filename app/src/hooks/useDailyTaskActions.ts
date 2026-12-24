@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type Dispatch,
@@ -45,7 +46,9 @@ export function useDailyTaskActions(opts: {
   const [indentError, setIndentError] = useState(false);
 
   const sectionsRef = useRef(sections);
-  useEffect(() => {
+  // Before paint: a click on a row that just appeared must see that row, or undoing a
+  // failed change restores the list from before it.
+  useLayoutEffect(() => {
     sectionsRef.current = sections;
   }, [sections]);
 
