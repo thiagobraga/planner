@@ -80,10 +80,13 @@ export async function describeCollectionDeletion(collectionId: string, userId: s
      SELECT (SELECT COUNT(*) - 1 FROM subtree)::int AS subcollections,
             (SELECT COUNT(*) FROM tasks WHERE collection_id IN (SELECT id FROM subtree))::int AS tasks,
             (SELECT COUNT(*) FROM sections WHERE collection_id IN (SELECT id FROM subtree))::int AS sections,
-            (SELECT COUNT(*) FROM collaborators WHERE collection_id IN (SELECT id FROM subtree))::int AS collaborators`,
+            (SELECT COUNT(*) FROM collaborators WHERE collection_id IN (SELECT id FROM subtree))::int AS collaborators,
+            (SELECT COUNT(*) FROM custom_fields f WHERE f.collection_id IN (SELECT id FROM subtree) AND NOT EXISTS (
+               SELECT 1 FROM task_field_values v INNER JOIN tasks t ON t.id = v.task_id
+               WHERE v.field_id = f.id AND t.collection_id NOT IN (SELECT id FROM subtree)))::int AS "customFields"`,
     [collectionId],
   );
-  const counts = result.rows[0] as { subcollections: number; tasks: number; sections: number; collaborators: number };
+  const counts = result.rows[0] as { subcollections: number; tasks: number; sections: number; collaborators: number; customFields: number };
   return { name: collection.name, ...counts };
 }
 
