@@ -1,4 +1,5 @@
-import type { Dispatch, KeyboardEvent, RefObject, SetStateAction } from 'react';
+import type { KeyboardEventHandler, RefObject } from 'react';
+import type { NaturalInputSubmission } from './naturalInput';
 import type { StoreSection, Task, TaskListCallbacks, TaskListProps } from './task';
 
 export interface FlatCollection {
@@ -129,15 +130,9 @@ export interface CollectionTaskListProps {
   taskListProps: TaskListCallbacks & Pick<TaskListProps, 'activeDragId' | 'editingId' | 'completedLast'>;
   onTaskToggle: (taskId: string) => void;
   topLevelGroup: SectionGroup;
-  input: {
-    input: string;
-    setInput: (value: string) => void;
-    sectionTaskInput: Record<string, string>;
-    setSectionTaskInput: Dispatch<SetStateAction<Record<string, string>>>;
-    handleAddAtEnd: (text: string) => void;
-    handleAddSectionTask: (sectionId: string, text: string) => void;
-    handleAddNoteKeyDown: (event: KeyboardEvent<HTMLDivElement>) => boolean;
-  };
+  onAdd: (submission: NaturalInputSubmission, sectionId?: string) => Promise<void>;
+  /** Keys of the field at the end of the list. */
+  onAddKeyDown: KeyboardEventHandler<HTMLDivElement>;
   sections: {
     sectionGroups: SectionGroup[];
     editingSectionId: string | null;

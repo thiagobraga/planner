@@ -7,7 +7,8 @@ import { dailyView } from '../../test/dailyFixtures';
 import { queriesSettled } from '../../test/render';
 import { typeText } from '../../test/editableText';
 import { I18nProvider } from '../../i18n/I18nContext';
-import { apiCreateTask, fetchDaily, fetchPreferences, fetchCollections } from '../../api/client';
+import { fetchDaily, fetchPreferences, fetchCollections } from '../../api/client';
+import { apiCreateTask } from '../../api/tasks';
 import type { ApiTask, Preferences, ApiCollection } from '../../types/api';
 
 const mockFetchDaily = vi.mocked(fetchDaily);
@@ -41,12 +42,16 @@ const basePreferences: Preferences = {
   showNotes: true,
 };
 
+vi.mock('../../api/tasks', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../api/tasks')>()),
+  apiCreateTask: vi.fn(),
+}));
+
 vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
   fetchDaily: vi.fn(),
   fetchPreferences: vi.fn(),
   fetchCollections: vi.fn(),
-  apiCreateTask: vi.fn(),
   apiToggleTask: vi.fn(),
   apiUpdateTask: vi.fn(),
   apiDeleteTask: vi.fn(),
@@ -213,7 +218,9 @@ describe('DailyPage', () => {
     typeText(input, 'Water plants');
     fireEvent.blur(input);
 
-    expect(mockApiCreateTask).toHaveBeenCalledWith(expect.objectContaining({ title: 'Water plants', type: 'task', dueDate: todayKey }));
+    await waitFor(() =>
+      expect(mockApiCreateTask).toHaveBeenCalledWith(expect.objectContaining({ title: 'Water plants', type: 'task', dueDate: todayKey })),
+    );
     expect(input).toBeEmptyDOMElement();
   });
 

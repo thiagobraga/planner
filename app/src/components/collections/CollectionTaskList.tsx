@@ -2,16 +2,13 @@ import { Fragment } from 'react';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { TaskList } from '../TaskList';
 import { SectionHeader } from '../SectionHeader';
-import { PlaceholderBullet } from '../ui/PlaceholderBullet';
-import { EditableText } from '../ui/EditableText';
+import { TaskAddInput } from '../TaskAddInput';
 import { InlineNameInput } from '../ui/InlineNameInput';
 import { useI18n } from '../../i18n/I18nContext';
 import type { CollectionTaskListProps } from '../../types/collections';
 
 export function CollectionTaskList({
-  collectionId, inputRef, taskListProps, onTaskToggle, topLevelGroup,
-  input: { input, setInput, sectionTaskInput, setSectionTaskInput,
-    handleAddAtEnd, handleAddSectionTask, handleAddNoteKeyDown },
+  collectionId, inputRef, taskListProps, onTaskToggle, topLevelGroup, onAdd, onAddKeyDown,
   sections: { sectionGroups, editingSectionId, addingSection, setEditingSectionId,
     handleAddSection, handleDeleteSection, handleCommitSectionName,
     handleCancelSectionEdit, handleSectionRightClick },
@@ -28,21 +25,7 @@ export function CollectionTaskList({
         {...taskListProps}
       />
 
-      <div className="flex items-start min-h-6">
-        <PlaceholderBullet />
-        <EditableText
-          ref={inputRef}
-          value={input}
-          onValueChange={setInput}
-          onEnter={handleAddAtEnd}
-          onBlur={() => handleAddAtEnd(input)}
-          onKeyDown={handleAddNoteKeyDown}
-          placeholder={t('common.addTask')}
-          aria-label={t('common.addTask')}
-          className="task-input task-add-input flex-1 text-sm leading-6 text-ink bg-transparent border-none outline-none p-0"
-          spellCheck={false}
-        />
-      </div>
+      <TaskAddInput inputRef={inputRef} onCreate={onAdd} onKeyDown={onAddKeyDown} />
 
       <SortableContext
         items={sectionGroups.map((group) => group.section!.id)}
@@ -69,23 +52,7 @@ export function CollectionTaskList({
               onTaskToggle={onTaskToggle}
               {...taskListProps}
             />
-            <div className="flex items-start min-h-6">
-              <PlaceholderBullet />
-              <EditableText
-                value={sectionTaskInput[group.section!.id] ?? ''}
-                onValueChange={(text) =>
-                  setSectionTaskInput((prev) => ({ ...prev, [group.section!.id]: text }))
-                }
-                onEnter={(text) => handleAddSectionTask(group.section!.id, text)}
-                onBlur={() =>
-                  handleAddSectionTask(group.section!.id, sectionTaskInput[group.section!.id] ?? '')
-                }
-                placeholder={t('common.addTask')}
-                aria-label={t('common.addTask')}
-                className="task-input task-add-input flex-1 text-sm leading-6 text-ink bg-transparent border-none outline-none p-0"
-                spellCheck={false}
-              />
-            </div>
+            <TaskAddInput onCreate={(submission) => onAdd(submission, group.section!.id)} />
           </Fragment>
         ))}
       </SortableContext>

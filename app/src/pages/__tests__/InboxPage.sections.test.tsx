@@ -11,7 +11,6 @@ import { sampleTasks } from '../../test/render';
 import { renderPage, createInboxHarness, inboxBeforeEach } from './helpers/inboxHarness';
 import {
   fetchInboxTasks,
-  apiCreateTask,
   apiUpdateTask,
   apiMoveTaskToCollection,
   apiToggleTask,
@@ -23,6 +22,7 @@ import {
   fetchPreferences,
   fetchCollections,
 } from '../../api/client';
+import { apiCreateTask } from '../../api/tasks';
 import { TaskList } from '../../components/TaskList';
 import { useSync } from '../../hooks/useSync';
 import { useTaskDrag } from '../../hooks/useTaskDrag';
@@ -45,10 +45,14 @@ const mockUseSync = vi.mocked(useSync);
 const mockUseTaskDrag = vi.mocked(useTaskDrag);
 const mockUseSectionDrag = vi.mocked(useSectionDrag);
 
+vi.mock('../../api/tasks', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../api/tasks')>()),
+  apiCreateTask: vi.fn(),
+}));
+
 vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
   fetchInboxTasks: vi.fn(),
-  apiCreateTask: vi.fn(),
   apiUpdateTask: vi.fn(),
   apiMoveTaskToCollection: vi.fn(),
   apiToggleTask: vi.fn(),

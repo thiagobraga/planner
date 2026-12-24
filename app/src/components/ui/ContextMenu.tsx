@@ -10,6 +10,7 @@ import type {
 } from '../../types/contextMenu';
 import { useOutsidePress } from '../../hooks/useOutsidePress';
 import { useExclusiveMenu } from '../../hooks/useExclusiveMenu';
+import { useSubmenuAim } from '../../hooks/useSubmenuAim';
 import { ContextMenuInlinePanel } from './ContextMenuInlinePanel';
 
 function opensChild(item: ContextMenuItem): boolean {
@@ -155,6 +156,16 @@ function MenuPanel({
     }
   }, [openSubmenuIndex]);
 
+  const aim = useSubmenuAim({
+    panelRef,
+    openIndex: openSubmenuIndex,
+    onSwitch: (index) => {
+      setHighlightedIndex(index);
+      const path = opensChild(items[index]) ? [index] : [];
+      setActivePath((prev) => [...prev.slice(0, level), ...path]);
+    },
+  });
+
   const handleKeyDown = (e: KeyboardEvent) => {
     if (!isActivePanel) return;
 
@@ -215,6 +226,7 @@ function MenuPanel({
         ref={panelRef}
         tabIndex={-1}
         onKeyDown={handleKeyDown}
+        onMouseLeave={aim.leavePanel}
         className={`ui-context-menu-panel fixed z-50 min-w-45 rounded-md border border-border bg-(--planner-overlay-bg,var(--color-cream)) py-1 shadow-medium pointer-events-auto ${
           isRoot ? '' : 'max-h-[min(336px,calc((100dvh_-_16px)*0.8))] overflow-y-auto overscroll-contain'
         }`}
@@ -292,18 +304,9 @@ function MenuPanel({
                   onClose();
                 }
               }}
-              onMouseEnter={() => {
-                if (!item.disabled) {
-                  setHighlightedIndex(index);
-                  // When hovering an item with a submenu, open it automatically (optional UX choice)
-                  if (opensChild(item)) {
-                     setActivePath([...activePath.slice(0, level), index]);
-                  } else {
-                     // If hovering a normal item, close any open sibling submenus
-                     setActivePath(activePath.slice(0, level));
-                  }
-                }
-              }}
+              onMouseEnter={item.disabled ? undefined : (e) => aim.enterItem(index, e)}
+              onMouseMove={item.disabled ? undefined : (e) => aim.moveOverItem(index, e)}
+              onMouseLeave={aim.leaveItem}
             >
               <div className="ui-context-menu-item-content flex min-w-0 items-center gap-2" style={item.depth ? { paddingLeft: item.depth * 12 } : undefined}>
                 {hasIcons && (
@@ -332,6 +335,7 @@ function MenuPanel({
       {/* Recursively render submenu if active */}
       {hasSubmenu && (
         <SubMenuWrapper
+          key={openSubmenuIndex}
           parentItem={activeItem}
           parentRef={panelRef}
           itemIndex={openSubmenuIndex}

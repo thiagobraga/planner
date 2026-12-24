@@ -39,6 +39,7 @@ vi.mock('../../api/client', () => ({
   request: (path: string, init?: RequestInit) => mockRequest(path, init),
 }));
 
+import { queryClient } from '../../api/queryClient';
 import { useOfflineQueueReplay } from '../useOfflineQueueReplay';
 
 function getConnectHandler(): (() => Promise<void> | void) | undefined {
@@ -197,6 +198,18 @@ describe('useOfflineQueueReplay', () => {
     expect(mockRequest).toHaveBeenNthCalledWith(2, '/tasks/server-id-2', { method: 'DELETE' });
     expect(mockRemapQueuedId).toHaveBeenCalledWith(clientId, 'server-id-2');
     expect(queuedMutations).toHaveLength(0);
+  });
+
+  it.each(['collections', 'labels'])('asks again for the %s, which still hold the id minted offline', async (list) => {
+    queryClient.setQueryData([list], [{ id: 'client-id' }]);
+    queuedMutations = [makeMutation({ path: `/${list}`, clientEntityId: 'client-id' })];
+    mockRequest.mockImplementationOnce(async () => ({ id: 'server-id' }));
+
+    renderHook(() => useOfflineQueueReplay(TEST_USER));
+    await getConnectHandler()?.();
+
+    expect(queryClient.getQueryState([list])?.isInvalidated).toBe(true);
+    queryClient.clear();
   });
 
   it('does not remap when the create response id matches the client-minted id already', async () => {

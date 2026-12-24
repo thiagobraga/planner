@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import type { Task } from './task';
+import type { NaturalInputSubmission } from './naturalInput';
+import type { CreateTaskInput, Task } from './task';
 import type { WeekStart } from './utils';
 
 export interface AuthShellProps {
@@ -18,15 +19,13 @@ export interface ConfirmModalProps {
   onCancel: () => void;
 }
 
+export type QuickAddType = NonNullable<CreateTaskInput['type']>;
+
 export interface QuickAddProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (
-    title: string,
-    dueDate?: string,
-    recurrenceRule?: object | null,
-    type?: 'task' | 'note' | 'event',
-  ) => void;
+  /** The dialog closes once the task is saved, and gives the text back if the promise rejects. */
+  onSubmit: (submission: NaturalInputSubmission, type: QuickAddType) => Promise<unknown>;
 }
 
 export interface SearchResult {

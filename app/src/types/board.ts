@@ -4,6 +4,7 @@ import type { BoardGroupBy } from './drag';
 import type { TaskListCallbacks } from './task';
 import type { LeafProgress } from './detail';
 import type { ColumnLimits } from './columns';
+import type { NaturalInputSubmission } from './naturalInput';
 
 /** Presentation is local to a page; `kanban` remains the legacy card-board value. */
 export type BoardViewMode = 'list' | 'kanban-list' | 'kanban' | 'calendar';
@@ -41,7 +42,7 @@ export interface BoardViewProps {
   onLoadMore?: (columnId: string) => void;
   statuses?: ApiStatus[];
   onUpdateStatusRoute?: (statusId: string, patch: Partial<Pick<ApiStatus, 'nextStatusMode' | 'nextStatusId' | 'acceptStatusId' | 'rejectStatusId'>>) => void;
-  onCreateTask?: (title: string, column: BoardColumn) => Promise<void>;
+  onCreateTask?: (submission: NaturalInputSubmission, column: BoardColumn) => Promise<void>;
   presentation?: Exclude<BoardViewMode, 'list' | 'calendar'>;
   taskListProps?: TaskListCallbacks & { editingId?: string; activeDragId?: string | null };
 }
@@ -111,7 +112,7 @@ export interface BoardColumnProps {
   onLoadMore?: (columnId: string) => void;
   statuses?: ApiStatus[];
   onUpdateStatusRoute?: (statusId: string, patch: Partial<Pick<ApiStatus, 'nextStatusMode' | 'nextStatusId' | 'acceptStatusId' | 'rejectStatusId'>>) => void;
-  onCreate?: (title: string, column: BoardColumn) => Promise<void>;
+  onCreate?: (submission: NaturalInputSubmission, column: BoardColumn) => Promise<void>;
   presentation?: 'kanban-list' | 'kanban';
   taskListProps?: TaskListCallbacks & { editingId?: string; activeDragId?: string | null };
 }

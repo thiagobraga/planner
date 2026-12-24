@@ -43,13 +43,6 @@ export interface MonthDay {
   future: boolean;
 }
 
-export interface ParsedDate {
-  text: string;
-  preview: string;
-  isoDate: string;
-  recurrenceRule?: object | null;
-}
-
 export type FontOption = 'lora' | 'playpen' | 'hubballi';
 
 export type QueuedMutationMethod = 'POST' | 'PATCH' | 'PUT' | 'DELETE';

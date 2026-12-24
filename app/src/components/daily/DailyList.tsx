@@ -1,15 +1,12 @@
 import { ArrowUpDown } from 'lucide-react';
+import { TaskAddInput } from '../TaskAddInput';
 import { TaskList } from '../TaskList';
 import { Button } from '../ui/Button';
-import { PlaceholderBullet } from '../ui/PlaceholderBullet';
-import { EditableText } from '../ui/EditableText';
-import { blurOnEscape } from '../../utils/editableText';
 import { useI18n } from '../../i18n/I18nContext';
 import type { DailyListProps, DaySection } from '../../types/daily';
 
 const HEADING_STYLE = { lineHeight: 'var(--task-line-height, 24px)' };
 const HEADING_CLASS = 'text-[11px] tracking-[0.08em] uppercase text-ink-light h-6 m-0 font-semibold';
-const ADD_INPUT_CLASS = 'task-input task-add-input flex-1 text-[14px] leading-6 text-ink bg-transparent border-none outline-none p-0';
 
 export function DailyList({
   pastSections,
@@ -19,13 +16,8 @@ export function DailyList({
   isPreview,
   todaySectionRef,
   inputRef,
-  input,
-  onInputChange,
-  onAddToday,
+  onAdd,
   onAddTodayKeyDown,
-  futureInputs,
-  onFutureInputChange,
-  onAddFuture,
   onTaskToggle,
   onReorganize,
   taskListProps,
@@ -65,21 +57,11 @@ export function DailyList({
             />
 
             {isToday && (
-              <div className="flex items-start min-h-6">
-                <PlaceholderBullet />
-                <EditableText
-                  ref={inputRef}
-                  value={input}
-                  onValueChange={onInputChange}
-                  onEnter={onAddToday}
-                  onBlur={() => onAddToday(input)}
-                  onKeyDown={onAddTodayKeyDown}
-                  placeholder={t('common.addTask')}
-                  aria-label={t('common.addTask')}
-                  className={ADD_INPUT_CLASS}
-                  spellCheck={false}
-                />
-              </div>
+              <TaskAddInput
+                inputRef={inputRef}
+                onCreate={(submission) => onAdd(section.key, submission)}
+                onKeyDown={onAddTodayKeyDown}
+              />
             )}
           </div>
         );
@@ -101,22 +83,7 @@ export function DailyList({
         {...taskListProps}
       />
 
-      {!isPreview && (
-        <div className="flex items-start min-h-6">
-          <PlaceholderBullet />
-          <EditableText
-            value={futureInputs[section.key] ?? ''}
-            onValueChange={(text) => onFutureInputChange(section.key, text)}
-            onEnter={(text) => onAddFuture(section.key, text)}
-            onBlur={() => onAddFuture(section.key, futureInputs[section.key] ?? '')}
-            onKeyDown={blurOnEscape}
-            placeholder={t('common.addTask')}
-            aria-label={t('common.addTask')}
-            className={ADD_INPUT_CLASS}
-            spellCheck={false}
-          />
-        </div>
-      )}
+      {!isPreview && <TaskAddInput onCreate={(submission) => onAdd(section.key, submission)} />}
     </div>
   );
 

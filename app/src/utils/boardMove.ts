@@ -18,7 +18,7 @@ function sameGroupValue(a: string | number | null, b: string | number | null): b
   return a === b || (a === null && b === null);
 }
 
-function getGroupValue(task: ApiTask, groupBy: BoardGroupBy): string | number | null {
+export function getGroupValue(task: Pick<ApiTask, 'statusId' | 'priority' | 'sectionId'>, groupBy: BoardGroupBy): string | number | null {
   if (groupBy === 'status') return task.statusId ?? null;
   if (groupBy === 'priority') return task.priority;
   return task.sectionId ?? null;
