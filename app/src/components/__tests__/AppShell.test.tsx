@@ -6,6 +6,7 @@ import { useTaskDetailStore } from '../../stores/taskDetailStore';
 import { useTaskSelectionStore } from '../../stores/taskSelectionStore';
 import { QuickAdd } from '../QuickAdd';
 import { createTaskFromDraft } from '../../api/naturalInputCreate';
+import type { ApiTask } from '../../types/api';
 import type { NaturalInputSubmission } from '../../types/naturalInput';
 import { updateDocumentThemeColor } from '../../utils/theme';
 import { useSync } from '../../hooks/useSync';
@@ -124,7 +125,8 @@ describe('AppShell', () => {
     vi.clearAllMocks();
     mockUseQuery.mockReturnValue({ data: defaultPreferences });
     vi.mocked(useLocation).mockReturnValue({ pathname: '/daily' } as ReturnType<typeof useLocation>);
-    vi.mocked(createTaskFromDraft).mockResolvedValue({} as Awaited<ReturnType<typeof createTaskFromDraft>>);
+    vi.mocked(createTaskFromDraft).mockImplementation(async ({ collectionId, newCollectionName }, place) =>
+      ({ collectionId: collectionId ?? newCollectionName ?? place?.collectionId }) as ApiTask);
   });
 
   describe('quick add', () => {
@@ -148,6 +150,11 @@ describe('AppShell', () => {
     it('refreshes the typed collection instead when there is one', async () => {
       await quickAdd('/collection/collection-1', { ...submission, collectionId: 'collection-2' });
       expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['collection', 'collection-2'] });
+    });
+
+    it('refreshes a typed collection that was created for the task', async () => {
+      await quickAdd('/collection/collection-1', { ...submission, newCollectionName: 'garden' });
+      expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['collection', 'garden'] });
     });
 
     it('keeps quick tasks in the inbox outside a collection', async () => {

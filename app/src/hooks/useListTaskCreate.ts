@@ -25,8 +25,8 @@ export function useListTaskCreate({ collectionId, tasks, setTasks, setEditingId,
     async (rowId: string, submission: NaturalInputSubmission, place: TaskPlaceDefaults) => {
       try {
         const created = await createTaskFromDraft(submission, { collectionId, priority: 4, ...place });
-        // Another collection can only be typed once the collections, the Inbox among them, are known.
-        const isHere = !collectionId || created.collectionId === collectionId;
+        // Before the Inbox is known, only a new collection can be typed.
+        const isHere = collectionId ? created.collectionId === collectionId : !submission.newCollectionName;
         setTasks((prev) => settleRow(prev, rowId, isHere ? apiToTask(created) : undefined));
         // Its own list can be open in the pane beside this one.
         if (!isHere) void qc.invalidateQueries({ queryKey: ['collection', created.collectionId] });

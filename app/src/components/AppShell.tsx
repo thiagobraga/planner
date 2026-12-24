@@ -268,11 +268,10 @@ export function AppShell() {
 
   const handleQuickAdd: QuickAddProps['onSubmit'] = (submission, type) => {
     const openCollectionId = /^\/collection\/([^/]+)$/.exec(location.pathname)?.[1];
-    const collectionId = submission.collectionId ?? openCollectionId;
     if (import.meta.env.DEV) console.log('Quick add:', { ...submission, type });
     createTaskFromDraft(submission, { type, collectionId: openCollectionId })
       .then((created) => {
-        if (collectionId) qc.invalidateQueries({ queryKey: ['collection', collectionId] });
+        if (created.collectionId) qc.invalidateQueries({ queryKey: ['collection', created.collectionId] });
         qc.invalidateQueries({ queryKey: ['today'] });
         qc.invalidateQueries({ queryKey: ['upcoming'] });
         qc.invalidateQueries({ queryKey: ['inbox'] });

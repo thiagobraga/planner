@@ -6,7 +6,7 @@ import { queryClient } from './queryClient';
 import { shareCalls } from './shareCalls';
 import { ApiError } from './transport';
 
-const COLLECTIONS = { queryKey: ['collections'], queryFn: fetchCollections };
+const COLLECTIONS_KEY = ['collections'];
 
 function findByName(collections: ApiCollection[], typedName: string): ApiCollection | undefined {
   const key = collectionNameKey(typedName);
@@ -14,20 +14,24 @@ function findByName(collections: ApiCollection[], typedName: string): ApiCollect
 }
 
 const findOrCreate = shareCalls(async (typedName: string): Promise<ApiCollection> => {
-  const known = await queryClient.ensureQueryData(COLLECTIONS);
+  const known = queryClient.getQueryData<ApiCollection[]>(COLLECTIONS_KEY) ?? (await fetchCollections());
   const existing = findByName(known, typedName);
   if (existing) return existing;
 
   try {
     const color = PALETTE_COLORS[known.length % PALETTE_COLORS.length];
     const created = await apiCreateCollection({ name: typedName, color, parentId: null });
-    queryClient.setQueryData<ApiCollection[]>(COLLECTIONS.queryKey, (current = known) => [...current, created]);
+    // A list still on its way was read before this one existed.
+    await queryClient.cancelQueries({ queryKey: COLLECTIONS_KEY });
+    queryClient.setQueryData<ApiCollection[]>(COLLECTIONS_KEY, (current = known) => [...current, created]);
     return created;
   } catch (err) {
     // A taken name is a 400: the list was stale.
     if (!(err instanceof ApiError) || err.status !== 400) throw err;
-    const taken = findByName(await queryClient.fetchQuery({ ...COLLECTIONS, staleTime: 0 }), typedName);
+    const current = await fetchCollections();
+    const taken = findByName(current, typedName);
     if (!taken) throw err;
+    queryClient.setQueryData(COLLECTIONS_KEY, current);
     return taken;
   }
 }, collectionNameKey);

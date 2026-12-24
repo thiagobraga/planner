@@ -58,6 +58,20 @@ describe('typedCollectionId', () => {
     expect(cachedNames()).toEqual(['Work', 'Saúde', 'Garden']);
   });
 
+  it('keeps the created one when a list read before it arrives late', async () => {
+    const answers: (() => void)[] = [];
+    const late = queryClient.fetchQuery({
+      queryKey: ['collections'],
+      queryFn: () => new Promise<ApiCollection[]>((resolve) => { const early = stored; answers.push(() => resolve(early)); }),
+    });
+    const cancelled = expect(late).rejects.toThrow();
+
+    await typedCollectionId({ newCollectionName: 'Garden' });
+    answers.forEach((answer) => answer());
+    await cancelled;
+    expect(cachedNames()).toEqual(['Work', 'Saúde', 'Garden']);
+  });
+
   it('finds a name the list did not hold yet when it was typed, at any level, ignoring case and accents', async () => {
     expect(await typedCollectionId({ newCollectionName: 'saude' })).toBe('saude');
     expect(created).toEqual([]);
@@ -87,6 +101,12 @@ describe('typedCollectionId', () => {
 
     failure = undefined;
     expect(await typedCollectionId({ newCollectionName: 'Garden' })).toBe('id-Garden');
+  });
+
+  it('creates nothing when it cannot be known which names are taken', async () => {
+    vi.mocked(request).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await expect(typedCollectionId({ newCollectionName: 'Garden' })).rejects.toThrow('Failed to fetch');
+    expect(created).toEqual([]);
   });
 
   it('fails with the reason of the server when the name is refused but no collection has it', async () => {

@@ -41,8 +41,7 @@ export function useTitleEdit({ collectionId, getRows, setRows, setEditingId, ref
         });
         if (!hasTypedFields(submission)) return { ...before, title };
 
-        const landedIn = submission.collectionId ?? before.collectionId ?? '';
-        const saved = toRow({ ...before, depth: before.indent ?? 0, collectionId: landedIn, ...answer }, before);
+        const saved = toRow({ ...before, depth: before.indent ?? 0, collectionId: before.collectionId ?? '', ...answer }, before);
         const isHere = !collectionId || saved.collectionId === collectionId;
         setRows((prev) => (isHere ? settleEditedRow(prev, before, saved) : withoutSubtree(prev, taskId)));
         if (saved.collectionId !== before.collectionId) {
@@ -53,7 +52,7 @@ export function useTitleEdit({ collectionId, getRows, setRows, setEditingId, ref
         return saved;
       } catch (error) {
         // The task may have moved already, and a refetch would take its row away with the error on it.
-        if (!submission.collectionId) refresh();
+        if (!submission.collectionId && !submission.newCollectionName) refresh();
         throw error;
       }
     },
