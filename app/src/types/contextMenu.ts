@@ -1,4 +1,4 @@
-import type { Dispatch, ReactNode, RefObject, SetStateAction } from 'react';
+import type { Dispatch, MouseEvent, ReactNode, RefObject, SetStateAction } from 'react';
 
 export interface ContextMenuItem {
   type: 'item' | 'separator' | 'header';
@@ -61,4 +61,19 @@ export interface SubMenuWrapperProps {
 export interface InlinePanelProps {
   position: { x: number; y: number };
   children: ReactNode;
+}
+
+export interface ContextMenuRowProps {
+  item: ContextMenuItem;
+  id: string;
+  index: number;
+  hasIcons: boolean;
+  highlighted: boolean;
+  submenuOpen: boolean;
+  aim: {
+    enterItem: (index: number, event: MouseEvent) => void;
+    moveOverItem: (index: number, event: MouseEvent) => void;
+    leaveItem: () => void;
+  };
+  onActivate: () => void;
 }
