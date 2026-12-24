@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.51.0](https://github.com/thiagobraga/planner/compare/v0.50.0...v0.51.0) (2026-12-24)
+
+
+### Added
+
+* **app:** fade context menus in ([5e44a06](https://github.com/thiagobraga/planner/commit/5e44a0673f81426ecb51f11d7c63eb977fbc9b6f))
+
+
+### Fixed
+
+* **app:** keep the submenu open on a diagonal move and fade menus in ([ab3879b](https://github.com/thiagobraga/planner/commit/ab3879ba00b24190a62ebd82fafc2a82e0f393ac))
+* **app:** keep the submenu open while the mouse heads to it ([4b1ea6b](https://github.com/thiagobraga/planner/commit/4b1ea6bffc2d93a74a5c71b04d49951fecde7545))
+* **app:** switch at once on a straight-down move beside a tall panel ([19e89f3](https://github.com/thiagobraga/planner/commit/19e89f370decf85e143c69d4b6a1ac3629a36fc0))
+
 ## [0.50.0](https://github.com/thiagobraga/planner/compare/v0.49.0...v0.50.0) (2026-12-24)
 
 
