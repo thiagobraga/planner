@@ -26,7 +26,7 @@ test('opens a Daily row in the floating panel, Escape closes it and focus return
     const row = page.locator(`[data-task-id="${task.id}"]`);
     await row.getByText(task.title).dblclick();
     await expect(panel(page)).toBeVisible();
-    await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveValue(task.title);
+    await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveText(task.title);
     await expect(page).toHaveURL(new RegExp(`task=${task.id}`));
     await expect(row).toBeVisible();
 
@@ -69,16 +69,16 @@ test('opens a collection board card without completing it', async ({ api, page }
     await openBoard(page, collection.id);
 
     await page.locator(`[data-card-id="${parent.id}"] h3`).dblclick();
-    await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveValue(parent.title);
+    await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveText(parent.title);
     const properties = panel(page).getByRole('region', { name: 'Properties' });
     await expect(properties.getByRole('progressbar', { name: 'Progress' })).toHaveAttribute('aria-valuemax', '1');
     await expect(properties.getByText('0 of 1', { exact: true })).toBeVisible();
 
     await panel(page).getByRole('radio', { name: 'Only tasks' }).click();
     await panel(page).getByRole('button', { name: 'Open Child step' }).click();
-    await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveValue('Child step');
+    await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveText('Child step');
     await panel(page).getByRole('navigation', { name: 'Parent tasks' }).getByRole('button', { name: parent.title }).click();
-    await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveValue(parent.title);
+    await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveText(parent.title);
     expect((await api.fetchCollectionView(collection.id)).tasks.find((entry) => entry.id === parent.id)?.isCompleted).toBe(false);
   } finally {
     await api.deleteCollection(collection.id).catch(() => {});

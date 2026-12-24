@@ -24,6 +24,7 @@ function toApiTask(task: Task): ApiTask {
     createdAt: task.createdAt,
     statusId: task.statusId,
     labels: task.labels,
+    fields: task.fields,
   };
 }
 

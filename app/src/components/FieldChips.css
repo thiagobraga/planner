@@ -1,0 +1,35 @@
+.field-chip {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  height: 24px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.field-chip-name,
+.field-chip-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The viewport cap keeps a chip inside a phone row, whatever the row's indent. */
+.field-chip-name {
+  max-width: min(112px, 25vw);
+}
+
+.field-chip-value {
+  max-width: min(192px, 40vw);
+}
+
+.field-chip--link .field-chip-value {
+  text-decoration: underline;
+  text-decoration-color: var(--color-ink-lighter);
+  text-underline-offset: 2px;
+}
+
+.field-chip--link:hover .field-chip-value {
+  text-decoration-color: currentColor;
+}

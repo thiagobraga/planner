@@ -2,7 +2,7 @@ import type { PoolClient } from "pg";
 import pool from "../db/pool.js";
 import { AppError } from "../utils/AppError.js";
 import { listSections } from "./sectionService.js";
-import { attachLabels } from "./labelService.js";
+import { attachLabelsAndFields } from "./task/attach.js";
 import { boardOrderOf, pageBoardTasks, withLeafProgress } from "./columnViews.js";
 import type { BoardOrder } from "../types/columnPage.js";
 import type { Status } from "../types/status.js";
@@ -161,7 +161,7 @@ export async function getInboxView(userId: string, now: Date = new Date(), optio
     ? await getBoardMetadata(inboxCollection.id, userId)
     : { statuses: [], completionStatusId: null, boardOrder: { status: {}, priority: {} } };
   const page = options.columns && pageBoardTasks(allTasks, options.columns, boardMetadata.boardOrder);
-  const tasks = await attachLabels(page ? page.rows : allTasks);
+  const tasks = await attachLabelsAndFields(page ? page.rows : allTasks);
 
   return {
     tasks: page ? await withLeafProgress(tasks) : tasks,
@@ -204,7 +204,7 @@ export async function getCollectionView(userId: string, collectionId: string, no
   const allTasks = (result.rows as TaskRow[]).map(formatTask);
   const boardMetadata = await getBoardMetadata(collectionId, userId);
   const page = options.columns && pageBoardTasks(allTasks, options.columns, boardMetadata.boardOrder);
-  const tasks = await attachLabels(page ? page.rows : allTasks);
+  const tasks = await attachLabelsAndFields(page ? page.rows : allTasks);
 
   return {
     collection: {

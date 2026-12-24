@@ -1,12 +1,11 @@
 import { Fragment, useState, useRef, useCallback, useEffect, useMemo } from 'react';
-import { PlaceholderBullet } from '../components/ui/PlaceholderBullet';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useColumnLimits } from '../hooks/useColumnLimits';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { TaskAddInput } from '../components/TaskAddInput';
 import { TaskList } from '../components/TaskList';
 import { SectionHeader } from '../components/SectionHeader';
 import { InlineNameInput } from '../components/ui/InlineNameInput';
-import { EditableText } from '../components/ui/EditableText';
 import { CollectionBoard } from '../components/board/CollectionBoard';
 import { BoardPageToolbar } from '../components/board/BoardPageToolbar';
 import { MonthlyView } from '../components/monthly/MonthlyView';
@@ -27,9 +26,10 @@ import { useI18n } from '../i18n/I18nContext';
 import { buildSetDateMenuItem } from '../components/taskDateMenuItem';
 import type { StoreSection, Task } from '../types/task';
 import { buildTaskMenuActions } from '../utils/taskMenuActions';
-import { apiToTask, useInboxTaskRows } from '../hooks/useInboxTaskRows';
+import { apiToTask } from '../utils/taskRows';
+import { useInboxTaskRows } from '../hooks/useInboxTaskRows';
 import { useCompletedLast } from '../hooks/useCompletedLast';
-import { useInboxAdd } from '../hooks/useInboxAdd';
+import { useListTaskCreate } from '../hooks/useListTaskCreate';
 import { useInboxSections } from '../hooks/useInboxSections';
 import { useCollectionSubmenu } from '../hooks/useCollectionSubmenu';
 import { useCoalescedInvalidate } from '../hooks/useCoalescedInvalidate';
@@ -52,15 +52,13 @@ function buildSectionGroups(tasks: Task[], sections: StoreSection[]) {
 }
 
 export function InboxPage() {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   const qc = useQueryClient();
   const cachedInbox = qc.getQueryData<Awaited<ReturnType<typeof fetchInboxTasks>>>(['inbox']);
   const [tasks, setTasks] = useState<Task[]>(() => cachedInbox?.tasks.map(apiToTask) ?? []);
   const [sections, setSections] = useState<StoreSection[]>(() => cachedInbox?.sections ?? []);
-  const [input, setInput] = useState('');
   const [editingId, setEditingId] = useState<string | undefined>();
   const [editingSectionId, setEditingSectionId] = useState<string | null>(null);
-  const [sectionTaskInput, setSectionTaskInput] = useState<Record<string, string>>({});
   const [, setSelectedId] = useState<string>();
   const [contextMenu, setContextMenu] = useState<TaskIndentMenuContext | null>(null);
   const [indentError, setIndentError] = useState(false);
@@ -135,13 +133,13 @@ export function InboxPage() {
     refreshSoon();
   }, [refreshSoon, qc]));
 
-  const { handleAddAtEnd, handleAddSectionTask, handleAddNoteKeyDown } = useInboxAdd({
-    input, setInput, setSectionTaskInput, setTasks, setEditingId, invalidate, locale });
+  const { handleAdd, handleCreateRow, handleAddNoteKeyDown } = useListTaskCreate({
+    collectionId: inboxCollectionId, tasks, setTasks, setEditingId, invalidate });
 
   const {
     handleAddBelow, handleAddAbove, handleStartEdit, handleEditCommit, handleConvertType,
     handleEditCancel, handleSetSchedule, handleDelete, handleIndent, handleToggle } = useInboxTaskRows({
-    tasks, tasksRef, setTasks, setEditingId, setSelectedId, setIndentError, invalidate, locale,
+    collectionId: inboxCollectionId, tasksRef, setTasks, setEditingId, setSelectedId, setIndentError, invalidate,
     hideCompletedTasks: preferences?.hideCompletedTasks ?? false, includeCompleted });
 
   const { data: collections = [] } = useQuery({ queryKey: ['collections'], queryFn: fetchCollections });
@@ -207,6 +205,7 @@ export function InboxPage() {
               activeDragId,
               editingId,
               onStartEdit: handleStartEdit,
+              onCreateRow: handleCreateRow,
               onEditCommit: handleEditCommit,
               onEditCancel: handleEditCancel,
               onDelete: handleDelete,
@@ -232,6 +231,7 @@ export function InboxPage() {
               editingId={editingId}
               onTaskToggle={handleToggle}
               onStartEdit={handleStartEdit}
+              onCreateRow={handleCreateRow}
               onEditCommit={handleEditCommit}
               onEditCancel={handleEditCancel}
               onDelete={handleDelete}
@@ -241,21 +241,7 @@ export function InboxPage() {
               onRightClick={handleRightClick}
             />
 
-            <div className="flex items-start min-h-6">
-              <PlaceholderBullet />
-              <EditableText
-                ref={inputRef}
-                value={input}
-                onValueChange={setInput}
-                onEnter={handleAddAtEnd}
-                onBlur={() => handleAddAtEnd(input)}
-                onKeyDown={handleAddNoteKeyDown}
-                placeholder={t('common.addTask')}
-                aria-label={t('common.addTask')}
-                className="task-input task-add-input flex-1 text-[14px] leading-6 text-ink bg-transparent border-none outline-none p-0"
-                spellCheck={false}
-              />
-            </div>
+            <TaskAddInput inputRef={inputRef} onCreate={handleAdd} onKeyDown={handleAddNoteKeyDown} />
 
             <SortableContext
                 items={sectionGroups.map((group) => group.section!.id)}
@@ -284,6 +270,7 @@ export function InboxPage() {
                       editingId={editingId}
                       onTaskToggle={handleToggle}
                       onStartEdit={handleStartEdit}
+                      onCreateRow={handleCreateRow}
                       onEditCommit={handleEditCommit}
                       onEditCancel={handleEditCancel}
                       onDelete={handleDelete}
@@ -292,19 +279,7 @@ export function InboxPage() {
                       onConvertType={handleConvertType}
                       onRightClick={handleRightClick}
                     />
-                    <div className="flex items-start min-h-6">
-                      <PlaceholderBullet />
-                      <EditableText
-                        value={sectionTaskInput[group.section!.id] ?? ''}
-                        onValueChange={(text) => setSectionTaskInput((prev) => ({ ...prev, [group.section!.id]: text }))}
-                        onEnter={(text) => handleAddSectionTask(group.section!.id, text)}
-                        onBlur={() => handleAddSectionTask(group.section!.id, sectionTaskInput[group.section!.id] ?? '')}
-                        placeholder={t('common.addTask')}
-                        aria-label={t('common.addTask')}
-                        className="task-input task-add-input flex-1 text-[14px] leading-6 text-ink bg-transparent border-none outline-none p-0"
-                        spellCheck={false}
-                      />
-                    </div>
+                    <TaskAddInput onCreate={(submission) => handleAdd(submission, group.section!.id)} />
                   </Fragment>
                 ))}
               </SortableContext>

@@ -1,53 +1,57 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useI18n } from '../../i18n/I18nContext';
+import type { CreateSubtask } from '../../types/detail';
+import type { NaturalInputSubmission } from '../../types/naturalInput';
+import { NaturalInputField } from '../naturalInput/NaturalInputField';
 
 interface DocumentTaskComposerProps {
-  /** Creates the child task and resolves to its id. */
-  onCreate: (title: string) => Promise<string>;
+  onCreate: CreateSubtask;
   onInserted: (taskId: string) => void;
+  /** Closes the composer without a block. */
   onCancel: () => void;
 }
 
-/** One line for a new subtask's title; Enter creates the real child and drops its block at the caret. */
+/** One line for a new subtask; Enter creates the real child and drops its block at the caret. */
 export function DocumentTaskComposer({ onCreate, onInserted, onCancel }: DocumentTaskComposerProps) {
   const { t } = useI18n();
-  const [title, setTitle] = useState('');
-  const [busy, setBusy] = useState(false);
+  const isSavingRef = useRef(false);
   const [failed, setFailed] = useState(false);
 
-  const submit = async () => {
-    const value = title.trim();
-    if (!value || busy) return;
-    setBusy(true);
+  const create = async (submission: NaturalInputSubmission) => {
+    if (!submission.title || isSavingRef.current) return;
+    isSavingRef.current = true;
     setFailed(false);
     try {
-      onInserted(await onCreate(value));
-    } catch {
+      const subtaskId = await onCreate(submission);
+      if (subtaskId) onInserted(subtaskId);
+      else onCancel();
+    } catch (error) {
       setFailed(true);
-      setBusy(false);
+      throw error;
+    } finally {
+      isSavingRef.current = false;
     }
   };
 
   return (
     <div className="detail-task-composer">
-      <input
-        autoFocus
-        type="text"
-        aria-label={t('detail.newTaskTitle')}
-        placeholder={t('detail.newTaskTitle')}
-        value={title}
-        disabled={busy}
-        onChange={(event) => setTitle(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            event.preventDefault();
-            void submit();
-          } else if (event.key === 'Escape') {
+      <div className="detail-task-composer-field">
+        <NaturalInputField
+          autoFocus
+          // The text stays until the task is saved, since the field closes right after.
+          initialText=""
+          label={t('detail.newTaskTitle')}
+          placeholder={t('detail.newTaskTitle')}
+          textClassName="text-[14px] leading-6 text-ink"
+          showChips="focused"
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return;
             event.preventDefault();
             onCancel();
-          }
-        }}
-      />
+          }}
+          onSubmit={create}
+        />
+      </div>
       {failed && <span role="alert" className="detail-error-text">{t('detail.taskCreateFailed')}</span>}
     </div>
   );

@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { apiCreateSection, apiDeleteSection, apiDeleteTask, apiUpdateSection } from '../api/client';
 import type { InboxSectionsOptions } from '../types/inbox';
-import { tempId } from './useInboxTaskRows';
+import { tempId } from '../utils/taskRows';
 
 /** Inbox section create, rename, delete (with or without its tasks). */
 export function useInboxSections({

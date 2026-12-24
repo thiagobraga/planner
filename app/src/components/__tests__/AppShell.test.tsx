@@ -5,7 +5,9 @@ import { AppShell } from '../AppShell';
 import { useTaskDetailStore } from '../../stores/taskDetailStore';
 import { useTaskSelectionStore } from '../../stores/taskSelectionStore';
 import { QuickAdd } from '../QuickAdd';
-import { apiCreateTask } from '../../api/client';
+import { createTaskFromDraft } from '../../api/naturalInputCreate';
+import type { ApiTask } from '../../types/api';
+import type { NaturalInputSubmission } from '../../types/naturalInput';
 import { updateDocumentThemeColor } from '../../utils/theme';
 import { useSync } from '../../hooks/useSync';
 import { matchKey } from '../../hooks/shortcuts';
@@ -38,8 +40,9 @@ vi.mock('../../contexts/PlannerDragContext', () => ({
 vi.mock('../../api/client', () => ({
   fetchPreferences: vi.fn(),
   fetchCollections: vi.fn(),
-  apiCreateTask: vi.fn(),
 }));
+
+vi.mock('../../api/naturalInputCreate', () => ({ createTaskFromDraft: vi.fn() }));
 
 vi.mock('../nav/TopBar', () => ({
   TopBar: vi.fn(() => <div data-testid="topbar" />),
@@ -122,40 +125,51 @@ describe('AppShell', () => {
     vi.clearAllMocks();
     mockUseQuery.mockReturnValue({ data: defaultPreferences });
     vi.mocked(useLocation).mockReturnValue({ pathname: '/daily' } as ReturnType<typeof useLocation>);
-    vi.mocked(apiCreateTask).mockResolvedValue({} as Awaited<ReturnType<typeof apiCreateTask>>);
+    vi.mocked(createTaskFromDraft).mockImplementation(async ({ collectionId, newCollectionName }, place) =>
+      ({ collectionId: collectionId ?? newCollectionName ?? place?.collectionId }) as ApiTask);
   });
 
-  it('adds a quick task to the current collection and refreshes its view', async () => {
-    vi.mocked(useLocation).mockReturnValue({ pathname: '/collection/collection-1' } as ReturnType<typeof useLocation>);
-    render(<AppShell />);
+  describe('quick add', () => {
+    const submission = { title: 'Buy paper', dueTime: '18:00', labelIds: [], newTagNames: [] };
 
-    await act(async () => {
-      vi.mocked(QuickAdd).mock.lastCall?.[0].onSubmit('Buy paper');
+    async function quickAdd(pathname: string, typed: NaturalInputSubmission = submission) {
+      vi.mocked(useLocation).mockReturnValue({ pathname } as ReturnType<typeof useLocation>);
+      render(<AppShell />);
+      await act(async () => {
+        vi.mocked(QuickAdd).mock.lastCall?.[0].onSubmit(typed, 'note');
+      });
+    }
+
+    it('adds a quick task to the current collection and refreshes its view', async () => {
+      await quickAdd('/collection/collection-1');
+
+      expect(createTaskFromDraft).toHaveBeenCalledExactlyOnceWith(submission, { type: 'note', collectionId: 'collection-1' });
+      expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['collection', 'collection-1'] });
     });
 
-    expect(apiCreateTask).toHaveBeenCalledWith({
-      title: 'Buy paper',
-      dueDate: undefined,
-      recurrenceRule: undefined,
-      type: undefined,
-      collectionId: 'collection-1',
-    });
-    expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['collection', 'collection-1'] });
-  });
-
-  it('keeps quick tasks in the inbox outside a collection', async () => {
-    vi.mocked(useLocation).mockReturnValue({ pathname: '/inbox' } as ReturnType<typeof useLocation>);
-    render(<AppShell />);
-
-    await act(async () => {
-      vi.mocked(QuickAdd).mock.lastCall?.[0].onSubmit('Buy paper');
+    it('refreshes the typed collection instead when there is one', async () => {
+      await quickAdd('/collection/collection-1', { ...submission, collectionId: 'collection-2' });
+      expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['collection', 'collection-2'] });
     });
 
-    expect(apiCreateTask).toHaveBeenCalledWith({
-      title: 'Buy paper',
-      dueDate: undefined,
-      recurrenceRule: undefined,
-      type: undefined,
+    it('refreshes a typed collection that was created for the task', async () => {
+      await quickAdd('/collection/collection-1', { ...submission, newCollectionName: 'garden' });
+      expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['collection', 'garden'] });
+    });
+
+    it('keeps quick tasks in the inbox outside a collection', async () => {
+      await quickAdd('/inbox');
+
+      expect(createTaskFromDraft).toHaveBeenCalledExactlyOnceWith(submission, { type: 'note', collectionId: undefined });
+      expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['inbox'] });
+    });
+
+    it('announces the created task to the open page', async () => {
+      const onCreated = vi.fn();
+      window.addEventListener('task-created', onCreated);
+      await quickAdd('/daily');
+      window.removeEventListener('task-created', onCreated);
+      expect(onCreated).toHaveBeenCalledTimes(1);
     });
   });
 

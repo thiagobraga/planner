@@ -3,12 +3,16 @@ import type { DocumentNode } from "../contracts/document.js";
 import { documentToMarkdown } from "./document/markdown.js";
 import { AppError } from "../utils/AppError.js";
 import { securityLog } from "../utils/securityLogger.js";
+import { handOverFieldsUsedElsewhere } from "./customField/handOver.js";
+import { lockCollectionTree } from "./customField/keep.js";
+import { runMutation } from "./mutationRunner.js";
 import { revokeAllUserSessions } from "./sessionService.js";
 import { revokeAllUserTokens } from "./apiTokenService.js";
 import { revokeAllUserGrants } from "./oauthService.js";
 import type {
   AccountCollectionRow,
   AccountCommentRow,
+  AccountCustomFieldRow,
   AccountExportData,
   AccountFilterRow,
   AccountHabitCompletionRow,
@@ -17,6 +21,7 @@ import type {
   AccountPreferencesRow,
   AccountReminderRow,
   AccountSectionRow,
+  AccountTaskFieldValueRow,
   AccountTaskRow,
   AccountUserRow,
 } from "../types/account.js";
@@ -66,6 +71,8 @@ export async function exportUserData(userId: string): Promise<AccountExportData>
     commentsResult,
     remindersResult,
     documentsResult,
+    customFieldsResult,
+    taskFieldValuesResult,
   ] = await Promise.all([
     pool.query(
       `SELECT time_zone, week_start, theme, notifications_enabled, font, show_dots,
@@ -148,6 +155,28 @@ export async function exportUserData(userId: string): Promise<AccountExportData>
        FROM task_documents d JOIN tasks t ON t.id = d.task_id
        WHERE t.user_id = $1
        ORDER BY t.created_at ASC`,
+      [userId],
+    ),
+    pool.query<AccountCustomFieldRow>(
+      `SELECT id, collection_id, name, icon, link_template, created_at, updated_at
+       FROM custom_fields
+       WHERE user_id = $1 OR collection_id IN (SELECT id FROM collections WHERE user_id = $1)
+       ORDER BY LOWER(name), id`,
+      [userId],
+    ),
+    // Someone else's personal field appears only through its value on a task
+    // of the user's that they can still open, as its chip does.
+    pool.query<AccountTaskFieldValueRow>(
+      `SELECT v.task_id, v.field_id, f.name AS field_name, v.value, v.url, v.created_at, v.updated_at
+       FROM task_field_values v
+       JOIN custom_fields f ON f.id = v.field_id
+       JOIN tasks t ON t.id = v.task_id
+       WHERE f.user_id = $1
+          OR (t.user_id = $1 AND t.collection_id IN (
+            SELECT id FROM collections WHERE user_id = $1
+            UNION
+            SELECT collection_id FROM collaborators WHERE user_id = $1))
+       ORDER BY t.created_at ASC, t.id, LOWER(f.name), f.id`,
       [userId],
     ),
   ]);
@@ -277,6 +306,24 @@ export async function exportUserData(userId: string): Promise<AccountExportData>
       markdown: documentToMarkdown(row.content, taskState),
       updatedAt: toIso(row.updated_at),
     })),
+    customFields: customFieldsResult.rows.map((row) => ({
+      id: row.id,
+      collectionId: row.collection_id,
+      name: row.name,
+      icon: row.icon,
+      linkTemplate: row.link_template,
+      createdAt: toIso(row.created_at),
+      updatedAt: toIso(row.updated_at),
+    })),
+    taskFieldValues: taskFieldValuesResult.rows.map((row) => ({
+      taskId: row.task_id,
+      fieldId: row.field_id,
+      fieldName: row.field_name,
+      value: row.value,
+      url: row.url,
+      createdAt: toIso(row.created_at),
+      updatedAt: toIso(row.updated_at),
+    })),
   };
 }
 
@@ -285,18 +332,23 @@ export async function deleteUserAccount(userId: string): Promise<void> {
   await revokeAllUserTokens(userId, "account-deleted");
   await revokeAllUserGrants(userId, "account-deleted");
 
-  const deleted = await pool.query(
-    "DELETE FROM users WHERE id = $1 RETURNING id",
-    [userId],
-  );
+  await runMutation(async (tx) => {
+    const { rows: owned } = await tx.client.query<{ id: string }>("SELECT id FROM collections WHERE user_id = $1", [userId]);
+    if (owned.length > 0) {
+      const collectionIds = await lockCollectionTree(tx.client, owned.map((row) => row.id));
+      await tx.client.query("DELETE FROM tasks WHERE collection_id = ANY($1::uuid[])", [collectionIds]);
+      await handOverFieldsUsedElsewhere(tx, collectionIds, userId);
+    }
 
-  if (deleted.rows.length === 0) {
-    throw new AppError({
-      code: "NOT_FOUND",
-      message: "User not found",
-      statusCode: 404,
-    });
-  }
+    const deleted = await tx.client.query("DELETE FROM users WHERE id = $1 RETURNING id", [userId]);
+    if (deleted.rows.length === 0) {
+      throw new AppError({
+        code: "NOT_FOUND",
+        message: "User not found",
+        statusCode: 404,
+      });
+    }
+  });
 
   securityLog.sessionRevoked(userId, "account-deleted", userId);
 }

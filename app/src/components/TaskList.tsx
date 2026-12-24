@@ -62,6 +62,7 @@ export function TaskList({
   renderBadge,
   onTaskToggle,
   onStartEdit,
+  onCreateRow,
   onEditCommit,
   onEditCancel,
   onDelete,
@@ -232,6 +233,7 @@ export function TaskList({
               hideDueDate={hideDueDate}
               onToggle={onTaskToggle}
               onStartEdit={onStartEdit}
+              onCreateRow={onCreateRow}
               onEditCommit={onEditCommit}
               onEditCancel={onEditCancel}
               onDelete={onDelete}

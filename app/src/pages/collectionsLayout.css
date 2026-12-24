@@ -143,8 +143,16 @@
     }
   }
 
-  /* Extend sticky header backdrop across the 24px bleed gutter to mask scrolled toggles. */
-  .collections-tree-pane .sticky-page-header {
+  /* Gutter for the subtask carets, which sit left of their rows and would otherwise be clipped. */
+  .collections-detail-pane:not([data-split]),
+  .collections-split-pane {
+    padding-inline-start: 24px;
+  }
+
+  /* Extend sticky header backdrop across the 24px gutter to mask scrolled toggles. */
+  .collections-tree-pane .sticky-page-header,
+  .collections-detail-pane:not([data-split]) .sticky-page-header,
+  .collections-split-pane .sticky-page-header {
     margin-inline-start: -24px;
     padding-inline-start: 24px;
     width: calc(100% + 24px);
@@ -175,7 +183,6 @@
   }
 
   .collections-detail-pane[data-split='vertical'] > .collections-split-pane + .collections-split-pane {
-    padding-inline-start: 24px;
     border-inline-start: 1px solid var(--color-border-subtle);
   }
 

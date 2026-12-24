@@ -2,7 +2,7 @@ import { redisClient } from "../../db/redis.js";
 import { currentActor } from "../../middleware/requestContext.js";
 import { AppError } from "../../utils/AppError.js";
 import type { ActorType, RequestActor } from "../../types/activity.js";
-import { attachLabels } from "../labelService.js";
+import { attachLabelsAndFields } from "./attach.js";
 import { runMutation } from "../mutationRunner.js";
 import { getAccessibleTask } from "./access.js";
 import { taskEvent } from "./events.js";
@@ -179,7 +179,7 @@ export async function claimTask(taskId: string, userId: string, options: ClaimTa
 
   const claim = toPublicClaim(stored);
   await runMutation(async (tx) => {
-    const [formatted] = await attachLabels([formatTask(task)], tx.client);
+    const [formatted] = await attachLabelsAndFields([formatTask(task)], tx.client);
     await tx.recordActivity({
       userId,
       collectionId: task.collection_id,
@@ -214,7 +214,7 @@ export async function releaseTaskClaim(
 
   if (payload) {
     await runMutation(async (tx) => {
-      const [formatted] = await attachLabels([formatTask(task)], tx.client);
+      const [formatted] = await attachLabelsAndFields([formatTask(task)], tx.client);
       await tx.recordActivity({
         userId,
         collectionId: task.collection_id,
