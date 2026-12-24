@@ -1,7 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import pool from '../db/pool.js';
 import { AppError } from '../utils/AppError.js';
-import { attachLabels, verifyLabelOwnership } from './labelService.js';
+import { verifyLabelOwnership } from './labelService.js';
 import { runMutation } from './mutationRunner.js';
 import type {
   CreateTaskInput,
@@ -12,6 +12,7 @@ import type {
   UpdateTaskInput,
 } from '../types/task.js';
 import { getAccessibleTask } from './task/access.js';
+import { attachLabelsAndFields } from './task/attach.js';
 import { taskDeletedEvent, taskEvent } from './task/events.js';
 import { formatTask } from './task/format.js';
 import {
@@ -146,7 +147,7 @@ export async function createTask(userId: string, input: CreateTaskInput) {
       );
     }
     // Read through the transaction: the label rows are not committed yet.
-    const [task] = await attachLabels([formatTask(result.rows[0] as TaskRow)], tx.client);
+    const [task] = await attachLabelsAndFields([formatTask(result.rows[0] as TaskRow)], tx.client);
     await tx.recordActivity({
       userId,
       collectionId: task.collectionId,

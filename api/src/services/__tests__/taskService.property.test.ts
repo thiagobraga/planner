@@ -191,6 +191,8 @@ describe('Task type validation', () => {
     mockQuery.mockResolvedValueOnce({ rows: [makeTaskRow({ id: taskId, type: 'event' })] });
     // attachLabels
     mockQuery.mockResolvedValueOnce({ rows: [] });
+    // attachFields
+    mockQuery.mockResolvedValueOnce({ rows: [] });
 
     const result = await updateTask(taskId, userId, { type: 'event' });
     expect(result.type).toBe('event');
@@ -223,7 +225,11 @@ describe('Task type validation', () => {
     mockQuery.mockResolvedValueOnce({ rows: [makeTaskRow({ id: taskId, type: 'event', is_completed: true })] });
     // attachLabels for old task
     mockQuery.mockResolvedValueOnce({ rows: [] });
+    // attachFields for old task
+    mockQuery.mockResolvedValueOnce({ rows: [] });
     // attachLabels for new task
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    // attachFields for new task
     mockQuery.mockResolvedValueOnce({ rows: [] });
 
     await completeTask(taskId, userId);
@@ -348,6 +354,8 @@ describe('Property 11: Subtask cycle detection', () => {
       .mockResolvedValueOnce({ rows: [] }); // COMMIT
     // attachLabels (after transaction commits)
     mockQuery.mockResolvedValueOnce({ rows: [] });
+    // attachFields (after transaction commits)
+    mockQuery.mockResolvedValueOnce({ rows: [] });
 
     const result = await updateTask(taskId, userId, { parentTaskId: newParentId });
     expect(result.parentTaskId).toBe(newParentId);
@@ -386,6 +394,8 @@ describe('Property 12: Parent completion cascades to all descendants', () => {
           ],
         });
         // attachLabels
+        mockQuery.mockResolvedValueOnce({ rows: [] });
+        // attachFields
         mockQuery.mockResolvedValueOnce({ rows: [] });
 
         const result = await completeTask(taskId, userId);
@@ -467,6 +477,8 @@ describe('Property 14: Moving parent moves all descendants', () => {
           rows: [makeTaskRow({ id: taskId, collection_id: newCollectionId, section_id: null })],
         });
         // attachLabels
+        mockQuery.mockResolvedValueOnce({ rows: [] });
+        // attachFields
         mockQuery.mockResolvedValueOnce({ rows: [] });
 
         const result = await updateTask(taskId, userId, { collectionId: newCollectionId });

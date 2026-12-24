@@ -76,6 +76,8 @@ describe("getInboxView", () => {
     .mockResolvedValueOnce({ rows: [] })
     // attachLabels
     .mockResolvedValueOnce({ rows: [] })
+    // attachFields
+    .mockResolvedValueOnce({ rows: [] })
     // board metadata
     .mockResolvedValueOnce({
       rows: [{
@@ -137,6 +139,8 @@ describe("getInboxView", () => {
           { task_id: "inbox-labeled", id: "l-1", user_id: userId, name: "bug", color: "#c98079", created_at: "2024-06-01T00:00:00Z", updated_at: "2024-06-01T00:00:00Z" },
         ],
       })
+      // attachFields
+      .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [] });
 
@@ -166,6 +170,8 @@ describe("getCollectionView", () => {
       .mockResolvedValueOnce({ rows: [{ id: "c-1" }] })
       .mockResolvedValueOnce({ rows: [] })
       // attachLabels
+      .mockResolvedValueOnce({ rows: [] })
+      // attachFields
       .mockResolvedValueOnce({ rows: [] })
       // board metadata
       .mockResolvedValueOnce({ rows: [] })
@@ -209,6 +215,8 @@ describe("getCollectionView", () => {
           { task_id: "t-labeled", id: "l-1", user_id: userId, name: "bug", color: "#c98079", created_at: "2024-06-01T00:00:00Z", updated_at: "2024-06-01T00:00:00Z" },
         ],
       })
+      // attachFields
+      .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [] });
 

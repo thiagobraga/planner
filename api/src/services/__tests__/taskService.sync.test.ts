@@ -67,7 +67,8 @@ describe("taskService: sync event emission", () => {
       (pool.query as ReturnType<typeof vi.fn>)
         .mockResolvedValueOnce({ rows: [mockTaskRow] })
         .mockResolvedValueOnce({ rows: [{ ...mockTaskRow, title: "Updated Title" }] })
-        .mockResolvedValueOnce({ rows: [] }); // attachLabels
+        .mockResolvedValueOnce({ rows: [] })  // attachLabels
+        .mockResolvedValueOnce({ rows: [] }); // attachFields
 
       await updateTask(taskId, userId, { title: "Updated Title" });
 
@@ -84,7 +85,8 @@ describe("taskService: sync event emission", () => {
       (pool.query as ReturnType<typeof vi.fn>)
         .mockResolvedValueOnce({ rows: [mockTaskRow] })
         .mockResolvedValueOnce({ rows: [{ ...mockTaskRow, type: "note" }] })
-        .mockResolvedValueOnce({ rows: [] }); // attachLabels
+        .mockResolvedValueOnce({ rows: [] })  // attachLabels
+        .mockResolvedValueOnce({ rows: [] }); // attachFields
 
       await updateTask(taskId, userId, { type: "note" });
 
@@ -96,7 +98,8 @@ describe("taskService: sync event emission", () => {
     it("does not emit event when no fields change", async () => {
       (pool.query as ReturnType<typeof vi.fn>)
         .mockResolvedValueOnce({ rows: [mockTaskRow] })
-        .mockResolvedValueOnce({ rows: [] }); // attachLabels
+        .mockResolvedValueOnce({ rows: [] })  // attachLabels
+        .mockResolvedValueOnce({ rows: [] }); // attachFields
 
       await updateTask(taskId, userId, {});
 
@@ -111,7 +114,8 @@ describe("taskService: sync event emission", () => {
         .mockResolvedValueOnce({ rows: [parentRow] })                   // verifyTaskAccess(parent)
         .mockResolvedValueOnce({ rows: [] })                            // detectCycle
         .mockResolvedValueOnce({ rows: [{ max_depth: 0 }] })            // maxDescendantDepth
-        .mockResolvedValueOnce({ rows: [] });                          // attachLabels (after transaction commits)
+        .mockResolvedValueOnce({ rows: [] })                           // attachLabels (after transaction commits)
+        .mockResolvedValueOnce({ rows: [] });                          // attachFields (after transaction commits)
 
       const clientQuery = vi
         .fn()
@@ -136,7 +140,8 @@ describe("taskService: sync event emission", () => {
       (pool.query as ReturnType<typeof vi.fn>)
         .mockResolvedValueOnce({ rows: [mockTaskRow] })
         .mockResolvedValueOnce({ rows: [{ ...mockTaskRow, is_completed: true, completed_at: new Date().toISOString() }] })
-        .mockResolvedValueOnce({ rows: [] }); // attachLabels
+        .mockResolvedValueOnce({ rows: [] })  // attachLabels
+        .mockResolvedValueOnce({ rows: [] }); // attachFields
 
       await completeTask(taskId, userId);
 
@@ -166,7 +171,9 @@ describe("taskService: sync event emission", () => {
         .mockResolvedValueOnce({ rows: [recurringTask] }) // verifyTaskAccess
         .mockResolvedValueOnce({ rows: [recurringTask] }) // SELECT * FROM tasks (updated original)
         .mockResolvedValueOnce({ rows: [] }) // attachLabels(formattedOld)
-        .mockResolvedValueOnce({ rows: [] }); // attachLabels(formattedNew)
+        .mockResolvedValueOnce({ rows: [] }) // attachFields(formattedOld)
+        .mockResolvedValueOnce({ rows: [] })  // attachLabels(formattedNew)
+        .mockResolvedValueOnce({ rows: [] }); // attachFields(formattedNew)
 
       const clientQuery = vi
         .fn()
@@ -215,7 +222,9 @@ describe("taskService: sync event emission", () => {
         .mockResolvedValueOnce({ rows: [recurringTask] }) // verifyTaskAccess
         .mockResolvedValueOnce({ rows: [recurringTask] }) // SELECT * FROM tasks (updated original)
         .mockResolvedValueOnce({ rows: [] }) // attachLabels(formattedOld)
-        .mockResolvedValueOnce({ rows: [] }); // attachLabels(formattedNew)
+        .mockResolvedValueOnce({ rows: [] }) // attachFields(formattedOld)
+        .mockResolvedValueOnce({ rows: [] })  // attachLabels(formattedNew)
+        .mockResolvedValueOnce({ rows: [] }); // attachFields(formattedNew)
 
       const clientQuery = vi
         .fn()
@@ -248,7 +257,8 @@ describe("taskService: sync event emission", () => {
       (pool.query as ReturnType<typeof vi.fn>)
         .mockResolvedValueOnce({ rows: [completedTask] })
         .mockResolvedValueOnce({ rows: [{ ...completedTask, is_completed: false, completed_at: null }] })
-        .mockResolvedValueOnce({ rows: [] }); // attachLabels
+        .mockResolvedValueOnce({ rows: [] })  // attachLabels
+        .mockResolvedValueOnce({ rows: [] }); // attachFields
 
       await reopenTask(taskId, userId);
 

@@ -5,7 +5,7 @@ import {
   updateTask,
   type UpdateTaskInput,
 } from "../services/taskService.js";
-import { attachLabels } from "../services/labelService.js";
+import { attachLabelsAndFields } from "../services/task/attach.js";
 import { getAccessibleTask } from "../services/task/access.js";
 import { formatTask } from "../services/task/format.js";
 import type { McpAuthContext, McpTaskFields, McpTaskLike, McpTaskPlace } from "../types/mcp.js";
@@ -31,7 +31,7 @@ export async function describeTask(ctx: McpAuthContext, task: McpTaskLike): Prom
 }
 
 export async function reloadTask(ctx: McpAuthContext, id: string) {
-  const [task] = await attachLabels([formatTask(await getAccessibleTask(id, ctx.userId))]);
+  const [task] = await attachLabelsAndFields([formatTask(await getAccessibleTask(id, ctx.userId))]);
   return task!;
 }
 
