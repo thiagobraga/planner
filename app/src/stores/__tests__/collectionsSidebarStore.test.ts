@@ -3,8 +3,13 @@ import { useCollectionsSidebarStore } from '../collectionsSidebarStore';
 
 const store = () => useCollectionsSidebarStore.getState();
 
-beforeEach(() => store().close());
-afterEach(() => store().close());
+const reset = () => {
+  store().setPinned(false);
+  store().close();
+};
+
+beforeEach(reset);
+afterEach(reset);
 
 describe('collectionsSidebarStore', () => {
   it('starts closed and toggles', () => {
@@ -21,6 +26,17 @@ describe('collectionsSidebarStore', () => {
     store().close();
     store().toggle();
     expect(store().addRootOnOpen).toBe(false);
+  });
+
+  it('remembers the pin in this browser', async () => {
+    store().setPinned(true);
+    vi.resetModules();
+    const reloaded = await import('../collectionsSidebarStore');
+    expect(reloaded.useCollectionsSidebarStore.getState().isPinned).toBe(true);
+    store().setPinned(false);
+    vi.resetModules();
+    const again = await import('../collectionsSidebarStore');
+    expect(again.useCollectionsSidebarStore.getState().isPinned).toBe(false);
   });
 
   it('keeps the newest page when an older one releases late', () => {

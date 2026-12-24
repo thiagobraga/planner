@@ -82,7 +82,9 @@ test('the wordmark stays whole and clear of the toggle at every bar width and st
   }
 });
 
-test('the sidebar covers the left edge of a full-width board and leaves its scroll alone', async ({ page, api }) => {
+const SIDEBAR_WIDTH = 240;
+
+test('in Full width the sidebar pushes the board and gives the space back', async ({ page, api }) => {
   const collection = await api.createCollection({ name: 'Sidebar board', color: '#c9483b' });
   try {
     await api.seedStatuses(collection.id);
@@ -93,14 +95,59 @@ test('the sidebar covers the left edge of a full-width board and leaves its scro
     const board = page.getByTestId('board-view');
     await expect(board).toBeVisible();
     await board.evaluate((el) => { el.scrollLeft = 60; });
-    const state = () => board.evaluate((el) => ({ box: el.getBoundingClientRect().toJSON(), left: el.scrollLeft }));
+    const state = () => board.evaluate((el) => {
+      const { left, right } = el.getBoundingClientRect();
+      return { left, right, scroll: el.scrollLeft };
+    });
     const before = await state();
     const sidebar = await openCollectionsSidebar(page);
-    expect(await state()).toEqual(before);
+    expect(await state()).toEqual({ ...before, left: before.left + SIDEBAR_WIDTH });
     await page.screenshot({ path: 'dist/screenshots/collections-sidebar-board-1000.png' });
     await page.mouse.click(700, 600);
     await expect(sidebar).toHaveCount(0);
     expect(await state()).toEqual(before);
+  } finally {
+    await api.patch('/preferences', { fullWidth: false });
+    await api.deleteCollection(collection.id);
+  }
+});
+
+test('a pinned sidebar stays on every screen after a reload and covers nothing', async ({ page, api }) => {
+  test.setTimeout(300_000);
+  const collection = await api.createCollection({ name: 'Sidebar pinned', color: '#c9483b' });
+  const column = page.locator('.page-container');
+  const bounds = () => column.evaluate((el) => {
+    const { left, right } = el.getBoundingClientRect();
+    const main = el.parentElement!;
+    return { left, right, overflows: main.scrollWidth > main.clientWidth };
+  });
+  const routes = ['/daily/list', '/daily/columns', '/inbox', '/habits', `/collection/${collection.id}`, '/collections', '/settings/general', '/help'];
+  try {
+    for (const fullWidth of [false, true]) {
+      await api.patch('/preferences', { fullWidth });
+      for (const width of [1440, 1200, 800]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const route of routes) {
+          const label = `${route} at ${width}px, full width ${fullWidth}`;
+          await page.goto('/inbox');
+          await page.evaluate(() => localStorage.clear());
+          await page.goto(route);
+          await expect(column.getByRole('heading').first(), label).toBeVisible();
+          const before = await bounds();
+          const sidebar = await openCollectionsSidebar(page);
+          await sidebar.getByRole('button', { name: 'Always show collections' }).click();
+          await page.reload();
+          await expect(sidebar, label).toBeVisible();
+          await expect(column.getByRole('heading').first(), label).toBeVisible();
+          const after = await bounds();
+          expect(after.left, label).toBeGreaterThanOrEqual(SIDEBAR_WIDTH + 24);
+          if (before.left >= SIDEBAR_WIDTH + 24) expect(after, label).toEqual(before);
+          expect(after.overflows, label).toBe(before.overflows);
+          expect(after.right, label).toBeLessThanOrEqual(width);
+          expect(await sidebar.evaluate((el) => el.contains(document.activeElement)), label).toBe(false);
+        }
+      }
+    }
   } finally {
     await api.patch('/preferences', { fullWidth: false });
     await api.deleteCollection(collection.id);

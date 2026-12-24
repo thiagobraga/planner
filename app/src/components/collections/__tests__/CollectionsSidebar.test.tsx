@@ -10,6 +10,7 @@ import {
   fetchPreferences,
   fetchSavedColors,
 } from '../../../api/client';
+import { useCollectionsSidebarStore } from '../../../stores/collectionsSidebarStore';
 import { useTaskDetailStore } from '../../../stores/taskDetailStore';
 import { useTaskSelectionStore } from '../../../stores/taskSelectionStore';
 import {
@@ -44,6 +45,8 @@ vi.mock('../../../api/client', async (importOriginal) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
+  act(() => useCollectionsSidebarStore.getState().setPinned(false));
+  act(() => useCollectionsSidebarStore.getState().close());
   setViewportWidth(1280);
   vi.mocked(fetchCollections).mockResolvedValue(collections);
   vi.mocked(fetchPreferences).mockResolvedValue(preferences);
@@ -292,6 +295,96 @@ describe('collections sidebar and the Collections page', () => {
     expect(await screen.findByRole('heading', { name: 'Select a collection' })).toBeVisible();
     expect(router.state.location.pathname).toBe('/collections');
     await waitFor(() => expect(querySidebar()).toBeNull());
+  });
+});
+
+describe('pinned collections sidebar', () => {
+  const pinButton = () => screen.getByRole('button', { name: 'Always show collections' });
+
+  async function openPinned(...history: string[]) {
+    act(() => useCollectionsSidebarStore.getState().setPinned(true));
+    const view = renderShell(...history);
+    await shellSettled();
+    const sidebar = await screen.findByRole('region', { name: 'Collection tree' });
+    await within(sidebar).findByRole('link', { name: 'Work' });
+    return { ...view, sidebar };
+  }
+
+  it('stays through picks, outside clicks, Esc and route changes once pinned', async () => {
+    const { router } = renderShell('/daily');
+    const sidebar = await openSidebar();
+    expect(pinButton()).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(pinButton());
+    expect(pinButton()).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Outside' }));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.click(within(sidebar).getByRole('link', { name: 'Work' }));
+    await screen.findByRole('heading', { level: 1, name: 'Work' });
+    await act(() => router.navigate('/daily'));
+    await screen.findByRole('heading', { level: 1, name: 'Daily' });
+    expect(querySidebar()).toBeInTheDocument();
+    expect(await findToggle()).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('shows on arrival without taking focus, also after a route change', async () => {
+    const { router } = await openPinned('/daily');
+    expect(document.body).toHaveFocus();
+    await act(() => router.navigate('/collections'));
+    await screen.findByText('Select a collection');
+    expect(document.body).toHaveFocus();
+  });
+
+  it('keeps the keyboard inside after a rename started there', async () => {
+    const { sidebar } = await openPinned('/daily');
+    act(() => within(sidebar).getByRole('link', { name: 'Home' }).focus());
+    startRename(sidebar, 'Home', 'House');
+    act(() => nameField().focus());
+    fireEvent.keyDown(nameField(), { key: 'Enter' });
+    await waitFor(() => expect(sidebar).toHaveFocus());
+  });
+
+  it('leaves Esc to task details', async () => {
+    await openPinned('/daily');
+    act(() => useTaskDetailStore.setState({ taskId: 'task-1' }));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(useTaskDetailStore.getState().taskId).toBeNull();
+    expect(querySidebar()).toBeInTheDocument();
+  });
+
+  it('goes away from the toggle and opens unpinned next time', async () => {
+    await openPinned('/daily');
+    fireEvent.click(await findToggle());
+    expect(querySidebar()).toBeNull();
+    fireEvent.click(await findToggle());
+    expect(pinButton()).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('closes on the next outside click after being unpinned', async () => {
+    await openPinned('/daily');
+    fireEvent.click(pinButton());
+    expect(querySidebar()).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Outside' }));
+    expect(querySidebar()).toBeNull();
+  });
+
+  it('starts a new collection from the landing, which no longer offers to open the tree', async () => {
+    await openPinned('/collections');
+    expect(screen.queryByRole('button', { name: 'Open collections' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'New collection' }));
+    expect(nameField()).toHaveFocus();
+  });
+
+  it('is an ordinary closed drawer on phones, with no pin', async () => {
+    act(() => useCollectionsSidebarStore.getState().setPinned(true));
+    setViewportWidth(390);
+    renderShell('/daily');
+    await shellSettled();
+    expect(querySidebar()).toBeNull();
+    await openSidebar('dialog');
+    expect(screen.queryByRole('button', { name: 'Always show collections' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(querySidebar()).toBeNull();
   });
 });
 

@@ -10,7 +10,7 @@ import { NARROW_VIEWPORT_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { useSync } from '../hooks/useSync';
 import { useI18n } from '../i18n/I18nContext';
 import { CollectionNotFound } from '../components/collections/CollectionViewState';
-import { useCollectionsSidebarStore } from '../stores/collectionsSidebarStore';
+import { useCollectionsSidebarStore, useCollectionsSidebarView } from '../stores/collectionsSidebarStore';
 import type { CollectionSplitDirection, CollectionSplitPane } from '../types/collections';
 import { CollectionsPage } from './CollectionsPage';
 import './collectionsLayout.css';
@@ -211,13 +211,16 @@ export function CollectionsLayout() {
 export function CollectionsLanding() {
   const { t } = useI18n();
   const openSidebar = useCollectionsSidebarStore((state) => state.open);
+  const { isPinned } = useCollectionsSidebarView();
   return (
     <>
       <PageHeader title={t('nav.collections')} />
       <div className="collections-landing">
         <h2 className="m-0 font-semibold text-ink">{t('collections.select')}</h2>
         <div className="flex flex-wrap justify-center gap-3">
-          <Button variant="primary" onClick={() => openSidebar()}>{t('collections.open')}</Button>
+          {!isPinned && (
+            <Button variant="primary" onClick={() => openSidebar()}>{t('collections.open')}</Button>
+          )}
           <Button variant="secondary" onClick={() => openSidebar({ addRoot: true })}>{t('collections.new')}</Button>
         </div>
       </div>

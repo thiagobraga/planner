@@ -12,6 +12,10 @@
   box-shadow: var(--shadow-overlay);
 }
 
+.collections-sidebar[data-pinned] {
+  box-shadow: none;
+}
+
 :root .collections-sidebar:focus-visible {
   outline: none;
 }
@@ -115,6 +119,7 @@
   }
 }
 
+.collections-sidebar-button[aria-pressed='true'],
 .collections-sidebar-toggle[aria-expanded='true'] {
   background: var(--planner-sidebar-active-bg);
 }
@@ -187,8 +192,21 @@
   }
 }
 
+/* 240px is ten dot-grid cells, so pushed content stays on the dots. */
+@media (min-width: 641px) {
+  .app-shell[data-collections='pinned'] .page-container,
+  .app-shell.full-width[data-collections] .page-container {
+    width: calc(100% - 240px);
+    margin-inline-start: max(240px, (100% - var(--container-page)) / 2);
+  }
+
+  .app-shell[data-collections='pinned']:not(.full-width) .main-content {
+    --dots-x: max(228px, calc(50% - var(--page-half)));
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .collections-sidebar {
+  .collections-sidebar[data-slides-in] {
     animation: collections-sidebar-in var(--motion-fast) ease-out;
   }
 }

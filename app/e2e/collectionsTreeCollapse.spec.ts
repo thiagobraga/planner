@@ -119,7 +119,7 @@ test('a collection fills the page column and the sidebar list scrolls quietly', 
     await expect.poll(thumbColor).toBe(transparent);
     await mkdir('dist/screenshots', { recursive: true });
     await page.screenshot({ path: 'dist/screenshots/collections-scrollbar-pointer-away-desktop.png' });
-    await page.keyboard.press('Tab');
+    await sidebar.getByRole('button', { name: 'Always show collections' }).focus();
     await page.keyboard.press('Tab');
     await expect(list.locator(':focus-visible')).toHaveCount(1);
     await expect.poll(thumbColor).not.toBe(transparent);

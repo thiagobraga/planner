@@ -1,13 +1,13 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useLocation, useMatch } from 'react-router';
-import { Plus, X } from 'lucide-react';
+import { Pin, Plus, X } from 'lucide-react';
 import { useCollectionsTree } from '../../hooks/useCollectionsTree';
-import { PHONE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   COLLECTIONS_SIDEBAR_ID,
   COLLECTIONS_SIDEBAR_TOGGLE_ID,
   useCollectionsSidebarStore,
+  useCollectionsSidebarView,
 } from '../../stores/collectionsSidebarStore';
 import type { CollectionSplitDirection, CollectionTreeNode } from '../../types/collections';
 import { keepTabInside } from '../../utils/focusTrap';
@@ -45,27 +45,44 @@ function useOutsideClick(onOutsideClick: () => void): void {
 }
 
 function useReclaimLostFocus(ref: RefObject<HTMLElement | null>, enabled: boolean): void {
+  const hadFocusRef = useRef(false);
   useEffect(() => {
-    if (enabled && document.activeElement === document.body) ref.current?.focus({ preventScroll: true });
+    const track = ({ target }: Event) => {
+      if (ref.current?.contains(target as Node)) hadFocusRef.current = true;
+      else if (!isInside(target)) hadFocusRef.current = false;
+    };
+    document.addEventListener('focusin', track);
+    document.addEventListener('pointerdown', track, true);
+    return () => {
+      document.removeEventListener('focusin', track);
+      document.removeEventListener('pointerdown', track, true);
+    };
+  }, [ref]);
+  useEffect(() => {
+    if (!enabled || !hadFocusRef.current || document.activeElement !== document.body) return;
+    ref.current?.focus({ preventScroll: true });
   });
 }
 
 export function CollectionsSidebar() {
   const { pathname } = useLocation();
-  const isOpen = useCollectionsSidebarStore((state) => state.isOpen);
+  const { isShown } = useCollectionsSidebarView();
+  const addRootRequest = useCollectionsSidebarStore((state) => state.addRootRequest);
   // The URL changes before a lazy page renders, so the sidebar can already belong to the new route.
   useEffect(() => {
     if (useCollectionsSidebarStore.getState().openedAt !== pathname) closeSidebar();
   }, [pathname]);
   useEffect(() => closeSidebar, []);
-  return isOpen ? <OpenCollectionsSidebar /> : null;
+  return isShown ? <OpenCollectionsSidebar key={addRootRequest} /> : null;
 }
 
 function OpenCollectionsSidebar() {
   const { t } = useI18n();
   const ref = useRef<HTMLElement>(null);
   const activeId = useMatch('/collection/:id')?.params.id;
-  const isPhone = useMediaQuery(PHONE_QUERY);
+  const { isPhone, isPinned } = useCollectionsSidebarView();
+  const setPinned = useCollectionsSidebarStore((state) => state.setPinned);
+  const [arrivedPinned] = useState(isPinned);
   const splitOnPage = useCollectionsSidebarStore((state) => state.pageHandlers?.onSplit);
   const addRootOnOpen = useCollectionsSidebarStore((state) => state.addRootOnOpen);
   const {
@@ -76,8 +93,8 @@ function OpenCollectionsSidebar() {
   useReclaimLostFocus(ref, !deleteTarget);
   useOutsideClick(closeSidebar);
   useEffect(() => {
-    if (!ref.current?.contains(document.activeElement)) ref.current?.focus({ preventScroll: true });
-  }, []);
+    if (!arrivedPinned && !ref.current?.contains(document.activeElement)) ref.current?.focus({ preventScroll: true });
+  }, [arrivedPinned]);
 
   const handleSplit = splitOnPage && ((node: CollectionTreeNode, direction: CollectionSplitDirection) => {
     splitOnPage(node.id, direction);
@@ -91,6 +108,8 @@ function OpenCollectionsSidebar() {
         ref={ref}
         id={COLLECTIONS_SIDEBAR_ID}
         className="collections-sidebar"
+        data-pinned={isPinned || undefined}
+        data-slides-in={!arrivedPinned || undefined}
         role={isPhone ? 'dialog' : undefined}
         aria-modal={isPhone || undefined}
         aria-label={t('collections.tree')}
@@ -109,6 +128,18 @@ function OpenCollectionsSidebar() {
           >
             <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
           </button>
+          {!isPhone && (
+            <button
+              type="button"
+              className="collections-sidebar-button"
+              aria-pressed={isPinned}
+              onClick={() => setPinned(!isPinned)}
+              title={t('collections.pin')}
+              aria-label={t('collections.pin')}
+            >
+              <Pin size={16} strokeWidth={1.5} fill={isPinned ? 'currentColor' : 'none'} aria-hidden="true" />
+            </button>
+          )}
           {isPhone && (
             <button
               type="button"

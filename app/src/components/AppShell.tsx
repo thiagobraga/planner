@@ -34,7 +34,7 @@ import { useTaskSelectionStore } from '../stores/taskSelectionStore';
 import {
   COLLECTIONS_SIDEBAR_TOGGLE_ID,
   useCollectionsSidebarStore,
-  useIsBehindCollectionsDrawer,
+  useCollectionsSidebarView,
 } from '../stores/collectionsSidebarStore';
 import { useDebugStore } from '../stores/debugStore';
 import { AgentNotice } from './AgentNotice';
@@ -172,7 +172,7 @@ export function AppShell() {
   const sequenceStateRef = useRef<SequenceState>(createSequenceState());
 
   const { toggleFullWidth } = useFullWidth();
-  const behindDrawer = useIsBehindCollectionsDrawer();
+  const { isPinned: sidebarPinned, isShown: sidebarShown, isDrawer: behindDrawer } = useCollectionsSidebarView();
 
   const isTextInputFocused = useCallback(() => {
     const el = document.activeElement;
@@ -310,6 +310,7 @@ export function AppShell() {
   return (
     <div
       className={`app-shell fixed inset-0 flex flex-col bg-(--planner-page-bg) overflow-hidden${preferences?.smallCaps ? ' small-caps' : ''}${preferences?.fullWidth ? ' full-width' : ''}${preferences?.alignTaskItemsRight ? ' align-task-items-right' : ''}`}
+      data-collections={sidebarPinned ? 'pinned' : sidebarShown ? 'open' : undefined}
     >
       {preferencesLoading ? (
         <div className="flex-1 flex items-center justify-center text-ink-light">
