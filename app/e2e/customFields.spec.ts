@@ -66,6 +66,8 @@ test('custom fields show as chips whose links open without opening the task', as
     await page.goto(`/collection/${collection.id}?task=${task.id}`);
     const sheet = page.getByRole('dialog', { name: 'Task details' });
     await expect(sheet.getByRole('link', { name: /Penpot Design/ })).toBeVisible();
+    const row = sheet.getByRole('definition').filter({ has: page.getByRole('link', { name: /Penpot Design/ }) });
+    expect((await row.boundingBox())?.height, 'three fields on three 24px lines').toBe(72);
     await page.screenshot({ path: `${SHOTS}/panel-390.png` });
   } finally {
     await api.deleteCollection(collection.id);

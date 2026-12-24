@@ -13,7 +13,7 @@ import { FieldValueForm } from './FieldValueForm';
 export function AddField({ task, triggerRef }: { task: TaskDetailTask; triggerRef: RefObject<HTMLButtonElement | null> }) {
   const { t } = useI18n();
   return (
-    <DetailPopover label={t('customFields.add')} triggerRef={triggerRef} triggerClassName="detail-text-button" trigger={t('customFields.add')}>
+    <DetailPopover label={t('customFields.add')} triggerRef={triggerRef} triggerClassName="detail-text-button detail-field-add" trigger={t('customFields.add')}>
       {(close) => <AddFieldSteps task={task} onDone={close} />}
     </DetailPopover>
   );

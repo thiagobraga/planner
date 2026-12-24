@@ -25,9 +25,13 @@
   color: var(--color-ink);
 }
 
+/* Not 44px tall like the sheet's other buttons: that would break the 24px lines or overlap the next line's button. */
 .detail-panel--sheet .detail-field-edit {
   width: 44px;
-  height: 44px;
+}
+
+.detail-panel--sheet .detail-field-add.detail-text-button {
+  min-height: 24px;
 }
 
 .detail-field-popover {
