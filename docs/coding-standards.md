@@ -34,7 +34,7 @@ No tool checks these yet, so review has to:
 `knip.json` (`api`) and `knip.jsonc` (`app`) list the entry points. When it reports an export:
 
 - Delete the export and its tests. This is almost always the answer.
-- Test-only reset of module state: tag it `@internal` with a reason.
+- Test-only helper that must live with the code (a module state reset, a harness for a live function): tag it `@internal` with a reason. knip then also ignores what only that helper uses.
 - Code whose first user is in another open PR: add it to `ignoreIssues` with the PR number.
 
 ## Adding a check
