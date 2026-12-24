@@ -38,7 +38,7 @@ function useDetailRefresh() {
         const selfId = getSocketId();
         if (selfId && event.sourceId === selfId && event.eventType === 'updated') return;
         void qc.invalidateQueries({ queryKey: ['task-detail'] });
-      } else if (event.entityType === 'status' || event.entityType === 'collection') {
+      } else if (event.entityType === 'status' || event.entityType === 'collection' || event.entityType === 'custom_field') {
         void qc.invalidateQueries({ queryKey: ['task-detail'] });
       }
     };
