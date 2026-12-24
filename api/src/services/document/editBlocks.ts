@@ -12,15 +12,9 @@ import { MAX_DEPTH, validateTaskScalarFields } from "../task/validation.js";
 import { documentToPlainText, referencedTaskIds, seedDocument } from "./plainText.js";
 import { documentDto, findDocumentRow, insertFirstRevision, seededDto, updateFromRevision } from "./store.js";
 import { validateDocument } from "./validate.js";
+import type { DocumentBlockOperation } from "../../types/document.js";
 
 const BLOCK_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
-
-export type DocumentBlockOperation =
-  | { kind: "replace_document"; content: DocumentNode }
-  | { kind: "append_block"; block: DocumentNode }
-  | { kind: "replace_block"; blockId: string; block: DocumentNode }
-  | { kind: "remove_block"; blockId: string }
-  | { kind: "embed_subtask"; title: string; blockId: string; parentTaskId?: string | null };
 
 export interface EditDocumentBlocksInput {
   baseRevision: number;

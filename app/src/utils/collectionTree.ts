@@ -1,15 +1,5 @@
-import { arrayMove } from '@dnd-kit/sortable';
 import type { ApiCollection } from '../types/api';
 import type { FlatCollection } from '../types/collections';
-
-const INDENT = 22;
-const MAX_DEPTH = 4; // backend enforces nesting depth of 4
-
-// pl-3 (12px) base, then a flat 10px step per depth - the original depth-0->1 distance -
-// so every level reads the same distance instead of the first step alone being narrower.
-export const DEPTH_PADDING_CLASSES = ['pl-3', 'pl-[22px]', 'pl-[32px]', 'pl-[42px]', 'pl-[52px]'] as const;
-// Indentation for the new-subcollection input: parent depth -> parent base + 10 px.
-export const SUB_INPUT_PADDING_CLASSES = ['pl-[22px]', 'pl-[32px]', 'pl-[42px]', 'pl-[52px]', 'pl-[62px]'] as const;
 
 const COLOR_SHADE_FAMILIES: Record<string, readonly string[]> = {
   '#c98079': ['#c98079', '#d56b64', '#cc8b85', '#d16d73'],
@@ -98,82 +88,4 @@ export function flattenCollections(collections: ApiCollection[]): FlatCollection
   };
   walk(null, 0);
   return out;
-}
-
-export function ancestorIds(flat: FlatCollection[], collectionId: string | null): Set<string> {
-  const parentById = new Map(flat.map((item) => [item.id, item.parentId]));
-  const ancestors = new Set<string>();
-  let parentId = collectionId ? parentById.get(collectionId) : null;
-
-  while (parentId) {
-    ancestors.add(parentId);
-    parentId = parentById.get(parentId) ?? null;
-  }
-
-  return ancestors;
-}
-
-export function visibleCollections(
-  flat: FlatCollection[],
-  collapsedIds: ReadonlySet<string>,
-  revealedIds: ReadonlySet<string>,
-): FlatCollection[] {
-  const parentById = new Map(flat.map((item) => [item.id, item.parentId]));
-
-  return flat.filter((item) => {
-    let parentId = item.parentId;
-    while (parentId) {
-      if (collapsedIds.has(parentId) && !revealedIds.has(parentId)) return false;
-      parentId = parentById.get(parentId) ?? null;
-    }
-    return true;
-  });
-}
-
-export function reorderVisibleCollections(
-  flat: FlatCollection[],
-  visible: FlatCollection[],
-  activeIndex: number,
-  overIndex: number,
-): FlatCollection[] {
-  const reorderedVisible = arrayMove(visible, activeIndex, overIndex);
-  const visibleIds = new Set(visible.map((item) => item.id));
-  let visibleIndex = 0;
-
-  return flat.map((item) => (
-    visibleIds.has(item.id) ? reorderedVisible[visibleIndex++] : item
-  ));
-}
-
-// Compute the projected parent/depth for the dragged item given the horizontal drag offset.
-export function getProjection(
-  items: FlatCollection[],
-  activeId: string,
-  overId: string,
-  dragOffset: number,
-) {
-  const overIndex = items.findIndex((i) => i.id === overId);
-  const activeIndex = items.findIndex((i) => i.id === activeId);
-  const newItems = arrayMove(items, activeIndex, overIndex);
-  const prev = newItems[overIndex - 1];
-  const next = newItems[overIndex + 1];
-  const dragDepth = Math.round(dragOffset / INDENT);
-  const projectedDepth = (items[activeIndex]?.depth ?? 0) + dragDepth;
-  const maxDepth = Math.min(prev ? prev.depth + 1 : 0, MAX_DEPTH - 1);
-  const minDepth = next ? next.depth : 0;
-  const depth = Math.max(minDepth, Math.min(projectedDepth, maxDepth));
-
-  let parentId: string | null = null;
-  if (depth > 0 && prev) {
-    if (depth === prev.depth) parentId = prev.parentId;
-    else if (depth > prev.depth) parentId = prev.id;
-    else {
-      const ancestor = newItems
-        .slice(0, overIndex)
-        .reverse()
-        .find((i) => i.depth === depth);
-      parentId = ancestor?.parentId ?? null;
-    }
-  }
-  return { depth, parentId };
 }

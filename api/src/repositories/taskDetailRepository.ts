@@ -1,26 +1,9 @@
 import pool from "../db/pool.js";
 import type { LeafProgress } from "../types/columnPage.js";
-import type { TaskRow } from "../types/task.js";
+import type { DetailItemRow } from "../types/task.js";
 
 // Guards both walks against a corrupt parent cycle; real nesting is far shallower.
 const MAX_HOPS = 16;
-
-export type DetailItemRow = Pick<
-  TaskRow,
-  | "id"
-  | "parent_task_id"
-  | "collection_id"
-  | "section_id"
-  | "title"
-  | "type"
-  | "is_completed"
-  | "status_id"
-  | "priority"
-  | "due_date"
-  | "deadline_date"
-  | "order_value"
-  | "depth"
->;
 
 export interface TaskDetailMetaRow {
   collection_name: string;

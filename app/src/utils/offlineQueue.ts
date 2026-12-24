@@ -213,11 +213,6 @@ export async function clearUserMutations(ownerUserId: string): Promise<void> {
   await Promise.all(mutations.map((m) => removeMutation(m.id)));
 }
 
-export async function clearAllMutations(): Promise<void> {
-  const all = await getQueuedMutations();
-  await Promise.all(all.map((m) => removeMutation(m.id)));
-}
-
 export function isOnline(): boolean {
   return navigator.onLine && getSyncStatus() === 'connected';
 }

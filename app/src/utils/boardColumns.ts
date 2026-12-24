@@ -1,41 +1,7 @@
-import type { ApiStatus, ApiTask } from '../types/api';
-import type {
-  BoardColumn,
-  BoardColumnId,
-  BuildColumnsInput,
-  StatusListGroup,
-  StatusListTask,
-} from '../types/board';
+import type { ApiTask } from '../types/api';
+import type { BoardColumn, BoardColumnId, BuildColumnsInput } from '../types/board';
 import type { BoardGroupBy } from '../types/drag';
 import type { TaskPlaceDefaults } from '../types/task';
-
-export function buildStatusListGroups<T extends StatusListTask>(
-  tasks: T[],
-  statuses: ApiStatus[],
-  completionStatusId: string | null,
-): StatusListGroup<T>[] {
-  const byId = new Map(tasks.map((task) => [task.id, task]));
-  const fallbackStatusId = statuses.find((status) => status.id !== completionStatusId)?.id ?? statuses[0]?.id;
-
-  const rootStatusId = (task: T): string | undefined => {
-    let current = task;
-    const visited = new Set<string>();
-    while (current.parentTaskId && !visited.has(current.id)) {
-      visited.add(current.id);
-      const parent = byId.get(current.parentTaskId);
-      if (!parent) break;
-      current = parent;
-    }
-    return current.statusId ?? fallbackStatusId;
-  };
-
-  return statuses.map((status) => ({
-    id: status.id,
-    title: status.name,
-    color: status.color,
-    tasks: tasks.filter((task) => rootStatusId(task) === status.id),
-  }));
-}
 
 export function buildColumnId(groupBy: BoardGroupBy, value: string | number | null): BoardColumnId {
   if (groupBy === 'section') return `section:${value ?? 'none'}`;

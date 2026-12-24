@@ -1,9 +1,9 @@
 import { Check, PanelRight, RotateCcw } from 'lucide-react';
 import { openTaskDetails } from '../stores/taskDetailStore';
 import type { ContextMenuItem } from '../types/contextMenu';
-import type { TranslationKey } from '../i18n/catalogs';
 import type { ApiStatus } from '../types/api';
 import type { Task } from '../types/task';
+import type { TranslationKey } from '../types/i18n';
 
 export function resolveStageActions(task: Task, statuses: ApiStatus[], completionStatusId: string | null) {
   const none = { next: null, accept: null, reject: null };

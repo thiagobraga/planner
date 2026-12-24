@@ -1,17 +1,5 @@
-import { create } from 'zustand';
 import type { ApiCollection } from '../types/api';
-import type { CollectionState, CollectionTreeNode } from '../types/collections';
-
-export const useCollectionStore = create<CollectionState>((set) => ({
-  collections: [],
-  setCollections: (collections) => set({ collections }),
-  addCollection: (collection) => set((state) => ({ collections: [...state.collections, collection] })),
-  updateCollection: (id, updates) =>
-    set((state) => ({
-      collections: state.collections.map((p) => (p.id === id ? { ...p, ...updates } : p)),
-    })),
-  removeCollection: (id) => set((state) => ({ collections: state.collections.filter((p) => p.id !== id) })),
-}));
+import type { CollectionTreeNode } from '../types/collections';
 
 // Build a nested, order-sorted tree from the flat collection list. Inbox and
 // archived collections are excluded - Inbox has its own top-level nav item.

@@ -1,8 +1,8 @@
 import { IndentIncrease, IndentDecrease } from 'lucide-react';
 import type { ContextMenuItem } from '../types/contextMenu';
 import type { TaskIndentMenuContext, TaskIndentHandler } from '../types/taskIndent';
-import type { TranslationKey } from '../i18n/catalogs';
 import { resolveTaskIndent } from '../utils/taskIndent';
+import type { TranslationKey } from '../types/i18n';
 
 export function buildIndentMenuItems(
   t: (key: TranslationKey) => string,

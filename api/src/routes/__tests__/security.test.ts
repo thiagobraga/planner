@@ -50,7 +50,6 @@ vi.mock("../../services/rateLimitService.js", () => ({
   clearLoginRate: vi.fn(),
   incrementRegistrationAttempts: vi.fn(),
   incrementPasswordResetAttempts: vi.fn(),
-  getProgressiveDelay: vi.fn().mockReturnValue(0),
 }));
 
 vi.mock("../../db/redis.js", () => ({

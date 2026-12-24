@@ -1,7 +1,7 @@
 import { Columns2, FolderPlus, Palette, Pencil, Rows2, Trash2 } from 'lucide-react';
 import type { ContextMenuItem } from '../types/contextMenu';
-import type { TranslationKey } from '../i18n/catalogs';
 import type { CollectionMenuHandlers } from '../types/collections';
+import type { TranslationKey } from '../types/i18n';
 
 // The sidebar rows and the collection page breadcrumb offer the same actions;
 // building the array here keeps the two call sites from drifting apart.

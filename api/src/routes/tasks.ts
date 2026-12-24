@@ -1,10 +1,11 @@
 import { Router, type Request, type Response, type NextFunction } from "express";
-import { createTask, updateTask, completeTask, reopenTask, reorderTask, moveTask, deleteTask, reorganizeTasks, type ReorganizeMove } from "../services/taskService.js";
+import { createTask, updateTask, completeTask, reopenTask, reorderTask, moveTask, deleteTask, reorganizeTasks } from "../services/taskService.js";
 import { getTaskDetail } from "../services/task/detail.js";
 import { postponeRecurringTask, previewPostponeDate } from "../services/task/postpone.js";
 import { UUID_RE } from "../services/document/schema.js";
 import { AppError } from "../utils/AppError.js";
 import { validateCreateTask, validateUpdateTask, validateReorderPosition } from "../utils/taskValidation.js";
+import type { ReorganizeMove } from "../types/task.js";
 
 const router: ReturnType<typeof Router> = Router();
 

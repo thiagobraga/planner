@@ -1,8 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { englishCatalog, portugueseBrazilCatalog } from '../catalogs';
-import { createI18nInstance } from '../i18n';
-import { I18nProvider, resolveLocale, translate, useI18n } from '../I18nContext';
+import { I18nProvider, useI18n } from '../I18nContext';
+import { createI18nInstance, resolveLocale } from '../i18n';
 
 describe('i18n', () => {
   beforeEach(() => {
@@ -30,8 +30,8 @@ describe('i18n', () => {
   });
 
   it('translates flat dotted keys with unescaped React-safe interpolation', () => {
-    expect(translate('pt-BR', 'search.noResults', { query: 'café' })).toBe('Nenhum resultado para “café”');
-    expect(translate('en', 'agentNotice.created', { agent: 'Claude', title: 'Buy "milk" & eggs' })).toBe(
+    expect(createI18nInstance('pt-BR').t('search.noResults', { query: 'café' })).toBe('Nenhum resultado para “café”');
+    expect(createI18nInstance('en').t('agentNotice.created', { agent: 'Claude', title: 'Buy "milk" & eggs' })).toBe(
       'Claude added "Buy "milk" & eggs"',
     );
   });

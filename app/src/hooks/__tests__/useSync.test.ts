@@ -1,6 +1,5 @@
 import { renderHook, act } from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
-import type { SyncEvent } from '../useSync';
 
 let mockOn: ReturnType<typeof vi.fn>;
 let mockOff: ReturnType<typeof vi.fn>;
@@ -13,6 +12,7 @@ vi.mock('../../utils/socket', () => ({
 }));
 
 import { useSync } from '../useSync';
+import type { SyncEvent } from '../../contracts/sync';
 
 describe('useSync', () => {
   beforeEach(() => {

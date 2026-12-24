@@ -40,6 +40,7 @@ describe("migrate", () => {
     mockEnd.mockReset();
     mockReaddirSync.mockReset();
     mockReadFileSync.mockReset();
+    mockConnect.mockResolvedValueOnce({ query: vi.fn(), release: vi.fn() }); // holds the lock
     vi.spyOn(console, "log").mockReturnValue(undefined);
     vi.spyOn(console, "error").mockReturnValue(undefined);
   });
