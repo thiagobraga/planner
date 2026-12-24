@@ -41,3 +41,15 @@ wait_for_container_health() {
   echo "Container did not become healthy: $container" >&2
   return 1
 }
+
+wait_for_health() {
+  local container=$1 url=$2
+  for _ in $(seq 1 30); do
+    if docker exec "$container" wget -qO- "$url" >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 5
+  done
+  echo "Health check failed: $container $url" >&2
+  return 1
+}
