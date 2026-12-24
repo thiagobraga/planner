@@ -9,6 +9,7 @@ import { revokeAllUserGrants } from "./oauthService.js";
 import type {
   AccountCollectionRow,
   AccountCommentRow,
+  AccountCustomFieldRow,
   AccountExportData,
   AccountFilterRow,
   AccountHabitCompletionRow,
@@ -17,6 +18,7 @@ import type {
   AccountPreferencesRow,
   AccountReminderRow,
   AccountSectionRow,
+  AccountTaskFieldValueRow,
   AccountTaskRow,
   AccountUserRow,
 } from "../types/account.js";
@@ -66,6 +68,8 @@ export async function exportUserData(userId: string): Promise<AccountExportData>
     commentsResult,
     remindersResult,
     documentsResult,
+    customFieldsResult,
+    taskFieldValuesResult,
   ] = await Promise.all([
     pool.query(
       `SELECT time_zone, week_start, theme, notifications_enabled, font, show_dots,
@@ -148,6 +152,28 @@ export async function exportUserData(userId: string): Promise<AccountExportData>
        FROM task_documents d JOIN tasks t ON t.id = d.task_id
        WHERE t.user_id = $1
        ORDER BY t.created_at ASC`,
+      [userId],
+    ),
+    pool.query<AccountCustomFieldRow>(
+      `SELECT id, collection_id, name, icon, link_template, created_at, updated_at
+       FROM custom_fields
+       WHERE user_id = $1 OR collection_id IN (SELECT id FROM collections WHERE user_id = $1)
+       ORDER BY LOWER(name), id`,
+      [userId],
+    ),
+    // Someone else's personal field appears only through its value on a task
+    // of the user's that they can still open, as its chip does.
+    pool.query<AccountTaskFieldValueRow>(
+      `SELECT v.task_id, v.field_id, f.name AS field_name, v.value, v.url, v.created_at, v.updated_at
+       FROM task_field_values v
+       JOIN custom_fields f ON f.id = v.field_id
+       JOIN tasks t ON t.id = v.task_id
+       WHERE f.user_id = $1
+          OR (t.user_id = $1 AND t.collection_id IN (
+            SELECT id FROM collections WHERE user_id = $1
+            UNION
+            SELECT collection_id FROM collaborators WHERE user_id = $1))
+       ORDER BY t.created_at ASC, t.id, LOWER(f.name), f.id`,
       [userId],
     ),
   ]);
@@ -275,6 +301,24 @@ export async function exportUserData(userId: string): Promise<AccountExportData>
       schemaVersion: row.schema_version,
       revision: Number(row.revision),
       markdown: documentToMarkdown(row.content, taskState),
+      updatedAt: toIso(row.updated_at),
+    })),
+    customFields: customFieldsResult.rows.map((row) => ({
+      id: row.id,
+      collectionId: row.collection_id,
+      name: row.name,
+      icon: row.icon,
+      linkTemplate: row.link_template,
+      createdAt: toIso(row.created_at),
+      updatedAt: toIso(row.updated_at),
+    })),
+    taskFieldValues: taskFieldValuesResult.rows.map((row) => ({
+      taskId: row.task_id,
+      fieldId: row.field_id,
+      fieldName: row.field_name,
+      value: row.value,
+      url: row.url,
+      createdAt: toIso(row.created_at),
       updatedAt: toIso(row.updated_at),
     })),
   };

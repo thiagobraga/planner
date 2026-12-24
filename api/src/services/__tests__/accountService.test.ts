@@ -219,6 +219,9 @@ describe("exportUserData", () => {
         ],
       })
       // 12. documents
+      .mockResolvedValueOnce({ rows: [] })
+      // 13. custom fields, 14. their values
+      .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [] });
 
     const exported = await exportUserData("u1");
