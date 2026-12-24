@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { typeText } from '../../test/editableText';
 import { fakePlannerApi, HOME, INBOX, section, task, WORK } from '../../test/fakePlannerApi';
 import { enterText, openPage } from '../../test/renderPage';
+import type { ApiCollection } from '../../types/api';
 
 vi.mock('../../utils/socket', () => ({ getSocketId: () => 'socket-1', getSocket: () => ({ on: vi.fn(), off: vi.fn() }) }));
 vi.mock('../../utils/offlineQueue', async (importOriginal) => ({
@@ -73,6 +74,36 @@ describe.each([
     expect(screen.queryByText('pay rent')).not.toBeInTheDocument();
     expect(screen.getByText('First task')).toBeInTheDocument();
     expect(client.getQueryState(['collection', away.id])?.isInvalidated).toBe(true);
+  });
+
+  it('creates a typed collection and tag that do not exist yet, and files the task there', async () => {
+    const { api, client, settled, focus } = await open();
+    await focus(endOfList());
+    enterText(endOfList(), 'buy seeds @Garden #errand');
+    await settled();
+
+    const writes = api.requests.filter((request) => request.startsWith('POST'));
+    expect(writes).toEqual(['POST /labels', 'POST /collections', 'POST /tasks']);
+    expect(api.created).toEqual([expect.objectContaining({ title: 'buy seeds', collectionId: 'col-Garden', labelIds: ['label-errand'] })]);
+    expect(screen.queryByText('buy seeds')).not.toBeInTheDocument();
+    expect(client.getQueryData<ApiCollection[]>(['collections'])?.map(({ name }) => name)).toContain('Garden');
+
+    enterText(endOfList(), 'buy pots @garden #errand');
+    await settled();
+    expect(api.requests.filter((request) => request.startsWith('POST'))).toEqual([...writes, 'POST /tasks']);
+    expect(api.created[1]).toMatchObject({ title: 'buy pots', collectionId: 'col-Garden', labelIds: ['label-errand'] });
+  });
+
+  it('brings the text back and adds nothing when the collection cannot be created', async () => {
+    const { api, settled } = await open();
+    api.failNextCollection();
+    enterText(endOfList(), 'buy seeds @Garden');
+    await settled();
+
+    expect(api.created).toEqual([]);
+    expect(within(lists()[0]).queryByText('buy seeds')).not.toBeInTheDocument();
+    expect(endOfList()).toHaveTextContent('buy seeds @Garden');
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not add task. Try again.: buy seeds @Garden');
   });
 
   it('brings the text back and drops the row when saving fails', async () => {

@@ -38,10 +38,12 @@ interface FakePlannerData {
 export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = [], labels: initialLabels = [], preferences = {} }: FakePlannerData = {}) {
   let tasks = initial;
   let labels = initialLabels;
+  let collections = [INBOX, HOME, WORK];
   const created: CreateTaskInput[] = [];
   const updated: Record<string, unknown>[] = [];
   const failures: unknown[] = [];
   const updateFailures: unknown[] = [];
+  const collectionFailures: unknown[] = [];
   const requests: string[] = [];
 
   const createTask = (input: CreateTaskInput): ApiTask => {
@@ -95,7 +97,7 @@ export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = 
 
   /** The Daily view joins the collection and section names in, and leaves the labels out. */
   const named = (row: ApiTask): ApiTask => {
-    const { name, color, isInbox } = [INBOX, HOME, WORK].find(({ id }) => id === row.collectionId)!;
+    const { name, color, isInbox } = collections.find(({ id }) => id === row.collectionId)!;
     const sectionName = sections.find(({ id }) => id === row.sectionId)?.name;
     return { ...row, collectionName: name, collectionColor: color, collectionIsInbox: isInbox, sectionName, labels: undefined };
   };
@@ -114,9 +116,12 @@ export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = 
       parentTaskId: null, sectionId: null, statusId: null, dueDate: null, deadlineDate: null, ...row,
     }) as TaskDetailItem;
     const row = tasks.find((other) => other.id === id)!;
-    const { name } = [INBOX, HOME, WORK].find((other) => other.id === row.collectionId)!;
+    const { name, color } = collections.find((other) => other.id === row.collectionId)!;
     return {
-      task: item(row), labels: row.labels ?? [], collection: { id: row.collectionId, name }, status: null, ancestors: [], claim: null,
+      task: {
+        dueTime: null, endTime: null, durationMinutes: null, deadlineTime: null, recurrenceRule: null, ...item(row), labels: row.labels ?? [],
+      },
+      collection: { id: row.collectionId, name, color }, section: null, status: null, ancestors: [], claim: null,
       descendants: tasks.filter((other) => isUnder(other, id)).map(item),
     };
   };
@@ -157,7 +162,14 @@ export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = 
     }
     if (path === '/labels') return labels;
     if (path.endsWith('/statuses/seed')) return [];
-    if (path === '/collections') return [INBOX, HOME, WORK];
+    if (method === 'POST' && path === '/collections') {
+      if (collectionFailures.length > 0) throw collectionFailures.pop();
+      const { name } = body as ApiCollection;
+      const created = collection(`col-${name}`, name);
+      collections = [...collections, created];
+      return created;
+    }
+    if (path === '/collections') return collections;
     if (path === '/saved-colors') return [];
     if (path === '/preferences') {
       return {
@@ -168,7 +180,7 @@ export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = 
     }
     if (path === '/views/inbox') return { ...inCollection(INBOX.id), collectionId: null, inboxCollectionId: INBOX.id };
     if (root === 'views') {
-      const { id: collectionId, name, color, isInbox } = [HOME, WORK].find((row) => row.id === extra)!;
+      const { id: collectionId, name, color, isInbox } = collections.find((row) => row.id === extra)!;
       return { ...inCollection(collectionId), collectionId, collection: { id: collectionId, name, color, isInbox } };
     }
     if (root === 'daily') return daily(id, extra);
@@ -195,6 +207,7 @@ export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = 
     requests,
     failNextCreate: () => failures.push(new Error('Unavailable')),
     failNextUpdate: () => updateFailures.push(new Error('Unavailable')),
+    failNextCollection: () => collectionFailures.push(new Error('Unavailable')),
     /** What another session would do. */
     addTask: (row: ApiTask) => {
       tasks = [...tasks, row];

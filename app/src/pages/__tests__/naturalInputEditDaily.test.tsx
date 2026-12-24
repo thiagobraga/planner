@@ -79,6 +79,16 @@ describe('editing a title in the Daily list', () => {
     expect(client.getQueryState(['collection', WORK.id])?.isInvalidated).toBe(true);
   });
 
+  it('shows the name of a typed collection that did not exist', async () => {
+    const { settled } = await openDaily();
+    openTitle('pay rent');
+    await settled();
+    typeText(field(), 'pay rent @Garden');
+    act(() => field().blur());
+    await settled();
+    expect(rowOf(TODAY, 'pay rent')).toHaveTextContent('Garden');
+  });
+
   it('keeps the tags of the task next to a typed one, though Daily does not load them', async () => {
     const { api, settled } = await openDaily();
     edit('pay rent', 'pay rent #bills');

@@ -1,10 +1,10 @@
 import { useContext } from 'react';
-import { AlarmClock, Calendar, Clock, Flag, Folder, Hourglass, Repeat, Tag, X, type LucideIcon } from 'lucide-react';
+import { AlarmClock, Calendar, Clock, Flag, Folder, Hourglass, Plus, Repeat, Tag, X, type LucideIcon } from 'lucide-react';
 import { DateDisplayContext } from '../../contexts/DateDisplayContext';
 import { useI18n } from '../../i18n/I18nContext';
 import type { DateDisplayFormat } from '../../types/api';
-import type { Locale } from '../../types/i18n';
-import type { NaturalInputFields, NaturalInputKind, NaturalInputSpan } from '../../types/naturalInput';
+import type { Locale, TranslationKey } from '../../types/i18n';
+import type { NaturalInputFields, NaturalInputKind, NaturalInputSpan, NewNames } from '../../types/naturalInput';
 import type { NaturalInputChipRowProps } from '../../types/naturalInputField';
 import { formatDueDate } from '../../utils/formatDueDate';
 import { isSameLabel, toLabelName } from '../../utils/labelName';
@@ -55,9 +55,17 @@ function spansBehind(kind: NaturalInputKind, value: string, spans: NaturalInputS
   return own;
 }
 
+/** The slot name for a value that saving creates; none for one that exists. */
+function newValueKey(kind: NaturalInputKind, value: string, { newCollectionName, newTagNames }: NewNames): TranslationKey | undefined {
+  if (kind === 'collection' && value === newCollectionName) return 'naturalInput.new.collection';
+  if (kind === 'tag' && newTagNames.some((name) => isSameLabel(name, value))) return 'naturalInput.new.tag';
+  return undefined;
+}
+
 /** What was recognised in the text of a `NaturalInputField`: eight slots, each lit once it has a value. */
 export function NaturalInputChipRow({
   parse: { spans, fields },
+  newNames,
   onRemove,
   className = '',
 }: NaturalInputChipRowProps) {
@@ -67,7 +75,8 @@ export function NaturalInputChipRow({
   const pillsOf = ({ kind, values }: Slot) =>
     values(fields, locale, dateFormat).flatMap((value) => {
       const behind = value ? spansBehind(kind, value, spans) : [];
-      return value && behind.length > 0 ? [{ value, behind }] : [];
+      const newKey = value && newValueKey(kind, value, newNames);
+      return value && behind.length > 0 ? [{ value, behind, newName: newKey && t(newKey) }] : [];
     });
 
   return (
@@ -94,14 +103,15 @@ export function NaturalInputChipRow({
             </span>
           );
         }
-        return pills.map(({ value, behind }) => (
+        return pills.map(({ value, behind, newName }) => (
           <span
             key={`${kind}:${value}`}
-            title={kind === 'repeat' && fields.recurrenceRule ? recurrenceSummary(fields.recurrenceRule, locale) : name}
+            title={kind === 'repeat' && fields.recurrenceRule ? recurrenceSummary(fields.recurrenceRule, locale) : newName ?? name}
             className="relative inline-flex h-5 max-w-full items-center gap-1.25 whitespace-nowrap rounded-md bg-border-subtle pl-1.5 pr-0.5 text-[11px] leading-5 text-ink"
           >
             {icon}
-            <span className="sr-only">{name}: </span>
+            <span className="sr-only">{newName ?? name}: </span>
+            {newName && <Plus size={10} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />}
             <span className="truncate">{value}</span>
             <button
               type="button"

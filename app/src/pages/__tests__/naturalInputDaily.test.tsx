@@ -59,6 +59,15 @@ describe('typing a task into the Daily list', () => {
     expect(field).toBeEmptyDOMElement();
   });
 
+  it('shows the name of a typed collection that did not exist', async () => {
+    const { settled, focus } = await openDaily();
+    const field = addField(day(TODAY));
+    await focus(field);
+    enterText(field, 'buy seeds @Garden');
+    await settled();
+    expect(rowOf(TODAY, 'buy seeds')).toHaveTextContent('Garden');
+  });
+
   it('files it under a typed day instead', async () => {
     const { api, settled, focus } = await openDaily();
     const field = addField(day(TODAY));

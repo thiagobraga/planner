@@ -1,5 +1,5 @@
 import type { KeyboardEventHandler, Ref } from 'react';
-import type { NaturalInputParse, NaturalInputSpan, NaturalInputSubmission } from './naturalInput';
+import type { NaturalInputParse, NaturalInputSpan, NaturalInputSubmission, NewNames } from './naturalInput';
 
 export interface NaturalInputHighlightProps {
   text: string;
@@ -8,6 +8,7 @@ export interface NaturalInputHighlightProps {
 
 export interface NaturalInputChipRowProps {
   parse: NaturalInputParse;
+  newNames: NewNames;
   /** Gets every span behind the pill. */
   onRemove: (spans: NaturalInputSpan[]) => void;
   className?: string;

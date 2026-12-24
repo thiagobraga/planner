@@ -12,6 +12,7 @@ import {
   matchDate,
   matchDeadline,
   matchDuration,
+  matchNewCollection,
   matchPriority,
   matchRepeat,
   matchTag,
@@ -23,17 +24,18 @@ import {
 interface KindEntry {
   kind: NaturalInputKind;
   match: Matcher;
-  /** Every occurrence counts. Otherwise the first one typed is the only span. */
+  /** Every occurrence counts. Otherwise a kind has one span: of its earliest entry, the first one typed. */
   repeatable?: boolean;
 }
 
-type Claim = Candidate & NaturalInputSpan & Pick<KindEntry, 'repeatable'>;
+type Claim = Candidate & NaturalInputSpan & Pick<KindEntry, 'repeatable'> & { rank: number };
 
-/** Order is precedence: where two kinds claim the same text, the earlier entry keeps it. */
+/** Order is precedence: where two entries claim the same text, the earlier one keeps it. */
 const KINDS: KindEntry[] = [
   { kind: 'deadline', match: matchDeadline },
   { kind: 'repeat', match: matchRepeat },
   { kind: 'collection', match: matchCollection },
+  { kind: 'collection', match: matchNewCollection },
   { kind: 'date', match: matchDate },
   { kind: 'time', match: matchTime },
   { kind: 'duration', match: matchDuration },
@@ -45,11 +47,11 @@ const dismissalKey = ({ kind, text }: NaturalInputDismissal) => `${kind}:${text.
 
 function claimText(input: string, ctx: NaturalInputContext): Claim[] {
   const claims: Claim[] = [];
-  for (const { kind, match, repeatable } of KINDS) {
+  for (const [rank, { kind, match, repeatable }] of KINDS.entries()) {
     const longestFirst = match(input, ctx).sort((a, b) => b.end - b.start - (a.end - a.start) || a.start - b.start);
     for (const candidate of longestFirst) {
       if (claims.some(({ start, end }) => candidate.start < end && start < candidate.end)) continue;
-      claims.push({ ...candidate, kind, repeatable, text: input.slice(candidate.start, candidate.end) });
+      claims.push({ ...candidate, kind, repeatable, rank, text: input.slice(candidate.start, candidate.end) });
     }
   }
   return claims;
@@ -87,11 +89,11 @@ export function parseNaturalInput(input: string, ctx: NaturalInputContext): Natu
   const dismissed = new Set(ctx.dismissed.map(dismissalKey));
   // Dismissed claims are dropped only after overlaps are settled, so undoing
   // "every friday" does not turn its "friday" into a date.
-  const open = claimText(input, ctx).filter((claim) => !dismissed.has(dismissalKey(claim)));
-  const inTextOrder = [...open]
-    .sort((a, b) => a.start - b.start)
+  const inPrecedenceOrder = claimText(input, ctx)
+    .filter((claim) => !dismissed.has(dismissalKey(claim)))
+    .sort((a, b) => a.rank - b.rank || a.start - b.start)
     .filter((claim, i, all) => claim.repeatable || all.findIndex(({ kind }) => kind === claim.kind) === i);
-  const inPrecedenceOrder = open.filter((claim) => inTextOrder.includes(claim));
+  const inTextOrder = [...inPrecedenceOrder].sort((a, b) => a.start - b.start);
 
   const fallbacks = inPrecedenceOrder.reduceRight<NaturalInputFields>(
     (fields, { fallback }) => mergeFields(fields, fallback),

@@ -7,6 +7,7 @@ import type {
   NaturalInputDraft,
   NaturalInputDraftOptions,
   NaturalInputSubmission,
+  NewNames,
 } from '../types/naturalInput';
 import { isSameLabel } from '../utils/labelName';
 import { dismissalsFor, parseNaturalInput } from '../utils/naturalInputParser';
@@ -28,12 +29,18 @@ export function useNaturalInputDraft({ initialText = '', isActive = true }: Natu
   const { data: labels } = useQuery({ queryKey: LABELS_KEY, queryFn: fetchLabels, enabled: isActive });
   const collections = useMemo(() => (allCollections ?? []).filter(({ isArchived }) => !isArchived), [allCollections]);
 
-  const collectionNames = useMemo(() => collections.map(({ name }) => name), [collections]);
+  const names = useMemo(
+    () => ({
+      collectionNames: collections.map(({ name }) => name),
+      archivedCollectionNames: (allCollections ?? []).filter(({ isArchived }) => isArchived).map(({ name }) => name),
+    }),
+    [allCollections, collections],
+  );
 
   // Derived, not stored with `dismissed`: collections can load after typing started.
   const startDismissals = useMemo(
-    () => dismissalsFor(startText, { locale, today: new Date(), collectionNames, dismissed: [] }),
-    [startText, locale, collectionNames],
+    () => dismissalsFor(startText, { locale, today: new Date(), ...names, dismissed: [] }),
+    [startText, locale, names],
   );
 
   const parse = useMemo(
@@ -41,10 +48,10 @@ export function useNaturalInputDraft({ initialText = '', isActive = true }: Natu
       parseNaturalInput(text, {
         locale,
         today: new Date(),
-        collectionNames,
+        ...names,
         dismissed: [...startDismissals.filter((dismissal) => !deleted.has(dismissal.text)), ...dismissed],
       }),
-    [text, locale, collectionNames, startDismissals, deleted, dismissed],
+    [text, locale, names, startDismissals, deleted, dismissed],
   );
 
   const setText = useCallback(
@@ -69,7 +76,7 @@ export function useNaturalInputDraft({ initialText = '', isActive = true }: Natu
     setDeleted(new Set());
   }, [initialText]);
 
-  const submission = useCallback((): NaturalInputSubmission => {
+  const typed = useMemo((): NaturalInputSubmission => {
     const { collectionName, tagNames, dueDate, ...fields } = parse.fields;
     const collection = collections.find(({ name }) => name === collectionName);
     const tags = tagNames.map((name) => ({ name, label: labels?.find((label) => isSameLabel(label.name, name)) }));
@@ -78,12 +85,19 @@ export function useNaturalInputDraft({ initialText = '', isActive = true }: Natu
     return {
       ...fields,
       ...(dueDate && (dateIsTyped ? { dueDate } : { impliedDueDate: dueDate })),
-      ...(collection && { collectionId: collection.id }),
+      ...(collection ? { collectionId: collection.id } : collectionName && { newCollectionName: collectionName }),
       title: (parse.spans.length > 0 && parse.title) || text.trim(),
       labelIds: tags.flatMap(({ label }) => (label ? [label.id] : [])),
       newTagNames: tags.flatMap(({ name, label }) => (label ? [] : [name])),
     };
   }, [parse, text, collections, labels]);
 
-  return { text, setText, parse, dismiss, reset, submission };
+  const newNames: NewNames = {
+    ...(allCollections && typed.newCollectionName && { newCollectionName: typed.newCollectionName }),
+    newTagNames: labels ? typed.newTagNames : [],
+  };
+
+  const submission = useCallback(() => typed, [typed]);
+
+  return { text, setText, parse, newNames, dismiss, reset, submission };
 }

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { parseNaturalInput } from '../../../utils/naturalInputParser';
 import { NaturalInputHighlight } from '../NaturalInputHighlight';
 
-const context = { locale: 'en' as const, today: new Date(2026, 11, 22), collectionNames: ['Calls'], dismissed: [] };
+const context = { locale: 'en' as const, today: new Date(2026, 11, 22), collectionNames: ['Calls'], archivedCollectionNames: [], dismissed: [] };
 
 function renderHighlight(text: string) {
   const { container } = render(<NaturalInputHighlight text={text} spans={parseNaturalInput(text, context).spans} />);

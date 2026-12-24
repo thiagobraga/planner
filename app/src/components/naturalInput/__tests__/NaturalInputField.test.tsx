@@ -147,11 +147,39 @@ describe('NaturalInputField', () => {
     });
   });
 
-  it('shows a tag that no label has like any other, with no note about it', async () => {
-    const { type } = await renderField();
-    await type('water the plants #garden');
-    expect(screen.getByRole('button', { name: 'Remove tag garden' })).toBeInTheDocument();
-    expect(screen.queryByText(/is new/)).not.toBeInTheDocument();
+  describe('names that do not exist yet', () => {
+    const TEXT = 'water the plants @Garden #garden #home';
+
+    it('are tinted and marked in their slots', async () => {
+      const { type, tinted } = await renderField();
+      await type(TEXT);
+      expect(tinted()).toEqual(['@Garden', '#garden', '#home']);
+      const slots = [...chipRow()!.children].map((slot) => slot.textContent);
+      expect(slots).toEqual(expect.arrayContaining(['New collection: Garden', 'New tag: garden', 'Tag: home']));
+    });
+
+    it('are submitted to be created', async () => {
+      const { field, type, onSubmit } = await renderField();
+      await type(TEXT);
+      fireEvent.keyDown(field, { key: 'Enter' });
+      expect(onSubmit).toHaveBeenCalledExactlyOnceWith(
+        { title: 'water the plants', newCollectionName: 'Garden', labelIds: ['label-home'], newTagNames: ['garden'] },
+        'enter',
+      );
+    });
+
+    it('go back to the title when they are refused', async () => {
+      const { field, type, onSubmit, tinted } = await renderField();
+      await type(TEXT);
+      fireEvent.click(remove('Remove collection'));
+      fireEvent.click(remove('Remove tag garden'));
+      expect(tinted()).toEqual(['#home']);
+      fireEvent.keyDown(field, { key: 'Enter' });
+      expect(onSubmit).toHaveBeenCalledExactlyOnceWith(
+        { title: 'water the plants @Garden #garden', labelIds: ['label-home'], newTagNames: [] },
+        'enter',
+      );
+    });
   });
 
   describe('submitting on blur', () => {

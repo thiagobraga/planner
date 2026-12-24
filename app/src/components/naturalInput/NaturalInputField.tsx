@@ -126,6 +126,7 @@ export function NaturalInputField({
       {(showChips === 'always' || isRowOpen) && (
         <NaturalInputChipRow
           parse={draft.parse}
+          newNames={draft.newNames}
           onRemove={handleRemove}
           className={showChips === 'always' ? 'mt-3' : 'mt-1'}
         />

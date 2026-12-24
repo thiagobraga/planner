@@ -10,7 +10,7 @@ const FRIDAY_ISO = '2026-12-25';
 const SATURDAY_ISO = '2026-12-26';
 
 function parse(input: string, overrides: Partial<NaturalInputContext> = {}) {
-  return parseNaturalInput(input, { locale: 'en', today: TODAY, collectionNames: [], dismissed: [], ...overrides });
+  return parseNaturalInput(input, { locale: 'en', today: TODAY, collectionNames: [], archivedCollectionNames: [], dismissed: [], ...overrides });
 }
 
 const parsePt = (input: string, overrides: Partial<NaturalInputContext> = {}) => parse(input, { locale: 'pt-BR', ...overrides });
@@ -101,7 +101,7 @@ describe('parseNaturalInput', () => {
       expect(result.fields).toEqual({ ...NOTHING, dueDate });
     });
 
-    it.each(['fix mondays list', "review friday's notes", 'mail bob@today.com', 'read https://x.com/today', 'ask @friday later'])(
+    it.each(['fix mondays list', "review friday's notes", 'mail bob@today.com', 'read https://x.com/today'])(
       'leaves "%s" alone',
       (input) => {
         expect(parse(input)).toEqual({ spans: [], title: input, fields: NOTHING });
@@ -325,18 +325,52 @@ describe('parseNaturalInput', () => {
       expect(result.fields.collectionName).toBe('Saúde');
     });
 
-    it('keeps an unknown collection in the title', () => {
-      expect(parse('call @nowhere in space', { collectionNames })).toEqual({
-        spans: [],
-        title: 'call @nowhere in space',
-        fields: NOTHING,
-      });
+    it.each([
+      ['@garden', 'garden'],
+      ['@Jardim_2', 'Jardim_2'],
+      ['@ação-2026', 'ação-2026'],
+      ['@сад', 'сад'],
+      ['@friday', 'friday'],
+      ['@mystery', 'mystery'],
+    ])('reads %s, which no collection is called, as a new one', (phrase, collectionName) => {
+      const result = parse(`buy seeds ${phrase}, today`, { collectionNames });
+      expect(recognised(result)).toEqual([['collection', phrase], ['date', 'today']]);
+      expect(result.fields).toEqual({ ...NOTHING, collectionName, dueDate: TODAY_ISO });
     });
 
-    it('keeps a mention of a person in the title', () => {
-      expect(parse('ask @ana about rent', { collectionNames })).toEqual({
+    it('reads only one word as the name of a new one', () => {
+      const result = parse('call @nowhere in space', { collectionNames });
+      expect(recognised(result)).toEqual([['collection', '@nowhere']]);
+      expect(result.title).toBe('call in space');
+    });
+
+    it.each([
+      'meet @ noon', 'see @2026', 'see @20-26', 'ask @-ana', "read @ana's notes", 'open @planner.org', 'read x.com/@ana', 'eat in space',
+      `ask @${'a'.repeat(121)}`,
+    ])('reads no new collection in "%s"', (input) => {
+      expect(parse(input, { collectionNames })).toEqual({ spans: [], title: input, fields: NOTHING });
+    });
+
+    it.each([
+      ['call @ana @my', '@my', 'call @ana'],
+      ['call @ana in my project', 'in my project', 'call @ana'],
+      ['call ana @my-', '@my', 'call ana -'],
+    ])('prefers one that exists to a new one in "%s"', (input, phrase, title) => {
+      const result = parse(input, { collectionNames });
+      expect(recognised(result)).toEqual([['collection', phrase]]);
+      expect(result.title).toBe(title);
+    });
+
+    it('takes a new one once the one that exists is undone', () => {
+      const result = parse('review @my notes @garden', { collectionNames, dismissed: [{ kind: 'collection', text: '@my' }] });
+      expect(result.fields.collectionName).toBe('garden');
+      expect(result.title).toBe('review @my notes');
+    });
+
+    it.each(['call @old-plans', 'call @Saúde2'])('leaves the name of an archived one in "%s" alone', (input) => {
+      expect(parse(input, { collectionNames, archivedCollectionNames: ['Old Plans', 'saude 2'] })).toEqual({
         spans: [],
-        title: 'ask @ana about rent',
+        title: input,
         fields: NOTHING,
       });
     });
@@ -350,7 +384,7 @@ describe('parseNaturalInput', () => {
     });
 
     it('does not match part of a longer word', () => {
-      expect(parse('call @mystery in mylar', { collectionNames }).spans).toEqual([]);
+      expect(parse('call mystery in mylar', { collectionNames }).spans).toEqual([]);
     });
 
     it('uses the first one typed', () => {

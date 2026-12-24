@@ -93,6 +93,42 @@ describe.each([
     expect(client.getQueryState(['collection', WORK.id])?.isInvalidated).toBe(true);
   });
 
+  it('takes the row away to a typed collection that did not exist', async () => {
+    const { api, settled } = await open();
+    edit('pay rent', 'pay rent @Bills');
+    act(() => field().blur());
+    await settled();
+
+    expect(api.requests.filter((request) => !request.startsWith('GET'))).toEqual([
+      'POST /collections', 'PATCH /tasks/rent/move', 'PATCH /tasks/rent',
+    ]);
+    expect(rowOf('pay rent')).not.toBeInTheDocument();
+    expect(rowOf('call ana tomorrow')).toBeInTheDocument();
+  });
+
+  it('leaves the task where it was and shows what was typed when the collection cannot be created', async () => {
+    const { api, settled } = await open();
+    api.failNextCollection();
+    edit('pay rent', 'pay the rent @Bills');
+    act(() => field().blur());
+    await settled();
+
+    expect(api.updated).toEqual([]);
+    expect(rowOf('pay rent')).toBeInTheDocument();
+    expect(within(list()).getByRole('alert')).toHaveTextContent('Could not save "pay the rent @Bills". Try again.');
+  });
+
+  it('keeps the row with its error when only the move to a new collection was saved', async () => {
+    const { api, settled } = await open();
+    api.failNextUpdate();
+    edit('pay rent', 'pay the rent @Bills');
+    act(() => field().blur());
+    await settled();
+
+    expect(rowOf('pay rent')).toBeInTheDocument();
+    expect(within(list()).getByRole('alert')).toHaveTextContent('pay the rent @Bills');
+  });
+
   it('puts the old title back and shows what was typed when saving fails, until it is saved', async () => {
     const { api, settled } = await open();
     api.failNextUpdate();

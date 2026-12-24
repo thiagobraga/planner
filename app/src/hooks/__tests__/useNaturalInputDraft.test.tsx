@@ -7,6 +7,7 @@ import type { ApiCollection, LabelSummary } from '../../types/api';
 
 const collections = [
   { id: 'col-old', name: 'Calls', isArchived: true },
+  { id: 'col-attic', name: 'Attic', isArchived: true },
   { id: 'col-calls', name: 'Calls', isArchived: false },
   { id: 'col-work', name: 'Work', isArchived: false },
 ] as ApiCollection[];
@@ -62,6 +63,44 @@ describe('useNaturalInputDraft', () => {
       labelIds: ['label-saude'],
       newTagNames: ['errand'],
     });
+  });
+
+  it('names the collection and the tags that saving creates', async () => {
+    const draft = await setup();
+    act(() => draft.current.setText('buy seeds @Garden #saude #errand'));
+
+    expect(draft.current.newNames).toEqual({ newCollectionName: 'Garden', newTagNames: ['errand'] });
+    expect(draft.current.submission()).toEqual({
+      title: 'buy seeds',
+      newCollectionName: 'Garden',
+      labelIds: ['label-saude'],
+      newTagNames: ['errand'],
+    });
+  });
+
+  it('creates nothing for a refused name', async () => {
+    const draft = await setup();
+    act(() => draft.current.setText('buy seeds @garden #errand'));
+    act(() => draft.current.parse.spans.forEach(draft.current.dismiss));
+
+    expect(draft.current.newNames).toEqual({ newTagNames: [] });
+    expect(draft.current.submission()).toEqual({ title: 'buy seeds @garden #errand', labelIds: [], newTagNames: [] });
+  });
+
+  it('calls no name new before the known ones have loaded, but submits it to be looked up', async () => {
+    const { draft, loaded } = render();
+    act(() => draft.current.setText('call anna @calls #saude'));
+
+    expect(draft.current.newNames).toEqual({ newTagNames: [] });
+    expect(draft.current.submission()).toEqual({ title: 'call anna', newCollectionName: 'calls', labelIds: [], newTagNames: ['saude'] });
+    await loaded();
+    expect(draft.current.submission()).toMatchObject({ collectionId: 'col-calls', labelIds: ['label-saude'] });
+  });
+
+  it('leaves the name of an archived collection in the title', async () => {
+    const draft = await setup();
+    act(() => draft.current.setText('sort boxes @attic'));
+    expect(draft.current.submission()).toEqual({ title: 'sort boxes @attic', labelIds: [], newTagNames: [] });
   });
 
   it('marks the date of a time typed alone as implied', async () => {
@@ -132,7 +171,7 @@ describe('useNaturalInputDraft', () => {
 
   describe('started from an existing title', () => {
     it('leaves everything the title already says as plain text', async () => {
-      const title = 'call p1 clients friday or monday at 3pm @calls #saude #new';
+      const title = 'call p1 clients friday or monday at 3pm @calls #saude #new @garden';
       const draft = await setup(title);
 
       expect(draft.current.text).toBe(title);

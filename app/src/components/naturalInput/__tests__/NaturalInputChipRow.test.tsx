@@ -6,12 +6,14 @@ import type { NaturalInputChipRowProps } from '../../../types/naturalInputField'
 import { parseNaturalInput } from '../../../utils/naturalInputParser';
 import { NaturalInputChipRow } from '../NaturalInputChipRow';
 
+const NOTHING_NEW = { newTagNames: [] };
+
 const SLOT_NAMES = ['Date', 'Time', 'Duration', 'Deadline', 'Collection', 'Tag', 'Priority', 'Repeat'];
 
 function renderRow(text: string, props: Partial<NaturalInputChipRowProps> = {}) {
-  const parse = parseNaturalInput(text, { locale: 'en', today: new Date(), collectionNames: ['Work'], dismissed: [] });
+  const parse = parseNaturalInput(text, { locale: 'en', today: new Date(), collectionNames: ['Work'], archivedCollectionNames: [], dismissed: [] });
   const onRemove = vi.fn<(spans: NaturalInputSpan[]) => void>();
-  render(<NaturalInputChipRow parse={parse} onRemove={onRemove} {...props} />);
+  render(<NaturalInputChipRow parse={parse} newNames={NOTHING_NEW} onRemove={onRemove} {...props} />);
   return { row: screen.getByRole('group', { name: 'Recognized in the text' }), onRemove };
 }
 
@@ -58,7 +60,10 @@ describe('NaturalInputChipRow', () => {
     render(
       <DateDisplayContext value="text">
         <NaturalInputChipRow
-          parse={parseNaturalInput('call anna tomorrow', { locale: 'en', today: new Date(), collectionNames: [], dismissed: [] })}
+          parse={parseNaturalInput('call anna tomorrow', {
+            locale: 'en', today: new Date(), collectionNames: [], archivedCollectionNames: [], dismissed: [],
+          })}
+          newNames={NOTHING_NEW}
           onRemove={vi.fn()}
         />
       </DateDisplayContext>,
@@ -78,6 +83,17 @@ describe('NaturalInputChipRow', () => {
     expect(within(row).getByRole('button', { name: 'Remove tag bem_estar' })).toBeInTheDocument();
   });
 
+  it('marks the names that do not exist yet, and only those', () => {
+    const { row } = renderRow('buy soap @Garden #home #bem-estar', {
+      newNames: { newCollectionName: 'Garden', newTagNames: ['bem-estar'] },
+    });
+    expect(readings(row)).toEqual(expect.arrayContaining(['New collection: Garden', 'Tag: home', 'New tag: bem_estar']));
+
+    const marked = [...row.querySelectorAll('.lucide-plus')].map((plus) => plus.nextElementSibling?.textContent);
+    expect(marked).toEqual(['Garden', 'bem_estar']);
+    expect(within(row).getByText('Garden').closest('[title]')).toHaveAttribute('title', 'New collection');
+  });
+
   it.each([
     ['call anna tomorrow', 'Remove date', ['tomorrow']],
     ['call anna every friday', 'Remove repeat', ['every friday']],
@@ -85,6 +101,7 @@ describe('NaturalInputChipRow', () => {
     ['call anna tomorrow every friday', 'Remove date', ['tomorrow']],
     ['pay !! rent p1', 'Remove priority', ['!!', 'p1']],
     ['buy soap #saude #home #Saúde', 'Remove tag saude', ['#saude', '#Saúde']],
+    ['buy soap @garden', 'Remove collection', ['@garden']],
   ])('"%s": %s hands back %j', (text, button, words) => {
     const { onRemove } = renderRow(text);
     fireEvent.click(screen.getByRole('button', { name: button }));
