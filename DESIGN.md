@@ -366,6 +366,14 @@ Kinds differ by icon only, because the palette forbids a colour per kind.
 - **Shadow:** The single overlay drop (see Elevation).
 - **Dismissal:** Click backdrop or Escape. No close X by default; if needed, it's a serif "Close" button, not an icon.
 
+### Pull to Refresh
+
+- **What:** on touch screens, pulling down at the top of a signed-in page reloads its data. The page itself never moves; only the indicator does.
+- **Indicator:** a small round disc on `--planner-overlay-bg` with a 1px Border and no shadow, centered under the top bar, above the sticky page header. Its icon turns with the finger, in Ink Light until letting go would refresh and in Ink from then on, never the accent. It spins until the data is on screen.
+- **Failure:** a short text replaces the icon for a moment. The data already on screen stays.
+- **Motion:** 120-200ms ease-out, no bounce. With reduced motion the icon does not spin and the disc does not slide.
+- **Gesture limits:** a sideways swipe, a hold (which picks up a task), a scrolled pane, a focused text field and offline never start a pull.
+
 ### Habit Day Dot (signature)
 
 One 24×24px cell holds one 8px dot. The same dot renders in both habit views — the
