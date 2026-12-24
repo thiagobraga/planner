@@ -31,44 +31,49 @@ async function isSessionValid(socket: Socket): Promise<boolean> {
     socket.disconnect();
     return false;
   }
-  const session = await validateSession(rawToken);
-  if (!session) {
-    socket.disconnect();
+  try {
+    if (await validateSession(rawToken)) return true;
+  } catch (err) {
+    // The session may still be good, so drop the event but keep the socket.
+    console.error("[sync] session lookup failed:", err);
     return false;
   }
-  return true;
+  socket.disconnect();
+  return false;
+}
+
+async function revalidateSessions(io: IOServer): Promise<void> {
+  try {
+    const sockets = await io.fetchSockets();
+    for (const socket of sockets) {
+      const rawToken = (socket.data as SocketData).rawToken;
+      if (!rawToken) {
+        socket.disconnect();
+        continue;
+      }
+      const session = await validateSession(rawToken);
+      if (!session) {
+        socket.disconnect();
+        continue;
+      }
+      // A tab that is open and connected is a tab in use, so this sweep
+      // doubles as the keep-alive for it. Without this, a session only ever
+      // slid on REST traffic, and a tab left sitting on a view that issues
+      // none (the version poll is public and unauthenticated) idled out from
+      // under itself - the sweep would then be what noticed, disconnect the
+      // socket, and the reconnect would come back UNAUTHORIZED and log the
+      // user out with no interaction of theirs involved.
+      if (needsTouch(session)) {
+        touchSession(session.sessionId).catch(() => {});
+      }
+    }
+  } catch {
+    // swallow — don't crash the interval on transient failures
+  }
 }
 
 function startSessionRevalidation(io: IOServer): NodeJS.Timeout {
-  return setInterval(async () => {
-    try {
-      const sockets = await io.fetchSockets();
-      for (const socket of sockets) {
-        const rawToken = (socket.data as SocketData).rawToken;
-        if (!rawToken) {
-          socket.disconnect();
-          continue;
-        }
-        const session = await validateSession(rawToken);
-        if (!session) {
-          socket.disconnect();
-          continue;
-        }
-        // A tab that is open and connected is a tab in use, so this sweep
-        // doubles as the keep-alive for it. Without this, a session only ever
-        // slid on REST traffic, and a tab left sitting on a view that issues
-        // none (the version poll is public and unauthenticated) idled out from
-        // under itself - the sweep would then be what noticed, disconnect the
-        // socket, and the reconnect would come back UNAUTHORIZED and log the
-        // user out with no interaction of theirs involved.
-        if (needsTouch(session)) {
-          touchSession(session.sessionId).catch(() => {});
-        }
-      }
-    } catch {
-      // swallow — don't crash the interval on transient failures
-    }
-  }, SESSION_REVALIDATION_INTERVAL_MS);
+  return setInterval(() => void revalidateSessions(io), SESSION_REVALIDATION_INTERVAL_MS);
 }
 
 let ioInstance: IOServer | null = null;
@@ -153,6 +158,18 @@ function extractSessionFromSocket(socket: Socket): string | null {
   return null;
 }
 
+async function authenticateSocket(socket: Socket): Promise<boolean> {
+  const rawToken = extractSessionFromSocket(socket);
+  const session = rawToken && (await validateSession(rawToken));
+  if (!session) return false;
+
+  const data = socket.data as SocketData;
+  data.userId = session.userId;
+  data.sessionId = session.sessionId;
+  data.rawToken = rawToken;
+  return true;
+}
+
 export async function attachSyncServer(httpServer: HTTPServer): Promise<IOServer> {
   const io = new IOServer(httpServer, {
     cors: {
@@ -162,24 +179,18 @@ export async function attachSyncServer(httpServer: HTTPServer): Promise<IOServer
     },
   });
 
-  io.use(async (socket: Socket, next) => {
-    const rawToken = extractSessionFromSocket(socket);
-    if (!rawToken) {
-      next(new Error("UNAUTHORIZED"));
-      return;
-    }
-
-    const session = await validateSession(rawToken);
-    if (!session) {
-      next(new Error("UNAUTHORIZED"));
-      return;
-    }
-
-    const data = socket.data as SocketData;
-    data.userId = session.userId;
-    data.sessionId = session.sessionId;
-    data.rawToken = rawToken;
-    next();
+  io.use((socket: Socket, next) => {
+    authenticateSocket(socket).then(
+      (authenticated) => {
+        if (authenticated) next();
+        else next(new Error("UNAUTHORIZED"));
+      },
+      (err: unknown) => {
+        // Not UNAUTHORIZED: the client logs the user out on that.
+        console.error("[sync] handshake failed:", err);
+        next(new Error("UNAVAILABLE"));
+      },
+    );
   });
 
   console.log("[sync] Socket.IO attached to HTTP server");
@@ -188,17 +199,23 @@ export async function attachSyncServer(httpServer: HTTPServer): Promise<IOServer
     const data = socket.data as SocketData;
     const userId = data.userId;
     console.log(`[sync] socket connected user=${userId} id=${socket.id}`);
-    socket.join(userRoom(userId));
-    socket.emit("version", { version: LATEST_VERSION });
-
-    const collectionIds = await loadUserCollectionIds(userId);
-    for (const pid of collectionIds) {
-      socket.join(collectionRoom(pid));
+    let collectionIds: string[];
+    try {
+      await socket.join(userRoom(userId));
+      socket.emit("version", { version: LATEST_VERSION });
+      collectionIds = await loadUserCollectionIds(userId);
+      for (const pid of collectionIds) {
+        await socket.join(collectionRoom(pid));
+      }
+    } catch (err) {
+      console.error("[sync] socket setup failed:", err);
+      socket.disconnect();
+      return;
     }
 
     socket.on("subscribe:collection", (collectionId: string) => {
       if (typeof collectionId === "string" && collectionIds.includes(collectionId)) {
-        socket.join(collectionRoom(collectionId));
+        void socket.join(collectionRoom(collectionId));
       }
     });
 

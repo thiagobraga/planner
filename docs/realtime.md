@@ -6,7 +6,7 @@ All of the server side is in `api/src/services/syncService.ts`.
 
 ## Connection
 
-The socket authenticates with the session cookie (`withCredentials`, client in `app/src/utils/socket.ts`). API and OAuth tokens cannot open sockets. Sessions are revalidated every 60s and an invalid one is disconnected. `contexts/AuthContext.tsx` connects and disconnects it.
+The socket authenticates with the session cookie (`withCredentials`, client in `app/src/utils/socket.ts`). API and OAuth tokens cannot open sockets. A handshake refused with `UNAUTHORIZED` logs the user out; `UNAVAILABLE` (the session lookup failed) makes the client retry. Sessions are revalidated every 60s and an invalid one is disconnected. `contexts/AuthContext.tsx` connects and disconnects it.
 
 ## Rooms
 
