@@ -223,8 +223,8 @@ function MenuPanel({
         tabIndex={-1}
         onKeyDown={handleKeyDown}
         onMouseLeave={aim.leavePanel}
-        className={`ui-context-menu-panel fixed z-50 min-w-45 rounded-md border border-border bg-(--planner-overlay-bg,var(--color-cream)) py-1 shadow-medium pointer-events-auto ${
-          isRoot ? '' : 'max-h-[min(336px,calc((100dvh_-_16px)*0.8))] overflow-y-auto overscroll-contain'
+        className={`ui-context-menu-panel fixed z-50 flex flex-col min-w-45 rounded-md border border-border bg-(--planner-overlay-bg,var(--color-cream)) shadow-medium pointer-events-auto ${
+          isRoot ? 'max-h-[calc(100dvh-16px)]' : 'max-h-[min(336px,calc((100dvh_-_16px)*0.8))]'
         }`}
         style={{ top: coords.top, left: coords.left, outline: 'none' }}
         role="menu"
@@ -242,27 +242,29 @@ function MenuPanel({
             }}
           />
         )}
-        {items.map((item, index) => (
-          <ContextMenuRow
-            key={`row-${index}`}
-            item={item}
-            id={`${panelId}-${index}`}
-            index={index}
-            hasIcons={hasIcons}
-            highlighted={highlightedIndex === index}
-            submenuOpen={openSubmenuIndex === index}
-            aim={aim}
-            onActivate={() => {
-              if (item.type !== 'item' || item.disabled) return;
-              if (opensChild(item)) {
-                setActivePath([...activePath.slice(0, level), index]);
-              } else {
-                item.onClick?.();
-                onClose();
-              }
-            }}
-          />
-        ))}
+        <div className="ui-context-menu-scroll min-h-0 overflow-y-auto overscroll-contain py-1">
+          {items.map((item, index) => (
+            <ContextMenuRow
+              key={`row-${index}`}
+              item={item}
+              id={`${panelId}-${index}`}
+              index={index}
+              hasIcons={hasIcons}
+              highlighted={highlightedIndex === index}
+              submenuOpen={openSubmenuIndex === index}
+              aim={aim}
+              onActivate={() => {
+                if (item.type !== 'item' || item.disabled) return;
+                if (opensChild(item)) {
+                  setActivePath([...activePath.slice(0, level), index]);
+                } else {
+                  item.onClick?.();
+                  onClose();
+                }
+              }}
+            />
+          ))}
+        </div>
       </div>
 
       {/* Recursively render submenu if active */}
@@ -295,21 +297,20 @@ function SubMenuWrapper({
   const [position, setPosition] = useState({ x: -9999, y: -9999 });
 
   useLayoutEffect(() => {
-    if (!parentRef.current) return;
+    const parent = parentRef.current;
+    const scroller = parent?.querySelector('.ui-context-menu-scroll');
+    const itemEl = parent?.querySelector(`[data-index="${itemIndex}"]`);
+    if (!scroller || !itemEl) return;
 
-    const itemEl = parentRef.current.querySelector(`[data-index="${itemIndex}"]`);
-
-    if (itemEl) {
+    const place = () => {
       const rect = itemEl.getBoundingClientRect();
-      setPosition({
-        x: rect.right - 4, // slight overlap
-        y: rect.top - 4,   // align with top of item
-      });
-    } else {
-      // Fallback
-      const rect = parentRef.current.getBoundingClientRect();
-      setPosition({ x: rect.right, y: rect.top });
-    }
+      const visible = scroller.getBoundingClientRect();
+      const top = Math.min(Math.max(rect.top, visible.top), visible.bottom - rect.height);
+      setPosition({ x: rect.right - 4, y: top - 4 });
+    };
+    place();
+    scroller.addEventListener('scroll', place);
+    return () => scroller.removeEventListener('scroll', place);
   }, [itemIndex, parentRef]);
 
   if (parentItem.panel) {
