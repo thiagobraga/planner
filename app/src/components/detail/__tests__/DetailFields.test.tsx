@@ -43,7 +43,10 @@ function resolved(field: CustomField, value: string, url: string | null): TaskFi
 function route(method: string, path: string, body: Record<string, unknown>): unknown {
   const [, collection, id, , fieldId] = path.split(/[/?]/);
   if (collection === 'custom-fields') {
-    if (method === 'GET') return server.definitions;
+    if (method === 'GET') {
+      const asked = new URLSearchParams(path.split('?')[1]).get('collectionId');
+      return asked ? server.definitions.filter((field) => field.collectionId === null || field.collectionId === asked) : server.definitions;
+    }
     if (method === 'POST') {
       const created = customField({ id: 'field-new', linkTemplate: null, ...body, userId: body.collectionId ? null : ME, collectionId: (body.collectionId as string) ?? null });
       server.definitions = [...server.definitions, created];
@@ -253,6 +256,25 @@ describe('changing a value', () => {
 });
 
 describe('who may change a field', () => {
+  it('edits the field a moved task brought from another collection', async () => {
+    server.definitions = [customField({ collectionId: 'old', linkTemplate: `${PR_URL}{value}` })];
+    server.values = [fieldValue({ collectionId: 'old', href: `${PR_URL}649` })];
+    await renderPanel();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit PR' }));
+    press('Edit field');
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('PR'));
+    expect(screen.queryByText('Only this collection')).not.toBeInTheDocument();
+  });
+
+  it('shows a field from a collection the viewer is not in without edit controls', async () => {
+    server.definitions = [];
+    server.values = [fieldValue({ collectionId: 'private', href: `${PR_URL}649` })];
+    await renderPanel();
+    expect(screen.getByRole('link', { name: 'PR 649' })).toBeInTheDocument();
+    await queriesSettled(client);
+    expect(screen.queryByRole('button', { name: 'Edit PR' })).not.toBeInTheDocument();
+  });
+
   it('shows another person\'s personal field without edit controls', async () => {
     server.values = [
       fieldValue({ fieldId: 'a', userId: 'someone-else', collectionId: null, name: 'Theirs', value: 'x' }),

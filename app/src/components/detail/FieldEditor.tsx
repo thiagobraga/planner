@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import type { TaskDetailField, TaskDetailTask } from '../../contracts/taskDetail';
-import { useCustomFields, useDeleteCustomField } from '../../hooks/useCustomFields';
+import { useDeleteCustomField, useUsableCustomFields } from '../../hooks/useCustomFields';
 import { useDialogKeys } from '../../hooks/useDialogKeys';
 import { useI18n } from '../../i18n/I18nContext';
 import { formErrors } from '../../utils/customFields';
@@ -38,7 +38,7 @@ function FieldEditorSteps({ task, field, onClear, onDeleted, onDone }: FieldEdit
   const { t } = useI18n();
   const [step, setStep] = useState<'value' | 'field' | 'delete'>('value');
   const deleteRef = useRef<HTMLButtonElement>(null);
-  const fields = useCustomFields(task.collectionId);
+  const fields = useUsableCustomFields();
   const remove = useDeleteCustomField(task.id);
   const removeError = formErrors(remove.error, [], t('customFields.saveFailed')).form;
 

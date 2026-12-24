@@ -1,9 +1,9 @@
 import { useRef } from 'react';
 import { getCurrentUserId } from '../../api/client';
 import type { TaskDetailTask } from '../../contracts/taskDetail';
-import { useClearTaskField } from '../../hooks/useCustomFields';
+import { useClearTaskField, useUsableCustomFields } from '../../hooks/useCustomFields';
 import { useI18n } from '../../i18n/I18nContext';
-import { canChangeField, formErrors } from '../../utils/customFields';
+import { canChangeField, formErrors, isFromElsewhere } from '../../utils/customFields';
 import { FieldChip } from '../FieldChips';
 import { AddField } from './AddField';
 import { FieldEditor } from './FieldEditor';
@@ -15,7 +15,8 @@ export function DetailFields({ task }: { task: TaskDetailTask }) {
   const addRef = useRef<HTMLButtonElement>(null);
   const clear = useClearTaskField(task.id);
   const clearError = formErrors(clear.error, [], t('customFields.saveFailed')).form;
-  const viewerId = getCurrentUserId();
+  const usable = useUsableCustomFields(task.fields.some((field) => isFromElsewhere(field, task.collectionId)));
+  const viewer = { id: getCurrentUserId(), taskCollectionId: task.collectionId, usableFields: usable.data ?? [] };
   // The edit button goes away with its value, so focus moves to the control that stays.
   const focusAdd = () => addRef.current?.focus();
   const clearValue = (fieldId: string) => {
@@ -28,7 +29,7 @@ export function DetailFields({ task }: { task: TaskDetailTask }) {
       {task.fields.map((field) => (
         <span key={field.fieldId} className="detail-field">
           <FieldChip field={field} />
-          {canChangeField(field, viewerId) && (
+          {canChangeField(field, viewer) && (
             <FieldEditor task={task} field={field} onClear={() => clearValue(field.fieldId)} onDeleted={focusAdd} />
           )}
         </span>

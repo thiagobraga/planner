@@ -20,9 +20,18 @@ export function toFieldRef(field: CustomField): TaskFieldRef {
   return { fieldId: field.id, userId: field.userId, collectionId: field.collectionId, name: field.name, icon: field.icon };
 }
 
-/** A personal field shows on shared tasks, but only its owner changes it. */
-export function canChangeField(field: Pick<TaskDetailField, 'userId'>, viewerId: string | null): boolean {
-  return field.userId === null || field.userId === viewerId;
+/** A moved task can carry a field of a collection the viewer may not be in. */
+export function isFromElsewhere(field: Pick<TaskDetailField, 'collectionId'>, taskCollectionId: string): boolean {
+  return field.collectionId !== null && field.collectionId !== taskCollectionId;
+}
+
+/** Only its owner changes a personal field, and only its collection's members change a collection field. */
+export function canChangeField(
+  field: Pick<TaskDetailField, 'fieldId' | 'userId' | 'collectionId'>,
+  viewer: { id: string | null; taskCollectionId: string; usableFields: CustomField[] },
+): boolean {
+  if (isFromElsewhere(field, viewer.taskCollectionId)) return viewer.usableFields.some((usable) => usable.id === field.fieldId);
+  return field.userId === null || field.userId === viewer.id;
 }
 
 /** Fields to offer for a task: a collection field hides a personal one of the same name, then the ones already set drop out. */

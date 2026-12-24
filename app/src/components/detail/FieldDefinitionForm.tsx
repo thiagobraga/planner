@@ -4,7 +4,7 @@ import type { CustomField, CustomFieldIcon } from '../../contracts/customField';
 import { useSaveCustomField } from '../../hooks/useCustomFields';
 import { useI18n } from '../../i18n/I18nContext';
 import type { TranslationKey } from '../../i18n/catalogs';
-import { formErrors } from '../../utils/customFields';
+import { formErrors, isFromElsewhere } from '../../utils/customFields';
 import { CUSTOM_FIELD_ICON_NAMES, FieldIcon } from '../FieldIcon';
 import { Button } from '../ui/Button';
 import { ButtonGroup } from '../ui/ButtonGroup';
@@ -76,7 +76,7 @@ export function FieldDefinitionForm({ collectionId, field, onSaved, onCancel }: 
           }))}
         />
       </div>
-      {field ? (
+      {field ? !isFromElsewhere(field, collectionId) && (
         <div>
           <span className="detail-field-label">{t('customFields.scope')}</span>
           <p className="detail-field-message">{t(SCOPE_LABEL[scope])}</p>

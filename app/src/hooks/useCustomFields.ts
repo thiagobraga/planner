@@ -46,10 +46,20 @@ function writeTaskFields(qc: QueryClient, taskId: string, update: (rows: FieldRo
     detail && { ...detail, task: { ...detail.task, fields: update(detail.task.fields.map(toRow)) } });
 }
 
+/** The fields a collection offers for its tasks. */
 export function useCustomFields(collectionId: string) {
   return useQuery({
-    queryKey: [...CUSTOM_FIELDS_KEY, collectionId],
+    queryKey: [...CUSTOM_FIELDS_KEY, 'offered', collectionId],
     queryFn: () => fetchCustomFields(collectionId),
+  });
+}
+
+/** Every field the user may change, wherever it belongs. */
+export function useUsableCustomFields(enabled = true) {
+  return useQuery({
+    queryKey: [...CUSTOM_FIELDS_KEY, 'usable'],
+    queryFn: () => fetchCustomFields(),
+    enabled,
   });
 }
 

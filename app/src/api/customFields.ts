@@ -8,9 +8,9 @@ import type {
 } from '../contracts/customField';
 import type { ApiTask } from '../types/api';
 
-/** The user's own fields plus the ones that belong to the collection. */
-export async function fetchCustomFields(collectionId: string): Promise<CustomField[]> {
-  return request<CustomField[]>(`/custom-fields?collectionId=${encodeURIComponent(collectionId)}`);
+/** What a collection offers the user, or without one every field the user may change. */
+export async function fetchCustomFields(collectionId?: string): Promise<CustomField[]> {
+  return request<CustomField[]>(collectionId ? `/custom-fields?collectionId=${encodeURIComponent(collectionId)}` : '/custom-fields');
 }
 
 const taskFieldPath = (taskId: string, fieldId: string) =>
