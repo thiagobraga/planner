@@ -8,7 +8,7 @@ import { Button } from '../components/ui/Button';
 import { CollectionSplitContext } from '../contexts/CollectionSplitContext';
 import { PlannerDragEnabledContext } from '../contexts/usePlannerDrag';
 import { useCollectionsTree } from '../hooks/useCollectionsTree';
-import { useMediaQuery } from '../hooks/useMediaQuery';
+import { NARROW_VIEWPORT_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { useSync } from '../hooks/useSync';
 import { useI18n } from '../i18n/I18nContext';
 import { CollectionNotFound } from '../components/collections/CollectionViewState';
@@ -17,7 +17,6 @@ import { CollectionsPage } from './CollectionsPage';
 import './collectionsLayout.css';
 
 const COLLECTION_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-const NARROW_VIEWPORT_QUERY = '(max-width: 767px)';
 const MAX_SECONDARY_PANES = 3;
 
 export function CollectionsDetailRoute() {

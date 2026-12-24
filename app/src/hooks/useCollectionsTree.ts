@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiCreateCollection, apiDeleteCollection, apiUpdateCollection, fetchCollections, PALETTE_COLORS } from '../api/client';
 import { buildCollectionTree } from '../stores/collectionStore';
@@ -9,17 +8,14 @@ import type { ApiCollection } from '../types/api';
 import type { CollectionRowColorPickerTarget, CollectionTreeNode } from '../types/collections';
 
 export function useCollectionsTree(
-  activeId?: string,
-  options?: { onCollectionDeleted?: (id: string) => void },
+  activeId: string | undefined,
+  { onCollectionDeleted, addRoot = false }: { onCollectionDeleted: (id: string) => void; addRoot?: boolean },
 ) {
   const qc = useQueryClient();
-  const navigate = useNavigate();
-  const activeIdRef = useRef(activeId);
-  const onDeletedRef = useRef(options?.onCollectionDeleted);
+  const onDeletedRef = useRef(onCollectionDeleted);
   useLayoutEffect(() => {
-    activeIdRef.current = activeId;
-    onDeletedRef.current = options?.onCollectionDeleted;
-  }, [activeId, options?.onCollectionDeleted]);
+    onDeletedRef.current = onCollectionDeleted;
+  }, [onCollectionDeleted]);
 
   const { data: rawCollections = [], isSuccess: collectionsLoaded } = useQuery<ApiCollection[]>({
     queryKey: ['collections'],
@@ -28,7 +24,7 @@ export function useCollectionsTree(
 
   const collections = useMemo(() => buildCollectionTree(rawCollections), [rawCollections]);
 
-  const [addingRoot, setAddingRoot] = useState(false);
+  const [addingRoot, setAddingRoot] = useState(addRoot);
   const [addingSubFor, setAddingSubFor] = useState<string | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
@@ -145,11 +141,7 @@ export function useCollectionsTree(
     apiDeleteCollection(id)
       .then(() => {
         qc.invalidateQueries({ queryKey: ['collections'] });
-        if (onDeletedRef.current) {
-          onDeletedRef.current(id);
-        } else if (activeIdRef.current === id) {
-          navigate('/collections', { replace: true });
-        }
+        onDeletedRef.current(id);
       })
       .catch(() => qc.invalidateQueries({ queryKey: ['collections'] }));
   };

@@ -33,6 +33,7 @@ import { useTaskSelectionStore } from '../stores/taskSelectionStore';
 import { useDebugStore } from '../stores/debugStore';
 import { AgentNotice } from './AgentNotice';
 import { describeAgentChange } from '../utils/agentNotice';
+import { CollectionsSidebar } from './collections/CollectionsSidebar';
 import { TaskDetailHost } from './detail/TaskDetailHost';
 import { cancelPendingOpen, closeTaskDetails } from '../stores/taskDetailStore';
 
@@ -313,6 +314,7 @@ export function AppShell() {
                   <Outlet />
                 </div>
               </main>
+              <CollectionsSidebar />
               <TaskDetailHost />
             </div>
           </DateDisplayContext>

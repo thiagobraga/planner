@@ -8,6 +8,7 @@ import { useUpdatePreferences } from '../../hooks/useUpdatePreferences';
 import { useI18n } from '../../i18n/I18nContext';
 import { isProduction } from '../../utils/environment';
 import { APP_VERSION } from '../../utils/version';
+import { CollectionsSidebarToggle } from '../collections/CollectionsSidebarToggle';
 import { UpdateToast } from '../UpdateToast';
 import { PlannerIcon } from './navIcons';
 import { NAV_ITEMS } from './navItems';
@@ -101,6 +102,7 @@ export function TopBar({ onOpenSearch, onOpenShortcuts, updateAvailable = false 
         }
       }}
     >
+      <CollectionsSidebarToggle placement="bar" />
       <div className="topbar-row">
         <div className="topbar-brand">
           <span className="topbar-brand-name">Bullet<b>Planner</b>{!isProduction() && <em> dev</em>}</span>
