@@ -14,11 +14,11 @@ out/
 
 # Secrets
 secrets/
-deploy/00-upstreams.conf
-deploy/.active-color
-deploy/.active-image
-deploy/.previous-image
-deploy/.deploy.lock
+
+# Production runtime state
+# ------------------------------------------
+infra/config/router/00-upstreams.conf
+infra/state/
 
 # Backups
 # ------------------------------------------
