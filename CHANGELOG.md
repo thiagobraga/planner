@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.54.1](https://github.com/thiagobraga/planner/compare/v0.54.0...v0.54.1) (2026-12-24)
+
+
+### Fixed
+
+* **app:** limit the first level of a context menu to the viewport ([db68fdd](https://github.com/thiagobraga/planner/commit/db68fddbe118b8622a37875da226178e1a01d3f2))
+
 ## [0.54.0](https://github.com/thiagobraga/planner/compare/v0.53.1...v0.54.0) (2026-12-24)
 
 
