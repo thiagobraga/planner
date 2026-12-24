@@ -172,6 +172,14 @@ describe('CollectionsLayout', () => {
     expect(await screen.findByText('No collections yet')).toBeInTheDocument();
   });
 
+  it('keeps the header row and the add collection button on the 24px grid', async () => {
+    renderPage();
+    const addButton = await screen.findByRole('button', { name: 'Add collection' });
+
+    expect(addButton).toHaveClass('h-6', 'w-6', 'p-0');
+    expect(addButton.closest('.page-header-toolbar')).not.toBeNull();
+  });
+
   it('renders the add collection button', async () => {
     renderTree();
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.54.0](https://github.com/thiagobraga/planner/compare/v0.53.1...v0.54.0) (2026-12-24)
+
+
+### Added
+
+* **tasks:** custom fields on tasks ([17ebd19](https://github.com/thiagobraga/planner/commit/17ebd1929bbc3e316662e5f9a4e58537c4ad43e9))
+
 ## [0.53.1](https://github.com/thiagobraga/planner/compare/v0.53.0...v0.53.1) (2026-12-24)
 
 
