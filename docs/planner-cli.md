@@ -48,7 +48,9 @@ planner queue run -- git push                                  # also covers the
 To do something else while a command waits, or to choose the order, queue it with BullMQ:
 
 ```sh
-id=$(planner queue add -- docker compose exec -T app npm run test)   # returns at once
+planner queue test                  # queue the api and app tests of this checkout, returns at once
+planner queue test app e2e          # or choose: api, app, site, e2e
+id=$(planner queue add -- COMMAND)  # any other command
 planner queue add -p 1 -- COMMAND   # ahead of the default priority, 10
 planner queue list                  # active, waiting, and the last finished jobs
 planner queue wait "$id"            # wait, print the output, return the exit status

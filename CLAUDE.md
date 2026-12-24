@@ -37,7 +37,7 @@ Run `docker compose exec <svc> npm run <script>`:
 | `typecheck` | `api`, `site` |
 | `test:e2e` (Playwright) | `app`, `site` |
 
-**Heavy commands take turns.** Run `test`, `test:e2e`, `build`, `coverage` and `git push` through `planner queue run -- <command>`, so agents in other worktrees do not run theirs at the same time. A single test file or a lint does not need it. To queue one and go on working, use `planner queue add` ([docs/planner-cli.md](docs/planner-cli.md)).
+**Heavy commands take turns.** Run `test`, `test:e2e`, `build`, `coverage` and `git push` through `planner queue run -- <command>`, so agents in other worktrees do not run theirs at the same time. A single test file or a lint does not need it. To queue the tests and go on working, use `planner queue test`; for another command, `planner queue add` ([docs/planner-cli.md](docs/planner-cli.md)).
 
 Single test file: `docker compose exec <svc> npm exec vitest run src/path/to/file.test.ts`
 
