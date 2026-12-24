@@ -17,10 +17,11 @@ let events: SyncEvent[] = [];
 beforeAll(async () => {
   await redisPubClient.connect();
   await subscriber.connect();
-  // Comments go to current collection members, resolved at dispatch.
+  // Comments go to current collection members, resolved at dispatch. Test files that run
+  // in parallel publish to the same channel.
   await subscriber.subscribe("sync:collection-members", (message) => {
     const event = JSON.parse(message) as SyncEvent;
-    if (event.entityType === "comment") events.push(event);
+    if (event.entityType === "comment" && event.collectionId === owner?.collectionId) events.push(event);
   });
 });
 

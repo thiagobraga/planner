@@ -26,7 +26,7 @@ planner [command] [target] [options]
 | `run`, `start` | `down`, `build`, `up`, `health`, `browser`, `logs` in order |
 | `-q` | Print only status lines; docker output shows only if a step fails. With `run`, skips the browser and the logs |
 
-Every command also has a flag form (`-u`, `--up`, ...); `planner -h` lists them. One command and one target per call.
+Every command above also has a flag form (`--up`, `-u`, ...); `planner -h` lists them. One command and one target per call.
 
 Targets: `app` (default: api, app, postgres, redis), `debug` (the compose `debug` profile: pgAdmin, coverage report), `site` (the marketing site, `site` profile).
 
@@ -62,6 +62,15 @@ The first of these starts a Redis container (`planner-queue`) and installs BullM
 
 Stopping `docker compose exec` from outside (Ctrl+C, a timeout) frees the turn, but the process inside the container can keep running.
 
+## Check a host
+
+```sh
+planner check host           # first letter that is off; frees a stale stack if all are on
+planner check host <letter>  # only says on or off
+```
+
+Progress goes to stderr and the letter to stdout, so `letter=$(planner check host)` works. The rules are in [worktrees.md](worktrees.md).
+
 ## Verify
 
 A throwaway user to check the app with, one per checkout.
@@ -84,4 +93,5 @@ To run several copies of Planner at once, use one worktree each (see [worktrees.
 - `scripts/planner-verify.sh`: `planner verify`, sourced by `planner`.
 - `scripts/planner-queue.sh`: `planner queue`, sourced by `planner`.
 - `scripts/queue/`: the lock (`lock.sh`), the BullMQ client and worker (`queue.mjs`), its Redis (`compose.yml`) and their tests.
-- `scripts/planner.test.sh`: tests with stubbed `docker` and `curl`; run by CI.
+- `scripts/planner-check.sh`: `planner check`, sourced by `planner`.
+- `scripts/planner.test.sh`, `scripts/planner-check.test.sh`: tests with stubbed commands; run by CI.

@@ -56,6 +56,7 @@ jobs:
           bash scripts/planner.test.sh
           bash scripts/queue/lock.test.sh
           bash scripts/queue/queue.test.sh
+          bash scripts/planner-check.test.sh
       - name: Line limit and contract check tests
         run: |
           bash scripts/check-line-limits.test.sh

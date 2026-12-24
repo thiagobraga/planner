@@ -42,22 +42,23 @@ usage() {
   cat <<USAGE
 Usage: planner [command] [target] [options]
 
-  (none), -v, --version   Print the version
-  -u, --up, up            Start the containers of the target
-  -d, --down, down,
-  --stop, stop            Stop the containers (volumes are always kept)
-  -b, --build, build      Build the images
-  --health, health        Wait until the containers are running and healthy
-  --browser, browser      Open the target in Chrome
-  -l, --logs, logs        Follow the logs
-  -r, --run, run,
-  -s, --start, start      down, build, up, health, browser, logs in order
-  verify <subcommand>     Test user for browser checks (planner verify for the list)
-  queue test [suite...]   Queue the tests: api, app, site, e2e (default: api app)
-  queue <subcommand>      Take turns running heavy commands (planner queue for the list)
-  -q, --quiet, quiet,
-  --silent, silent        Only status lines; docker output is shown on failure
-  -h, --help              Show this help
+  version, --version, -v   Print the version (default)
+  up, --up, -u             Start the containers of the target
+  down, --down, -d         Stop the containers (volumes are always kept)
+  stop, --stop             Same as down
+  build, --build, -b       Build the images
+  health, --health         Wait until the containers are running and healthy
+  browser, --browser       Open the target in Chrome
+  logs, --logs, -l         Follow the logs
+  run, --run, -r           down, build, up, health, browser, logs in order
+  start, --start, -s       Same as run
+  check host [letter]      Find a free host letter for a worktree (a.planner.local, ...)
+  verify <subcommand>      Test user for browser checks (planner verify for the list)
+  queue test [suite...]    Queue the tests: api, app, site, e2e (default: api app)
+  queue <subcommand>       Take turns running heavy commands (planner queue for the list)
+  quiet, --quiet, -q       Only status lines; docker output is shown on failure
+  silent, --silent         Same as quiet
+  help, --help, -h         Show this help
 
 Targets: app (default), debug, site
 USAGE
@@ -267,12 +268,16 @@ cmd_run() {
 # shellcheck source=scripts/planner-queue.sh
 . "$(dirname "$SELF")/scripts/planner-queue.sh"
 
+# planner check lives in scripts/planner-check.sh. It needs ROOT and the helpers above.
+# shellcheck source=scripts/planner-check.sh
+. "$(dirname "$SELF")/scripts/planner-check.sh"
+
 # ---------------------------------------------------------------------------
 # 5. Argument parsing and dispatch
 # ---------------------------------------------------------------------------
 
 # main <args...>: link the CLI, parse words and flags, reject more than one
-# command or target, and run the selected command. `verify` and `queue` take
+# command or target, and run the selected command. `verify`, `queue` and `check` take
 # the rest of the arguments as their own.
 main() {
   link_cli
@@ -292,7 +297,7 @@ main() {
       --browser|browser) set_command browser ;;
       -l|--logs|logs) set_command logs ;;
       -r|--run|run|-s|--start|start) set_command run ;;
-      verify|queue) set_command "$arg"; shift; break ;;
+      verify|queue|check) set_command "$arg"; shift; break ;;
       -q|--quiet|quiet|--silent|silent) QUIET=true ;;
       app|debug|site) [ -z "$target" ] || die "only one target ('$target' and '$arg')"; target=$arg ;;
       *) usage >&2; die "unknown option '$arg'" ;;
@@ -313,6 +318,7 @@ main() {
     run) cmd_run ;;
     verify) cmd_verify "$@" ;;
     queue) cmd_queue "$@" ;;
+    check) cmd_check "$@" ;;
   esac
 }
 
