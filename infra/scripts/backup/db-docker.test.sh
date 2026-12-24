@@ -38,6 +38,8 @@ mapped=$(
 [[ $mapped == "$BACKUP_DIR/example.dump" ]] || { echo 'FAIL: backup output path not mapped' >&2; exit 1; }
 grep -q -- '-e BACKUP_KEEP_DUMP=/backups/selected.dump' "$MOCK_RUN_ARGS" ||
   { echo 'FAIL: protected dump path not mapped' >&2; exit 1; }
+grep -qF -- "-v $SCRIPT_DIR:/scripts:ro" "$MOCK_RUN_ARGS" ||
+  { echo 'FAIL: scripts folder not mounted' >&2; exit 1; }
 
 (
   source "$SCRIPT_DIR/db-docker.sh"
