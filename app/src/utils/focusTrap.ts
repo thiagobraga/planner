@@ -11,7 +11,6 @@ function isVisibleFocusable(el: HTMLElement): boolean {
   return true;
 }
 
-/** Wraps Tab around the ends of a modal container. */
 export function trapTab(event: KeyboardEvent<HTMLElement>, container: HTMLElement | null): void {
   if (event.key !== 'Tab' || !container) return;
   const items = [...container.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(isVisibleFocusable);

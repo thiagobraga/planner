@@ -45,7 +45,6 @@ test('opens each collection from the sidebar and follows browser history', async
     await openCollectionsSidebar(page);
     await expect(sidebar.getByRole('link', { name: 'Split view 6' })).toHaveAttribute('aria-current', 'page');
 
-    // Any press outside an open menu closes it, on another row or on the page.
     const first = sidebar.getByRole('link', { name: 'Split view 1' });
     await first.click({ button: 'right' });
     await expect(page.getByRole('menu')).toBeVisible();

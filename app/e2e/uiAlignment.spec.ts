@@ -113,7 +113,6 @@ test('logo, page heading, content column, and dot grid align across all views in
         const shotPath = `dist/screenshots/alignment/${route.name}-${mode}.png`;
         const png = await page.screenshot({ path: shotPath });
 
-        // With no free margin the wordmark starts one grid cell in, after the collections button.
         const brandOffset = fullWidth ? 24 : 0;
         expect(
           Math.abs(metrics.brandX - metrics.colX - brandOffset),

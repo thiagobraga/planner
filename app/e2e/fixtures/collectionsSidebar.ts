@@ -1,7 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect } from './api';
 
-/** Opens the collections sidebar (a drawer on phones) and waits for it to stop moving. */
 export async function openCollectionsSidebar(page: Page): Promise<Locator> {
   await page.getByRole('button', { name: 'Collections sidebar' }).click();
   const sidebar = collectionsSidebar(page);
