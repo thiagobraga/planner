@@ -78,6 +78,10 @@ export function useFloatingPosition(
             top = triggerRect.bottom + 4;
           }
 
+          if (options.keepOnScreen) {
+            top = Math.max(padding, Math.min(top, viewportHeight - floatingRect.height - padding));
+          }
+
           if (options.align === 'end') {
             left = triggerRect.right - floatingRect.width;
           } else {
@@ -103,15 +107,18 @@ export function useFloatingPosition(
     };
 
     updatePosition();
-    
+
+    const observer = new ResizeObserver(updatePosition);
+    observer.observe(floatingRef.current);
     window.addEventListener('scroll', updatePosition, true);
     window.addEventListener('resize', updatePosition);
     
     return () => {
+      observer.disconnect();
       window.removeEventListener('scroll', updatePosition, true);
       window.removeEventListener('resize', updatePosition);
     };
-  }, [isOpen, triggerRef, floatingRef, options.position, options.placement, options.align, options.padding, options.offset]);
+  }, [isOpen, triggerRef, floatingRef, options.position, options.placement, options.align, options.padding, options.offset, options.keepOnScreen]);
 
   return result;
 }

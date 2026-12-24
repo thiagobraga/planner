@@ -10,8 +10,8 @@ import {
 const mouse = PlannerMouseSensor.activators[0].handler;
 const touch = PlannerTouchSensor.activators[0].handler;
 
-const mouseEvent = (target: HTMLElement, button = 0) => mouse({ nativeEvent: { button, target } } as never);
-const touchEvent = (target: HTMLElement, touches = 1) =>
+const mouseEvent = (target: Element, button = 0) => mouse({ nativeEvent: { button, target } } as never);
+const touchEvent = (target: Element, touches = 1) =>
   touch({ nativeEvent: { target, touches: { length: touches } } } as never);
 
 function elementWithAttr(attr: string): HTMLElement {
@@ -20,6 +20,12 @@ function elementWithAttr(attr: string): HTMLElement {
   inner.setAttribute(attr, '');
   wrapper.appendChild(inner);
   return inner;
+}
+
+function iconInside(attr: string): SVGElement {
+  const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  elementWithAttr(attr).appendChild(icon);
+  return icon;
 }
 
 describe('PlannerMouseSensor activator', () => {
@@ -33,6 +39,10 @@ describe('PlannerMouseSensor activator', () => {
 
   it('rejects a press inside a data-no-drag subtree', () => {
     expect(mouseEvent(elementWithAttr(NO_DRAG_ATTR))).toBe(false);
+  });
+
+  it('rejects a press on an icon inside a data-no-drag subtree', () => {
+    expect(mouseEvent(iconInside(NO_DRAG_ATTR))).toBe(false);
   });
 
   it('activates by distance, never by time, so a held click does not drag', () => {
@@ -51,6 +61,10 @@ describe('PlannerTouchSensor activator', () => {
 
   it('rejects a touch inside a data-no-drag subtree', () => {
     expect(touchEvent(elementWithAttr(NO_DRAG_ATTR))).toBe(false);
+  });
+
+  it('rejects a touch on an icon inside a data-no-drag subtree', () => {
+    expect(touchEvent(iconInside(NO_DRAG_ATTR))).toBe(false);
   });
 
   it('needs a hold, and cancels when the finger moves first so scrolling still works', () => {

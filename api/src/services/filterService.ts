@@ -2,8 +2,9 @@ import { v4 as uuidv4 } from "uuid";
 import pool from "../db/pool.js";
 import { AppError } from "../utils/AppError.js";
 import { parseFilter } from "../parsers/filterParser.js";
+import { attachFields } from "./customField/attach.js";
 import { evaluateFilter } from "./filterEvaluator.js";
-import type { CreateFilterInput, EvalContext, EvalTask, FilterExpr, FilterParseError, FilterRow, UpdateFilterInput } from "../types/filters.js";
+import type { CreateFilterInput, EvalContext, EvalTask, FilterExpr, FilteredTask, FilterParseError, FilterRow, UpdateFilterInput } from "../types/filters.js";
 
 function formatFilter(row: FilterRow) {
   return {
@@ -135,7 +136,7 @@ export async function deleteFilter(filterId: string, userId: string): Promise<{ 
   return { success: true };
 }
 
-export async function evaluateSavedFilter(filterId: string, userId: string, today: string): Promise<EvalTask[]> {
+export async function evaluateSavedFilter(filterId: string, userId: string, today: string): Promise<FilteredTask[]> {
   const filterResult = await pool.query(
     `SELECT * FROM filters WHERE id = $1 AND user_id = $2`,
     [filterId, userId],
@@ -153,7 +154,7 @@ export async function evaluateSavedFilter(filterId: string, userId: string, toda
   return evaluateTaskFilter(userId, parseFilter(filterRow.query), today);
 }
 
-export async function evaluateTaskFilter(userId: string, expr: FilterExpr, today: string): Promise<EvalTask[]> {
+export async function evaluateTaskFilter(userId: string, expr: FilterExpr, today: string): Promise<FilteredTask[]> {
   const tasksResult = await pool.query(
     `SELECT
        t.id, t.title, t.description, t.priority,
@@ -198,5 +199,5 @@ export async function evaluateTaskFilter(userId: string, expr: FilterExpr, today
   }));
 
   const ctx: EvalContext = { today, currentUser: userId };
-  return evaluateFilter(expr, tasks, ctx);
+  return attachFields(evaluateFilter(expr, tasks, ctx));
 }

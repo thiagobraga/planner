@@ -3,7 +3,7 @@ import { viewPath } from './viewQuery';
 import type { ColumnQuery } from '../types/columns';
 import type { ApiDailyView } from '../types/daily';
 import type { ApiSection, ApiStatus, ApiTask, BoardOrder, ReorganizeMove, TaskMoveInput, TaskMoveResponse } from '../types/api';
-import type { ParsedDateInput, TaskSchedule } from '../types/task';
+import type { CreateTaskInput, ParsedDateInput, TaskSchedule } from '../types/task';
 
 // Tasks ---------------------------------------------------------------------
 
@@ -34,18 +34,7 @@ export async function apiParseDate(q: string, locale: 'en' | 'pt-BR', signal?: A
   }
 }
 
-export async function apiCreateTask(input: {
-  title: string;
-  priority?: number;
-  collectionId?: string;
-  sectionId?: string | null;
-  dueDate?: string;
-  parentTaskId?: string;
-  depth?: number;
-  type?: 'task' | 'note' | 'event';
-  recurrenceRule?: object | null;
-  orderValue?: number;
-}): Promise<ApiTask> {
+export async function apiCreateTask(input: CreateTaskInput): Promise<ApiTask> {
   return request<ApiTask>('/tasks', {
     method: 'POST',
     body: JSON.stringify(input),
@@ -59,6 +48,8 @@ export async function apiUpdateTask(
       parentTaskId?: string | null;
       dueTimezone?: string | null;
       deadlineTimezone?: string | null;
+      /** Replaces every label the task has. */
+      labelIds?: string[];
     },
 ): Promise<ApiTask> {
   return request<ApiTask>(`/tasks/${id}`, {

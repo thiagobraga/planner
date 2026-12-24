@@ -1,5 +1,5 @@
 import { lazy, Suspense, useId } from 'react';
-import type { TaskReferenceContextValue } from '../../types/detail';
+import type { CreateSubtask, TaskReferenceContextValue } from '../../types/detail';
 import { useI18n } from '../../i18n/I18nContext';
 import { hasUnsupportedNodes, toMarkdown } from '../../utils/documentContent';
 import { loadDocumentEditor } from '../../utils/detailPrefetch';
@@ -44,7 +44,7 @@ interface DetailDocumentProps {
   draft: Draft;
   title: string;
   references: TaskReferenceContextValue;
-  onCreateTask: (title: string) => Promise<string>;
+  onCreateTask: CreateSubtask;
 }
 
 export function DetailDocument({ draft, title, references, onCreateTask }: DetailDocumentProps) {

@@ -1,8 +1,9 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, screen, fireEvent } from '@testing-library/react';
 import { SortableContext } from '@dnd-kit/sortable';
 import { getCaret, setCaret } from '../../utils/editableText';
 import { typeText } from '../../test/editableText';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderWithProviders } from '../../test/render';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { TaskItem } from '../TaskItem';
 import { CollectionChip } from '../ui/Chip';
 import { PlannerDragProvider } from '../../contexts/PlannerDragContext';
@@ -10,7 +11,7 @@ import { useDebugStore } from '../../stores/debugStore';
 import type { Task } from '../../types/task';
 
 function renderTaskItem(task: Task, props: Partial<React.ComponentProps<typeof TaskItem>> = {}) {
-  return render(
+  return renderWithProviders(
     <PlannerDragProvider>
       <SortableContext items={[task.id]}>
         <TaskItem task={task} isEditing {...props} />
@@ -18,6 +19,11 @@ function renderTaskItem(task: Task, props: Partial<React.ComponentProps<typeof T
     </PlannerDragProvider>,
   );
 }
+
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('[]', { headers: { 'content-type': 'application/json' } })));
+});
+afterEach(() => vi.unstubAllGlobals());
 
 const baseTask: Task = {
   id: 't1',
@@ -30,6 +36,7 @@ const baseTask: Task = {
 
 describe('TaskItem - inline editing', () => {
   const titled = { ...baseTask, title: 'Buy milk' };
+  const renamed = { title: 'Buy oat milk', labelIds: [], newTagNames: [] };
 
   it('starts with the title and the caret at its end', () => {
     renderTaskItem(titled);
@@ -48,7 +55,7 @@ describe('TaskItem - inline editing', () => {
     typeText(input, 'Buy oat milk');
     fireEvent.blur(input);
 
-    expect(onEditCommit).toHaveBeenCalledWith('t1', 'Buy oat milk');
+    expect(onEditCommit).toHaveBeenCalledWith('t1', renamed);
   });
 
   it('commits once and opens a row below on Enter', () => {
@@ -62,7 +69,7 @@ describe('TaskItem - inline editing', () => {
     fireEvent.blur(input);
 
     expect(onEditCommit).toHaveBeenCalledTimes(1);
-    expect(onEditCommit).toHaveBeenCalledWith('t1', 'Buy oat milk');
+    expect(onEditCommit).toHaveBeenCalledWith('t1', renamed);
     expect(onAddBelow).toHaveBeenCalledWith('t1');
   });
 
@@ -88,6 +95,31 @@ describe('TaskItem - inline editing', () => {
     fireEvent.keyDown(input, { key: 'Backspace' });
 
     expect(onDelete).toHaveBeenCalledWith('t1');
+  });
+
+  it('saves what is typed after a delete was declined', () => {
+    const onEditCommit = vi.fn();
+    renderTaskItem(titled, { onEditCommit, onDelete: vi.fn() });
+    const input = screen.getByRole('textbox');
+
+    typeText(input, '');
+    fireEvent.keyDown(input, { key: 'Backspace' });
+    typeText(input, 'Buy oat milk');
+    fireEvent.blur(input);
+
+    expect(onEditCommit).toHaveBeenCalledWith('t1', renamed);
+  });
+
+  it('forgets a failed edit on Escape', async () => {
+    renderTaskItem(titled, { onEditCommit: () => Promise.reject(new Error('offline')) });
+    const input = screen.getByRole('textbox');
+
+    typeText(input, 'Buy oat milk');
+    await act(async () => fireEvent.blur(input));
+    expect(screen.getByRole('alert')).toHaveTextContent('Buy oat milk');
+
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
 
@@ -475,5 +507,56 @@ describe('TaskItem - debug mode', () => {
     const card = screen.getByTestId('debug-card');
     expect(card).toHaveTextContent('Level: 0');
     expect(card).toHaveTextContent('Parent: -');
+  });
+});
+
+describe('TaskItem - a new row', () => {
+  beforeEach(() => vi.stubGlobal('fetch', () => new Promise(() => {})));
+  afterEach(() => vi.unstubAllGlobals());
+
+  const renderNewRow = (props: Partial<React.ComponentProps<typeof TaskItem>>) => {
+    renderWithProviders(
+      <PlannerDragProvider>
+        <SortableContext items={['temp-1']}>
+          <TaskItem task={{ ...baseTask, id: 'temp-1' }} isEditing {...props} />
+        </SortableContext>
+      </PlannerDragProvider>,
+    );
+    return screen.getByRole('textbox');
+  };
+
+  it('leaves a marker the mobile keyboard typed out of the title', () => {
+    const onConvertType = vi.fn();
+    const onCreateRow = vi.fn(() => Promise.resolve());
+    const input = renderNewRow({ onConvertType, onCreateRow });
+
+    typeText(input, '- buy milk !!');
+    expect(input).toHaveTextContent('buy milk !!');
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(onConvertType).toHaveBeenCalledWith('temp-1', 'note');
+    expect(onCreateRow).toHaveBeenCalledWith('temp-1', expect.objectContaining({ title: 'buy milk', priority: 2 }));
+  });
+
+  it('turns a marker before the text into the type of the row', () => {
+    const onConvertType = vi.fn();
+    const onCreateRow = vi.fn(() => Promise.resolve());
+    const input = renderNewRow({ onConvertType, onCreateRow });
+
+    typeText(input, '(dentist tomorrow');
+    setCaret(input, 1);
+    fireEvent.keyDown(input, { key: ' ' });
+    fireEvent.blur(input);
+
+    expect(onConvertType).toHaveBeenCalledWith('temp-1', 'event');
+    expect(onCreateRow).toHaveBeenCalledTimes(1);
+    expect(onCreateRow).toHaveBeenCalledWith('temp-1', expect.objectContaining({ title: 'dentist', dueDate: expect.any(String) }));
+  });
+
+  it('cannot be renamed while it is being saved', () => {
+    const onStartEdit = vi.fn();
+    renderTaskItem({ ...baseTask, id: 'temp-1', title: 'buy milk' }, { isEditing: false, onStartEdit });
+    fireEvent.keyDown(screen.getByText('buy milk').closest('[data-task-id]')!, { key: 'Enter', shiftKey: true });
+    expect(onStartEdit).not.toHaveBeenCalled();
   });
 });

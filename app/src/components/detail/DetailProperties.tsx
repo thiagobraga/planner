@@ -6,10 +6,11 @@ import { scheduleTimeText } from '../../utils/taskTime';
 import { DeadlineChip, LabelChips, PriorityChip, RecurrenceChip, ScheduleChip } from '../TaskItemMeta';
 import { CollectionChip, TaskMetaChip } from '../ui/Chip';
 import { ProgressBar } from '../ui/ProgressBar';
+import { DetailFields } from './DetailFields';
 
 const TYPE_LABEL: Record<TaskDetailTask['type'], TranslationKey> = { task: 'detail.typeTask', note: 'detail.typeNote', event: 'detail.typeEvent' };
 
-/** Every property of the task, read only, with the chips the task list uses. */
+/** Every property of the task, with the chips the task list uses. Read only except for its custom fields. */
 export function DetailProperties({
   task,
   collection,
@@ -47,6 +48,7 @@ export function DetailProperties({
         {property('detail.deadline', task.deadlineDate && <DeadlineChip date={task.deadlineDate} time={task.deadlineTime} />, 'detail.noDeadline')}
         {property('detail.priority', task.priority >= 1 && task.priority <= 3 && <PriorityChip priority={task.priority} />, 'detail.noPriority')}
         {property('detail.labels', task.labels.length > 0 && <LabelChips labels={task.labels} />, 'detail.noTags')}
+        {property('customFields.title', <DetailFields task={task} />)}
         {claim && property('detail.claim', (
           <>
             <span className="detail-claim">{t('detail.claimedBy', { label: claim.label })}</span>

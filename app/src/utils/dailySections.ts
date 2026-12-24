@@ -1,4 +1,4 @@
-import type { ApiTask } from '../types/api';
+import type { ApiCollection, ApiTask } from '../types/api';
 import type { ApiDailyView, DaySection } from '../types/daily';
 import type { Section as ReorganizeSection } from '../types/hooks';
 import { fmtISO, fmtISOInTimeZone } from './date';
@@ -42,6 +42,7 @@ export function apiToTask(t: ApiTask): Task {
     isCompleted: t.isCompleted,
     orderValue: t.orderValue,
     labels: t.labels,
+    fields: t.fields,
     indent: t.depth,
     collectionId: t.collectionId,
     sectionId: t.sectionId,
@@ -55,6 +56,14 @@ export function apiToTask(t: ApiTask): Task {
     collectionIsInbox: t.collectionIsInbox,
     sectionName: t.sectionName,
   };
+}
+
+/** The answer to a create leaves out the collection name that Daily shows on the row. */
+export function withCollectionName(task: Task, collections: ApiCollection[] = []): Task {
+  const collection = collections.find(({ id }) => id === task.collectionId);
+  if (!collection) return task;
+  const { name, color, isInbox } = collection;
+  return { ...task, collectionName: name, collectionColor: color, collectionIsInbox: isInbox };
 }
 
 /** Optimistic move to another collection; the API clears the section on such a move. */

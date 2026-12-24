@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { LabelSummary, TaskMoveInput } from './api';
 import type { LeafProgress } from './detail';
+import type { TaskFieldValue } from '../contracts/customField';
 import type {
   BoardColumnDropData,
   DayDropData,
@@ -8,6 +9,7 @@ import type {
   SectionDropData,
   TaskOrderScope,
 } from './drag';
+import type { NaturalInputSubmission } from './naturalInput';
 import type { TaskIndentHandler, TaskListContextMenuHandler } from './taskIndent';
 
 /** Mirrors api/src/types/recurrence.ts. */
@@ -41,6 +43,38 @@ export interface TaskSchedule {
   recurrenceRule: RecurrenceRule | null;
 }
 
+/** POST /tasks body. */
+export interface CreateTaskInput {
+  title: string;
+  priority?: number;
+  collectionId?: string;
+  sectionId?: string | null;
+  dueDate?: string;
+  /** HH:MM, needs a `dueDate`. */
+  dueTime?: string | null;
+  dueTimezone?: string | null;
+  deadlineDate?: string;
+  /** HH:MM, needs a `deadlineDate`. */
+  deadlineTime?: string | null;
+  deadlineTimezone?: string | null;
+  durationMinutes?: number;
+  labelIds?: string[];
+  parentTaskId?: string;
+  depth?: number;
+  type?: 'task' | 'note' | 'event';
+  recurrenceRule?: object | null;
+  orderValue?: number;
+}
+
+/** What the surface a task is typed into would give it; anything typed wins over these. */
+export type TaskPlaceDefaults = Pick<
+  CreateTaskInput,
+  'collectionId' | 'sectionId' | 'parentTaskId' | 'depth' | 'dueDate' | 'priority' | 'type' | 'orderValue'
+> & {
+  /** A status of `collectionId`. */
+  statusId?: string;
+};
+
 export interface Task {
   id: string;
   title: string;
@@ -63,6 +97,7 @@ export interface Task {
   isCompleted: boolean;
   orderValue: number;
   labels?: LabelSummary[];
+  fields?: TaskFieldValue[];
   indent?: number;
   type: 'task' | 'note' | 'event';
   createdAt?: string;
@@ -106,7 +141,10 @@ export interface TaskItemProps {
   collectionBadge?: ReactNode;
   onToggle?: (id: string) => void;
   onStartEdit?: (id: string) => void;
-  onEditCommit?: (id: string, title: string) => void;
+  /** Saves the title of an existing task. Resolves to the saved task, or to undefined when nothing was saved. */
+  onEditCommit?: (id: string, submission: NaturalInputSubmission) => Promise<Task | undefined>;
+  /** Saves the task typed into a row that was opened empty. */
+  onCreateRow?: (id: string, submission: NaturalInputSubmission) => Promise<void>;
   onEditCancel?: (id: string) => void;
   onDelete?: (id: string) => void;
   onAddBelow?: (id: string) => void;
@@ -115,9 +153,17 @@ export interface TaskItemProps {
   onRightClick?: (id: string, position: { x: number; y: number }) => void;
 }
 
+export type TaskTitleEditorProps = Pick<
+  TaskItemProps,
+  'task' | 'onCreateRow' | 'onEditCommit' | 'onEditCancel' | 'onDelete' | 'onAddBelow' | 'onIndent' | 'onConvertType'
+> & {
+  /** Gets the typed text of an edit that could not be saved, and '' when the next one starts. */
+  onEditFailedChange?: (typedText: string) => void;
+};
+
 export type TaskListCallbacks = Pick<
   TaskItemProps,
-  'onStartEdit' | 'onEditCommit' | 'onEditCancel' | 'onDelete' | 'onAddBelow' | 'onConvertType'
+  'onStartEdit' | 'onCreateRow' | 'onEditCommit' | 'onEditCancel' | 'onDelete' | 'onAddBelow' | 'onConvertType'
 > & { onIndent?: TaskIndentHandler; onRightClick?: TaskListContextMenuHandler };
 
 export interface TaskListProps extends TaskListCallbacks {

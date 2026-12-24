@@ -1,50 +1,49 @@
 import { useRef, useState } from 'react';
 import { PlaceholderBullet } from './ui/PlaceholderBullet';
-import { EditableText } from './ui/EditableText';
+import { NaturalInputField } from './naturalInput/NaturalInputField';
 import { useI18n } from '../i18n/I18nContext';
 import { blurOnEscape } from '../utils/editableText';
+import type { NaturalInputSubmission } from '../types/naturalInput';
 import type { TaskAddInputProps } from '../types/taskAddInput';
 
-export function TaskAddInput({ onCreate }: TaskAddInputProps) {
+/** The "New task" line at the end of a list or column. */
+export function TaskAddInput({ onCreate, inputRef, onKeyDown = blurOnEscape }: TaskAddInputProps) {
   const { t } = useI18n();
-  const [draft, setDraft] = useState('');
-  const draftRef = useRef('');
-  const [failedTitle, setFailedTitle] = useState('');
+  // The field is already empty when it submits, and the error line repeats the whole text.
+  const typedTextRef = useRef('');
+  const [failedText, setFailedText] = useState('');
 
-  const updateDraft = (text: string) => {
-    draftRef.current = text;
-    setDraft(text);
-  };
-
-  const submit = (text: string) => {
-    const title = text.trim();
-    if (!title) return;
-    // Clear before creating so an Enter followed by blur cannot submit twice.
-    updateDraft('');
-    setFailedTitle('');
-    void onCreate(title).catch(() => {
-      if (!draftRef.current) updateDraft(title);
-      setFailedTitle(title);
-    });
+  const create = async (submission: NaturalInputSubmission) => {
+    const typedText = typedTextRef.current;
+    setFailedText('');
+    try {
+      await onCreate(submission);
+    } catch (error) {
+      setFailedText(typedText);
+      throw error;
+    }
   };
 
   return (
     <div>
       <div className="flex items-start min-h-6">
         <PlaceholderBullet />
-        <EditableText
-          value={draft}
-          onValueChange={updateDraft}
-          onEnter={submit}
-          onBlur={() => submit(draftRef.current)}
-          onKeyDown={blurOnEscape}
+        <NaturalInputField
+          fieldRef={inputRef}
+          label={t('common.addTask')}
           placeholder={t('common.addTask')}
-          aria-label={t('common.addTask')}
-          className="task-input task-add-input flex-1 text-[14px] leading-6 text-ink bg-transparent border-none outline-none p-0"
-          spellCheck={false}
+          textClassName="text-[14px] leading-6 text-ink"
+          fieldClassName="task-input task-add-input"
+          showChips="focused"
+          submitOnBlur
+          onTextChange={(text) => {
+            if (text) typedTextRef.current = text;
+          }}
+          onKeyDown={onKeyDown}
+          onSubmit={create}
         />
       </div>
-      {failedTitle && <p role="alert" className="m-0 ml-6 text-sm leading-6 text-danger-text">{t('board.addTaskFailed')}: {failedTitle}</p>}
+      {failedText && <p role="alert" className="m-0 ml-6 text-sm leading-6 text-danger-text">{t('board.addTaskFailed')}: {failedText}</p>}
     </div>
   );
 }

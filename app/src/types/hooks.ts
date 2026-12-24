@@ -62,6 +62,8 @@ export interface FloatingOptions {
   padding?: number;
   /** Submenu offset if placing to the right/left */
   offset?: number;
+  /** Cover the trigger rather than run off screen when the content fits neither above nor below it. */
+  keepOnScreen?: boolean;
 }
 
 export interface FloatingResult {

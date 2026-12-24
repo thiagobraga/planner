@@ -14,9 +14,12 @@ import type { MatcherState } from '../types/hooks';
 import { matchSequence, createSequenceState } from '../hooks/keySequence';
 import type { SequenceState } from '../types/keySequence';
 import { useSync } from '../hooks/useSync';
+import { CUSTOM_FIELDS_KEY } from '../api/detailKeys';
 import { invalidateCommentQueries } from '../utils/commentSync';
-import { fetchPreferences, apiCreateTask } from '../api/client';
+import { fetchPreferences } from '../api/client';
+import { createTaskFromDraft } from '../api/naturalInputCreate';
 import type { Preferences } from '../types/api';
+import type { QuickAddProps } from '../types/widgets';
 import { ensureFontLoaded } from '../utils/fontLoader';
 import type { FontOption } from '../types/utils';
 import { BACKGROUND_CACHE_KEY, updateDocumentThemeColor } from '../utils/theme';
@@ -71,6 +74,7 @@ export function AppShell() {
   const clearAgentNotice = useCallback(() => setAgentNotice(null), []);
   const agentNoticesOn = preferences?.agentChangeNotices ?? false;
   const showCheckboxes = preferences?.showCheckboxes ?? false;
+  const dateDisplayFormat = preferences?.dateDisplayFormat ?? 'numeric';
   useEffect(() => {
     useCheckboxStore.setState({ enabled: showCheckboxes });
   }, [showCheckboxes]);
@@ -85,11 +89,15 @@ export function AppShell() {
     if (event.entityType === 'collection') {
       qc.invalidateQueries({ queryKey: ['collections'] });
       qc.invalidateQueries({ queryKey: ['collection'] });
-    } else if (event.entityType === 'status' || event.entityType === 'label') {
+    } else if (event.entityType === 'status' || event.entityType === 'label' || event.entityType === 'custom_field') {
       qc.invalidateQueries({ queryKey: ['collection'] });
       qc.invalidateQueries({ queryKey: ['inbox'] });
       qc.invalidateQueries({ queryKey: ['today'] });
       qc.invalidateQueries({ queryKey: ['upcoming'] });
+      if (event.entityType === 'custom_field') {
+        qc.invalidateQueries({ queryKey: ['daily'] });
+        qc.invalidateQueries({ queryKey: CUSTOM_FIELDS_KEY });
+      }
     } else if (event.entityType === 'preferences') {
       if (event.payload && typeof event.payload === 'object') {
         qc.setQueryData<Preferences>(['preferences'], event.payload as Preferences);
@@ -264,6 +272,24 @@ export function AppShell() {
     return () => document.removeEventListener('pointerdown', handler);
   }, []);
 
+  const handleQuickAdd: QuickAddProps['onSubmit'] = (submission, type) => {
+    const openCollectionId = /^\/collection\/([^/]+)$/.exec(location.pathname)?.[1];
+    if (import.meta.env.DEV) console.log('Quick add:', { ...submission, type });
+    return createTaskFromDraft(submission, { type, collectionId: openCollectionId })
+      .then((created) => {
+        if (created.collectionId) qc.invalidateQueries({ queryKey: ['collection', created.collectionId] });
+        qc.invalidateQueries({ queryKey: ['today'] });
+        qc.invalidateQueries({ queryKey: ['upcoming'] });
+        qc.invalidateQueries({ queryKey: ['inbox'] });
+        qc.invalidateQueries({ queryKey: ['tasks'] });
+        window.dispatchEvent(new CustomEvent('task-created', { detail: created }));
+      })
+      .catch((err) => {
+        console.error('Failed to quick add task:', err);
+        throw err;
+      });
+  };
+
   return (
     <div
       className={`app-shell fixed inset-0 flex flex-col bg-(--planner-page-bg) overflow-hidden${preferences?.smallCaps ? ' small-caps' : ''}${preferences?.fullWidth ? ' full-width' : ''}${preferences?.alignTaskItemsRight ? ' align-task-items-right' : ''}`}
@@ -280,7 +306,7 @@ export function AppShell() {
             updateAvailable={updateAvailable}
           />
 
-          <DateDisplayContext value={preferences?.dateDisplayFormat ?? 'numeric'}>
+          <DateDisplayContext value={dateDisplayFormat}>
             <div className="app-shell-body">
               <main
                 className="app-shell-main-content main-content min-h-0 min-w-0 flex-1 overflow-y-auto p-6"
@@ -303,26 +329,9 @@ export function AppShell() {
       )}
 
       {/* Overlays */}
-      <QuickAdd
-        isOpen={quickAddOpen}
-        onClose={() => setQuickAddOpen(false)}
-        onSubmit={(title, dueDate, recurrenceRule, type) => {
-          const collectionId = /^\/collection\/([^/]+)$/.exec(location.pathname)?.[1];
-          if (import.meta.env.DEV) console.log('Quick add:', { title, dueDate, recurrenceRule, type });
-          apiCreateTask({ title, dueDate, recurrenceRule, type, ...(collectionId ? { collectionId } : {}) })
-            .then((created) => {
-              if (collectionId) qc.invalidateQueries({ queryKey: ['collection', collectionId] });
-              qc.invalidateQueries({ queryKey: ['today'] });
-              qc.invalidateQueries({ queryKey: ['upcoming'] });
-              qc.invalidateQueries({ queryKey: ['inbox'] });
-              qc.invalidateQueries({ queryKey: ['tasks'] });
-              window.dispatchEvent(new CustomEvent('task-created', { detail: created }));
-            })
-            .catch((err) => {
-              console.error('Failed to quick add task:', err);
-            });
-        }}
-      />
+      <DateDisplayContext value={dateDisplayFormat}>
+        <QuickAdd isOpen={quickAddOpen} onClose={() => setQuickAddOpen(false)} onSubmit={handleQuickAdd} />
+      </DateDisplayContext>
 
       <SearchOverlay
         isOpen={searchOpen}
@@ -343,51 +352,53 @@ export function AppShell() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="app-shell-help-dialog-content border border-border-subtle rounded-md py-6 px-8 min-w-[320px] shadow-overlay"
+            className="app-shell-help-dialog-content flex max-h-[calc(100dvh-48px)] flex-col border border-border-subtle rounded-md py-6 px-8 min-w-[320px] shadow-overlay"
             style={{ backgroundColor: 'var(--planner-overlay-bg)' }}
           >
             <h2 className="app-shell-help-title text-base font-semibold text-ink mb-4">
               {t('shell.keyboardShortcuts')}
             </h2>
-            <table className="app-shell-help-shortcuts w-full border-collapse text-[13px]">
-              <tbody>
-                {[
-                  ['q', t('shell.quickAddTask')],
-                  ['/', t('common.search')],
-                  ['?', t('shell.togglePanel')],
-                  ['g i', t('shell.goInbox')],
-                  ['g d', t('shell.goDaily')],
-                  ['g h', t('shell.goHabits')],
-                  ['g s', t('shell.goSettings')],
-                  ['v l', t('shell.viewList')],
-                  ['v k', t('shell.viewColumns')],
-                  ['v s', t('shell.viewStyle')],
-                  ['v 1-6', t('shell.viewDays')],
-                  ['v w', t('shell.viewWeek')],
-                  ['v m', t('shell.viewMonth')],
-                  ['v f', t('view.fullWidth')],
-                  ['t', t('page.today')],
-                  ['[', t('view.previous')],
-                  [']', t('view.next')],
-                  ['Enter', t('shell.editSelected')],
-                  ['o', t('detail.open')],
-                  ['Delete', t('shell.deleteSelected')],
-                  ['Esc', t('shell.closeDialog')],
-                ].map(([key, desc]) => (
-                  <tr key={key}>
-                    <td className="py-1 px-0 w-20">
-                      {key.split(' ').map((k, i) => (
-                        <span key={i}>
-                          {i > 0 && <span className="mx-1 text-ink-light">{t('shell.then')}</span>}
-                          <kbd>{k}</kbd>
-                        </span>
-                      ))}
-                    </td>
-                    <td className="py-1 pl-3 text-ink">{desc}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="min-h-0 overflow-y-auto">
+              <table className="app-shell-help-shortcuts w-full border-collapse text-[13px]">
+                <tbody>
+                  {[
+                    ['q', t('shell.quickAddTask')],
+                    ['/', t('common.search')],
+                    ['?', t('shell.togglePanel')],
+                    ['g i', t('shell.goInbox')],
+                    ['g d', t('shell.goDaily')],
+                    ['g h', t('shell.goHabits')],
+                    ['g s', t('shell.goSettings')],
+                    ['v l', t('shell.viewList')],
+                    ['v k', t('shell.viewColumns')],
+                    ['v s', t('shell.viewStyle')],
+                    ['v 1-6', t('shell.viewDays')],
+                    ['v w', t('shell.viewWeek')],
+                    ['v m', t('shell.viewMonth')],
+                    ['v f', t('view.fullWidth')],
+                    ['t', t('page.today')],
+                    ['[', t('view.previous')],
+                    [']', t('view.next')],
+                    ['Enter', t('shell.editSelected')],
+                    ['o', t('detail.open')],
+                    ['Delete', t('shell.deleteSelected')],
+                    ['Esc', t('shell.closeDialog')],
+                  ].map(([key, desc]) => (
+                    <tr key={key}>
+                      <td className="py-1 px-0 w-20">
+                        {key.split(' ').map((k, i) => (
+                          <span key={i}>
+                            {i > 0 && <span className="mx-1 text-ink-light">{t('shell.then')}</span>}
+                            <kbd>{k}</kbd>
+                          </span>
+                        ))}
+                      </td>
+                      <td className="py-1 pl-3 text-ink">{desc}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <div className="app-shell-help-footer mt-4 text-right">
               <Button variant="primary" onClick={() => setHelpOpen(false)}>
                 {t('common.close')}

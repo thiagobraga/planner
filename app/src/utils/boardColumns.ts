@@ -7,6 +7,7 @@ import type {
   StatusListTask,
 } from '../types/board';
 import type { BoardGroupBy } from '../types/drag';
+import type { TaskPlaceDefaults } from '../types/task';
 
 export function buildStatusListGroups<T extends StatusListTask>(
   tasks: T[],
@@ -39,6 +40,13 @@ export function buildStatusListGroups<T extends StatusListTask>(
 export function buildColumnId(groupBy: BoardGroupBy, value: string | number | null): BoardColumnId {
   if (groupBy === 'section') return `section:${value ?? 'none'}`;
   return `${groupBy}:${String(value)}` as BoardColumnId;
+}
+
+/** What a task typed into a column gets from it. */
+export function columnDefaults(groupBy: BoardGroupBy, value: string | number | null): TaskPlaceDefaults {
+  if (groupBy === 'status') return { statusId: value as string };
+  if (groupBy === 'section') return { sectionId: value as string | null };
+  return { priority: value as number };
 }
 
 export function parseColumnId(columnId: string): { groupBy: BoardGroupBy; value: string | number | null } | null {

@@ -98,6 +98,7 @@ describe("taskService: labels", () => {
         .mockResolvedValueOnce(undefined); // COMMIT
 
       mockQuery.mockResolvedValueOnce({ rows: [] }); // attachLabels
+      mockQuery.mockResolvedValueOnce({ rows: [] }); // attachFields
 
       await updateTask(taskId, userId, { labelIds: ["l3"] });
 
@@ -121,6 +122,7 @@ describe("taskService: labels", () => {
         .mockResolvedValueOnce(undefined); // COMMIT
 
       mockQuery.mockResolvedValueOnce({ rows: [] }); // attachLabels
+      mockQuery.mockResolvedValueOnce({ rows: [] }); // attachFields
 
       await updateTask(taskId, userId, { labelIds: [] });
 
@@ -148,7 +150,8 @@ describe("taskService: labels", () => {
       mockQuery
         .mockResolvedValueOnce({ rows: [makeTaskRow()] }) // verifyTaskAccess
         .mockResolvedValueOnce({ rows: [makeTaskRow({ title: "Renamed" })] }) // UPDATE (fast path, no transaction)
-        .mockResolvedValueOnce({ rows: [] }); // attachLabels
+        .mockResolvedValueOnce({ rows: [] })  // attachLabels
+        .mockResolvedValueOnce({ rows: [] }); // attachFields
 
       await updateTask(taskId, userId, { title: "Renamed" });
 
