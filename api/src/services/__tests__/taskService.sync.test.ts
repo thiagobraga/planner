@@ -181,6 +181,7 @@ describe("taskService: sync event emission", () => {
         .mockResolvedValueOnce(undefined) // UPDATE tasks (mark complete)
         .mockResolvedValueOnce({ rows: [newClonedTask] }) // INSERT cloned task
         .mockResolvedValueOnce({ rows: [] }) // SELECT label_id
+        .mockResolvedValueOnce(undefined) // INSERT task_field_values
         .mockResolvedValueOnce(undefined) // INSERT activity event
         .mockResolvedValueOnce({ rows: [{ status_id: null, previous_status_id: null }] }) // syncStatusToCompletion: task lookup
         .mockResolvedValueOnce({ rows: [] }) // syncStatusToCompletion: no collection completion status configured yet
@@ -233,6 +234,7 @@ describe("taskService: sync event emission", () => {
         .mockResolvedValueOnce({ rows: [newClonedTask] }) // INSERT cloned task
         .mockResolvedValueOnce({ rows: [{ label_id: "label-1" }] }) // SELECT label_id
         .mockResolvedValueOnce(undefined) // INSERT task_labels
+        .mockResolvedValueOnce(undefined) // INSERT task_field_values
         .mockResolvedValueOnce(undefined) // INSERT activity event
         .mockResolvedValueOnce({ rows: [{ status_id: null, previous_status_id: null }] }) // syncStatusToCompletion: task lookup
         .mockResolvedValueOnce({ rows: [] }) // syncStatusToCompletion: no collection completion status configured yet

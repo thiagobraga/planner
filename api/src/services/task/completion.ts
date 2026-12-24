@@ -4,6 +4,7 @@ import { planNextOccurrence } from '../../engines/recurrenceEngine.js';
 import type { RecurrenceRule } from '../../types/recurrence.js';
 import type { TaskRow } from '../../types/task.js';
 import { recordActivity } from '../activityService.js';
+import { copyTaskFields } from '../customField/values.js';
 import { syncStatusToCompletion } from '../completionSync.js';
 import { attachLabelsAndFields } from './attach.js';
 import { getUserTimezone, localDateInTimezone } from '../viewService.js';
@@ -79,6 +80,7 @@ export async function completeTask(taskId: string, userId: string, now: Date = n
         const values = [newId, ...labelsResult.rows.map((r) => r.label_id)];
         await client.query(`INSERT INTO task_labels (task_id, label_id) VALUES ${placeholders}`, values);
       }
+      await copyTaskFields(client, taskId, newId);
 
       // Record activity event
       await recordActivity(client, {
