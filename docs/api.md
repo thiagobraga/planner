@@ -38,7 +38,7 @@ Shapes are in `contracts/customField.ts`.
 - **Links:** the server resolves `href`, so clients never build one. The value's own `url` wins, then the field's `linkTemplate`, then the value itself when it is a web address (`display` is then only the host). Only `http` and `https`, without credentials. `{value}` is allowed only after the host and is URL-encoded except for `/`.
 - **Limits:** 50 fields per scope, name 60, value 500, links 2048 characters. Names and values are one line.
 - **Errors:** 404 for a field or task you cannot reach, 409 `CONFLICT` for a name already used in the scope, 400 `VALIDATION_ERROR` for a bad link or for a new value from another collection's field.
-- **Moves and deletes:** a moved task keeps its values and their field. Deleting a collection turns its fields still used by tasks elsewhere into personal fields of its owner.
+- **Moves and deletes:** a moved task keeps its values and their field. Deleting a collection turns its fields still used by tasks elsewhere into personal fields of its owner. Deleting an account copies such fields into the collections where other people's tasks now are; the user's personal fields go with the account, as labels do.
 - **Export:** `GET /account/export` has `customFields` and `taskFieldValues`.
 
 ## Conflicts

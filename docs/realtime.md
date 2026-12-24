@@ -59,6 +59,6 @@ Check in order: the event is published after the commit, its shape matches `cont
 2. Publish after every mutation of the entity, including delete (`tx.emit()` or `publishEvent()`).
 3. Handle it in `useSync`, with the handler wrapped in `useCallback`.
 
-A `custom_field` event reaches the field's owner, or the members of its collection. It carries no tasks, so clients refetch the views that show its chips. Setting or clearing a value is a `task` `updated` event with the full task.
+A `custom_field` event reaches the field's owner, or the members of its collection. A change or delete also reaches the members of every other collection whose tasks show the field, without a payload. It carries no tasks, so clients refetch the views that show its chips. Setting or clearing a value is a `task` `updated` event with the full task.
 
 A collection-scoped entity must set `collectionId`, or collaborators never receive the event.
