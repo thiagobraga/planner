@@ -135,7 +135,7 @@ export function CollectionRow({ node, depth, ...props }: CollectionRowProps) {
               }
               if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.button !== 0) return;
               if (props.activeId === node.id) event.preventDefault();
-              props.onPick?.();
+              props.onPick();
             }}
           >
             {node.name}

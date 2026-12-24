@@ -15,6 +15,7 @@ import { useTaskSelectionStore } from '../../../stores/taskSelectionStore';
 import {
   chooseRowAction,
   collections,
+  DESIGN_ID,
   emptyView,
   findToggle,
   HOME_ID,
@@ -174,6 +175,93 @@ describe('collections sidebar', () => {
 });
 
 const press = (key: string) => fireEvent.keyDown(document.activeElement ?? document.body, { key });
+
+describe('collections sidebar and the Collections page', () => {
+  it('opens a collection from another screen and goes away', async () => {
+    const { router } = renderShell('/daily');
+    const sidebar = await openSidebar();
+    fireEvent.click(within(sidebar).getByRole('link', { name: 'Home' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+    expect(router.state.location.pathname).toBe(`/collection/${HOME_ID}`);
+    expect(querySidebar()).toBeNull();
+  });
+
+  it('closes when the open collection is picked again', async () => {
+    const { router } = renderShell(`/collection/${WORK_ID}`);
+    const sidebar = await openSidebar();
+    const current = within(sidebar).getByRole('link', { name: 'Work' });
+    expect(current).toHaveAttribute('aria-current', 'page');
+    fireEvent.click(current);
+    expect(querySidebar()).toBeNull();
+    expect(router.state.location.pathname).toBe(`/collection/${WORK_ID}`);
+  });
+
+  it('closes and saves a rename in progress when the browser goes back', async () => {
+    const { router } = renderShell('/daily', `/collection/${WORK_ID}`);
+    const sidebar = await openSidebar();
+    startRename(sidebar, 'Home', 'House');
+    await act(() => router.navigate(-1));
+    expect(await screen.findByRole('heading', { name: 'Daily' })).toBeVisible();
+    expect(querySidebar()).toBeNull();
+    expect(apiUpdateCollection).toHaveBeenCalledExactlyOnceWith(HOME_ID, { name: 'House' });
+  });
+
+  it('opens the collection when split is chosen where there is nothing to split', async () => {
+    const { router } = renderShell('/daily');
+    const sidebar = await openSidebar();
+    chooseRowAction(sidebar, 'Design', 'Split vertically');
+    expect(await screen.findByRole('heading', { level: 1, name: /Design/ })).toBeVisible();
+    expect(router.state.location.pathname).toBe(`/collection/${DESIGN_ID}`);
+    expect(querySidebar()).toBeNull();
+  });
+
+  it('shows no tree until the sidebar opens', async () => {
+    renderShell('/collections');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Collections' })).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Work' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open collections' }));
+    const sidebar = screen.getByRole('region', { name: 'Collection tree' });
+    expect(await within(sidebar).findByRole('link', { name: 'Work' })).toBeVisible();
+    expect(sidebar).toHaveFocus();
+  });
+
+  it('opens with the name field ready from New collection', async () => {
+    renderShell('/collections');
+    fireEvent.click(await screen.findByRole('button', { name: 'New collection' }));
+    expect(nameField()).toHaveFocus();
+    fireEvent.change(nameField(), { target: { value: 'Garden' } });
+    fireEvent.keyDown(nameField(), { key: 'Enter' });
+    expect(apiCreateCollection).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ name: 'Garden' }));
+    expect(querySidebar()).toBeInTheDocument();
+  });
+
+  it('splits the open collection and goes away', async () => {
+    const { router } = renderShell(`/collection/${WORK_ID}`);
+    await shellSettled();
+    const details = screen.getByRole('region', { name: 'Collection details' });
+    chooseRowAction(await openSidebar(), 'Home', 'Split horizontally');
+
+    expect(querySidebar()).toBeNull();
+    expect(details).toHaveAttribute('data-split', 'horizontal');
+    expect(await within(details).findByRole('heading', { name: 'Home' })).toBeVisible();
+    expect(within(details).getByRole('heading', { name: 'Work' })).toBeVisible();
+    expect(router.state.location.pathname).toBe(`/collection/${WORK_ID}`);
+  });
+
+  it('returns to the landing when the open collection is deleted', async () => {
+    const { router } = renderShell(`/collection/${WORK_ID}`);
+    const sidebar = await openSidebar();
+    chooseRowAction(sidebar, 'Work', 'Delete');
+    const confirm = screen.getByRole('dialog', { name: 'Delete Collection' });
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Delete' }));
+
+    expect(await screen.findByRole('heading', { name: 'Select a collection' })).toBeVisible();
+    expect(router.state.location.pathname).toBe('/collections');
+    expect(querySidebar()).toBeNull();
+  });
+});
 
 describe('collections sidebar keyboard', () => {
   it('opens and closes with g c', async () => {

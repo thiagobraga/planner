@@ -17,7 +17,7 @@ export function useCollectionsTree(
     onDeletedRef.current = onCollectionDeleted;
   }, [onCollectionDeleted]);
 
-  const { data: rawCollections = [], isSuccess: collectionsLoaded } = useQuery<ApiCollection[]>({
+  const { data: rawCollections = [] } = useQuery<ApiCollection[]>({
     queryKey: ['collections'],
     queryFn: fetchCollections,
   });
@@ -156,9 +156,6 @@ export function useCollectionsTree(
 
   return {
     collections,
-    rawCollections,
-    collectionsLoaded,
-    archivedActive: rawCollections.some((collection) => collection.id === activeId && collection.isArchived),
     addingRoot,
     startAddRoot,
     handleSaveRoot,

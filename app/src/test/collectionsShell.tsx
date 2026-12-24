@@ -95,6 +95,7 @@ export function renderShell(...history: string[]) {
 export const findToggle = () => screen.findByRole('button', { name: 'Collections sidebar' });
 
 export async function openSidebar(role: 'region' | 'dialog' = 'region') {
+  await shellSettled();
   fireEvent.click(await findToggle());
   const sidebar = screen.getByRole(role, { name: 'Collection tree' });
   await within(sidebar).findByRole('link', { name: 'Work' });
