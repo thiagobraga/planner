@@ -1,8 +1,9 @@
 import type { PoolClient } from "pg";
+import { v4 as uuidv4 } from "uuid";
 import type { CustomFieldRow, CustomFieldScope } from "../../types/customField.js";
 import type { Mutation } from "../../types/mutation.js";
 import { formatCustomField, isNameTaken, lockScope } from "./access.js";
-import { customFieldActivity, customFieldEvent } from "./events.js";
+import { customFieldActivity, customFieldEvent, emitFieldChange } from "./events.js";
 import { MAX_NAME } from "./validate.js";
 
 const MIN_COLLECTION_NAME = 24;
@@ -25,30 +26,39 @@ async function freeName(client: PoolClient, scope: CustomFieldScope, name: strin
   return candidate;
 }
 
-/** The collection and everything nested in it. */
-export async function collectionSubtree(client: PoolClient, collectionId: string): Promise<string[]> {
+async function collectionTree(client: PoolClient, rootIds: string[]): Promise<string[]> {
   const { rows } = await client.query<{ id: string }>(
-    `WITH RECURSIVE subtree AS (
-       SELECT id FROM collections WHERE id = $1
-       UNION ALL
-       SELECT c.id FROM collections c INNER JOIN subtree s ON c.parent_id = s.id
+    `WITH RECURSIVE tree AS (
+       SELECT id FROM collections WHERE id = ANY($1::uuid[])
+       UNION
+       SELECT c.id FROM collections c INNER JOIN tree ON c.parent_id = tree.id
      )
-     SELECT id FROM subtree`,
-    [collectionId],
+     SELECT id FROM tree`,
+    [rootIds],
   );
   return rows.map((row) => row.id);
 }
 
 /**
- * Holds back anyone setting a value (`lockFieldsToSet`) until these collections
- * are gone. Weaker than FOR UPDATE so that completing a repeating task, which
- * copies values while holding the task, cannot deadlock with the delete.
+ * These collections and everything nested in them, held so that none can be
+ * moved out before they are deleted, along with their fields, so that nobody
+ * can set a value (`lockFieldsToSet`) meanwhile. The locks are weaker than FOR
+ * UPDATE so that adding a task or completing a repeating one, which hold a task
+ * first, cannot deadlock with the delete.
  */
-export async function lockCollectionFields(client: PoolClient, collectionIds: string[]): Promise<void> {
+export async function lockCollectionTree(client: PoolClient, rootIds: string[]): Promise<string[]> {
+  let locked: string[] = [];
+  let tree = await collectionTree(client, rootIds);
+  while (tree.length !== locked.length || tree.some((id) => !locked.includes(id))) {
+    await client.query("SELECT id FROM collections WHERE id = ANY($1::uuid[]) ORDER BY id FOR NO KEY UPDATE", [tree]);
+    locked = tree;
+    tree = await collectionTree(client, rootIds);
+  }
   await client.query(
     "SELECT id FROM custom_fields WHERE collection_id = ANY($1::uuid[]) ORDER BY id FOR NO KEY UPDATE",
-    [collectionIds],
+    [locked],
   );
+  return locked;
 }
 
 /**
@@ -85,6 +95,40 @@ export async function keepFieldsUsedElsewhere(tx: Mutation, collectionIds: strin
       ...customFieldActivity(ownerId, field, "custom_field_updated"),
       beforeData: { title: row.name, collectionId: row.collection_id },
     });
-    tx.emit(customFieldEvent(ownerId, field, "updated"));
+    await emitFieldChange(tx, ownerId, field, "updated");
+  }
+}
+
+/**
+ * For an owner who is leaving, so cannot inherit: each collection whose tasks
+ * still use a field of these collections gets its own copy, and the values move
+ * to it. Call it once the collections' own tasks are deleted.
+ */
+export async function handOverFieldsUsedElsewhere(tx: Mutation, collectionIds: string[], leavingUserId: string): Promise<void> {
+  const { rows } = await tx.client.query<CustomFieldRow & { collection_name: string; heir_id: string }>(
+    `SELECT DISTINCT f.*, c.name AS collection_name, t.collection_id AS heir_id
+     FROM custom_fields f
+     INNER JOIN collections c ON c.id = f.collection_id
+     INNER JOIN task_field_values v ON v.field_id = f.id
+     INNER JOIN tasks t ON t.id = v.task_id
+     WHERE f.collection_id = ANY($1::uuid[]) AND t.collection_id <> ALL($1::uuid[]) AND t.user_id <> $2
+     ORDER BY heir_id, f.name, f.id`,
+    [collectionIds, leavingUserId],
+  );
+  for (const row of rows) {
+    const heir: CustomFieldScope = { column: "collection_id", id: row.heir_id };
+    await lockScope(tx.client, heir);
+    const name = await freeName(tx.client, heir, row.name, row.collection_name);
+    const copy = await tx.client.query<CustomFieldRow>(
+      `INSERT INTO custom_fields (id, collection_id, name, icon, link_template) VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+      [uuidv4(), row.heir_id, name, row.icon, row.link_template],
+    );
+    const field = formatCustomField(copy.rows[0]);
+    await tx.client.query(
+      `UPDATE task_field_values v SET field_id = $1 FROM tasks t
+       WHERE t.id = v.task_id AND v.field_id = $2 AND t.collection_id = $3`,
+      [field.id, row.id, row.heir_id],
+    );
+    tx.emit(customFieldEvent(leavingUserId, field, "created"));
   }
 }

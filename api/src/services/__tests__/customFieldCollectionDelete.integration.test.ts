@@ -1,7 +1,8 @@
 import type { PoolClient } from "pg";
 import { describe, expect, it } from "vitest";
 import pool from "../../db/pool.js";
-import { deleteCollection } from "../collectionService.js";
+import { deleteUserAccount } from "../accountService.js";
+import { deleteCollection, updateCollection } from "../collectionService.js";
 import { createCustomField, listCustomFields } from "../customFieldService.js";
 import { lockFieldsToSet, setTaskFields, writeTaskFields } from "../customField/values.js";
 import { validateFieldValue } from "../customField/validate.js";
@@ -47,10 +48,10 @@ describe("deleting a collection with custom fields", () => {
     expect(await listCustomFields(owner.userId)).toMatchObject([
       { id: fieldId, userId: owner.userId, collectionId: null, name: "PR", linkTemplate: "https://github.com/a/b/pull/{value}" },
     ]);
-    await expect.poll(() => h.eventsFor(fieldId).at(-1)).toMatchObject({
-      entityType: "custom_field", eventType: "updated", userId: owner.userId, payload: { userId: owner.userId, collectionId: null, name: "PR" },
-    });
-    expect(h.eventsFor(fieldId).at(-1)!.collectionId ?? null).toBeNull();
+    await expect.poll(() => h.eventsFor(fieldId).filter((event) => event.eventType === "updated")).toMatchObject([
+      { entityType: "custom_field", userId: owner.userId, payload: { userId: owner.userId, collectionId: null, name: "PR" } },
+      { entityType: "custom_field", collectionId: owner.collectionId, audience: "current-collection-members" },
+    ]);
     expect((await h.activityFor(fieldId)).at(-1)).toMatchObject({ event_type: "custom_field_updated", collection_id: null });
   });
 
@@ -119,10 +120,64 @@ describe("deleting a collection with custom fields", () => {
 
     expect(await valuesOf(task.id)).toMatchObject([{ id: field.id, user_id: owner.userId, value: "649" }]);
   });
+
+  it("never empties a nested collection that someone moves out during the delete", async () => {
+    const { userId } = state.owner;
+    const parent = await h.addCollection(userId, "Site");
+    const child = await h.addCollection(userId, "Blog", parent);
+    const task = await h.addTask(userId, parent);
+    await h.addTask(userId, child);
+
+    let moved: Promise<unknown> = Promise.resolve();
+    await deleteDuring(
+      parent,
+      "DELETE FROM tasks",
+      (client) => client.query("UPDATE tasks SET title = 'Edited' WHERE id = $1", [task.id]),
+      () => { moved = updateCollection(child, userId, { parentId: null }).catch(() => "refused"); },
+    );
+    await moved;
+
+    const { rows } = await pool.query(
+      "SELECT (SELECT COUNT(*)::int FROM tasks WHERE collection_id = c.id) AS tasks FROM collections c WHERE id = $1",
+      [child],
+    );
+    expect(rows.filter((row) => row.tasks === 0)).toEqual([]);
+  });
+});
+
+describe("deleting an account whose fields others still use", () => {
+  it("keeps the values, as fields of the collections their tasks are in now", async () => {
+    const { owner, member } = state;
+    const field = await createCustomField(member.userId, {
+      name: "PR", icon: "pull-request", collectionId: owner.collectionId, linkTemplate: "https://github.com/a/b/pull/{value}",
+    });
+    await createCustomField(member.userId, { name: "pr", collectionId: member.collectionId });
+    const second = await h.addCollection(member.userId, "Second");
+    const tasks = await Promise.all([1, 2].map(() => h.addTask(member.userId, owner.collectionId)));
+    for (const task of tasks) await set(task.id, member.userId, field.id, "649");
+    await updateTask(tasks[0].id, member.userId, { collectionId: member.collectionId });
+    await updateTask(tasks[1].id, member.userId, { collectionId: second });
+
+    await deleteUserAccount(owner.userId);
+
+    const [first] = await valuesOf(tasks[0].id);
+    expect(first).toMatchObject({ user_id: null, value: "649" });
+    expect(first.name).toMatch(/^PR \(.+\)$/);
+    expect(await valuesOf(tasks[1].id)).toMatchObject([{ name: "PR", user_id: null, value: "649" }]);
+    expect(await listCustomFields(member.userId, second)).toMatchObject([
+      { name: "PR", icon: "pull-request", collectionId: second, linkTemplate: "https://github.com/a/b/pull/{value}" },
+    ]);
+    await expect.poll(() => h.eventsFor(first.id).at(-1)).toMatchObject({ entityType: "custom_field", collectionId: member.collectionId });
+  });
 });
 
 /** Deletes the collection while `work` is uncommitted, committing it once the delete is stuck on the given statement. */
-async function deleteDuring(collectionId: string, waitsOn: string, work: (client: PoolClient) => Promise<unknown>) {
+async function deleteDuring(
+  collectionId: string,
+  waitsOn: string,
+  work: (client: PoolClient) => Promise<unknown>,
+  onceStuck: () => void = () => {},
+) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -135,6 +190,8 @@ async function deleteDuring(collectionId: string, waitsOn: string, work: (client
       );
       return rows.length;
     }).toBe(1);
+    onceStuck();
+    await new Promise((resolve) => setTimeout(resolve, 200));
     await client.query("COMMIT");
     await deleted;
   } finally {

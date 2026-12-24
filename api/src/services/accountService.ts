@@ -3,6 +3,8 @@ import type { DocumentNode } from "../contracts/document.js";
 import { documentToMarkdown } from "./document/markdown.js";
 import { AppError } from "../utils/AppError.js";
 import { securityLog } from "../utils/securityLogger.js";
+import { handOverFieldsUsedElsewhere, lockCollectionTree } from "./customField/keep.js";
+import { runMutation } from "./mutationRunner.js";
 import { revokeAllUserSessions } from "./sessionService.js";
 import { revokeAllUserTokens } from "./apiTokenService.js";
 import { revokeAllUserGrants } from "./oauthService.js";
@@ -329,18 +331,23 @@ export async function deleteUserAccount(userId: string): Promise<void> {
   await revokeAllUserTokens(userId, "account-deleted");
   await revokeAllUserGrants(userId, "account-deleted");
 
-  const deleted = await pool.query(
-    "DELETE FROM users WHERE id = $1 RETURNING id",
-    [userId],
-  );
+  await runMutation(async (tx) => {
+    const { rows: owned } = await tx.client.query<{ id: string }>("SELECT id FROM collections WHERE user_id = $1", [userId]);
+    if (owned.length > 0) {
+      const collectionIds = await lockCollectionTree(tx.client, owned.map((row) => row.id));
+      await tx.client.query("DELETE FROM tasks WHERE collection_id = ANY($1::uuid[])", [collectionIds]);
+      await handOverFieldsUsedElsewhere(tx, collectionIds, userId);
+    }
 
-  if (deleted.rows.length === 0) {
-    throw new AppError({
-      code: "NOT_FOUND",
-      message: "User not found",
-      statusCode: 404,
-    });
-  }
+    const deleted = await tx.client.query("DELETE FROM users WHERE id = $1 RETURNING id", [userId]);
+    if (deleted.rows.length === 0) {
+      throw new AppError({
+        code: "NOT_FOUND",
+        message: "User not found",
+        statusCode: 404,
+      });
+    }
+  });
 
   securityLog.sessionRevoked(userId, "account-deleted", userId);
 }

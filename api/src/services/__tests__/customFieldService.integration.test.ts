@@ -6,6 +6,9 @@ import {
   listCustomFields,
   updateCustomField,
 } from "../customFieldService.js";
+import { validateFieldValue } from "../customField/validate.js";
+import { setTaskFields } from "../customField/values.js";
+import { updateTask } from "../taskService.js";
 import { customFieldHarness } from "./customFieldHarness.js";
 
 const h = customFieldHarness();
@@ -146,5 +149,29 @@ describe("custom field events and activity", () => {
     expect(h.eventsFor(field.id)[0]).toMatchObject({ eventType: "created", userId: owner.userId, payload: { name: "Estimate" } });
     expect(h.eventsFor(field.id)[0].collectionId ?? null).toBeNull();
     expect(h.eventsFor(field.id)[0].audience).toBeUndefined();
+  });
+
+  it("tells everyone whose tasks show the field, without its settings", async () => {
+    const { owner } = state;
+    const personal = await createCustomField(owner.userId, { name: "Estimate" });
+    const from = await h.addCollection(owner.userId, "Site");
+    const moved = await createCustomField(owner.userId, { name: "PR", collectionId: from });
+    const task = await h.addTask(owner.userId, from);
+    await setTaskFields(task.id, owner.userId, [
+      validateFieldValue(personal.id, { value: "3d" }),
+      validateFieldValue(moved.id, { value: "649" }),
+    ]);
+    await updateTask(task.id, owner.userId, { collectionId: owner.collectionId });
+
+    for (const field of [personal, moved]) {
+      await updateCustomField(field.id, owner.userId, { name: `${field.name} new` });
+      await deleteCustomField(field.id, owner.userId);
+      const toViewers = () => h.eventsFor(field.id).filter((event) => event.collectionId === owner.collectionId);
+      await expect.poll(() => toViewers().map((event) => event.eventType)).toEqual(["updated", "deleted"]);
+      for (const event of toViewers()) {
+        expect(event.audience).toBe("current-collection-members");
+        expect(event.payload).toBeUndefined();
+      }
+    }
   });
 });

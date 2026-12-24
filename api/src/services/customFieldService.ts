@@ -11,7 +11,7 @@ import {
   scopeOf,
   USABLE_FIELD,
 } from "./customField/access.js";
-import { customFieldActivity, customFieldEvent } from "./customField/events.js";
+import { customFieldActivity, customFieldEvent, emitFieldChange } from "./customField/events.js";
 import { validateFieldName, validateIcon, validateLinkTemplate } from "./customField/validate.js";
 import { UUID_RE } from "./document/schema.js";
 import { runMutation } from "./mutationRunner.js";
@@ -99,12 +99,13 @@ export async function updateCustomField(fieldId: string, userId: string, input: 
   if (columns.length === 0) return formatCustomField(await getUsableField(fieldId, userId));
 
   return runMutation(async (tx) => {
-    const before = await getUsableField(fieldId, userId, tx.client, "FOR NO KEY UPDATE OF f");
     if (changes.name !== undefined) {
-      const scope = scopeOf(before);
+      // Before the field, in the order deleting a collection locks them.
+      const scope = scopeOf(await getUsableField(fieldId, userId, tx.client));
       await lockScope(tx.client, scope);
       if (await isNameTaken(tx.client, scope, changes.name, fieldId)) throw duplicateName();
     }
+    const before = await getUsableField(fieldId, userId, tx.client, "FOR NO KEY UPDATE OF f");
     const { rows } = await tx.client.query<CustomFieldRow>(
       `UPDATE custom_fields SET ${columns.map((column, i) => `${column} = $${i + 2}`).join(", ")}, updated_at = NOW()
        WHERE id = $1 RETURNING *`,
@@ -112,7 +113,7 @@ export async function updateCustomField(fieldId: string, userId: string, input: 
     );
     const field = formatCustomField(rows[0]);
     await tx.recordActivity({ ...customFieldActivity(userId, field, "custom_field_updated"), beforeData: { title: before.name } });
-    tx.emit(customFieldEvent(userId, field, "updated"));
+    await emitFieldChange(tx, userId, field, "updated");
     return field;
   });
 }
@@ -121,9 +122,9 @@ export async function updateCustomField(fieldId: string, userId: string, input: 
 export async function deleteCustomField(fieldId: string, userId: string): Promise<{ success: true }> {
   await runMutation(async (tx) => {
     const field = formatCustomField(await getUsableField(fieldId, userId, tx.client, "FOR UPDATE OF f"));
+    await emitFieldChange(tx, userId, field, "deleted");
     await tx.client.query("DELETE FROM custom_fields WHERE id = $1", [fieldId]);
     await tx.recordActivity(customFieldActivity(userId, field, "custom_field_deleted"));
-    tx.emit(customFieldEvent(userId, field, "deleted"));
   });
   return { success: true };
 }

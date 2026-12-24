@@ -197,7 +197,7 @@ describe("collectionService", () => {
         release: mockRelease,
       });
       mockClientQuery.mockImplementation(async (sql: string) => ({
-        rows: sql.includes("WITH RECURSIVE subtree") ? [{ id: "col-1" }, { id: "child-1" }] : [],
+        rows: sql.includes("WITH RECURSIVE tree") ? [{ id: "col-1" }, { id: "child-1" }] : [],
       }));
 
       const result = await deleteCollection("col-1", "user-1");

@@ -3,7 +3,7 @@ import pool from '../db/pool.js';
 import { AppError } from '../utils/AppError.js';
 import { validate, type ValidationError } from '../utils/validate.js';
 import { validateColor } from '../utils/color.js';
-import { collectionSubtree, keepFieldsUsedElsewhere, lockCollectionFields } from './customField/keep.js';
+import { keepFieldsUsedElsewhere, lockCollectionTree } from './customField/keep.js';
 import { runMutation } from './mutationRunner.js';
 import type { CollectionRow, CreateCollectionInput, UpdateCollectionInput } from '../types/collections.js';
 
@@ -361,8 +361,7 @@ export async function deleteCollection(collectionId: string, userId: string): Pr
   }
 
   await runMutation(async (tx) => {
-    const subtree = await collectionSubtree(tx.client, collectionId);
-    await lockCollectionFields(tx.client, subtree);
+    const subtree = await lockCollectionTree(tx.client, [collectionId]);
     // Nested collections and sections cascade via FK, but tasks go first: see keepFieldsUsedElsewhere.
     await tx.client.query(`DELETE FROM tasks WHERE collection_id = ANY($1::uuid[])`, [subtree]);
     await keepFieldsUsedElsewhere(tx, subtree, userId);
