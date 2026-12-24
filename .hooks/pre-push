@@ -53,6 +53,12 @@ while IFS= read -r pkg; do
   [ -n "$pkg" ] && pkgs+=("$pkg")
 done <<< "$(packages_touched_by "$changed")"
 
+if [ "${#pkgs[@]}" -gt 0 ]; then
+  # shellcheck source=../scripts/queue/lock.sh
+  . "$REPO_ROOT/scripts/queue/lock.sh"
+  take_queue_turn "pre-push checks"
+fi
+
 SKIP_CSS_MINIFY=1 run_all "lint + test + build" ${pkgs[@]+"${pkgs[@]}"} -- lint test build || exit 1
 
 for pkg in "${pkgs[@]}"; do
