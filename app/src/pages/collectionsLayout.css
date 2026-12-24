@@ -41,6 +41,7 @@
     display: grid;
     height: 100%;
     min-height: 0;
+    margin-inline-start: -24px;
     overflow: hidden;
   }
 
@@ -58,6 +59,14 @@
     min-height: 0;
     overflow: auto;
     padding-block: 24px;
+    /* Gutter for the subtask carets, which sit left of their rows and would otherwise be clipped. */
+    padding-inline-start: 24px;
+
+    & .sticky-page-header {
+      margin-inline-start: -24px;
+      padding-inline-start: 24px;
+      width: calc(100% + 24px);
+    }
 
     &::-webkit-scrollbar-track:vertical {
       margin-block-start: 48px;
@@ -65,7 +74,6 @@
   }
 
   .collections-detail-pane[data-split='vertical'] > .collections-split-pane + .collections-split-pane {
-    padding-inline-start: 24px;
     border-inline-start: 1px solid var(--color-border-subtle);
   }
 

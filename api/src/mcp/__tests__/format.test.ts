@@ -40,6 +40,14 @@ describe("MCP task formatting", () => {
     );
   });
 
+  it("shows each custom field as name:value after the labels", () => {
+    const line = formatTaskLine(
+      { id: "t5", title: "Ship", labels: [{ name: "bug" }], fields: [{ name: "Branch", value: "feat/x" }, { name: "PR", value: "649" }], collectionName: "Work" },
+      names,
+    );
+    expect(line).toBe("- [ ] Ship · @bug · Branch:feat/x · PR:649 · #Work · id:t5");
+  });
+
   it("omits empty fields, the default priority and the plain task type", () => {
     expect(formatTaskLine({ id: "t2", title: "Done thing", priority: 4, type: "task", isCompleted: true }, names)).toBe(
       "- [x] Done thing · id:t2",

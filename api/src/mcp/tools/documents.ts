@@ -53,6 +53,10 @@ export function registerDocumentReadTools(server: McpServer, ctx: McpAuthContext
           if (claim) {
             lines.push(`Claimed by: ${claim.label} until ${claim.expiresAt}`);
           }
+          const links = detail.task.fields.filter((field) => field.href);
+          if (links.length > 0) {
+            lines.push("Links:", ...links.map((field) => `- ${field.name}: ${field.href}`));
+          }
           lines.push(`Document revision:${doc.revision}`);
           if (plain) {
             lines.push(plain);

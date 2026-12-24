@@ -11,13 +11,18 @@ function isVisibleFocusable(el: HTMLElement): boolean {
   return true;
 }
 
-export function trapTab(event: KeyboardEvent<HTMLElement>, container: HTMLElement | null): void {
-  if (event.key !== 'Tab' || !container) return;
-  const items = [...container.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(isVisibleFocusable);
+export function focusableIn(root: HTMLElement): HTMLElement[] {
+  return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(isVisibleFocusable);
+}
+
+/** On Tab at either end of `root`, wrap to the other end instead of leaving it. */
+export function keepTabInside(event: KeyboardEvent, root: HTMLElement | null): void {
+  if (event.key !== 'Tab' || !root) return;
+  const items = focusableIn(root);
   if (items.length === 0) return;
   const first = items[0];
   const last = items[items.length - 1];
-  if (event.shiftKey && (document.activeElement === first || document.activeElement === container)) {
+  if (event.shiftKey && (document.activeElement === first || document.activeElement === root)) {
     event.preventDefault();
     last.focus();
   } else if (!event.shiftKey && document.activeElement === last) {

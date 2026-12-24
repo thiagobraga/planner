@@ -2,11 +2,15 @@ import { parseDuePhrase } from "../services/dateService.js";
 import { listCollections } from "../services/collectionService.js";
 import { listStatuses } from "../services/statusService.js";
 import { listLabels } from "../services/labelService.js";
+import { listCustomFields } from "../services/customFieldService.js";
+import { validateFieldValue } from "../services/customField/validate.js";
 import { listSections } from "../services/sectionService.js";
 import { listGroups, listHabits } from "../services/habitService.js";
 import { localDateInTimezone } from "../services/viewService.js";
-import type { NamedRef, ResolvedDue } from "../types/mcp.js";
+import type { TaskFieldChange } from "../types/customField.js";
+import type { McpCustomFieldArgs, NamedRef, ResolvedDue } from "../types/mcp.js";
 import type { RecurrenceRule } from "../types/recurrence.js";
+import { AppError } from "../utils/AppError.js";
 import { statusNamePattern } from "../utils/statusName.js";
 
 /** A failure the agent can fix by changing its arguments; surfaced as a tool error, not a crash. */
@@ -47,7 +51,7 @@ export function withRecurrenceOptions(
   return { ...due, recurrenceRule: rule };
 }
 
-function pickByName<T extends NamedRef>(items: T[], ref: string, kind: "collection" | "status" | "label" | "habit" | "habit group" | "section"): T {
+function pickByName<T extends NamedRef>(items: T[], ref: string, kind: "collection" | "status" | "label" | "habit" | "habit group" | "section" | "custom field"): T {
   const byId = items.find((item) => item.id === ref);
   if (byId) return byId;
 
@@ -58,7 +62,7 @@ function pickByName<T extends NamedRef>(items: T[], ref: string, kind: "collecti
     const pattern = statusNamePattern(ref);
     matches = items.filter((item) => pattern.test(item.name));
   } else {
-    const wanted = ref.trim().replace(/^[#@]/, "").toLowerCase();
+    const wanted = (kind === "custom field" ? ref.trim() : ref.trim().replace(/^[#@]/, "")).toLowerCase();
     matches = items.filter((item) => item.name.toLowerCase() === wanted);
   }
   if (matches.length === 1) return matches[0]!;
@@ -104,6 +108,47 @@ export async function resolveLabel(userId: string, ref: string): Promise<NamedRe
 
 export async function resolveSection(userId: string, collectionId: string, ref: string): Promise<NamedRef> {
   return pickByName(await listSections(collectionId, userId), ref, "section");
+}
+
+export async function resolveCustomField(userId: string, ref: string, collectionId?: string): Promise<NamedRef> {
+  const fields = await listCustomFields(userId);
+  return pickByName(collectionId ? fields.filter((f) => f.collectionId === collectionId) : fields, ref, "custom field");
+}
+
+/**
+ * Checks every name and value before the caller writes anything. When a name
+ * fits several fields, a collection's wins over a personal one, and among those
+ * the one already set on the task; clearing looks for a set one first.
+ */
+export async function resolveFieldChanges(
+  userId: string,
+  args: McpCustomFieldArgs,
+  task: { collectionId?: string; fields?: { fieldId: string }[] },
+): Promise<TaskFieldChange[]> {
+  const set = new Set(task.fields?.map((field) => field.fieldId));
+  const offered = (await listCustomFields(userId))
+    .filter((field) => field.userId !== null || field.collectionId === task.collectionId || set.has(field.id));
+
+  const changes = Object.entries(args).map(([ref, input]) => {
+    const wanted = ref.trim().toLowerCase();
+    const matches = offered.filter((field) => field.id === ref || field.name.toLowerCase() === wanted);
+    const rank = (field: (typeof offered)[number]) =>
+      (input === null && !set.has(field.id) ? 4 : 0) + (field.userId === null ? 0 : 2) + (set.has(field.id) ? 0 : 1);
+    const best = Math.min(...matches.map(rank));
+    const field = pickByName(matches.length > 0 ? matches.filter((match) => rank(match) === best) : offered, ref, "custom field");
+    if (input === null) return { fieldId: field.id, value: null, url: null };
+    try {
+      return validateFieldValue(field.id, typeof input === "string" ? { value: input } : input);
+    } catch (err) {
+      if (!(err instanceof AppError)) throw err;
+      const [detail] = err.details as { field: string; message: string }[];
+      throw new ToolInputError(`${field.name}: ${detail.field} - ${detail.message}`);
+    }
+  });
+  if (new Set(changes.map((change) => change.fieldId)).size < changes.length) {
+    throw new ToolInputError("Give each custom field once.");
+  }
+  return changes;
 }
 
 export function assertUuid(value: string, what = "id"): void {

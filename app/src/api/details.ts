@@ -5,7 +5,7 @@ import type { TaskDetailDto } from '../contracts/taskDetail';
 
 // Not this tab's socket id: the sync echo then reaches this tab too and every
 // list on screen refreshes the row the panel just changed.
-const PANEL_SOURCE = { 'X-Socket-Id': 'detail-panel' };
+export const PANEL_SOURCE = { 'X-Socket-Id': 'detail-panel' };
 
 export async function fetchTaskDetail(taskId: string): Promise<TaskDetailDto> {
   return request<TaskDetailDto>(`/tasks/${encodeURIComponent(taskId)}`);

@@ -14,6 +14,7 @@ import type { MatcherState } from '../types/hooks';
 import { matchSequence, createSequenceState } from '../hooks/keySequence';
 import type { SequenceState } from '../types/keySequence';
 import { useSync } from '../hooks/useSync';
+import { CUSTOM_FIELDS_KEY } from '../api/detailKeys';
 import { invalidateCommentQueries } from '../utils/commentSync';
 import { fetchPreferences } from '../api/client';
 import { createTaskFromDraft } from '../api/naturalInputCreate';
@@ -93,11 +94,15 @@ export function AppShell() {
     if (event.entityType === 'collection') {
       qc.invalidateQueries({ queryKey: ['collections'] });
       qc.invalidateQueries({ queryKey: ['collection'] });
-    } else if (event.entityType === 'status' || event.entityType === 'label') {
+    } else if (event.entityType === 'status' || event.entityType === 'label' || event.entityType === 'custom_field') {
       qc.invalidateQueries({ queryKey: ['collection'] });
       qc.invalidateQueries({ queryKey: ['inbox'] });
       qc.invalidateQueries({ queryKey: ['today'] });
       qc.invalidateQueries({ queryKey: ['upcoming'] });
+      if (event.entityType === 'custom_field') {
+        qc.invalidateQueries({ queryKey: ['daily'] });
+        qc.invalidateQueries({ queryKey: CUSTOM_FIELDS_KEY });
+      }
     } else if (event.entityType === 'preferences') {
       if (event.payload && typeof event.payload === 'object') {
         qc.setQueryData<Preferences>(['preferences'], event.payload as Preferences);

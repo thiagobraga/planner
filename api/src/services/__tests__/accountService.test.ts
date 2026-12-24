@@ -13,6 +13,10 @@ vi.mock("../../db/pool.js", () => ({
   },
 }));
 
+vi.mock("../mutationRunner.js", () => ({
+  runMutation: (work: (tx: unknown) => unknown) => work({ client: { query: mockQuery }, emit: vi.fn(), recordActivity: vi.fn() }),
+}));
+
 vi.mock("../sessionService.js", () => ({
   revokeAllUserSessions: (...args: unknown[]) => mockRevokeAllUserSessions(...args),
 }));
@@ -219,6 +223,9 @@ describe("exportUserData", () => {
         ],
       })
       // 12. documents
+      .mockResolvedValueOnce({ rows: [] })
+      // 13. custom fields, 14. their values
+      .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [] });
 
     const exported = await exportUserData("u1");
@@ -277,7 +284,7 @@ describe("exportUserData", () => {
 
 describe("deleteUserAccount", () => {
   it("revokes sessions, tokens, and grants, then deletes the user record", async () => {
-    mockQuery.mockResolvedValueOnce({ rows: [{ id: "u1" }] });
+    mockQuery.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: [{ id: "u1" }] });
 
     await deleteUserAccount("u1");
 
@@ -292,7 +299,7 @@ describe("deleteUserAccount", () => {
   });
 
   it("throws 404 NOT_FOUND when the user does not exist", async () => {
-    mockQuery.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockResolvedValue({ rows: [] });
 
     await expect(deleteUserAccount("missing-user")).rejects.toMatchObject({
       code: "NOT_FOUND",

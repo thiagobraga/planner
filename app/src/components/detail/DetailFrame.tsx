@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { closeTaskDetails, useTaskDetailStore } from '../../stores/taskDetailStore';
+import { keepTabInside } from '../../utils/focusTrap';
 import type { DetailLayout } from '../../types/detail';
-import { trapTab } from '../../utils/focusTrap';
 
 /**
  * Desktop: a non-modal aside, focus stays where the user clicked unless they
@@ -31,7 +31,7 @@ export function DetailFrame({ layout, label, children }: { layout: DetailLayout;
           aria-label={label}
           tabIndex={-1}
           className="detail-panel detail-panel--sheet"
-          onKeyDown={(event) => trapTab(event, ref.current)}
+          onKeyDown={(event) => keepTabInside(event, ref.current)}
         >
           <span className="detail-sheet-handle" aria-hidden="true" />
           {children}

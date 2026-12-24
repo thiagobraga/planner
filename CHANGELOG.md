@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.53.1](https://github.com/thiagobraga/planner/compare/v0.53.0...v0.53.1) (2026-12-24)
+
+
+### Fixed
+
+* **app:** move subtask caret to the left gutter so rows stay 24px ([3b91f44](https://github.com/thiagobraga/planner/commit/3b91f442184a4c7b72b9b7f49525997d30ec37ab))
+
 ## [0.53.0](https://github.com/thiagobraga/planner/compare/v0.52.1...v0.53.0) (2026-12-24)
 
 

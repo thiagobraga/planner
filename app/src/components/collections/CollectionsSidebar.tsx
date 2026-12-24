@@ -10,7 +10,7 @@ import {
   useCollectionsSidebarStore,
 } from '../../stores/collectionsSidebarStore';
 import type { CollectionSplitDirection, CollectionTreeNode } from '../../types/collections';
-import { trapTab } from '../../utils/focusTrap';
+import { keepTabInside } from '../../utils/focusTrap';
 import { ConfirmModal } from '../ConfirmModal';
 import { CollectionRow } from './CollectionRow';
 import './CollectionsSidebar.css';
@@ -96,7 +96,7 @@ function OpenCollectionsSidebar() {
         aria-label={t('collections.tree')}
         tabIndex={-1}
         inert={Boolean(deleteTarget)}
-        onKeyDown={isPhone ? (event) => trapTab(event, ref.current) : undefined}
+        onKeyDown={isPhone ? (event) => keepTabInside(event, ref.current) : undefined}
       >
         <header className="collections-sidebar-header">
           <h2 className="m-0 min-w-0 flex-1 truncate text-base leading-6 font-semibold text-ink">{t('nav.collections')}</h2>

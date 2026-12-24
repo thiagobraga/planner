@@ -119,7 +119,7 @@ export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = 
     const { name, color } = collections.find((other) => other.id === row.collectionId)!;
     return {
       task: {
-        dueTime: null, endTime: null, durationMinutes: null, deadlineTime: null, recurrenceRule: null, ...item(row), labels: row.labels ?? [],
+        dueTime: null, endTime: null, durationMinutes: null, deadlineTime: null, recurrenceRule: null, ...item(row), labels: row.labels ?? [], fields: row.fields ?? [],
       },
       collection: { id: row.collectionId, name, color }, section: null, status: null, ancestors: [], claim: null,
       descendants: tasks.filter((other) => isUnder(other, id)).map(item),
