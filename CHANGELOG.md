@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.54.3](https://github.com/thiagobraga/planner/compare/v0.54.2...v0.54.3) (2026-12-24)
+
+
+### Changed
+
+* move shared inline types ([2b469a1](https://github.com/thiagobraga/planner/commit/2b469a1c5c4a2dad6ab78bdb24e63af953a69cab))
+
 ## [0.54.2](https://github.com/thiagobraga/planner/compare/v0.54.1...v0.54.2) (2026-12-24)
 
 
