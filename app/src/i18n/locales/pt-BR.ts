@@ -88,6 +88,7 @@ export const portugueseBrazilCatalog = {
   'shell.deleteSelected': 'Excluir tarefa selecionada',
   'shell.closeDialog': 'Fechar janela',
   'shell.then': 'depois',
+  'shell.backToExit': 'Pressione voltar de novo para sair',
   'quickAdd.title': 'Adição rápida',
   'quickAdd.close': 'Fechar adição rápida',
   'quickAdd.placeholder': "Nome da tarefa. Tente 'ligar para minha mãe hoje' ou 'comprar pão amanhã'",

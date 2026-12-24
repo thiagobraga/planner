@@ -164,6 +164,20 @@ describe('AppShell', () => {
     expect(screen.getByTestId('outlet-content')).toBeInTheDocument();
   });
 
+  it('asks before Back leaves the installed Android app', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    const userAgent = vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue('Android');
+    window.history.replaceState({ idx: 0 }, '');
+    render(<AppShell />);
+
+    fireEvent.popState(window);
+    expect(screen.getByRole('status')).toHaveTextContent('Press back again to exit');
+
+    vi.unstubAllGlobals();
+    userAgent.mockRestore();
+    window.history.replaceState(null, '');
+  });
+
   it("refreshes a task's comment thread when another session comments on it", async () => {
     render(<AppShell />);
     const handler = vi.mocked(useSync).mock.lastCall?.[0];

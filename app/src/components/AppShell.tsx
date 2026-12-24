@@ -30,6 +30,7 @@ import { useVersionCheck } from '../hooks/useVersionCheck';
 import { useTaskSelectionStore } from '../stores/taskSelectionStore';
 import { useDebugStore } from '../stores/debugStore';
 import { AgentNotice } from './AgentNotice';
+import { BackExitToast } from './BackExitToast';
 import { describeAgentChange } from '../utils/agentNotice';
 import { TaskDetailHost } from './detail/TaskDetailHost';
 import { cancelPendingOpen, closeTaskDetails } from '../stores/taskDetailStore';
@@ -329,6 +330,7 @@ export function AppShell() {
       />
 
       <AgentNotice message={agentNotice} onDone={clearAgentNotice} />
+      <BackExitToast />
 
       {/* Help panel */}
       {helpOpen && (
