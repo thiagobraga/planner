@@ -8,6 +8,7 @@ Which standards a tool checks, which are convention only, and how to add a check
 | -------- | ----- | ------- |
 | Lint (`@eslint/js` and `typescript-eslint` recommended, unused variables, React hooks rules in `app`) | `npm run lint` per package | pre-commit (packages you touched), pre-push, CI 2a Quality |
 | TypeScript strict | `npm run typecheck` (`api`, `site`), `tsc -b` inside the `app` build | pre-push build, CI |
+| Test database at the checked-out schema, also after a merge | `api/src/test/globalSetup.ts` applies pending migrations | every `api` test run: single file, pre-push, CI |
 | Tests and coverage | `npm test`, `npm run coverage` | pre-push, CI |
 | Files under 420 lines (legacy files held by `infra/scripts/ci/line-limits-baseline.tsv`) | `infra/scripts/ci/check-line-limits.sh` | pre-push, CI |
 | Identical `api` and `app` contracts | `infra/scripts/ci/check-contracts.sh` | pre-push, CI |
