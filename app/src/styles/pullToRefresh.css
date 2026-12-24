@@ -1,0 +1,57 @@
+/* Takes no room in the page. The disc waits above the scroller's top edge, which clips it. */
+.pull-to-refresh {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: 0;
+  pointer-events: none;
+}
+
+.pull-to-refresh-disc {
+  position: absolute;
+  top: -64px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: var(--planner-overlay-bg);
+  color: var(--color-ink);
+  font-size: 13px;
+  white-space: nowrap;
+  transform: translate(-50%, var(--pull-distance));
+}
+
+.pull-to-refresh[data-phase='failed'] {
+  .pull-to-refresh-disc {
+    padding-inline: 14px;
+  }
+
+  .pull-to-refresh-icon {
+    display: none;
+  }
+}
+
+@media (width >= 768px) {
+  /* The Collections shell has no top padding to hang from. */
+  .main-content:has(> .page-container > .collections-layout) > .pull-to-refresh {
+    top: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pull-to-refresh:not([data-phase='pulling']) .pull-to-refresh-disc {
+    transition: transform var(--motion-default) ease-out;
+  }
+
+  .pull-to-refresh[data-phase='refreshing'] .pull-to-refresh-icon {
+    animation: pull-to-refresh-spin 800ms linear infinite;
+  }
+}
+
+@keyframes pull-to-refresh-spin {
+  to { transform: rotate(1turn); }
+}

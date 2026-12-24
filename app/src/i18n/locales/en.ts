@@ -91,6 +91,8 @@ export const englishCatalog = {
   'shell.deleteSelected': 'Delete selected task',
   'shell.closeDialog': 'Close dialog',
   'shell.then': 'then',
+  'shell.refreshing': 'Refreshing…',
+  'shell.refreshFailed': 'Could not refresh.',
   'quickAdd.title': 'Quick Add',
   'quickAdd.close': 'Close quick add',
   'quickAdd.placeholder': "Task name. Try 'call mom today' or 'buy groceries tomorrow'",
