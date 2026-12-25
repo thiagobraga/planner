@@ -1,4 +1,4 @@
-import { defineProject } from "vitest/config";
+import { defineConfig } from "vitest/config";
 import { changelogPlugin } from "./changelogPlugin.ts";
 
 // The HTML report is opt-in via `--reporter=html`: including the reporter in
@@ -9,7 +9,7 @@ const htmlReportRequested =
   process.argv.includes("--reporter=html") ||
   (process.argv.includes("--reporter") && process.argv.includes("html"));
 
-export default defineProject({
+export default defineConfig({
   plugins: [changelogPlugin()],
   test: {
     name: "app",

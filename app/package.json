@@ -81,7 +81,7 @@
   },
   "private": true,
   "scripts": {
-    "build": "tsc -b && vite build",
+    "build": "tsc -p tsconfig.build.json && vite build",
     "coverage": "vitest run --coverage",
     "dev": "vite",
     "lint": "eslint --max-warnings 0 src/ && npm run lint:dead-code",
@@ -89,7 +89,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "test:e2e:coverage": "VITE_COVERAGE=true npm run build && PLAYWRIGHT_COVERAGE=1 npx playwright test && node e2e/merge-coverage.ts"
+    "test:e2e:coverage": "VITE_COVERAGE=true npm run build && PLAYWRIGHT_COVERAGE=1 npx playwright test && node e2e/merge-coverage.ts",
+    "typecheck": "tsc --noEmit"
   },
   "type": "module",
   "version": "0.56.1"
