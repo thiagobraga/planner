@@ -1,6 +1,7 @@
 import { expect, request, type APIRequestContext, type Page } from '@playwright/test';
 import { test } from './coverage-fixture';
 import { API_URL } from './fixtures/api';
+import { openCollectionsSidebar } from './fixtures/collectionsSidebar';
 
 /** An agent manages habits and collections over MCP; the open tab follows without a reload. */
 
@@ -51,6 +52,7 @@ test('habits and collections changed through MCP show up live and in the activit
 
     await page.getByRole('link', { name: 'Collections', exact: true }).first().click();
     await expect(page).toHaveURL(/\/collections/);
+    await openCollectionsSidebar(page);
     await callMcp(agent, 'create_collection', { name: 'Agent garden' });
     await expect(page.getByRole('link', { name: /Agent garden/ }).first()).toBeVisible();
     await callMcp(agent, 'update_collection', { collection: 'Agent garden', name: 'Agent orchard' });

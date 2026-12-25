@@ -6,6 +6,7 @@
 @import "./styles/page.css";
 @import "./styles/taskItem.css";
 @import "./styles/motionAndFocus.css";
+@import "./styles/pullToRefresh.css";
 
 @theme {
   --dot-grid: 24px;

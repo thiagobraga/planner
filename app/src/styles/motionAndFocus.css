@@ -108,10 +108,6 @@ textarea:focus-visible {
 .collection-detail-page {
   --page-header-toolbar-space: 144px;
 }
-/* Collections index page */
-.collections-index-page {
-  --page-header-toolbar-space: 48px;
-}
 .collections-index-row {
   border-radius: 6px;
   transition: background 120ms ease;

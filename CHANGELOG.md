@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.56.0](https://github.com/thiagobraga/planner/compare/v0.55.0...v0.56.0) (2026-12-25)
+
+
+### Added
+
+* **app:** pull to refresh on touch screens ([39c233d](https://github.com/thiagobraga/planner/commit/39c233d7a3706c03b8f9de9b454af2c13f6d7616))
+
+## [0.55.0](https://github.com/thiagobraga/planner/compare/v0.54.3...v0.55.0) (2026-12-25)
+
+
+### Added
+
+* **app:** open the collections sidebar on every screen ([efbf508](https://github.com/thiagobraga/planner/commit/efbf508550323c42adc9caf3ef0290951c65898f))
+* **app:** pin the collections sidebar and push Full width content ([afb4d4e](https://github.com/thiagobraga/planner/commit/afb4d4e27b2a1b98ef8919027265db1ee82f033b))
+* **app:** press back twice to exit the installed android app ([65dac34](https://github.com/thiagobraga/planner/commit/65dac34de09b2db6097ea3ee75a15c6f293bcd36))
+* **queue:** list commands running or waiting in all worktrees ([aeeeee4](https://github.com/thiagobraga/planner/commit/aeeeee4ecba7e9189d325a68dd66292aa971d29d))
+
+
+### Changed
+
+* **ci:** split Playwright into three parallel shards ([ae8b677](https://github.com/thiagobraga/planner/commit/ae8b6777d7b50f5d2d762d3b9b335e5d877d4643))
+
+## [0.54.3](https://github.com/thiagobraga/planner/compare/v0.54.2...v0.54.3) (2026-12-24)
+
+
+### Changed
+
+* move shared inline types ([2b469a1](https://github.com/thiagobraga/planner/commit/2b469a1c5c4a2dad6ab78bdb24e63af953a69cab))
+
 ## [0.54.2](https://github.com/thiagobraga/planner/compare/v0.54.1...v0.54.2) (2026-12-24)
 
 

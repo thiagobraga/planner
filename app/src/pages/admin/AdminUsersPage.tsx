@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Search, ShieldCheck } from 'lucide-react';
+import { CollectionsSidebarToggle } from '../../components/collections/CollectionsSidebarToggle';
 import { apiListUsers, apiDisableUser, apiEnableUser, apiRevokeSessions } from '../../api/client';
 import type { AdminUser } from '../../types/api';
 import { Button } from '../../components/ui/Button';
@@ -156,6 +157,7 @@ export function AdminUsersPage() {
   return (
     <div className="admin-users-page w-full max-w-4xl">
       <header className="page-header-copy sticky-page-header">
+        <CollectionsSidebarToggle placement="header" />
         <div className="page-header-copy-text">
           <h1 className="m-0 h-6 p-0 text-lg leading-6 font-semibold text-ink">{t('admin.usersTitle')}</h1>
           <p className="page-header-subtitle m-0 h-6 p-0 text-[13px] leading-6 text-ink-light opacity-60">

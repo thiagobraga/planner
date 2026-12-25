@@ -23,7 +23,7 @@
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.2",
     "@rolldown/binding-linux-x64-gnu": "1.5.1",
-    "@rolldown/binding-linux-x64-musl": "1.2.13",
+    "@rolldown/binding-linux-x64-musl": "1.5.1",
     "@rollup/rollup-linux-x64-gnu": "4.71.1",
     "@rollup/rollup-linux-x64-musl": "4.71.1",
     "@tailwindcss/vite": "^4.3.5",
@@ -92,5 +92,5 @@
     "test:e2e:coverage": "VITE_COVERAGE=true npm run build && PLAYWRIGHT_COVERAGE=1 npx playwright test && node e2e/merge-coverage.ts"
   },
   "type": "module",
-  "version": "0.54.2"
+  "version": "0.56.0"
 }

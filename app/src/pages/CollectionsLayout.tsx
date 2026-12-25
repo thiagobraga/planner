@@ -1,23 +1,21 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Link, Navigate, Outlet, useMatch, useNavigate, useOutletContext, useParams } from 'react-router';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { Navigate, Outlet, useMatch, useNavigate, useParams } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
+import { fetchCollections } from '../api/client';
 import { PageHeader } from '../components/PageHeader';
-import { ConfirmModal } from '../components/ConfirmModal';
-import { CollectionRow } from '../components/collections/CollectionRow';
 import { Button } from '../components/ui/Button';
 import { CollectionSplitContext } from '../contexts/CollectionSplitContext';
 import { PlannerDragEnabledContext } from '../contexts/usePlannerDrag';
-import { useCollectionsTree } from '../hooks/useCollectionsTree';
-import { useMediaQuery } from '../hooks/useMediaQuery';
+import { NARROW_VIEWPORT_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { useSync } from '../hooks/useSync';
 import { useI18n } from '../i18n/I18nContext';
 import { CollectionNotFound } from '../components/collections/CollectionViewState';
-import type { CollectionSplitDirection, CollectionSplitPane, CollectionTreeNode } from '../types/collections';
+import { useCollectionsSidebarStore, useCollectionsSidebarView } from '../stores/collectionsSidebarStore';
+import type { CollectionSplitDirection, CollectionSplitPane } from '../types/collections';
 import { CollectionsPage } from './CollectionsPage';
 import './collectionsLayout.css';
 
 const COLLECTION_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-const NARROW_VIEWPORT_QUERY = '(max-width: 767px)';
 const MAX_SECONDARY_PANES = 3;
 
 export function CollectionsDetailRoute() {
@@ -61,24 +59,26 @@ export function CollectionsLayout() {
     }
   }, [navigate, validActiveId]);
 
-  const model = useCollectionsTree(activeId, { onCollectionDeleted: handleCollectionDeleted });
+  const { data: collections } = useQuery({ queryKey: ['collections'], queryFn: fetchCollections });
+  const archivedActive = collections?.some((collection) => collection.id === activeId && collection.isArchived) ?? false;
 
   useLayoutEffect(() => {
-    if (detailsRef.current) detailsRef.current.scrollTop = 0;
+    const scroller = detailsRef.current?.closest('main');
+    if (scroller) scroller.scrollTop = 0;
   }, [activeId]);
 
   // Clear split panes when leaving detail view or when the active collection is archived.
   useEffect(() => {
-    if (!validActiveId || model.archivedActive) {
+    if (!validActiveId || archivedActive) {
       setSplit(null);
     }
-  }, [validActiveId, model.archivedActive]);
+  }, [validActiveId, archivedActive]);
 
   // Drop any secondary pane whose collection was deleted or archived.
   const activeCollectionIds = useMemo(() => {
-    if (!model.collectionsLoaded) return null;
-    return new Set(model.rawCollections.filter((c) => !c.isArchived).map((c) => c.id));
-  }, [model.collectionsLoaded, model.rawCollections]);
+    if (!collections) return null;
+    return new Set(collections.filter((c) => !c.isArchived).map((c) => c.id));
+  }, [collections]);
 
   const livePanes = useMemo(() => {
     if (!split) return [];
@@ -93,7 +93,7 @@ export function CollectionsLayout() {
   }, [handleCollectionDeleted]));
 
   const handleSplit = useCallback((collectionId: string, direction: CollectionSplitDirection) => {
-    if (!canSplit || !validActiveId || model.archivedActive) {
+    if (!canSplit || !validActiveId || archivedActive) {
       navigate(`/collection/${collectionId}`);
       return;
     }
@@ -114,7 +114,7 @@ export function CollectionsLayout() {
       };
       return { direction, panes: [...existing, nextPane] };
     });
-  }, [canSplit, model.archivedActive, navigate, validActiveId]);
+  }, [canSplit, archivedActive, navigate, validActiveId]);
 
   const handleClosePane = useCallback((paneKey: string) => {
     setSplit((prev) => {
@@ -149,7 +149,7 @@ export function CollectionsLayout() {
     });
   }, []);
 
-  const hasSplitPanes = Boolean(canSplit && validActiveId && !model.archivedActive && split && livePanes.length > 0);
+  const hasSplitPanes = Boolean(canSplit && validActiveId && !archivedActive && split && livePanes.length > 0);
   const splitStyle = hasSplitPanes
     ? ({ '--split-count': 1 + livePanes.length } as CSSProperties)
     : undefined;
@@ -162,13 +162,12 @@ export function CollectionsLayout() {
     [canSplit, handleCollectionDeleted, handleSplit],
   );
 
+  const registerPage = useCollectionsSidebarStore((state) => state.registerPage);
+  useEffect(() => registerPage(splitContextValue), [registerPage, splitContextValue]);
+
   return (
     <CollectionSplitContext.Provider value={splitContextValue}>
-      <div className="collections-layout" data-detail={Boolean(activeId)}>
-        <CollectionsTree
-          {...model}
-          onSplit={canSplit ? (node, direction) => handleSplit(node.id, direction) : undefined}
-        />
+      <div className="collections-layout">
         <section
           ref={detailsRef}
           className="collections-detail-pane"
@@ -176,13 +175,7 @@ export function CollectionsLayout() {
           style={splitStyle}
           aria-label={t('collections.details')}
         >
-          {activeId && !hasSplitPanes && (
-            <Link to="/collections" className="collections-back text-sm text-ink-light">
-              <ArrowLeft size={16} aria-hidden="true" />
-              {t('collections.back')}
-            </Link>
-          )}
-          {model.archivedActive ? (
+          {archivedActive ? (
             <Navigate to="/collections" replace />
           ) : validActiveId ? (
             <>
@@ -207,7 +200,7 @@ export function CollectionsLayout() {
               ))}
             </>
           ) : (
-            <Outlet context={model.startAddRoot} />
+            <Outlet />
           )}
         </section>
       </div>
@@ -217,98 +210,20 @@ export function CollectionsLayout() {
 
 export function CollectionsLanding() {
   const { t } = useI18n();
-  const startAddRoot = useOutletContext<() => void>();
+  const openSidebar = useCollectionsSidebarStore((state) => state.open);
+  const { isPinned } = useCollectionsSidebarView();
   return (
-    <div className="collections-landing">
-      <h2 className="m-0 font-semibold text-ink">{t('collections.select')}</h2>
-      <Button variant="secondary" onClick={startAddRoot}>{t('collections.new')}</Button>
-    </div>
-  );
-}
-
-function CollectionsTree({
-  collections, addingRoot, startAddRoot, handleSaveRoot, cancelEditing,
-  deleteTarget, confirmDelete, setDeleteTarget, rowProps, onSplit,
-}: ReturnType<typeof useCollectionsTree> & {
-  onSplit?: (node: CollectionTreeNode, direction: CollectionSplitDirection) => void;
-}) {
-  const { t } = useI18n();
-  return (
-    <section className="collections-index-page collections-tree-pane" aria-label={t('collections.tree')}>
-      <PageHeader
-        title={t('nav.collections')}
-        toolbar={
-          <div className="page-header-toolbar">
-            <button
-              type="button"
-              onClick={startAddRoot}
-              className="flex h-6 w-6 items-center justify-center p-0 text-ink-light hover:text-ink bg-transparent border-0 cursor-pointer rounded-full hover:bg-(--planner-sidebar-hover-bg) transition-colors"
-              title={t('page.addCollection')}
-              aria-label={t('page.addCollection')}
-            >
-              <Plus size={16} strokeWidth={1.5} />
-            </button>
-          </div>
-        }
-      />
-
-      <div className="h-6" />
-
-      <div className="flex flex-col">
-        {addingRoot && (
-          <div
-            className="collections-index-input-row grid h-6 items-center"
-            style={{ gridTemplateColumns: '24px minmax(0, 1fr)' }}
-          >
-            <span
-              className="w-1.75 h-1.75 rounded-full justify-self-center self-center translate-y-px shrink-0 bg-border-subtle"
-              aria-hidden="true"
-            />
-            <input
-              autoFocus
-              type="text"
-              aria-label={t('page.collectionName')}
-              placeholder={t('page.collectionName')}
-              value={rowProps.editingName}
-              onChange={(e) => rowProps.setEditingName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleSaveRoot();
-                if (e.key === 'Escape') {
-                  cancelEditing();
-                }
-              }}
-              onBlur={handleSaveRoot}
-              className="collections-inline-input col-start-2 min-w-0 w-full h-6 text-sm leading-6 text-ink bg-transparent border-0 border-b border-border-subtle px-0 placeholder:text-ink-light/45"
-            />
-          </div>
-        )}
-
-        {collections.length === 0 && !addingRoot ? (
-          <div className="px-4 py-12 text-center text-ink-light opacity-60 text-sm italic">
-            {t('page.noCollections')}
-          </div>
-        ) : (
-          collections.map((node) => (
-            <CollectionRow
-              key={node.id}
-              node={node}
-              depth={0}
-              {...rowProps}
-              onSplit={onSplit}
-            />
-          ))
-        )}
+    <>
+      <PageHeader title={t('nav.collections')} />
+      <div className="collections-landing">
+        <h2 className="m-0 font-semibold text-ink">{t('collections.select')}</h2>
+        <div className="flex flex-wrap justify-center gap-3">
+          {!isPinned && (
+            <Button variant="primary" onClick={() => openSidebar()}>{t('collections.open')}</Button>
+          )}
+          <Button variant="secondary" onClick={() => openSidebar({ addRoot: true })}>{t('collections.new')}</Button>
+        </div>
       </div>
-
-      <ConfirmModal
-        isOpen={!!deleteTarget}
-        title={t('page.deleteCollection')}
-        message={deleteTarget ? t('page.deleteCollectionMessage', { name: deleteTarget.name }) : ''}
-        confirmLabel={t('common.delete')}
-        cancelLabel={t('common.cancel')}
-        onConfirm={confirmDelete}
-        onCancel={() => setDeleteTarget(null)}
-      />
-    </section>
+    </>
   );
 }
