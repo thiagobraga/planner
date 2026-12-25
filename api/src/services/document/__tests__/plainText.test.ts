@@ -25,15 +25,15 @@ describe("seedDocument", () => {
     expect(seedDocument("")).toEqual({ type: "doc", content: [{ type: "paragraph" }] });
   });
 
-  it("produces documents the validator accepts", () => {
-    fc.assert(fc.property(fc.string({ maxLength: 400 }), (description) => {
+  it("produces documents the validator accepts", async () => {
+    await fc.assert(fc.property(fc.string({ maxLength: 400 }), (description) => {
       expect(() => validateDocument(seedDocument(description))).not.toThrow();
     }));
   });
 
-  it("round-trips any plain description through the derived text unchanged", () => {
+  it("round-trips any plain description through the derived text unchanged", async () => {
     const lines = fc.stringMatching(/^[a-z \t\r\n.*-]{0,40}$/);
-    fc.assert(fc.property(fc.oneof(fc.string({ maxLength: 200 }), lines), (description) => {
+    await fc.assert(fc.property(fc.oneof(fc.string({ maxLength: 200 }), lines), (description) => {
       expect(documentToPlainText(seedDocument(description))).toBe(description);
     }), { numRuns: 500 });
     for (const edge of ["\n", "\n\n", "\n\n\n", "a\n\n\nb", "a\n\n\n\nb", "\n\na\n\n", " spaced ", "a\r\nb"]) {

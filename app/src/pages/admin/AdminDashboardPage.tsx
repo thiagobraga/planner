@@ -102,7 +102,7 @@ export function AdminDashboardPage() {
             size="xs"
             variant="tertiary"
             leftIcon={<RefreshCw strokeWidth={1.5} />}
-            onClick={() => qc.invalidateQueries({ queryKey: ['admin', 'stats'] })}
+            onClick={() => void qc.invalidateQueries({ queryKey: ['admin', 'stats'] })}
           >
             {t('admin.refresh')}
           </Button>

@@ -45,7 +45,7 @@ export function useListTaskCreate({ collectionId, tasks, setTasks, setEditingId,
       try {
         await save(rowId, submission, { sectionId });
       } catch (error) {
-        void invalidate();
+        invalidate();
         throw error;
       }
     },

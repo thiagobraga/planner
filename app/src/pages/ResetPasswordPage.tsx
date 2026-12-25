@@ -78,7 +78,7 @@ export function ResetPasswordPage() {
 
   return (
     <AuthShell subtitle={t('auth.chooseNewPassword')}>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+      <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-3">
         <Input
           type={showPassword ? 'text' : 'password'}
           placeholder={t('auth.newPassword')}

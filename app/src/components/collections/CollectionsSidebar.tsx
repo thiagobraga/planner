@@ -76,12 +76,58 @@ export function CollectionsSidebar() {
   return isShown ? <OpenCollectionsSidebar key={addRootRequest} /> : null;
 }
 
+function SidebarHeader({ isPhone, isPinned, onAddRoot }: {
+  isPhone: boolean;
+  isPinned: boolean;
+  onAddRoot: () => void;
+}) {
+  const { t } = useI18n();
+  const setPinned = useCollectionsSidebarStore((state) => state.setPinned);
+
+  return (
+    <header className="collections-sidebar-header">
+      <h2 className="m-0 min-w-0 flex-1 truncate text-base leading-6 font-semibold text-ink">{t('nav.collections')}</h2>
+      <button
+        type="button"
+        className="collections-sidebar-button"
+        onClick={onAddRoot}
+        title={t('page.addCollection')}
+        aria-label={t('page.addCollection')}
+      >
+        <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
+      </button>
+      {!isPhone && (
+        <button
+          type="button"
+          className="collections-sidebar-button"
+          aria-pressed={isPinned}
+          onClick={() => setPinned(!isPinned)}
+          title={t('collections.pin')}
+          aria-label={t('collections.pin')}
+        >
+          <Pin size={16} strokeWidth={1.5} fill={isPinned ? 'currentColor' : 'none'} aria-hidden="true" />
+        </button>
+      )}
+      {isPhone && (
+        <button
+          type="button"
+          className="collections-sidebar-button"
+          onClick={() => useCollectionsSidebarStore.getState().close({ restoreFocus: true })}
+          title={t('common.close')}
+          aria-label={t('common.close')}
+        >
+          <X size={16} strokeWidth={1.5} aria-hidden="true" />
+        </button>
+      )}
+    </header>
+  );
+}
+
 function OpenCollectionsSidebar() {
   const { t } = useI18n();
   const ref = useRef<HTMLElement>(null);
   const activeId = useMatch('/collection/:id')?.params.id;
   const { isPhone, isPinned } = useCollectionsSidebarView();
-  const setPinned = useCollectionsSidebarStore((state) => state.setPinned);
   const [arrivedPinned] = useState(isPinned);
   const splitOnPage = useCollectionsSidebarStore((state) => state.pageHandlers?.onSplit);
   const addRootOnOpen = useCollectionsSidebarStore((state) => state.addRootOnOpen);
@@ -117,41 +163,7 @@ function OpenCollectionsSidebar() {
         inert={Boolean(deleteTarget)}
         onKeyDown={isPhone ? (event) => keepTabInside(event, ref.current) : undefined}
       >
-        <header className="collections-sidebar-header">
-          <h2 className="m-0 min-w-0 flex-1 truncate text-base leading-6 font-semibold text-ink">{t('nav.collections')}</h2>
-          <button
-            type="button"
-            className="collections-sidebar-button"
-            onClick={startAddRoot}
-            title={t('page.addCollection')}
-            aria-label={t('page.addCollection')}
-          >
-            <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
-          </button>
-          {!isPhone && (
-            <button
-              type="button"
-              className="collections-sidebar-button"
-              aria-pressed={isPinned}
-              onClick={() => setPinned(!isPinned)}
-              title={t('collections.pin')}
-              aria-label={t('collections.pin')}
-            >
-              <Pin size={16} strokeWidth={1.5} fill={isPinned ? 'currentColor' : 'none'} aria-hidden="true" />
-            </button>
-          )}
-          {isPhone && (
-            <button
-              type="button"
-              className="collections-sidebar-button"
-              onClick={() => useCollectionsSidebarStore.getState().close({ restoreFocus: true })}
-              title={t('common.close')}
-              aria-label={t('common.close')}
-            >
-              <X size={16} strokeWidth={1.5} aria-hidden="true" />
-            </button>
-          )}
-        </header>
+        <SidebarHeader isPhone={isPhone} isPinned={isPinned} onAddRoot={startAddRoot} />
 
         <div className="collections-sidebar-list">
           {addingRoot && (

@@ -221,7 +221,7 @@ export function AdminUsersPage() {
             size="md"
             variant="secondary"
             disabled={usersQuery.isFetchingNextPage}
-            onClick={() => usersQuery.fetchNextPage()}
+            onClick={() => void usersQuery.fetchNextPage()}
           >
             {t('admin.loadMore')}
           </Button>

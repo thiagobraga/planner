@@ -49,16 +49,16 @@ function apiAcceptsFunctional(value: string): boolean {
 
 describe('color conversions', () => {
   describe('hex round-trips', () => {
-    it('rgb → hex → rgb is lossless', () => {
-      fc.assert(
+    it('rgb → hex → rgb is lossless', async () => {
+      await fc.assert(
         fc.property(rgbArb, (rgb) => {
           expect(parseColor(rgbToHex(rgb))?.rgb).toEqual(rgb);
         }),
       );
     });
 
-    it('rgb + alpha → 8-digit hex → rgb keeps the channels and approximates alpha', () => {
-      fc.assert(
+    it('rgb + alpha → 8-digit hex → rgb keeps the channels and approximates alpha', async () => {
+      await fc.assert(
         fc.property(rgbArb, alphaArb, (rgb, alpha) => {
           const parsed = parseColor(rgbToHex(rgb, alpha));
           expect(parsed?.rgb).toEqual(rgb);
@@ -78,16 +78,16 @@ describe('color conversions', () => {
   });
 
   describe('hsv round-trips', () => {
-    it('rgb → hsv → rgb is lossless', () => {
-      fc.assert(
+    it('rgb → hsv → rgb is lossless', async () => {
+      await fc.assert(
         fc.property(rgbArb, (rgb) => {
           expect(hsvToRgb(rgbToHsv(rgb))).toEqual(rgb);
         }),
       );
     });
 
-    it('greyscale values have zero saturation', () => {
-      fc.assert(
+    it('greyscale values have zero saturation', async () => {
+      await fc.assert(
         fc.property(fc.integer({ min: 0, max: 255 }), (v) => {
           expect(rgbToHsv({ r: v, g: v, b: v }).s).toBe(0);
         }),
@@ -96,8 +96,8 @@ describe('color conversions', () => {
   });
 
   describe('hsl round-trips', () => {
-    it('rgb → hsl → rgb is lossless', () => {
-      fc.assert(
+    it('rgb → hsl → rgb is lossless', async () => {
+      await fc.assert(
         fc.property(rgbArb, (rgb) => {
           expect(hslToRgb(rgbToHsl(rgb))).toEqual(rgb);
         }),
@@ -106,8 +106,8 @@ describe('color conversions', () => {
   });
 
   describe('parse ⇄ format round-trips', () => {
-    it('formatted hex/rgb strings parse back to the same channels', () => {
-      fc.assert(
+    it('formatted hex/rgb strings parse back to the same channels', async () => {
+      await fc.assert(
         fc.property(rgbArb, (rgb) => {
           expect(parseColor(formatColor(rgb, 1, 'hex'))?.rgb).toEqual(rgb);
           expect(parseColor(formatColor(rgb, 1, 'rgb'))?.rgb).toEqual(rgb);
@@ -115,8 +115,8 @@ describe('color conversions', () => {
       );
     });
 
-    it('formatted hsl strings parse back within one channel step', () => {
-      fc.assert(
+    it('formatted hsl strings parse back within one channel step', async () => {
+      await fc.assert(
         fc.property(rgbArb, (rgb) => {
           const parsed = parseColor(formatColor(rgb, 1, 'hsl'));
           expect(parsed).not.toBeNull();
@@ -153,8 +153,8 @@ describe('color conversions', () => {
   });
 
   describe('API compatibility', () => {
-    it('every formatted value passes the API colour validator', () => {
-      fc.assert(
+    it('every formatted value passes the API colour validator', async () => {
+      await fc.assert(
         fc.property(rgbArb, alphaArb, fc.constantFrom('hex', 'rgb', 'hsl' as const), (rgb, alpha, format) => {
           const value = formatColor(rgb, alpha, format as 'hex' | 'rgb' | 'hsl');
           expect(value).toMatch(API_COLOR_REGEX);

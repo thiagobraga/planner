@@ -129,7 +129,7 @@ export function AppShell() {
 
   useEffect(() => {
     if (preferences?.font) {
-      ensureFontLoaded(preferences.font);
+      void ensureFontLoaded(preferences.font);
     }
   }, [preferences?.font]);
 
@@ -309,10 +309,12 @@ export function AppShell() {
       });
   };
 
+  const unpinnedState = sidebarShown ? 'open' : undefined;
+
   return (
     <div
       className={`app-shell fixed inset-0 flex flex-col bg-(--planner-page-bg) overflow-hidden${preferences?.smallCaps ? ' small-caps' : ''}${preferences?.fullWidth ? ' full-width' : ''}${preferences?.alignTaskItemsRight ? ' align-task-items-right' : ''}`}
-      data-collections={sidebarPinned ? 'pinned' : sidebarShown ? 'open' : undefined}
+      data-collections={sidebarPinned ? 'pinned' : unpinnedState}
     >
       {preferencesLoading ? (
         <div className="flex-1 flex items-center justify-center text-ink-light">

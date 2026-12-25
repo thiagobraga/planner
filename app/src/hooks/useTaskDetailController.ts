@@ -58,7 +58,7 @@ export function useTaskDetailController(): string | null {
     useTaskDetailStore.setState({
       navigator: {
         open: (id, replace) =>
-          navigate(
+          void navigate(
             target(id),
             replace
               ? { replace: true, state: { ...currentState(), [PUSHED]: historyFlag() } }

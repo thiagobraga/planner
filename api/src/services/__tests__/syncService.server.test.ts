@@ -58,6 +58,7 @@ vi.mock("../sessionService.js", () => ({
   touchSession: vi.fn().mockResolvedValue(undefined),
 }));
 
+import pool from "../../db/pool.js";
 import { attachSyncServer, publishEvent, publishVersionAnnouncement } from "../syncService.js";
 import { validateSession, needsTouch, touchSession } from "../sessionService.js";
 
@@ -140,8 +141,8 @@ describe("syncService: Socket.IO server", () => {
       };
 
       const next = vi.fn();
-      await middleware(mockSocket, next);
-      expect(next).toHaveBeenCalledWith();
+      middleware(mockSocket, next);
+      await vi.waitFor(() => expect(next).toHaveBeenCalledWith());
       expect(mockSocket.data.userId).toBe("user-1");
       expect(mockSocket.data.sessionId).toBe(1);
       expect(mockSocket.data.rawToken).toBe("valid-token");
@@ -155,8 +156,8 @@ describe("syncService: Socket.IO server", () => {
       mockSocket.handshake.headers = {};
 
       const next = vi.fn();
-      await middleware(mockSocket, next);
-      expect(next).toHaveBeenCalledWith(new Error("UNAUTHORIZED"));
+      middleware(mockSocket, next);
+      await vi.waitFor(() => expect(next).toHaveBeenCalledWith(new Error("UNAUTHORIZED")));
     });
 
     it("blocks when session is invalid", async () => {
@@ -171,8 +172,42 @@ describe("syncService: Socket.IO server", () => {
       };
 
       const next = vi.fn();
-      await middleware(mockSocket, next);
-      expect(next).toHaveBeenCalledWith(new Error("UNAUTHORIZED"));
+      middleware(mockSocket, next);
+      await vi.waitFor(() => expect(next).toHaveBeenCalledWith(new Error("UNAUTHORIZED")));
+    });
+
+    it("refuses the handshake without ending the session when the session lookup fails", async () => {
+      (validateSession as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("database down"));
+      await attachSyncServer({} as import("http").Server);
+      const middleware = mockIO.use.mock.calls[0][0];
+      mockSocket.handshake.headers = { cookie: "planner_session=valid-token" };
+
+      const next = vi.fn();
+      middleware(mockSocket, next);
+      await vi.waitFor(() => expect(next).toHaveBeenCalledWith(new Error("UNAVAILABLE")));
+      expect(next).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("database errors on a live socket", () => {
+    async function connect(): Promise<void> {
+      mockSocket.data = { userId: "user-1", sessionId: 1, rawToken: "valid-token" };
+      await attachSyncServer({} as import("http").Server);
+      await captureConnectionHandler()(mockSocket);
+    }
+
+    it("disconnects the socket, so the client retries, when its collections cannot load", async () => {
+      vi.mocked(pool.query).mockRejectedValueOnce(new Error("database down") as never);
+      await connect();
+      expect(mockSocket.disconnect).toHaveBeenCalled();
+    });
+
+    it.each(["task:update", "task:delete", "comment:create"])("survives a failed session lookup on %s", async (name) => {
+      await connect();
+      const handler = mockSocket.on.mock.calls.find((call: unknown[]) => call[0] === name)?.[1];
+      (validateSession as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("database down"));
+      await expect(handler({ collectionId: "collection-1" })).resolves.toBeUndefined();
+      expect(mockSocket.disconnect).not.toHaveBeenCalled();
     });
   });
 

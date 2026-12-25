@@ -61,6 +61,8 @@ jobs:
           cache-dependency-path: api/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - name: Lint gate rejects violations
+        run: bash ../infra/scripts/ci/lint-gate.test.sh api
       - run: npm run coverage
         env:
           DATABASE_URL: postgres://${{ env.POSTGRES_USER }}:${{ env.POSTGRES_PASSWORD }}@localhost:5432/planner_test
@@ -90,6 +92,8 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - name: Lint gate rejects violations
+        run: bash ../infra/scripts/ci/lint-gate.test.sh app
       - run: npm run coverage
       - run: npm run build
       - name: Verify production edge headers and crawler responses
@@ -115,6 +119,8 @@ jobs:
           cache-dependency-path: site/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - name: Lint gate rejects violations
+        run: bash ../infra/scripts/ci/lint-gate.test.sh site
       - run: npm run typecheck
       - run: npm run coverage
       - run: npm run build

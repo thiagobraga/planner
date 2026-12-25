@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState, KeyboardEvent, useLayoutEffect } from 'react';
+import { useEffect, useId, useRef, useState, KeyboardEvent, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import type {
   ContextMenuItem,

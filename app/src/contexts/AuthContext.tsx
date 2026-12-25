@@ -44,7 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useOfflineQueueReplay(user?.id ?? null);
 
   useEffect(() => {
-    fetchCurrentUser().then((u) => {
+    void fetchCurrentUser().then((u) => {
       if (u) {
         userRef.current = u;
         setUser(u);

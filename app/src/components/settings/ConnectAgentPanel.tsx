@@ -22,7 +22,7 @@ function Snippet({ label, value }: { label: string; value: string }) {
         <Button
           variant="tertiary"
           size="sm"
-          onClick={handleCopy}
+          onClick={() => void handleCopy()}
           aria-label={`${t('settings.apiTokens.copy')} ${label}`}
           leftIcon={copied ? <Check size={14} strokeWidth={1.5} /> : <Copy size={14} strokeWidth={1.5} />}
         >

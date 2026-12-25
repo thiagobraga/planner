@@ -44,8 +44,8 @@ describe("isValidEmail", () => {
     expect(performance.now() - started).toBeLessThan(100);
   });
 
-  it("never takes super-linear time on arbitrary input", () => {
-    fc.assert(
+  it("never takes super-linear time on arbitrary input", async () => {
+    await fc.assert(
       fc.property(fc.string({ maxLength: 300 }), (candidate) => {
         const started = performance.now();
         isValidEmail(candidate);

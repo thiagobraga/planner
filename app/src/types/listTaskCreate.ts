@@ -7,5 +7,5 @@ export interface ListTaskCreateOptions {
   tasks: Task[];
   setTasks: Dispatch<SetStateAction<Task[]>>;
   setEditingId: Dispatch<SetStateAction<string | undefined>>;
-  invalidate: () => Promise<void>;
+  invalidate: () => void;
 }

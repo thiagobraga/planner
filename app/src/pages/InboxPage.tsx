@@ -103,7 +103,7 @@ export function InboxPage() {
     }
   }
 
-  const invalidate = useCallback(() => qc.invalidateQueries({ queryKey: ['inbox'] }), [qc]);
+  const invalidate = useCallback(() => void qc.invalidateQueries({ queryKey: ['inbox'] }), [qc]);
   const refreshSoon = useCoalescedInvalidate(['inbox']);
 
   // Moves are addressed to the real Inbox collection, which the view resolves
@@ -116,7 +116,7 @@ export function InboxPage() {
     completedLast,
     onError: () => { setIndentError(true); invalidate(); },
     // A task can be dropped onto a sidebar collection and leave Inbox entirely.
-    onMoved: () => qc.invalidateQueries({ queryKey: ['collection'] }) });
+    onMoved: () => void qc.invalidateQueries({ queryKey: ['collection'] }) });
 
   useSectionDrag({ sections, setSections, onError: invalidate });
 

@@ -28,7 +28,7 @@ export function useCollectionTasks(opts: {
   setTasks: Dispatch<SetStateAction<Task[]>>;
   hideCompletedTasks: boolean;
   includeCompleted: boolean;
-  invalidate: () => Promise<void>;
+  invalidate: () => void;
 }) {
   const { id, tasks, setTasks, hideCompletedTasks, includeCompleted, invalidate } = opts;
   const { t } = useI18n();
