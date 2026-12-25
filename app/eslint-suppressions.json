@@ -893,9 +893,6 @@
     }
   },
   "src/pages/StyleguidePage.tsx": {
-    "@typescript-eslint/no-unnecessary-template-expression": {
-      "count": 1
-    },
     "max-lines-per-function": {
       "count": 1
     }
@@ -979,11 +976,6 @@
     },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
-    }
-  },
-  "src/utils/collectionsLayout.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
     }
   },
   "src/utils/color.ts": {
