@@ -130,9 +130,13 @@ jobs:
           path: site/test-results
 
   e2e:
-    name: 'E2E: Playwright'
+    name: 'E2E: Playwright (${{ matrix.shard }}/3)'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     services:
       postgres:
         image: postgres:18-alpine
@@ -213,23 +217,52 @@ jobs:
         env:
           PLAYWRIGHT_COVERAGE: "1"
           PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: /usr/bin/google-chrome
-        run: npx playwright test
-      - name: Generate e2e coverage report
-        working-directory: app
-        run: node e2e/merge-coverage.ts
-      - name: Upload e2e coverage report
+          SHARD: ${{ matrix.shard }}
+        run: npx playwright test --shard="$SHARD/3"
+      - name: Upload raw e2e coverage
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: e2e-coverage-report
-          path: app/coverage-reports/e2e
+          name: e2e-coverage-raw-${{ matrix.shard }}
+          path: app/coverage-e2e/raw
+          retention-days: 1
       - name: Upload Playwright traces
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: playwright-traces
+          name: playwright-traces-${{ matrix.shard }}
           path: app/e2e/test-results
       - name: Show server logs on failure
         if: failure()
         run: |
           echo "=== api.log ==="; tail -50 /tmp/api.log
           echo "App webServer logs are in the Playwright output."
+
+  e2e-coverage:
+    name: 'E2E: coverage report'
+    needs: e2e
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: e2e-coverage-raw-*
+          merge-multiple: true
+          path: app/coverage-e2e/raw
+      - run: node e2e/merge-coverage.ts
+      - name: Upload e2e coverage report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: e2e-coverage-report
+          path: app/coverage-reports/e2e
