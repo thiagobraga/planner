@@ -1,5 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import { expect, STORAGE_STATE_PATH, test } from './fixtures/api';
+import { openCollectionsSidebar } from './fixtures/collectionsSidebar';
 
 test.use({
   storageState: STORAGE_STATE_PATH,
@@ -24,7 +25,8 @@ test('mobile keeps the keyboard closed and remembers the last collection until r
     await expect(composer).toBeVisible();
     await expect(composer).not.toBeFocused();
     await collections.click();
-    await page.getByRole('link', { name: collection.name }).click();
+    const sidebar = await openCollectionsSidebar(page);
+    await sidebar.getByRole('link', { name: collection.name }).click();
     await expect(page.getByRole('heading', { name: collection.name })).toBeVisible();
     await expect(composer).not.toBeFocused();
     await composer.click();
