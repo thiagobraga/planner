@@ -23,7 +23,7 @@ function habit(overrides: Partial<ApiHabit> & { id: string }): ApiHabit {
 }
 
 function group(id: string, orderValue = 0): ApiHabitGroup {
-  return { id, name: id.toUpperCase(), orderValue };
+  return { id, name: id.toUpperCase(), orderValue, icon: null };
 }
 
 describe('buildHabitTree', () => {

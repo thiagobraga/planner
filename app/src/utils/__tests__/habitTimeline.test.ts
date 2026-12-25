@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { HabitNode, HabitSections } from '../habitTree';
+import type { HabitNode, HabitSections } from '../../types/habits';
 import {
   buildTimelineSections,
   dayLink,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { listDays, type ListDaysInput } from '../dailyListDays';
+import { listDays } from '../dailyListDays';
+import type { ListDaysInput } from '../../types/daily';
 import type { Task } from '../../types/task';
 
 const task = { id: 't', title: 'T', priority: 4, isCompleted: false, orderValue: 0, type: 'task' } as Task;

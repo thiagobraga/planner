@@ -10,6 +10,7 @@ const baseTask: ApiTask = {
   isCompleted: false,
   orderValue: 1000,
   type: 'task',
+  depth: 0,
 };
 
 describe('board column ids', () => {
@@ -37,7 +38,7 @@ describe('buildColumns', () => {
       tasks,
       statuses: [{
         id: 'status-1', collectionId: 'collection-1', name: 'Todo', color: '#adb9c1',
-        orderValue: 0, createdAt: '', updatedAt: '',
+        orderValue: 0, createdAt: '', updatedAt: '', nextStatusMode: 'default', nextStatusId: null, acceptStatusId: null, rejectStatusId: null,
       }],
       completionStatusId: 'status-done',
       sections: [],
