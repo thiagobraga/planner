@@ -115,8 +115,20 @@
   --palette-accent-400: #8fbcbb;
   --palette-accent-500: #6c9cae;
   --palette-accent-600: #5e81ac;
-  --palette-accent-700: #45688e;
-  --palette-accent-800: #3d5d80;
+  --palette-accent-700: #4a6c99;
+  --palette-accent-800: #38598a;
   --palette-accent-900: #2d4662;
   --palette-accent-950: #1c2e43;
+}
+
+:root[data-theme="nord-light"] {
+  --palette-neutral-50: #ffffff;
+  --palette-neutral-100: #f5f7fa;
+  --palette-neutral-200: #e5e9f0;
+  --palette-neutral-300: #d8dee9;
+  --palette-neutral-400: #b4bfcf;
+}
+
+:root[data-theme="nord-dark"] {
+  --palette-danger-200: #f2a7ac;
 }

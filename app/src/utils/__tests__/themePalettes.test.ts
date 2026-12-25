@@ -35,7 +35,7 @@ describe('Planner theme palettes', () => {
   });
 
   it('retains the page and accent anchors of each theme', () => {
-    const expected = [['#ffffff', '#c9483b'], ['#f5f0e8', '#c9483b'], ['#292219', '#d8705f'], ['#eceff4', '#45688e'], ['#2e3440', '#88c0d0']];
+    const expected = [['#ffffff', '#c9483b'], ['#f5f0e8', '#c9483b'], ['#292219', '#d8705f'], ['#ffffff', '#4a6c99'], ['#2e3440', '#88c0d0']];
     THEME_PALETTES.forEach((theme, index) => {
       expect([theme.semantics['--planner-page-bg'], theme.semantics['--color-accent']]).toEqual(expected[index]);
     });

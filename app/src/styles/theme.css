@@ -32,6 +32,7 @@
   --color-syntax-string: var(--palette-success-800);
   --color-syntax-error: var(--palette-accent-700);
   --color-focus: var(--palette-accent-700);
+  --color-indicator: var(--color-accent);
 }
 
 /* Keep tokens on html so portalled menus inherit the active theme. */
@@ -137,10 +138,10 @@
   --color-settings-aside: var(--palette-neutral-800);
   --color-on-aside: var(--palette-neutral-50);
   --color-ink-light: var(--palette-neutral-600);
-  --color-ink-lighter: var(--palette-neutral-600);
+  --color-ink-lighter: var(--palette-neutral-500);
   --color-dot: var(--palette-neutral-200);
   --color-border-subtle: var(--palette-neutral-300);
-  --color-border: var(--palette-neutral-500);
+  --color-border: var(--palette-neutral-300);
   --color-accent: var(--palette-accent-700);
   --color-accent-light: var(--palette-accent-800);
   --color-accent-text: var(--palette-accent-800);
@@ -158,21 +159,22 @@
   --color-syntax-operator: var(--palette-accent-800);
   --color-syntax-string: var(--palette-success-800);
   --color-syntax-error: var(--palette-danger-700);
-  --color-focus: var(--palette-accent-700);
+  --color-focus: var(--palette-accent-600);
+  --color-indicator: var(--palette-accent-600);
   --planner-page-bg: var(--palette-neutral-50);
   --planner-sidebar-bg: var(--palette-neutral-100);
   --planner-card-bg: var(--palette-neutral-100);
   --planner-board-column-bg: var(--palette-neutral-100);
   --planner-board-card-bg: var(--palette-neutral-50);
-  --planner-sidebar-active-bg: var(--palette-neutral-200);
-  --planner-sidebar-hover-bg: var(--palette-neutral-300);
+  --planner-sidebar-active-bg: var(--palette-neutral-300);
+  --planner-sidebar-hover-bg: var(--palette-neutral-200);
   --planner-task-selection-bg: var(--palette-neutral-200);
   --planner-task-hover-bg: var(--palette-neutral-100);
   --planner-overlay-bg: var(--palette-neutral-50);
   --planner-overlay-hover-bg: var(--palette-neutral-200);
   --planner-control-bg: var(--palette-neutral-50);
   --planner-control-bg-hover: var(--palette-neutral-100);
-  --planner-toggle-off-bg: var(--palette-neutral-500);
+  --planner-toggle-off-bg: var(--palette-neutral-400);
   --planner-toggle-knob-bg: var(--palette-neutral-50);
   --planner-settings-separator: var(--palette-neutral-300);
   --planner-monthly-ledger-bg: var(--palette-neutral-100);
@@ -180,7 +182,7 @@
   --planner-monthly-strip-idle: var(--palette-neutral-100);
   --planner-monthly-strip-hover: var(--palette-neutral-200);
   --planner-monthly-weekend: var(--palette-neutral-100);
-  --planner-scrollbar-thumb: var(--palette-neutral-500);
+  --planner-scrollbar-thumb: var(--palette-neutral-400);
 }
 
 :root[data-theme="nord-dark"] {
@@ -191,16 +193,16 @@
   --color-on-aside: var(--palette-neutral-50);
   --color-ink-light: var(--palette-neutral-200);
   --color-ink-lighter: var(--palette-neutral-400);
-  --color-dot: var(--palette-neutral-700);
+  --color-dot: var(--palette-neutral-800);
   --color-border-subtle: var(--palette-neutral-600);
-  --color-border: var(--palette-neutral-400);
+  --color-border: var(--palette-neutral-600);
   --color-accent: var(--palette-accent-300);
   --color-accent-light: var(--palette-accent-400);
   --color-accent-text: var(--palette-accent-300);
   --color-on-accent: var(--palette-neutral-900);
-  --color-danger: var(--palette-danger-300);
+  --color-danger: var(--palette-danger-400);
   --color-danger-text: var(--palette-danger-200);
-  --color-on-danger: var(--palette-neutral-900);
+  --color-on-danger: var(--palette-neutral-950);
   --color-sidebar-bg: var(--palette-neutral-800);
   --color-priority-2: var(--palette-warning-200);
   --color-priority-3: var(--palette-info-400);
@@ -215,6 +217,7 @@
   --color-syntax-string: var(--palette-success-300);
   --color-syntax-error: var(--palette-danger-300);
   --color-focus: var(--palette-accent-300);
+  --color-indicator: var(--palette-accent-300);
   --planner-page-bg: var(--palette-neutral-900);
   --planner-sidebar-bg: var(--palette-neutral-800);
   --planner-card-bg: var(--palette-neutral-800);
@@ -228,7 +231,7 @@
   --planner-overlay-hover-bg: var(--palette-neutral-700);
   --planner-control-bg: var(--palette-neutral-800);
   --planner-control-bg-hover: var(--palette-neutral-700);
-  --planner-toggle-off-bg: var(--palette-neutral-400);
+  --planner-toggle-off-bg: var(--palette-neutral-600);
   --planner-toggle-knob-bg: var(--palette-neutral-900);
   --planner-settings-separator: var(--palette-neutral-600);
   --planner-monthly-ledger-bg: var(--palette-neutral-900);
@@ -238,7 +241,7 @@
   --planner-monthly-weekend: var(--palette-neutral-800);
   --planner-backdrop: color-mix(in srgb, var(--palette-neutral-950) 60%, transparent);
   --planner-hover: color-mix(in srgb, var(--palette-neutral-50) 6%, transparent);
-  --planner-scrollbar-thumb: var(--palette-neutral-400);
+  --planner-scrollbar-thumb: var(--palette-neutral-500);
 }
 
 :root ::selection {
@@ -254,5 +257,5 @@
 :root input,
 :root textarea,
 :root [contenteditable="true"] {
-  caret-color: var(--color-accent);
+  caret-color: var(--color-indicator);
 }

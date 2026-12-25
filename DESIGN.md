@@ -221,19 +221,21 @@ Tokens are redefined under `:root[data-theme="dark"]` in `app/src/styles/theme.c
 | Warm Brick Red `--color-accent` | `#c9483b` | `#d8705f` | Accent, lifted for contrast on dark paper |
 | Active nav `--planner-sidebar-active-bg` | tinted dot | `#3b3229` | Selected navigation item |
 | Overlay `--planner-overlay-bg` | Cream Paper | `#292219` | Dialogs and menus use the page's paper shade |
-| Browser chrome `theme-color` | `#ebe6de` | `#292219` | PWA title bar, matches `--color-sidebar-bg` on original themes and page surface on Nord (`#eceff4` / `#2e3440`) |
+| Browser chrome `theme-color` | `#ebe6de` | `#292219` | PWA title bar, matches `--color-sidebar-bg` on original themes and page surface on Nord (`#ffffff` / `#2e3440`) |
 
 ### Nord Themes
 
-Nord Light and Nord Dark are optional fixed themes for the logged-in app. They are exceptions to the warm-neutral palette and brick-red interaction accent: Nord Light uses Snow Storm surfaces with Polar Night text, while Nord Dark reverses that relationship. Frost blue identifies interactions, and Aurora red identifies errors, destructive actions, and overdue tasks. User-assigned collection and label colors remain unchanged. Automatic continues to select Beige or Dark according to the system appearance.
+Nord Light and Nord Dark are optional fixed themes for the logged-in app. They are exceptions to the warm-neutral palette and brick-red interaction accent: Nord Light uses a white page with pale Snow Storm bars, cards and hairlines and Polar Night text, while Nord Dark uses Polar Night surfaces with Snow Storm text. Frost blue identifies interactions, and Aurora red identifies errors, destructive actions, and overdue tasks. User-assigned collection and label colors remain unchanged. Automatic continues to select Beige or Dark according to the system appearance.
 
-White is an existing fixed theme and the explicit exception for a white page. Nord themes use cool neutrals. All dark themes avoid pure black. Collection and label colors are user data and stay unchanged.
+Both Nord themes stay quiet: hairlines, dots and switched-off toggles are decorative and sit close to their surface, so Frost and text carry the contrast. Because Nord Light and White share a white page, the Nord previews in the theme pickers carry a Frost corner.
+
+White and Nord Light are the explicit exceptions for a white page. Nord themes use cool neutrals. All dark themes avoid pure black. Collection and label colors are user data and stay unchanged.
 
 ### Numbered Theme Scales
 
 `app/src/styles/palettes.css` owns six color families: neutral, accent, danger, warning, info, and success. Each family has eleven shades named `50`, `100`, `200`, `300`, `400`, `500`, `600`, `700`, `800`, `900`, and `950`, following Tailwind's numbering convention. These are Planner colors, not Tailwind's preset palettes. Lower numbers are lighter; higher numbers are darker. Tokens use `--palette-<family>-<shade>`.
 
-White, Beige, Dark, Nord Light, and Nord Dark each resolve a complete set of scales. Themes share functional colors where appropriate; warm paper and neutral white have their own neutral scales, and the two Nord themes share Snow Storm / Polar Night and Frost scales. Existing page and accent anchors remain in every theme. Secondary text and priority indicators use stronger shades where their previous colors lacked contrast.
+White, Beige, Dark, Nord Light, and Nord Dark each resolve a complete set of scales. Themes share functional colors where appropriate; warm paper and neutral white have their own neutral scales, and the two Nord themes share Polar Night and Frost scales, with lighter neutral-50 to neutral-400 shades in Nord Light and a stronger danger-200 in Nord Dark. Secondary text and priority indicators use stronger shades where their previous colors lacked contrast.
 
 `app/src/styles/theme.css` maps numbered shades to semantic roles. Components consume semantic tokens, so a theme can change the selected shade without changing the component. The styleguide reads these same CSS definitions and displays all five palettes together, including hex values and semantic usage. Viewing a palette never changes the user's selected theme.
 
@@ -242,15 +244,16 @@ White, Beige, Dark, Nord Light, and Nord Dark each resolve a complete set of sca
 | Page | neutral-50 | neutral-100 | neutral-900 | neutral-50 | neutral-900 |
 | Primary text | neutral-800 | neutral-800 | neutral-100 | neutral-900 | neutral-50 |
 | Secondary text | neutral-600 | neutral-600 | neutral-300 | neutral-600 | neutral-200 |
-| Accent fill / indicator | accent-600 | accent-600 | accent-400 | accent-700 | accent-300 |
+| Accent fill | accent-600 | accent-600 | accent-400 | accent-700 | accent-300 |
+| Accent indicator | accent-600 | accent-600 | accent-400 | accent-600 | accent-300 |
 | Accent text | accent-800 | accent-800 | accent-300 | accent-800 | accent-300 |
-| Danger fill / indicator | accent-600 | accent-600 | accent-400 | danger-700 | danger-300 |
+| Danger fill / indicator | accent-600 | accent-600 | accent-400 | danger-700 | danger-400 |
 | Danger text | accent-800 | accent-800 | accent-300 | danger-800 | danger-200 |
 
 Choose shades by role and contrast:
 
 - Use `--color-ink` for primary text and `--color-ink-light` for secondary text. `--color-ink-lighter` is reserved for decoration and disabled elements.
-- Keep `--color-accent` as the theme's anchor for fills and indicators. Use `--color-accent-text` for small colored text; the Beige anchor itself does not meet 4.5:1 against paper.
+- Keep `--color-accent` as the theme's anchor for fills that carry text, and `--color-indicator` for accent marks without text (caret, completed-day dot, current-month corner). They differ only in Nord Light, where Frost `#5e81ac` is too light behind text. Use `--color-accent-text` for small colored text; the Beige anchor itself does not meet 4.5:1 against paper.
 - Use `--color-danger-text` for destructive or overdue labels, with `--color-danger` for fills and indicators. This keeps Nord's Frost interactions distinct from Aurora errors.
 - Pair filled controls with their foreground: `--color-on-accent`, `--color-on-danger`, `--color-on-warning`, or `--color-on-info`. Do not assume cream is readable on every theme's accent.
 - Use `--color-warning`, `--color-info`, and `--color-success` for state text. Their numbered shades also support quiet tinted state backgrounds. Priority colors retain their separate semantic tokens; the original bright colors remain available in the scales.

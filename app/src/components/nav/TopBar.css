@@ -27,8 +27,8 @@
 
 /* Brand and actions share the tab height so every label sits on one line */
 .topbar-brand { display: flex; align-items: center; height: var(--topbar-tab-height); min-width: 0; justify-self: start; }
-:root[data-theme='dark'] .planner-icon-light { display: none; }
-:root[data-theme='dark'] .planner-icon-dark { display: block; }
+:root:is([data-theme='dark'], [data-theme='nord-dark']) .planner-icon-light { display: none; }
+:root:is([data-theme='dark'], [data-theme='nord-dark']) .planner-icon-dark { display: block; }
 .topbar-brand-name { min-width: 0; overflow: hidden; font-size: 18px; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
 .topbar-brand-name > b { font-weight: 600; }
 .topbar-brand-name em { font-size: 12px; font-weight: 500; color: var(--color-accent-text); }

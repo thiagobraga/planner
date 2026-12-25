@@ -182,7 +182,7 @@ function MonthlyTaskEntry({ task, onToggle, onTaskContextMenu }: { task: Task; o
           className="w-4 shrink-0 flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer"
         >
           <span
-            className={`block w-2 h-2 rounded-full border border-ink ${isCompleted ? 'bg-accent' : ''}`}
+            className={`block w-2 h-2 rounded-full border border-ink ${isCompleted ? 'bg-indicator' : ''}`}
           />
         </button>
       )}
