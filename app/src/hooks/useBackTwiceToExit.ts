@@ -5,10 +5,10 @@ const EXIT_WINDOW_MS = 2000;
 
 function isInstalledAndroidApp(): boolean {
   return /android/i.test(navigator.userAgent)
-    && (window.matchMedia?.('(display-mode: standalone)')?.matches ?? false);
+    && window.matchMedia('(display-mode: standalone)').matches;
 }
 
-const entryIndex = (): unknown => window.history.state?.idx;
+const entryIndex = (): unknown => (window.history.state as { idx?: unknown } | null)?.idx;
 const shownUrl = () => window.location.pathname + window.location.search + window.location.hash;
 
 /**

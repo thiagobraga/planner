@@ -51,7 +51,10 @@ export function usePullToRefresh(rootRef: RefObject<HTMLElement | null>): PullSt
         new Promise((resolve) => { timer = setTimeout(resolve, MIN_REFRESH_MS); }),
       ]);
       if (mounted.signal.aborted) return;
-      if (reload.status === 'fulfilled') return show(IDLE);
+      if (reload.status === 'fulfilled') {
+        show(IDLE);
+        return;
+      }
       show({ phase: 'failed' });
       timer = setTimeout(() => show(IDLE), FAILED_MS);
     };
@@ -70,7 +73,10 @@ export function usePullToRefresh(rootRef: RefObject<HTMLElement | null>): PullSt
     };
 
     const handleStart = (event: TouchEvent) => {
-      if (event.touches.length !== 1) return handleCancel();
+      if (event.touches.length !== 1) {
+        handleCancel();
+        return;
+      }
       const target = event.target as HTMLElement;
       if (current.phase !== 'idle' || isScrolled(target, scroller) || isTyping() || !isOnline()) return;
 
@@ -85,7 +91,10 @@ export function usePullToRefresh(rootRef: RefObject<HTMLElement | null>): PullSt
     const handleMove = (event: TouchEvent) => {
       if (current.phase !== 'tracking' && current.phase !== 'pulling') return;
       // Already prevented means dnd-kit picked the row up.
-      if (event.touches.length !== 1 || event.defaultPrevented) return handleCancel();
+      if (event.touches.length !== 1 || event.defaultPrevented) {
+        handleCancel();
+        return;
+      }
       const [{ clientX: x, clientY: y }] = event.touches;
       show(movePull(current, { x, y, at: event.timeStamp }));
       if (current.phase === 'pulling' && event.cancelable) event.preventDefault();
