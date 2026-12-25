@@ -65,7 +65,7 @@ describe('createTaskFromDraft', () => {
   });
 
   it('sends every typed field, with the time zone its times are in', async () => {
-    const recurrenceRule = { type: 'daily', interval: 1 };
+    const recurrenceRule = { type: 'daily' as const, interval: 1 };
     await createTaskFromDraft(
       draft({
         dueDate: '2026-12-25',

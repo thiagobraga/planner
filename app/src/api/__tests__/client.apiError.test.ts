@@ -41,7 +41,7 @@ describe('ApiError', () => {
       }),
     );
 
-    const err = await request('/auth/register', { method: 'POST', body: '{}' }).catch((e) => e);
+    const err = await request<never>('/auth/register', { method: 'POST', body: '{}' }).catch((e: unknown) => e as ApiError);
 
     expect(err).toBeInstanceOf(ApiError);
     expect(err).toBeInstanceOf(Error);

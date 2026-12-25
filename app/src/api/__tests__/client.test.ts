@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
+import type { ApiTask } from '../../types/api';
 
 const offlineMocks = vi.hoisted(() => ({
   enqueue: vi.fn().mockResolvedValue(undefined),
@@ -78,10 +79,10 @@ describe('api client unit tests', () => {
   });
 
   it('returns client-provided id for offline POST create', async () => {
-    const { setCurrentUserId, apiCreateTask } = await import('../client');
+    const { setCurrentUserId, request } = await import('../client');
     setCurrentUserId('u-10');
 
-    const task = await apiCreateTask({ id: 'cli-1', title: 'x', priority: 1 });
+    const task = await request<ApiTask>('/tasks', { method: 'POST', body: JSON.stringify({ id: 'cli-1', title: 'x', priority: 1 }) });
     expect(task.id).toBe('cli-1');
     expect(offlineMocks.enqueue).toHaveBeenCalled();
     const queued = offlineMocks.enqueue.mock.calls[0][0];
