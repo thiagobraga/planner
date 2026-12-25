@@ -185,7 +185,7 @@ describe('AppShell', () => {
     render(<AppShell />);
 
     fireEvent.popState(window);
-    expect(screen.getByRole('status')).toHaveTextContent('Press back again to exit');
+    expect(screen.getByText('Press back again to exit')).toBeInTheDocument();
 
     vi.unstubAllGlobals();
     userAgent.mockRestore();

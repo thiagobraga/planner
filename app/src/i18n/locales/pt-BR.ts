@@ -88,6 +88,8 @@ export const portugueseBrazilCatalog = {
   'shell.deleteSelected': 'Excluir tarefa selecionada',
   'shell.closeDialog': 'Fechar janela',
   'shell.then': 'depois',
+  'shell.refreshing': 'Atualizando…',
+  'shell.refreshFailed': 'Não foi possível atualizar.',
   'shell.backToExit': 'Pressione voltar de novo para sair',
   'quickAdd.title': 'Adição rápida',
   'quickAdd.close': 'Fechar adição rápida',
