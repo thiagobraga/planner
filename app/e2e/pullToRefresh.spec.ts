@@ -70,6 +70,22 @@ async function seedCollection(api: AuthedApi, count = 3) {
   return { collection, tasks };
 }
 
+test.describe('desktop', () => {
+  test.use({ storageState: STORAGE_STATE_PATH, viewport: { width: 1440, height: 900 } });
+
+  test('the indicator stays out of sight without a pull', async ({ page, api }) => {
+    const { collection } = await seedCollection(api);
+    try {
+      for (const path of ['/daily', `/collection/${collection.id}`]) {
+        await page.goto(path);
+        await expect(page.locator('.pull-to-refresh-disc')).toHaveCSS('opacity', '0');
+      }
+    } finally {
+      await api.deleteCollection(collection.id);
+    }
+  });
+});
+
 for (const [device, viewport] of Object.entries(SIZES)) {
   test.describe(device, () => {
     test.use({ storageState: STORAGE_STATE_PATH, viewport, hasTouch: true, isMobile: true });
