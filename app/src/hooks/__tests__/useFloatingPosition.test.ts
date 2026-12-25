@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { RefObject } from 'react';
 import { useFloatingPosition } from '../useFloatingPosition';
@@ -186,5 +186,43 @@ describe('useFloatingPosition', () => {
 
     expect(removeSpy).toHaveBeenCalledWith('scroll', expect.any(Function), true);
     expect(removeSpy).toHaveBeenCalledWith('resize', expect.any(Function));
+  });
+
+  describe('content that changes size while open', () => {
+    let resized = () => {};
+    const rect = (top: number, height: number, width = 300) =>
+      ({ top, left: 40, bottom: top + height, right: 40 + width, width, height, x: 40, y: top }) as DOMRect;
+
+    beforeEach(() => {
+      vi.stubGlobal('ResizeObserver', class {
+        constructor(callback: () => void) { resized = callback; }
+        observe() {}
+        disconnect() {}
+      });
+    });
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('moves above the trigger once the content no longer fits below it', () => {
+      const trigger = document.createElement('button');
+      trigger.getBoundingClientRect = () => rect(500, 24);
+      const floating = document.createElement('div');
+      floating.getBoundingClientRect = () => rect(0, 100);
+      const { result } = renderHook(() => useFloatingPosition(createRef(trigger), createRef(floating), { placement: 'below' }, true));
+      expect(result.current).toEqual({ top: 528, left: 40, placement: 'below' });
+
+      floating.getBoundingClientRect = () => rect(0, 400);
+      act(() => resized());
+      expect(result.current).toEqual({ top: 96, left: 40, placement: 'above' });
+    });
+
+    it('stays on screen when it fits on neither side and asks to', () => {
+      const trigger = document.createElement('button');
+      trigger.getBoundingClientRect = () => rect(300, 24);
+      const floating = document.createElement('div');
+      floating.getBoundingClientRect = () => rect(0, 700);
+      const { result } = renderHook(() => useFloatingPosition(createRef(trigger), createRef(floating), { keepOnScreen: true }, true));
+      expect(result.current.top).toBe(60);
+    });
   });
 });

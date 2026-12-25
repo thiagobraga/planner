@@ -2,8 +2,8 @@
 
 # planner queue - heavy commands from all worktrees take turns.
 # Sourced by ./planner, never run directly. Docs: docs/planner-cli.md.
-# `run` needs only flock. The other subcommands use BullMQ and start its Redis and
-# worker when they need them.
+# `run` needs only flock, and `list` shows the runs before it needs Redis. The other
+# subcommands use BullMQ and start its Redis and worker when they need them.
 
 QUEUE_DIR="$(dirname "$SELF")/infra/scripts/dev/queue"
 QUEUE_COMPOSE=(docker compose -p "${PLANNER_QUEUE_PROJECT:-planner-queue}" -f "$QUEUE_DIR/compose.yml")
@@ -20,7 +20,8 @@ Usage: planner queue <subcommand>
   add [-p N] -- COMMAND     Queue COMMAND and print its job id (1 runs first, default 10)
   test [-p N] [SUITE...]    Queue the tests of this checkout and print a job id per suite:
                             api, app, site, e2e (default: api app)
-  list                      Jobs: active, waiting, finished
+  list                      Commands running or waiting in all worktrees, then the jobs:
+                            active, waiting, finished
   wait ID                   Wait for a job, print its output, return its exit status
   logs ID                   Print the output of a job so far
   down                      Stop the queue's Redis (history is kept)
@@ -118,7 +119,7 @@ cmd_queue() {
     run) exec bash "$QUEUE_DIR/lock.sh" "$@" ;;
     add) queue_up; queue_node add "$priority" "$@"; queue_worker ;;
     test) queue_test "$priority" "$@" ;;
-    list) queue_up; queue_node list ;;
+    list) list_queue_runs; queue_up; queue_node list ;;
     wait)
       queue_up
       queue_worker

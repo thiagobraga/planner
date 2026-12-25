@@ -231,23 +231,6 @@ export function isTaskDrag(data: DragData | undefined): data is TaskDragData {
   return data?.kind === 'task';
 }
 
-export function isHabitDrag(data: DragData | undefined): data is HabitDragData {
-  return data?.kind === 'habit';
-}
-
-export function isHabitGroupDrag(data: DragData | undefined): data is HabitGroupDragData {
-  return data?.kind === 'habit-group';
-}
-
-export function isCollectionDrag(data: DragData | undefined): data is CollectionDragData {
-  return data?.kind === 'collection';
-}
-
-/** A root habit is the only habit that can carry children or hold a group. */
-export function isRootHabit(data: HabitDragData): data is RootHabitDragData {
-  return data.parentId === null;
-}
-
 export interface DragHandlers {
   onDragStart?: (event: DragStartEvent) => void;
   onDragMove?: (event: DragMoveEvent) => void;

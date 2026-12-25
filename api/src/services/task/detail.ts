@@ -3,13 +3,13 @@ import {
   findTaskAncestors,
   findTaskDescendants,
   findTaskDetailMeta,
-  type DetailItemRow,
 } from '../../repositories/taskDetailRepository.js';
 import type { TaskRow } from '../../types/task.js';
 import { formatTimeFields } from '../../utils/taskTime.js';
-import { attachLabels } from '../labelService.js';
+import { attachLabelsAndFields } from './attach.js';
 import { getAccessibleTask } from './access.js';
 import { readTaskClaim } from './claim.js';
+import type { DetailItemRow } from '../../types/task.js';
 
 function formatDetailItem(row: DetailItemRow): TaskDetailItem {
   return {
@@ -30,7 +30,7 @@ function formatDetailItem(row: DetailItemRow): TaskDetailItem {
 }
 
 async function formatDetailTask(row: TaskRow): Promise<TaskDetailTask> {
-  const [{ labels }] = await attachLabels([{ id: row.id }]);
+  const [{ labels, fields }] = await attachLabelsAndFields([{ id: row.id }]);
   const { dueTime, endTime, durationMinutes, deadlineTime } = formatTimeFields(row);
   return {
     ...formatDetailItem(row),
@@ -40,6 +40,7 @@ async function formatDetailTask(row: TaskRow): Promise<TaskDetailTask> {
     deadlineTime,
     recurrenceRule: row.recurrence_rule as TaskDetailRecurrence | null,
     labels: labels.map(({ id, name, color }) => ({ id, name, color })),
+    fields,
   };
 }
 

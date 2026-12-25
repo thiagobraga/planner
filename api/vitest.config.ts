@@ -12,6 +12,7 @@ process.env.REDIS_URL ??= `redis://:${process.env.REDIS_PASSWORD ?? "planner"}@l
 export default defineProject({
   test: {
     name: "api",
+    globalSetup: "./src/test/globalSetup.ts",
     exclude: ["dist/**", "node_modules/**"],
     globals: false,
     environment: "node",

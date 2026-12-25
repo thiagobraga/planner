@@ -1,8 +1,9 @@
-import { fireEvent, render } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { fireEvent } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DailyList } from '../DailyList';
 import { I18nProvider } from '../../../i18n/I18nContext';
 import { PlannerDragProvider } from '../../../contexts/PlannerDragContext';
+import { renderWithProviders } from '../../../test/render';
 import type { DailyListProps, DaySection } from '../../../types/daily';
 
 const section = (key: string): DaySection => ({
@@ -20,21 +21,20 @@ function renderList(overrides: Partial<DailyListProps>) {
     isPreview: false,
     todaySectionRef: { current: null },
     inputRef: { current: null },
-    input: '',
-    onInputChange: vi.fn(),
-    onAddToday: vi.fn(),
+    onAdd: vi.fn(),
     onAddTodayKeyDown: vi.fn(),
-    futureInputs: {},
-    onFutureInputChange: vi.fn(),
-    onAddFuture: vi.fn(),
     onTaskToggle: vi.fn(),
     taskListProps: {} as DailyListProps['taskListProps'],
     ...overrides,
   };
-  return render(<I18nProvider><PlannerDragProvider><DailyList {...props} /></PlannerDragProvider></I18nProvider>);
+  return renderWithProviders(<I18nProvider><PlannerDragProvider><DailyList {...props} /></PlannerDragProvider></I18nProvider>);
 }
 
 describe('DailyList', () => {
+  // The add field asks for collections and labels; what they answer does not matter here.
+  beforeEach(() => vi.stubGlobal('fetch', () => new Promise(() => {})));
+  afterEach(() => vi.unstubAllGlobals());
+
   it('shows today first, then upcoming days soonest first, then one Migrate group for past days', () => {
     const { container } = renderList({
       futureSections: [section('2026-10-12'), section('2026-10-13')],

@@ -141,7 +141,23 @@ The system explicitly rejects the visual idioms of its category: Todoist's satur
 
 ## Collections split view
 
-At 768px and wider, Collections splits the page column (720px, or 100% with Full width) into a fixed 240px tree pane and a flexible details pane; it never sets its own width. The tree has no fill and no dividing border: the page background shows through seamlessly into the details pane. Its scrollbar stays hidden until the pointer is over the tree or keyboard focus is inside it, with a stable gutter so rows never shift; touch screens keep the native scrollbar. Both panes scroll independently. Show the selected link in semibold with the existing active tint. A collection with children has a collapse/expand chevron toggle (right when collapsed, down when expanded) floating outside the row layout 24px to the left of its color dot; it stays invisible at rest and appears when hovering that collection or any of its children (or on keyboard focus-visible; always visible on touch screens), and collapsed collections are remembered per browser. Clicking any collection color dot opens the color picker directly; right-clicking a collection also offers Split vertically and Split horizontally to open additional collection panes alongside the current one with a close button per pane. Clicking the active collection title on the detail page opens a compact menu listing its child collections and Add sub-collection. Below 768px, show either the tree or the collection, with a Back to collections link in the detail view.
+The open collection fills the page column (720px, or 100% with Full width), like every other screen. The tree lives in the collections sidebar.
+
+- **Split panes:** At 768px and wider, right-clicking a collection offers Split vertically and Split horizontally. Each pane scrolls on its own and has a close button. Other screens do not offer them. On the landing, both open the collection.
+- **Title menu:** Clicking the active collection title lists its child collections and Add sub-collection.
+- **Landing:** `/collections` shows the page title, "Select a collection" and two buttons, Open collections and New collection. The second opens the sidebar with the name field ready. With the sidebar pinned, only New collection shows.
+
+## Collections sidebar
+
+The collection tree opens on any signed-in screen from the panel icon or `g c`. It starts closed unless it is pinned.
+
+- **Desktop (641px and up):** A 240px panel on the window's left edge, below the top bar, in the page color with a 1px border and the overlay shadow. It is not modal. In Full width it pushes the content 240px to the right. In the normal view the page does not move: from about 1200px the sidebar sits in the empty left margin, and below that it covers the left 240px.
+- **Pinned (641px and up):** The pin button, Always show collections, keeps the sidebar on every signed-in screen. It is saved per browser. A pinned sidebar has no shadow, never covers content (the page column starts at least 24px to its right) and never takes focus on arrival. Picks, outside clicks, Esc and route changes leave it open, and Esc goes straight to task details. The panel icon or `g c` unpins and closes it. The pin button unpins it and leaves it open until the next outside click. The top bar does not move.
+- **Phone (640px and below):** A modal drawer over a scrim, always closed on arrival and without a pin, 280px wide (85vw at most), that also covers the bottom bar. Focus stays inside, and the close button is 44px.
+- **Closing (not pinned):** Picking a collection (the current one too), Split, a click outside, Esc or any route change. Collapse, color, rename, add and delete keep it open. A name being typed is saved when the sidebar closes.
+- **Esc and focus:** Esc closes one layer at a time: menu, dialog or name field, then the sidebar, then task details. Focus moves into the sidebar when it opens and returns to the toggle on Esc or the close button.
+- **Rows:** The selected link is semibold with the active tint. A collection with children has a chevron 24px to the left of its color dot (right when collapsed, down when expanded). It appears when hovering that collection or its children, on keyboard focus, and always on touch screens. Collapsed collections are remembered per browser. Clicking a color dot opens the color picker.
+- **Scrollbar:** Only the list scrolls. Its thumb stays hidden until the pointer is over the list or keyboard focus is inside it, and a stable gutter keeps rows from shifting.
 
 ## Detail panel
 
@@ -149,7 +165,7 @@ One panel opens any task, note or event from Daily, Inbox, Collections and board
 
 - **Layout:** non-modal overlay at the right edge above 640px, 320px to 460px wide, with a 1px left border, page background and overlay shadow. Opening it never changes the underlying page width, position or board scroll. At 640px and below it is a modal bottom sheet: 56px top gap, 12px top radius, overlay shadow, 40x4 grab handle, `--planner-backdrop` scrim, focus kept inside.
 - **Header (sticky, bottom border):** parent breadcrumb in 12px ink-light (a Back link on phones), italic save state (Saved, Saving..., Unsaved changes, Not saved, Updated elsewhere), 24px close button (44px on phones). Then the square checkbox (12px, 3px radius, same as task rows) centered on the first line of the 20px/600/1.35 title, which edits inline. Then the Full content / Only tasks segmented radiogroup (11px, 20px tall, active = ink fill with cream text; full-width 2 columns, 36px tall on phones).
-- **Full content:** properties as a read-only 96px-label definition list with 24px rows, phones included: Status pill, Collection chip with its section, Progress as the board card's thin moss bar with an "N of M" label (or "No subtasks"), then Type, Date (with time or duration), Repeat, Deadline (with time), Priority and Tags (each prefixed with # in the tag's color) in the task list's chips, a short friendly placeholder per field when empty ("Someday", "Just once", "No rush", "When you can", "No tags yet"). Then the description (14px, line height 1.6, headings 15px/600), subtasks not embedded in it under an uppercase 12px "Other subtasks" label, and Activity with comments.
+- **Full content:** properties as a read-only 96px-label definition list with 24px rows, phones included: Status pill, Collection chip with its section, Progress as the board card's thin moss bar with an "N of M" label (or "No subtasks"), then Type, Date (with time or duration), Repeat, Deadline (with time), Priority and Tags (each prefixed with # in the tag's color) in the task list's chips, a short friendly placeholder per field when empty ("Someday", "Just once", "No rush", "When you can", "No tags yet"). Fields comes last and is the one editable row: each custom field chip with a pencil beside it, then an "Add field" text button. Both open the same popover. Then the description (14px, line height 1.6, headings 15px/600), subtasks not embedded in it under an uppercase 12px "Other subtasks" label, and Activity with comments.
 - **Only tasks:** "N of M done" with a 96x4px moss bar next to the toggle, and the whole descendant tree indented 24px per level.
 - **Task rows in the panel:** 28px min height (44px on phones), 8px gap, 12px square checkbox with 3px radius and an invisible 24px (44px touch) hit area; done = ink fill, cream check, line-through ink-light title. The checkbox only completes; the title opens that subtask.
 - **Editor:** formatting through a bubble menu on selection (overlay surface) plus markdown input rules and keyboard shortcuts. Conflicts and failed saves show a bordered notice with explicit choices; nothing is lost silently.
@@ -319,6 +335,24 @@ Mostly flat. Depth is carried first by three quiet mechanisms: (1) tint, by step
 - **Style:** Dot Grey background, Ink text, 8px pill radius, padding `0 6px`. 10–11px font.
 - **No bordered chip variants.** Filter chips and label chips both use this single style.
 - **Task metadata:** Use a short recurrence label and keep the full rule in the tooltip. Task dates default to numbers, with the year shown only outside the current year. The Daily heading format is an independent setting.
+- **Custom fields:** One chip in two halves: a 12px icon and the field name on the tint, the value in Ink on the plain half. An underlined value is a link; the whole chip opens it in a new tab and never opens or drags the task. Long values truncate, with the full text in the tooltip. Chips use the same order and style in rows, board cards and the detail panel.
+
+### Recognised words (natural input)
+
+Every field where a task is typed (`NaturalInputField`) shows what it understood while the user writes.
+
+- **Keys:** `#` introduces a tag, spelled as the task row shows it. `@` introduces a collection, which has no symbol on screen. A number alone (`#630`) stays in the title, and so does the name of an archived collection.
+- **New names:** A `#name` or `@name` that does not exist yet is recognised too, as one word, and saving the task creates it. A collection that exists wins over a new one.
+- **Tint:** Recognised words get Dot Grey at 70% alpha behind them, 3px radius. The text colour does not change, and neighbouring parts stay separate. The tint never moves the text or the caret.
+- **Slots:** A row of eight below the text, always in this order: date, time, duration, deadline, collection, tag, priority, repeat. Icons: `Calendar`, `Clock`, `Hourglass`, `AlarmClock`, `Folder`, `Tag`, `Flag`, `Repeat`. The row wraps when it does not fit.
+- **Empty slot:** The 12px icon alone, Ink Light at 45%.
+- **Lit slot:** A 20px Dot Grey pill, 8px radius, no border: icon, value in 11px Ink, x button. The value reads as it will on the task row, except priority, which reads `P1` to `P3`. Each typed tag has its own pill.
+- **New mark:** A pill whose tag or collection does not exist yet has a 10px `Plus` icon right before the value. Its tooltip and accessible name read "New tag" or "New collection". Nothing else announces it.
+- **The x:** Undoes that recognition, so the words go back into the title. On a new name it is how the user refuses: nothing is created. Focus stays in the text.
+- **Editing a title:** Only words typed during this edit are recognised. What the title already said stays plain text.
+- **When it shows:** Always in the Quick Add dialog. Elsewhere only while the field has focus and something is recognised.
+
+Kinds differ by icon only, because the palette forbids a colour per kind.
 
 ### Inputs / Fields
 
@@ -373,13 +407,14 @@ those same components rather than copying them.
 - **Page column:** Every page sits in one centered column, `--container-page` (720px), fluid below that. Boards scroll sideways inside it. No page sets its own max width. Planner menu > Full width (`v f`) sets `--container-page: 100%` on the shell, widening the column and the top bar row together.
 - **Board card width:** Daily, Inbox and Collections share 272px columns in every board presentation, including full-width pages. Columns shrink only when the containing pane is narrower; additional columns scroll inside the board instead of stretching cards.
 - **Column paging:** A board column shows 10 top-level cards, each with its subtasks. A small secondary Load more button below the last card adds 10 and disappears when nothing is held back. Header counts always show the column's full total. A card added or dragged into a column lands after the shown cards and stays visible. The limit resets on reload and when the collection, grouping or date range changes. List and calendar views show everything.
-- **Card subtasks:** A card starts closed: title, a two-line description, the progress bar, then a footer with the priority chip, then the list rows' date/time chip and `#tag` chips. A caret at the end of the progress row, the list rows' chevron with a 24px hit area (44px on touch), shows and hides the subtask rows. Open cards stay open through drags and sync until a reload.
+- **Card subtasks:** A card starts closed: title, a two-line description, the progress bar, then a footer with the priority chip, then the list rows' date/time chip, `#tag` chips and custom field chips. A caret at the end of the progress row, the list rows' chevron with a 24px hit area (44px on touch), shows and hides the subtask rows. Open cards stay open through drags and sync until a reload.
 - **Inbox focus:** Opening Inbox does not focus the new-task field. Clicking the field or the page background still starts typing.
 - **Date chips:** Visible task dates carry a small calendar icon so numeric dates cannot be mistaken for subtask progress. Time-only chips omit it.
 - **Card priority:** P1, P2 and P3 cards color their own checkbox's 1px border (softened to 75%, no fill) red, orange or blue and tint the card 8% with the same color, plus the `!N` chip. A completed card keeps the ink checkbox. P4 cards stay neutral. Nothing moves or resizes.
 - **Card surface:** 3px radius, card tint, 1px hairline in a slightly darker shade of the fill (of the priority color on prioritized cards). The card whose details are open gets a 7% ink tint and a soft ink hairline, mixed over the priority tint when it has one.
 - **Card dates:** Due and completion dates use the user's numeric or text date preference. They use the task list's meta chips, filled with the page's paper color on cards; a calendar marks due dates and a check marks completion dates.
 - **Top-level:** One top bar with Daily, Inbox, Habits, Collections. The bar background and border span the window; its row aligns to the page column: `BulletPlanner` wordmark left, tabs centered, version, search and the Planner icon right.
+- **Collections toggle:** A panel icon opens the collections sidebar. On desktop it is a 32px button at the window's far left, outside the row; the row aligns to the page column when there is room and starts 48px from the edge, after the button, when there is not. On phones it sits before the title in the page header, as a 16px glyph with a 44px hit area, and the title starts one 24px cell further right.
 - **Planner menu:** The Planner icon opens the only menu: app name and version, account name and email, Show (completed tasks, completed tasks last, notes), Theme swatches, Settings, Help, keyboard shortcuts (desktop), admin destinations (admins), the update notice when a new version is ready, and Logout. The icon shows the active tint on Settings, Help, Admin and Styleguide.
 - **Active state:** See Navigation Link.
 - **Style:** Account preference offers text only, icon left (default), or icon above. Settings > General and the bar's context menu change the same preference.

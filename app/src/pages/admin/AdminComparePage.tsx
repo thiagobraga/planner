@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
+import { CollectionsSidebarToggle } from '../../components/collections/CollectionsSidebarToggle';
 import { useI18n } from '../../i18n/I18nContext';
 import type { CompareColumn, CompareFeature, CompareStatus } from '../../types/adminCompare';
 
@@ -212,6 +213,7 @@ export function AdminComparePage() {
   return (
     <div className="admin-compare-page w-full max-w-full">
       <header className="page-header-copy sticky-page-header">
+        <CollectionsSidebarToggle placement="header" />
         <div className="page-header-copy-text">
           <h1 className="m-0 h-6 p-0 text-lg leading-6 font-semibold text-ink">
             {t('admin.compareTitle')}

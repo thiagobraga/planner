@@ -32,10 +32,18 @@
   pointer-events: none;
 }
 
+/* A wrapped placeholder would make the field shrink on the first key. */
+.natural-input-field:empty {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .habit-name-input::placeholder {
   color: var(--color-ink-lighter);
 }
 
+.natural-input-field:focus-visible,
 .task-add-input:focus-visible {
   outline: none;
 }
@@ -99,10 +107,6 @@ textarea:focus-visible {
 .inbox-page,
 .collection-detail-page {
   --page-header-toolbar-space: 144px;
-}
-/* Collections index page */
-.collections-index-page {
-  --page-header-toolbar-space: 48px;
 }
 .collections-index-row {
   border-radius: 6px;

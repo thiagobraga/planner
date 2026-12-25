@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import type { Task } from './task';
+import type { NaturalInputSubmission } from './naturalInput';
+import type { CreateTaskInput, Task } from './task';
 import type { WeekStart } from './utils';
 
 export interface AuthShellProps {
@@ -18,28 +19,13 @@ export interface ConfirmModalProps {
   onCancel: () => void;
 }
 
-export type TokenType = 'keyword' | 'operator' | 'string' | 'error' | 'text';
-
-export interface Token {
-  text: string;
-  type: TokenType;
-}
-
-export interface FilterBarProps {
-  value?: string;
-  onChange?: (value: string) => void;
-  onApply?: (value: string) => void;
-}
+export type QuickAddType = NonNullable<CreateTaskInput['type']>;
 
 export interface QuickAddProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (
-    title: string,
-    dueDate?: string,
-    recurrenceRule?: object | null,
-    type?: 'task' | 'note' | 'event',
-  ) => void;
+  /** The dialog closes once the task is saved, and gives the text back if the promise rejects. */
+  onSubmit: (submission: NaturalInputSubmission, type: QuickAddType) => Promise<unknown>;
 }
 
 export interface SearchResult {
@@ -93,12 +79,11 @@ export interface MonthlyViewProps {
 
 export interface PageHeaderProps {
   title: ReactNode;
-  subtitle?: string;
   /** A `<Toolbar>` element - PageHeader renders it as-is; Toolbar owns its own layout classes. */
   toolbar?: ReactNode;
   /** A `<PageToolbar>` kept on the title's own row, right-aligned; the title truncates first. */
   actions?: ReactNode;
-  /** Extra content in `.page-header-copy-text`, after the title/subtitle (e.g. CollectionsPage's inline sub-collection input). */
+  /** Extra content in `.page-header-copy-text`, after the title (e.g. CollectionsPage's inline sub-collection input). */
   afterTitle?: ReactNode;
   /** Extra classes on the `<h1>` (e.g. CollectionsPage's breadcrumb-trail layout). */
   titleClassName?: string;

@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom';
 import { afterEach } from 'vitest';
+import { createI18nInstance } from '../i18n/i18n';
 
 declare global {
   interface Window {
@@ -10,6 +11,10 @@ declare global {
     top?: number;
   }
 }
+
+// Registers the default react-i18next instance, so components rendered without
+// I18nProvider show English text instead of raw keys.
+createI18nInstance('en');
 
 // Under vmThreads every test file in a worker shares happy-dom's element
 // classes, so a scrollIntoView stub written on Element/HTMLElement.prototype

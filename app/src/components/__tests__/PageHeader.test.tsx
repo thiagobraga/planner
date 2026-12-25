@@ -28,16 +28,6 @@ describe('PageHeader', () => {
     expect(screen.getByText('Sub-project')).toBeInTheDocument();
   });
 
-  it('does not render the subtitle even when provided', () => {
-    render(<PageHeader title="Daily" subtitle="A phrase for today" />);
-    expect(screen.queryByText('A phrase for today')).not.toBeInTheDocument();
-  });
-
-  it('omits the subtitle paragraph', () => {
-    const { container } = render(<PageHeader title="Daily" subtitle="A phrase for today" />);
-    expect(container.querySelector('.page-header-subtitle')).not.toBeInTheDocument();
-  });
-
   it('keeps actions on the title row, after the title', () => {
     const { container } = render(<PageHeader title="Daily" actions={<div className="page-toolbar"><button>Today</button></div>} />);
     const row = container.querySelector('.page-header-row');

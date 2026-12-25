@@ -92,6 +92,7 @@ Boundaries:
 
 - Verify before claiming done: run the relevant tests, type checks, builds and integration checks. Report failures and anything unverified. Never claim a test passed without running it.
 - TDD for every behavior change: failing test, make it pass, refactor. Regression test for every bug fix.
+- Removing a feature is not a behavior to test: delete its code and its tests in the same commit, and add no test that it is gone. Test an absence only when a live condition causes it (closed modal, missing permission, old stored data). `npm run lint` fails when only tests use a module or export.
 - Tests live next to the code as `*.test.ts(x)`; integration tests (real PostgreSQL and Redis, no mocked DB) are `*.integration.test.ts`; Playwright specs are `app/e2e/*.spec.ts`.
 - In `app` tests, await async work inside `act()`, `waitFor` or `findBy*`; no "not wrapped in act(...)" warnings.
 - UI changes: build, open the affected route in a browser, exercise the changed control, check console errors, and capture desktop and 390px views after the last build (a build clears `app/dist`). Save to `./app/dist/screenshots/*.png` and show them as clickable markdown links.
@@ -114,7 +115,9 @@ Before a feature or non-trivial fix, write a plan: what changes from the user's 
 - **Where to work.** Trivial change (docs, comments, config, copy; nothing to run) on a clean tree: work in the main checkout, branch from `origin/main`, commit, push, open the PR, return to the previous branch. Anything else, or a dirty tree: a worktree in `.worktrees/<slug>` and a draft PR before developing. In a fresh clone with no dev stack (cloud or mobile session), a branch is enough.
 - **Dirty tree.** Never stash, reset or discard changes you did not make. To pull in a dirty main checkout, ask the user first.
 - Each worktree has its own `.env` (`COMPOSE_PROJECT_NAME`, `APP_SUBDOMAIN`, ports) and `node_modules`. To start one, run the block in [docs/worktrees.md](docs/worktrees.md): `planner check host` picks its host (`a.planner.local` to `h.planner.local`) and the block starts the stack. Never tear one down unless asked, its PR was just merged by you, or `planner check host` does it.
-- **After merging a PR** (only when the user asks you to): remove what that work left behind (its worktree, local branch, `planner-<slug>` containers and volumes) and complete its Planner card (status `Concluído`). Steps in [docs/worktrees.md](docs/worktrees.md) and [docs/planner-workflow.md](docs/planner-workflow.md).
+- **Finish the PR.** A task is not done while its PR is a draft. Once the work is verified, the evidence is attached (when the change has any) and CI is green, run `gh pr ready <n>` without asking. Wait for CI with `gh pr checks <n> --watch`. Keep it a draft only when a check failed or could not run, or the user asked, and say why.
+- **PR accepted.** "PR accepted" or "PR aceito" from the user means: merge that PR (`gh pr merge <n> --merge`), then do the cleanup below. Do not ask again. Never merge without those words or another explicit request to merge.
+- **After merging a PR:** remove what that work left behind (its worktree, local branch, `planner-<slug>` containers and volumes) and complete its Planner card (status `Concluído`). Steps in [docs/worktrees.md](docs/worktrees.md) and [docs/planner-workflow.md](docs/planner-workflow.md).
 - Every commit body ends with the trailer for the model that wrote it, on the last line:
   - Claude Code: `Co-Authored-By: Claude <model> <noreply@anthropic.com>`
   - Codex: `Co-Authored-By: Codex <model> <codex@openai.com>`

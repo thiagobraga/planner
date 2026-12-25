@@ -3,7 +3,7 @@ import { v4 as uuidv4 } from "uuid";
 import { AppError } from "../../utils/AppError.js";
 import type { DocumentNode, TaskDocumentDto } from "../../contracts/document.js";
 import type { TaskRow } from "../../types/task.js";
-import { attachLabels } from "../labelService.js";
+import { attachLabelsAndFields } from "../task/attach.js";
 import { runMutation } from "../mutationRunner.js";
 import { getAccessibleTask } from "../task/access.js";
 import { taskEvent } from "../task/events.js";
@@ -12,15 +12,9 @@ import { MAX_DEPTH, validateTaskScalarFields } from "../task/validation.js";
 import { documentToPlainText, referencedTaskIds, seedDocument } from "./plainText.js";
 import { documentDto, findDocumentRow, insertFirstRevision, seededDto, updateFromRevision } from "./store.js";
 import { validateDocument } from "./validate.js";
+import type { DocumentBlockOperation } from "../../types/document.js";
 
 const BLOCK_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
-
-export type DocumentBlockOperation =
-  | { kind: "replace_document"; content: DocumentNode }
-  | { kind: "append_block"; block: DocumentNode }
-  | { kind: "replace_block"; blockId: string; block: DocumentNode }
-  | { kind: "remove_block"; blockId: string }
-  | { kind: "embed_subtask"; title: string; blockId: string; parentTaskId?: string | null };
 
 export interface EditDocumentBlocksInput {
   baseRevision: number;
@@ -200,7 +194,7 @@ export async function editTaskDocumentBlocks(
          RETURNING *`,
         [createdTaskId, userId, owner.collection_id, owner.section_id, parentId, operation.title.trim(), depth],
       );
-      const [formattedChild] = await attachLabels([formatTask(inserted.rows[0])], tx.client);
+      const [formattedChild] = await attachLabelsAndFields([formatTask(inserted.rows[0])], tx.client);
       await tx.recordActivity({
         userId,
         collectionId: formattedChild.collectionId,
@@ -234,7 +228,7 @@ export async function editTaskDocumentBlocks(
       "UPDATE tasks SET description = $2, updated_at = NOW() WHERE id = $1 RETURNING *",
       [owner.id, derived === "" ? null : derived],
     );
-    const [formattedOwner] = await attachLabels([formatTask(updatedOwner.rows[0])], tx.client);
+    const [formattedOwner] = await attachLabelsAndFields([formatTask(updatedOwner.rows[0])], tx.client);
     const document = documentDto(savedRow);
 
     await tx.recordActivity({

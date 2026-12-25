@@ -224,8 +224,8 @@ claude mcp add --transport http planner https://planner.local/api/v1/mcp \
   --header "Authorization: Bearer plnr_xxxxxxxx"
 ```
 
-- Read tools (today, upcoming, inbox, collections, sections, statuses, labels, search, filters, habits and habit history) are always on.
-- A Read & write token manages tasks (including reorder, postpone and bulk updates), collections, sections, statuses, labels, habits and habit groups.
+- Read tools (today, upcoming, inbox, collections, sections, statuses, labels, custom fields, search, filters, habits and habit history) are always on.
+- A Read & write token manages tasks (including reorder, postpone and bulk updates), collections, sections, statuses, labels, custom fields, habits and habit groups.
 - Full list and ready-to-paste setups: **Settings > Integrations** and `api/src/mcp/tools/`.
 - Dates like "next friday 3pm" are resolved in your timezone.
 
@@ -235,7 +235,7 @@ Use `list_collections` before `create_collection`. The tool requires write scope
 
 - Each token or OAuth app gets 600 calls a minute; a `429 RATE_LIMITED` answer carries `Retry-After`. Request bodies are capped at 2 MB.
 - Long listings stop at 100 tasks and name the `offset` for the next page.
-- Deleting a collection, section, label, status, habit or habit group takes a `confirm` argument equal to its name. The refusal says what would be affected.
+- Deleting a collection, section, label, custom field, status, habit or habit group takes a `confirm` argument equal to its name. The refusal says what would be affected.
 - Not available over MCP on purpose: tokens, OAuth grants, passwords, admin, collaborators and invitations, preferences and saved colors. Reminders and saved filters are not exposed yet, and an archived collection or habit can only be restored in the app.
 
 ### Find and move tasks by status
@@ -243,6 +243,10 @@ Use `list_collections` before `create_collection`. The tool requires write scope
 `get_collection` and `search` show the status next to each task. To list just the Ideas tasks, call `filter_tasks` with `#bulletplanner.org & status:Ideas`. Collection names can include dots and hyphens. Copy the `status:` field into a filter to match the full status name, ignoring case. Use quotes for names with spaces or operators, for example `status:"A fazer"`.
 
 Copy a task's `id:` value, then call `update_task` with only `id` and `status`, for example `{"id":"<task-id>","status":"Backlog"}`. Use the status name as stored, including any leading `#` or `@`, or use its ID. This requires a read & write token. If the status is unknown, the error lists the valid names and IDs for the task's collection.
+
+### Custom fields
+
+`create_task` and `update_task` take `fields`, a map of field name to value: `{"id":"<task-id>","fields":{"PR":"649","Branch":"feat/x"}}`. A value may also be `{"value":"Login screen","url":"https://..."}`, and `null` clears it on update. Fields you do not name stay as they are. `list_custom_fields` shows what exists; `create_custom_field` adds one with an optional `link_template` such as `https://github.com/org/repo/pull/{value}`. Omit `collection` for a personal field.
 
 ### Agent workflow
 

@@ -1,4 +1,5 @@
 import type { PageHeaderProps } from '../types/widgets';
+import { CollectionsSidebarToggle } from './collections/CollectionsSidebarToggle';
 
 // De-dups the header markup every page (Daily/Monthly/Habits/Inbox/Collections)
 // repeated verbatim. Wraps the current, already-settled CSS classes as-is -
@@ -7,6 +8,7 @@ export function PageHeader({ title, toolbar, actions, afterTitle, titleClassName
   if (actions) {
     return (
       <header className={`page-header-copy sticky-page-header ${className}`}>
+        <CollectionsSidebarToggle placement="header" />
         <div className="page-header-row">
           <h1
             aria-label={titleAriaLabel}
@@ -23,6 +25,7 @@ export function PageHeader({ title, toolbar, actions, afterTitle, titleClassName
 
   return (
     <header className={`page-header-copy sticky-page-header ${className}`}>
+      <CollectionsSidebarToggle placement="header" />
       <div className="page-header-copy-text">
         <h1
           aria-label={titleAriaLabel}

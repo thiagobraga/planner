@@ -4,7 +4,8 @@ import pool from "../db/pool.js";
 import { AppError } from "../utils/AppError.js";
 import { buildEvent, publishEvent } from "./syncService.js";
 import { runMutation } from "./mutationRunner.js";
-import { validatePreferences, type UpdatePreferencesInput } from "./preferencesValidation.js";
+import { validatePreferences } from "./preferencesValidation.js";
+import type { UpdatePreferencesInput } from "../types/preferences.js";
 
 interface PreferencesRow {
   user_id: string;

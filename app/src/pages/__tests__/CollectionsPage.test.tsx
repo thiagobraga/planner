@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { typeText } from '../../test/editableText';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
@@ -8,7 +8,6 @@ import {
   fetchCollectionView,
   fetchCollections,
   fetchPreferences,
-  apiCreateTask,
   apiToggleTask,
   apiUpdateTask,
   apiDeleteTask,
@@ -20,6 +19,7 @@ import {
   fetchSavedColors,
   apiAddSavedColor,
 } from '../../api/client';
+import { apiCreateTask } from '../../api/tasks';
 
 const mockFetchCollectionView = vi.mocked(fetchCollectionView);
 const mockFetchCollections = vi.mocked(fetchCollections);
@@ -60,12 +60,16 @@ const taskListMock = vi.hoisted(() =>
   ),
 );
 
+vi.mock('../../api/tasks', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../api/tasks')>()),
+  apiCreateTask: vi.fn(),
+}));
+
 vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
   fetchCollectionView: vi.fn(),
   fetchCollections: vi.fn(),
   fetchPreferences: vi.fn(),
-  apiCreateTask: vi.fn(),
   apiToggleTask: vi.fn(),
   apiUpdateTask: vi.fn(),
   apiDeleteTask: vi.fn(),
@@ -176,15 +180,6 @@ describe('CollectionsPage', () => {
     const title = await screen.findByText('Test Collection');
     const row = title.closest('.page-header-row');
     expect(row).toContainElement(screen.getByRole('button', { name: 'View' }));
-    expect(screen.queryByRole('button', { name: 'Window' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'More options' })).not.toBeInTheDocument();
-  });
-
-  it('does not render Inbox header', async () => {
-    renderPage();
-
-    await screen.findByText('Test Collection');
-    expect(screen.queryByText('Inbox')).not.toBeInTheDocument();
   });
 
   it('renders add task input', async () => {
@@ -196,7 +191,7 @@ describe('CollectionsPage', () => {
   });
 
   it('creates the typed task in the collection when the field loses focus', async () => {
-    mockApiCreateTask.mockResolvedValue({ id: 'created-1', title: 'Draft spec' } as Awaited<ReturnType<typeof apiCreateTask>>);
+    mockApiCreateTask.mockResolvedValue({ id: 'created-1', title: 'Draft spec', collectionId: 'test-collection-id' } as Awaited<ReturnType<typeof apiCreateTask>>);
     renderPage();
 
     await screen.findByText('Test Collection');
@@ -204,11 +199,10 @@ describe('CollectionsPage', () => {
     typeText(input, 'Draft spec');
     fireEvent.blur(input);
 
-    expect(mockApiCreateTask).toHaveBeenCalledWith(expect.objectContaining({ title: 'Draft spec', collectionId: 'test-collection-id' }));
+    await waitFor(() =>
+      expect(mockApiCreateTask).toHaveBeenCalledWith(expect.objectContaining({ title: 'Draft spec', collectionId: 'test-collection-id' })),
+    );
     expect(input).toBeEmptyDOMElement();
-    await act(async () => {
-      await mockApiCreateTask.mock.results[0].value;
-    });
   });
 
   it('renders add-task fields as contenteditable text, not form inputs', async () => {

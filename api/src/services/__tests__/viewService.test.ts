@@ -74,8 +74,6 @@ describe("getInboxView", () => {
     // listSections: verifyCollectionAccess + sections select
     .mockResolvedValueOnce({ rows: [{ id: "p-1" }] })
     .mockResolvedValueOnce({ rows: [] })
-    // attachLabels
-    .mockResolvedValueOnce({ rows: [] })
     // board metadata
     .mockResolvedValueOnce({
       rows: [{
@@ -89,7 +87,11 @@ describe("getInboxView", () => {
         { task_id: "done", scope_type: "status", position: 2000 },
         { task_id: "open", scope_type: "priority", position: 500 },
       ],
-    });
+    })
+    // attachLabels
+    .mockResolvedValueOnce({ rows: [] })
+    // attachFields
+    .mockResolvedValueOnce({ rows: [] });
 
     const view = await getInboxView(userId);
     expect(view.collectionId).toBeNull();
@@ -132,12 +134,15 @@ describe("getInboxView", () => {
       .mockResolvedValueOnce({ rows: [taskRow({ id: "inbox-labeled" })] })
       .mockResolvedValueOnce({ rows: [{ id: "p-1" }] })
       .mockResolvedValueOnce({ rows: [] })
+      // board metadata
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({
         rows: [
           { task_id: "inbox-labeled", id: "l-1", user_id: userId, name: "bug", color: "#c98079", created_at: "2024-06-01T00:00:00Z", updated_at: "2024-06-01T00:00:00Z" },
         ],
       })
-      .mockResolvedValueOnce({ rows: [] })
+      // attachFields
       .mockResolvedValueOnce({ rows: [] });
 
     const view = await getInboxView(userId);
@@ -145,7 +150,7 @@ describe("getInboxView", () => {
     expect(view.tasks[0]?.labels).toEqual([
       { id: "l-1", userId, name: "bug", color: "#c98079", createdAt: "2024-06-01T00:00:00Z", updatedAt: "2024-06-01T00:00:00Z" },
     ]);
-    expect(mockQuery.mock.calls[5][0]).toMatch(/JOIN labels l ON l\.id = tl\.label_id/);
+    expect(mockQuery.mock.calls[7][0]).toMatch(/JOIN labels l ON l\.id = tl\.label_id/);
   });
 });
 
@@ -165,11 +170,13 @@ describe("getCollectionView", () => {
       // listSections: verifyCollectionAccess + sections select
       .mockResolvedValueOnce({ rows: [{ id: "c-1" }] })
       .mockResolvedValueOnce({ rows: [] })
-      // attachLabels
-      .mockResolvedValueOnce({ rows: [] })
       // board metadata
       .mockResolvedValueOnce({ rows: [] })
-      .mockResolvedValueOnce({ rows: [] });
+      .mockResolvedValueOnce({ rows: [] })
+      // attachLabels
+      .mockResolvedValueOnce({ rows: [] })
+    // attachFields
+    .mockResolvedValueOnce({ rows: [] });
 
     const view = await getCollectionView(userId, "c-1");
 
@@ -203,13 +210,16 @@ describe("getCollectionView", () => {
       // listSections
       .mockResolvedValueOnce({ rows: [{ id: "c-1" }] })
       .mockResolvedValueOnce({ rows: [] })
+      // board metadata
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] })
       // attachLabels join
       .mockResolvedValueOnce({
         rows: [
           { task_id: "t-labeled", id: "l-1", user_id: userId, name: "bug", color: "#c98079", created_at: "2024-06-01T00:00:00Z", updated_at: "2024-06-01T00:00:00Z" },
         ],
       })
-      .mockResolvedValueOnce({ rows: [] })
+      // attachFields
       .mockResolvedValueOnce({ rows: [] });
 
     const view = await getCollectionView(userId, "c-1");
@@ -221,7 +231,7 @@ describe("getCollectionView", () => {
     ]);
     expect(bare?.labels).toEqual([]);
 
-    const labelsSql = mockQuery.mock.calls[5][0] as string;
+    const labelsSql = mockQuery.mock.calls[7][0] as string;
     expect(labelsSql).toMatch(/JOIN labels l ON l\.id = tl\.label_id/);
   });
 });

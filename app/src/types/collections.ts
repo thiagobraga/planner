@@ -1,5 +1,5 @@
-import type { Dispatch, KeyboardEvent, RefObject, SetStateAction } from 'react';
-import type { ApiCollection } from './api';
+import type { KeyboardEventHandler, RefObject } from 'react';
+import type { NaturalInputSubmission } from './naturalInput';
 import type { StoreSection, Task, TaskListCallbacks, TaskListProps } from './task';
 
 export interface FlatCollection {
@@ -8,25 +8,6 @@ export interface FlatCollection {
   color: string;
   parentId: string | null;
   depth: number;
-}
-
-export interface CollectionTreeRowProps {
-  item: FlatCollection;
-  depth: number;
-  isActive: boolean;
-  isEditing: boolean;
-  hasChildren: boolean;
-  isExpanded: boolean;
-  draft: string;
-  onNavigate: () => void;
-  onStartRename: () => void;
-  onDraftChange: (v: string) => void;
-  onCommitRename: () => void;
-  onCancelRename: () => void;
-  onToggleCollapsed: () => void;
-  onAddSub: () => void;
-  onDelete: () => void;
-  onColorCommit: (color: string) => void;
 }
 
 export type CollectionSplitDirection = 'vertical' | 'horizontal';
@@ -55,14 +36,6 @@ export interface CollectionTreeNode {
   children: CollectionTreeNode[];
 }
 
-export interface CollectionState {
-  collections: ApiCollection[];
-  setCollections: (collections: ApiCollection[]) => void;
-  addCollection: (collection: ApiCollection) => void;
-  updateCollection: (id: string, updates: Partial<ApiCollection>) => void;
-  removeCollection: (id: string) => void;
-}
-
 export interface CollectionRowColorPickerTarget {
   id: string;
   position: { x: number; y: number };
@@ -88,6 +61,7 @@ export interface CollectionRowProps {
   onSaveNewSub: (parentId: string) => void;
   onCancelNewSub: () => void;
   onColorCommit: (node: CollectionTreeNode, color: string) => void;
+  onPick: () => void;
   onSplit?: (node: CollectionTreeNode, direction: CollectionSplitDirection) => void;
   collapsedIds: ReadonlySet<string>;
   onToggleCollapsed: (id: string) => void;
@@ -157,15 +131,9 @@ export interface CollectionTaskListProps {
   taskListProps: TaskListCallbacks & Pick<TaskListProps, 'activeDragId' | 'editingId' | 'completedLast'>;
   onTaskToggle: (taskId: string) => void;
   topLevelGroup: SectionGroup;
-  input: {
-    input: string;
-    setInput: (value: string) => void;
-    sectionTaskInput: Record<string, string>;
-    setSectionTaskInput: Dispatch<SetStateAction<Record<string, string>>>;
-    handleAddAtEnd: (text: string) => void;
-    handleAddSectionTask: (sectionId: string, text: string) => void;
-    handleAddNoteKeyDown: (event: KeyboardEvent<HTMLDivElement>) => boolean;
-  };
+  onAdd: (submission: NaturalInputSubmission, sectionId?: string) => Promise<void>;
+  /** Keys of the field at the end of the list. */
+  onAddKeyDown: KeyboardEventHandler<HTMLDivElement>;
   sections: {
     sectionGroups: SectionGroup[];
     editingSectionId: string | null;

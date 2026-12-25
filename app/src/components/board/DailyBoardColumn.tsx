@@ -1,10 +1,11 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import { ArrowUpDown } from 'lucide-react';
 import { useDroppable } from '@dnd-kit/core';
 import type { DailyBoardColumnProps } from '../../types/dailyBoard';
 import type { DayDropData, NoDateDropData } from '../../types/drag';
 import { TaskList } from '../TaskList';
 import { BoardCard } from './BoardCard';
+import { BoardCardComposer } from './BoardCardComposer';
 import { LoadMoreButton } from './LoadMoreButton';
 import { Button } from '../ui/Button';
 import { TaskAddInput } from '../TaskAddInput';
@@ -38,37 +39,6 @@ function columnTaskTree(roots: DailyBoardColumnProps['tasks'], allTasks: DailyBo
 
 export function DailyBoardColumn({ column, title, isToday, tasks, allTasks, onToggle, onCreate, onOrganize, total, onLoadMore, presentation = 'kanban', taskListProps }: DailyBoardColumnProps) {
   const { t } = useI18n();
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const addButtonRef = useRef<HTMLButtonElement>(null);
-  const savingRef = useRef(false);
-
-  const closeEditor = () => {
-    setEditing(false);
-    setDraft('');
-    setFailed(false);
-    requestAnimationFrame(() => addButtonRef.current?.focus());
-  };
-
-  const saveTask = async (event: React.FormEvent) => {
-    event.preventDefault();
-    const trimmed = draft.trim();
-    if (!trimmed || savingRef.current) return;
-    savingRef.current = true;
-    setSaving(true);
-    setFailed(false);
-    try {
-      await onCreate(trimmed, column.iso ?? undefined);
-      closeEditor();
-    } catch {
-      setFailed(true);
-    } finally {
-      savingRef.current = false;
-      setSaving(false);
-    }
-  };
   // Migrate clears a task's due date on drop, same as the old No-date column;
   // a day column sets the due date to that day.
   const dropData: DayDropData | NoDateDropData | undefined =
@@ -140,43 +110,9 @@ export function DailyBoardColumn({ column, title, isToday, tasks, allTasks, onTo
           ))
         )}
         {(total ?? 0) > visibleTasks.length && <LoadMoreButton list={presentation === 'kanban-list'} onClick={() => onLoadMore?.(column.id)} />}
-        {presentation === 'kanban-list' && (
-          <TaskAddInput onCreate={(title) => onCreate(title, column.iso ?? undefined)} />
-        )}
-        {presentation === 'kanban' && editing && (
-          <form className="board-card daily-board-editor" onSubmit={saveTask}>
-            <input
-              autoFocus
-              aria-label={t('quickAdd.taskTitle')}
-              placeholder={t('common.addTask')}
-              autoComplete="off"
-              value={draft}
-              disabled={saving}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape' && !saving) {
-                  event.preventDefault();
-                  closeEditor();
-                }
-              }}
-            />
-            {failed && <p role="alert">{t('board.addTaskFailed')}</p>}
-            <div className="daily-board-editor-actions">
-              <button className="daily-board-editor-save" type="submit" disabled={saving || !draft.trim()}>{t('common.save')}</button>
-              <button className="daily-board-editor-cancel" type="button" disabled={saving} onClick={closeEditor}>{t('common.cancel')}</button>
-            </div>
-          </form>
-        )}
-        {presentation === 'kanban' && <button
-          ref={addButtonRef}
-          type="button"
-          className="daily-board-add-task"
-          hidden={editing}
-          onClick={() => setEditing(true)}
-        >
-          <span aria-hidden="true" className="daily-board-add-icon">+</span>
-          <span>{t('common.addTask')}</span>
-        </button>}
+        {presentation === 'kanban-list'
+          ? <TaskAddInput onCreate={(submission) => onCreate(submission, column.iso ?? undefined)} />
+          : <BoardCardComposer onCreate={(submission) => onCreate(submission, column.iso ?? undefined)} />}
       </div>
     </section>
   );

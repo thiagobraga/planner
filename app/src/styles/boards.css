@@ -216,17 +216,15 @@
 }
 
 .daily-board-add-task:focus-visible,
-.daily-board-editor input:focus-visible,
+.daily-board-field:focus-within,
 .daily-board-editor button:focus-visible {
   outline: 1px solid var(--color-accent);
   outline-offset: 2px;
 }
 
-.daily-board-editor input {
-  width: 100%;
+.daily-board-field {
   min-width: 0;
-  height: 32px;
-  padding: 0 8px;
+  padding: 3px 8px;
   border: 1px solid color-mix(in srgb, var(--color-ink-lighter) 68%, transparent);
   border-radius: 4px;
   background: transparent;
@@ -268,47 +266,6 @@
 
 .daily-board-editor [role='alert'] {
   color: var(--color-danger-text);
-}
-
-.status-task-groups {
-  display: grid;
-  gap: 24px;
-}
-
-.status-task-group-header {
-  display: grid;
-  height: 24px;
-  grid-template-columns: 8px minmax(0, 1fr) 24px;
-  gap: 8px;
-  align-items: center;
-  color: var(--color-ink-light);
-}
-
-.status-task-group-header h2:last-child {
-  grid-column: 2 / -1;
-}
-
-.status-task-group-header > span:first-child {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-}
-
-.status-task-group-header h2 {
-  overflow: hidden;
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 24px;
-  letter-spacing: 0.12em;
-  text-overflow: ellipsis;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.status-task-group-header > span:last-child {
-  font-size: 10px;
-  line-height: 24px;
-  text-align: center;
 }
 
 .board-add-column {

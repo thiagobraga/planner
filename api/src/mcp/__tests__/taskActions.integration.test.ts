@@ -48,6 +48,12 @@ describe("MCP task actions", () => {
     expect((await task(a!)).duration_minutes).toBeNull();
   });
 
+  it("creates a task with a duration", async () => {
+    const { agent } = await agentInWork();
+    const id = h.idIn(await h.ok(agent, "create_task", { title: "Call", collection: "Work", duration_minutes: 30 }));
+    expect((await task(id)).duration_minutes).toBe(30);
+  });
+
   it("changes many tasks in one call and reports each failure without stopping", async () => {
     const { agent, ids: [a, b] } = await agentInWork(["A", "B"]);
     await h.ok(agent, "create_collection", { name: "Done things" });
@@ -99,7 +105,7 @@ describe("MCP task actions", () => {
     }
     for (const [tool, args] of [["get_collection", { collection: "Work" }], ["get_today", {}], ["filter_tasks", { query: "#Work" }]] as const) {
       const first = await h.ok(agent, tool, args);
-      expect(first, tool).toContain("offset: 100");
+      expect(first, tool).toContain("...and 5 more. Call again with offset: 100.");
       const second = await h.ok(agent, tool, { ...args, offset: 100 });
       expect(second.match(/Item \d{3}/g), tool).toHaveLength(5);
       expect(second, tool).not.toContain("offset: ");

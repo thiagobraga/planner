@@ -58,6 +58,8 @@ const queryKeys = [
   ['inbox'],
   ['today'],
   ['upcoming'],
+  ['daily', '2026-12-01', '2026-12-07'],
+  ['custom-fields', 'collection-1'],
   ['preferences'],
   ['document', 'task-abc'],
   ['document', 'other-task'],
@@ -127,6 +129,18 @@ describe('AppShell: sync event invalidation', () => {
       expectInvalidated([
         ['collection', 'collection-1'], ['collection', 'collection-2'],
         ['inbox'], ['today'], ['upcoming'],
+      ]);
+    },
+  );
+
+  it.each(['created', 'updated', 'deleted'] as const)(
+    'refreshes the field list and every view with chips when a custom field is %s',
+    async (eventType) => {
+      renderShell();
+      await emit({ entityType: 'custom_field', eventType });
+      expectInvalidated([
+        ['collection', 'collection-1'], ['collection', 'collection-2'],
+        ['inbox'], ['today'], ['upcoming'], ['daily', '2026-12-01', '2026-12-07'], ['custom-fields', 'collection-1'],
       ]);
     },
   );

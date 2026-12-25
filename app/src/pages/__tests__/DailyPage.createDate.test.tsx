@@ -4,20 +4,26 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DailyRoute } from '../DailyRoutes';
 import { dailyView } from '../../test/dailyFixtures';
-import { fetchDaily, fetchPreferences, fetchCollections, apiCreateTask } from '../../api/client';
+import { fetchDaily, fetchPreferences, fetchCollections } from '../../api/client';
+import { apiCreateTask } from '../../api/tasks';
 import type { ApiTask, Preferences, ApiCollection } from '../../types/api';
+import type { TaskItemProps } from '../../types/task';
 
 const mockFetchDaily = vi.mocked(fetchDaily);
 const mockFetchPreferences = vi.mocked(fetchPreferences);
 const mockFetchCollections = vi.mocked(fetchCollections);
 const mockCreateTask = vi.mocked(apiCreateTask);
 
+vi.mock('../../api/tasks', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../api/tasks')>()),
+  apiCreateTask: vi.fn(),
+}));
+
 vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
   fetchDaily: vi.fn(),
   fetchPreferences: vi.fn(),
   fetchCollections: vi.fn(),
-  apiCreateTask: vi.fn(),
   apiToggleTask: vi.fn(),
   apiUpdateTask: vi.fn(),
   apiDeleteTask: vi.fn(),
@@ -35,9 +41,6 @@ vi.mock('../../hooks/useSync', () => ({
   useSync: vi.fn(),
 }));
 
-vi.mock('../../utils/phrases', () => ({
-  getPhrase: () => 'Make today count',
-}));
 
 /**
  * Unlike the display-only mock in `DailyPage.test.tsx`, this one exposes the
@@ -47,11 +50,11 @@ vi.mock('../../components/TaskList', () => ({
   TaskList: ({
     tasks,
     onAddBelow,
-    onEditCommit,
+    onCreateRow,
   }: {
     tasks: { id: string; title: string }[];
     onAddBelow?: (id: string) => void;
-    onEditCommit?: (id: string, title: string) => void;
+    onCreateRow?: TaskItemProps['onCreateRow'];
   }) => (
     <div data-testid="task-list">
       {tasks.map((t) => (
@@ -62,7 +65,7 @@ vi.mock('../../components/TaskList', () => ({
           </button>
           <button
             data-testid={`commit-${t.id}`}
-            onClick={() => onEditCommit?.(t.id, 'Written under this day')}
+            onClick={() => void onCreateRow?.(t.id, { title: 'Written under this day', labelIds: [], newTagNames: [] })}
           >
             commit
           </button>

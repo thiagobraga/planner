@@ -1,55 +1,45 @@
-import {
-  useCallback,
-  useState,
-  type Dispatch,
-  type KeyboardEvent,
-  type RefObject,
-  type SetStateAction,
-} from 'react';
+import { useCallback, type Dispatch, type KeyboardEvent, type RefObject, type SetStateAction } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { apiCreateTask } from '../api/client';
-import type { Preferences } from '../types/api';
+import { createTaskFromDraft } from '../api/naturalInputCreate';
+import type { ApiCollection } from '../types/api';
 import type { DaySection } from '../types/daily';
-import type { Task } from '../types/task';
-import { extractNaturalDate } from '../utils/date';
+import type { NaturalInputSubmission } from '../types/naturalInput';
+import type { Task, TaskPlaceDefaults } from '../types/task';
 import { nextOrderValue } from '../utils/order';
-import { apiToTask } from '../utils/dailySections';
-import { blurOnEscape } from '../utils/editableText';
-import {
-  appendFutureRow,
-  appendTodayNoteRow,
-  appendTodayRow,
-  insertAdjacentDailyRow,
-  nextDailyTempId,
-  replaceTempRowWithCreated,
-} from '../utils/dailyTaskMutations';
+import { apiToTask, withCollectionName } from '../utils/dailySections';
+import { blurOnEscape, getText } from '../utils/editableText';
+import { insertAdjacentDailyRow, nextDailyTempId, patchDailyTask } from '../utils/dailyTaskMutations';
+import { settleRow } from '../utils/taskRows';
+import { getParentCandidate } from '../utils/taskTree';
 
 export function useDailyTaskCreate(opts: {
-  locale: 'en' | 'pt-BR';
   todayKey: string;
-  dateFormat: string;
   sectionsRef: RefObject<DaySection[]>;
-  prefsRef: RefObject<Preferences | undefined>;
   updateSections: (updater: (prev: DaySection[]) => DaySection[]) => void;
   setAllTasks: (updater: (prev: Task[]) => Task[]) => void;
   setEditingId: Dispatch<SetStateAction<string | undefined>>;
   setSelectedId: Dispatch<SetStateAction<string | undefined>>;
 }) {
-  const {
-    locale,
-    todayKey,
-    dateFormat,
-    sectionsRef,
-    prefsRef,
-    updateSections,
-    setAllTasks,
-    setEditingId,
-    setSelectedId,
-  } = opts;
+  const { todayKey, sectionsRef, updateSections, setAllTasks, setEditingId, setSelectedId } = opts;
   const qc = useQueryClient();
 
-  const [input, setInput] = useState('');
-  const [futureInputs, setFutureInputs] = useState<Record<string, string>>({});
+  const createTask = useCallback(
+    async (submission: NaturalInputSubmission, place: TaskPlaceDefaults) => {
+      const created = apiToTask(await createTaskFromDraft(submission, { priority: 4, type: 'task', ...place }));
+      return withCollectionName(created, qc.getQueryData<ApiCollection[]>(['collections']));
+    },
+    [qc],
+  );
+
+  const appendRow = useCallback(
+    (dueDate: string, row: Pick<Task, 'title' | 'type'>) => {
+      const id = nextDailyTempId();
+      const orderValue = nextOrderValue(sectionsRef.current.find(({ key }) => key === dueDate)?.tasks ?? []);
+      setAllTasks((prev) => [...prev, { id, dueDate, orderValue, priority: 4, isCompleted: false, ...row }]);
+      return { id, orderValue };
+    },
+    [sectionsRef, setAllTasks],
+  );
 
   const handleAddBelow = useCallback(
     (afterId: string) => {
@@ -71,41 +61,54 @@ export function useDailyTaskCreate(opts: {
     [setEditingId, setSelectedId, updateSections],
   );
 
-  const handleAddToday = useCallback(
-    (text: string) => {
-      const trimmed = text.trim();
-      if (!trimmed) return;
-      const tid = nextDailyTempId();
-      setInput('');
-
-      const todaySection = sectionsRef.current.find((s) => s.key === todayKey);
-      const newOrderValue = nextOrderValue(todaySection ? todaySection.tasks : []);
-
-      updateSections((prev) => appendTodayRow(prev, todayKey, tid, trimmed, newOrderValue));
-      const extracted = extractNaturalDate(trimmed, todayKey, locale);
-
-      apiCreateTask({
-        title: extracted.title,
-        priority: 4,
-        dueDate: extracted.dueDate,
-        type: 'task',
-        recurrenceRule: extracted.recurrenceRule,
-        orderValue: newOrderValue,
-      })
-        .then((created) => {
-          const createdTask = apiToTask(created);
-          updateSections((prev) => replaceTempRowWithCreated(prev, tid, createdTask));
-        })
-        .catch(() => {
-          // keep local version - it's in localStorage
-        });
+  const saveRow = useCallback(
+    async (rowId: string, submission: NaturalInputSubmission, place: TaskPlaceDefaults) => {
+      try {
+        const created = await createTask(submission, place);
+        setAllTasks((prev) => settleRow(prev, rowId, created));
+      } catch (error) {
+        setAllTasks((prev) => settleRow(prev, rowId));
+        throw error;
+      }
     },
-    [locale, sectionsRef, todayKey, updateSections],
+    [createTask, setAllTasks],
+  );
+
+  /** Adds a task at the end of a day. */
+  const handleAdd = useCallback(
+    (dueDate: string, submission: NaturalInputSubmission) => {
+      const row = appendRow(dueDate, { title: submission.title, type: 'task' });
+      return saveRow(row.id, submission, { dueDate, orderValue: row.orderValue });
+    },
+    [appendRow, saveRow],
+  );
+
+  /** Saves the task typed into a row that was opened empty. The row belongs to the day it was opened under, not to today. */
+  const handleCreateRow = useCallback(
+    async (rowId: string, submission: NaturalInputSubmission) => {
+      setEditingId(undefined);
+      const day = sectionsRef.current.find(({ tasks }) => tasks.some(({ id }) => id === rowId));
+      if (!day) return;
+      const index = day.tasks.findIndex(({ id }) => id === rowId);
+      const row = day.tasks[index];
+      const depth = row.indent ?? 0;
+      const parentTaskId = getParentCandidate(day.tasks, index, depth) ?? undefined;
+      updateSections((prev) => patchDailyTask(prev, rowId, { title: submission.title }));
+      await saveRow(rowId, submission, {
+        dueDate: day.key,
+        collectionId: day.tasks.find(({ id }) => id === parentTaskId)?.collectionId,
+        parentTaskId,
+        depth,
+        type: row.type,
+        orderValue: row.orderValue,
+      });
+    },
+    [saveRow, sectionsRef, setEditingId, updateSections],
   );
 
   const handleBoardCreate = useCallback(
-    async (title: string, dueDate?: string) => {
-      const created = apiToTask(await apiCreateTask({ title, dueDate, priority: 4, type: 'task' }));
+    async (submission: NaturalInputSubmission, dueDate?: string) => {
+      const created = await createTask(submission, { dueDate });
       // An older board response must not replace the card we just saved.
       await qc.cancelQueries({ queryKey: ['daily'] });
       setAllTasks((tasks) => [...tasks.filter((task) => task.id !== created.id), created]);
@@ -113,79 +116,19 @@ export function useDailyTaskCreate(opts: {
       qc.invalidateQueries({ queryKey: ['collection'] });
       return created;
     },
-    [qc, setAllTasks],
+    [createTask, qc, setAllTasks],
   );
 
-  const handleAddFuture = useCallback(
-    (dateKey: string, text: string) => {
-      const trimmed = text.trim();
-      if (!trimmed) return;
-      const tid = nextDailyTempId();
-      setFutureInputs((prev) => ({ ...prev, [dateKey]: '' }));
-
-      const section = sectionsRef.current.find((s) => s.key === dateKey);
-      const newOrderValue = nextOrderValue(section ? section.tasks : []);
-
-      const row: Task = {
-        id: tid,
-        title: trimmed,
-        priority: 4,
-        isCompleted: false,
-        orderValue: newOrderValue,
-        type: 'task',
-      };
-      updateSections((prev) => appendFutureRow(prev, dateKey, row, locale, dateFormat));
-
-      apiCreateTask({
-        title: trimmed,
-        priority: 4,
-        dueDate: dateKey,
-        type: 'task',
-        orderValue: newOrderValue,
-      })
-        .then((created) => {
-          const createdTask = apiToTask(created);
-          updateSections((prev) =>
-            prev.map((s) => ({
-              ...s,
-              tasks: s.tasks.map((t) => (t.id === tid ? createdTask : t)),
-            })),
-          );
-        })
-        .catch(() => {
-          // keep local version - it's in localStorage
-        });
-    },
-    [dateFormat, locale, sectionsRef, updateSections],
-  );
-
+  /** A leading '-' opens a note instead of a task. */
   const handleAddTodayKeyDown = useCallback(
     (e: KeyboardEvent<HTMLDivElement>) => {
       blurOnEscape(e);
-      if (e.key !== '-' || input !== '') {
-        return;
-      }
-
+      if (e.key !== '-' || getText(e.currentTarget) !== '') return;
       e.preventDefault();
-      const tid = nextDailyTempId();
-      updateSections((prev) =>
-        appendTodayNoteRow(prev, todayKey, tid, locale, prefsRef.current?.dateFormat),
-      );
-      setEditingId(tid);
+      setEditingId(appendRow(todayKey, { title: '', type: 'note' }).id);
     },
-    [input, locale, prefsRef, setEditingId, todayKey, updateSections],
+    [appendRow, setEditingId, todayKey],
   );
 
-  return {
-    input,
-    setInput,
-    futureInputs,
-    setFutureInputs,
-    handleAddBelow,
-    handleAddAbove,
-    handleAddToday,
-    handleBoardCreate,
-    handleAddFuture,
-    handleAddTodayKeyDown,
-  };
+  return { handleAddBelow, handleAddAbove, handleAdd, handleCreateRow, handleBoardCreate, handleAddTodayKeyDown };
 }

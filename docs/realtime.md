@@ -22,7 +22,8 @@ The wire type is `SyncEvent` in `contracts/sync.ts`. `api/src/contracts` and `ap
 {
   id: string;
   entityType: 'task' | 'collection' | 'section' | 'status' | 'label' | 'comment'
-    | 'reminder' | 'preferences' | 'habit' | 'habit_completion' | 'habit_group';
+    | 'reminder' | 'preferences' | 'habit' | 'habit_completion' | 'habit_group'
+    | 'custom_field';
   eventType: 'created' | 'updated' | 'deleted' | 'completed' | 'uncompleted';
   entityId: string;
   userId: string;
@@ -57,5 +58,7 @@ Check in order: the event is published after the commit, its shape matches `cont
 1. Add the literal to `SyncEntityType` in `contracts/sync.ts` of both `api` and `app`, then run `bash infra/scripts/ci/check-contracts.sh`.
 2. Publish after every mutation of the entity, including delete (`tx.emit()` or `publishEvent()`).
 3. Handle it in `useSync`, with the handler wrapped in `useCallback`.
+
+A `custom_field` event reaches the field's owner, or the members of its collection. A change or delete also reaches the members of every other collection whose tasks show the field, without a payload. It carries no tasks, so clients refetch the views that show its chips. Setting or clearing a value is a `task` `updated` event with the full task.
 
 A collection-scoped entity must set `collectionId`, or collaborators never receive the event.

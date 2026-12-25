@@ -89,7 +89,7 @@ export function startOfDay(d: Date): Date {
   return x;
 }
 
-import type { MonthDay, ParsedDate, WeekDay, WeekStart } from '../types/utils';
+import type { MonthDay, WeekDay, WeekStart } from '../types/utils';
 
 const SUNDAY_FIRST_INITIALS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'] as const;
 const MONDAY_FIRST_INITIALS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] as const;
@@ -149,15 +149,6 @@ export function buildWeekDays(
   });
 }
 
-export function formatWeekRangeLabel(start: Date, end: Date, locale: 'en' | 'pt-BR' = 'en'): string {
-  const sameMonth = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
-  const dayFmt = new Intl.DateTimeFormat(locale, { day: 'numeric' });
-  const monthDayFmt = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' });
-  const startLabel = monthDayFmt.format(start);
-  const endLabel = sameMonth ? dayFmt.format(end) : monthDayFmt.format(end);
-  return `${startLabel} - ${endLabel}, ${end.getFullYear()}`;
-}
-
 export function formatWeekRangeNumeric(start: Date, end: Date, locale: 'en' | 'pt-BR' = 'en'): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   const short = (d: Date) => (locale === 'pt-BR' ? `${pad(d.getDate())}/${pad(d.getMonth() + 1)}` : `${pad(d.getMonth() + 1)}/${pad(d.getDate())}`);
@@ -180,180 +171,6 @@ export function buildMonthDays(
       future: date.getTime() > today.getTime(),
     };
   });
-}
-
-export function parseNaturalDate(input: string, locale: 'en' | 'pt-BR' = 'en'): ParsedDate | null {
-  const today = new Date();
-  const lower = input.toLocaleLowerCase(locale);
-  const englishDays = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-  const portugueseDays = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
-  const dayNames = locale === 'pt-BR' ? portugueseDays : englishDays;
-  const weekdayPattern = locale === 'pt-BR'
-    ? '(domingo|segunda(?:-feira)?|terça(?:-feira)?|terca(?:-feira)?|quarta(?:-feira)?|quinta(?:-feira)?|sexta(?:-feira)?|sábado|sabado)'
-    : '(monday|tuesday|wednesday|thursday|friday|saturday|sunday)';
-  const weekdayIndex = (value: string) => {
-    const normalized = value
-      .replace('-feira', '')
-      .replace('terca', 'terça')
-      .replace('sabado', 'sábado');
-    return dayNames.indexOf(normalized);
-  };
-
-  const patterns: Array<{
-    re: RegExp;
-    resolve: (m: RegExpMatchArray) => Date | null;
-    recurrence?: object | ((m: RegExpMatchArray) => object);
-  }> = [
-    // pt-BR only, and must come before the plain "todo dia" (daily) pattern
-    // below - that regex's word boundary already matches the "todo dia"
-    // prefix of "todo dia 15", so without this earlier, more specific match,
-    // a trailing day number would be misread as daily and left dangling in
-    // the title.
-    ...(locale === 'pt-BR'
-      ? [
-          {
-            re: /\btodo dia (\d{1,2})\b/u,
-            resolve: (m: RegExpMatchArray) => {
-              const day = parseInt(m[1], 10);
-              if (day < 1 || day > 31) return null;
-              const daysInThisMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
-              const clampedThisMonth = Math.min(day, daysInThisMonth);
-              if (clampedThisMonth >= today.getDate()) {
-                return new Date(today.getFullYear(), today.getMonth(), clampedThisMonth);
-              }
-              const daysInNextMonth = new Date(today.getFullYear(), today.getMonth() + 2, 0).getDate();
-              return new Date(today.getFullYear(), today.getMonth() + 1, Math.min(day, daysInNextMonth));
-            },
-            recurrence: (m: RegExpMatchArray) => ({ type: 'monthly', interval: 1, dayOfMonth: parseInt(m[1], 10) }),
-          },
-        ]
-      : []),
-    {
-      re: locale === 'pt-BR' ? /(?:\btodo dia\b|\btodos os dias\b)/u : /\bevery day\b/,
-      resolve: () => today,
-      recurrence: { type: 'daily', interval: 1 },
-    },
-    {
-      re: locale === 'pt-BR' ? /\btoda semana\b/u : /\bevery week\b/,
-      resolve: () => today,
-      recurrence: { type: 'weekly', interval: 1 },
-    },
-    {
-      re: locale === 'pt-BR' ? /\btodo (?:mês|mes)\b/u : /\bevery month\b/,
-      resolve: () => today,
-      recurrence: { type: 'monthly', interval: 1 },
-    },
-    {
-      re: new RegExp(locale === 'pt-BR' ? `\\btod[oa] ${weekdayPattern}` : `\\bevery ${weekdayPattern}`, 'u'),
-      resolve: (m) => {
-        const target = weekdayIndex(m[1]);
-        const d = new Date(today);
-        const diff = (target + 7 - d.getDay()) % 7;
-        d.setDate(d.getDate() + (diff === 0 ? 0 : diff));
-        return d;
-      },
-      recurrence: (m) => {
-        return { type: 'weekly', interval: 1, weekdays: [weekdayIndex(m[1])] };
-      },
-    },
-    {
-      re: locale === 'pt-BR' ? /\bhoje\b/u : /\btoday\b/,
-      resolve: () => today,
-    },
-    {
-      re: locale === 'pt-BR' ? /\b(?:amanhã|amanha)/u : /\btomorrow\b/,
-      resolve: () => {
-        const d = new Date(today);
-        d.setDate(d.getDate() + 1);
-        return d;
-      },
-    },
-    {
-      re: locale === 'pt-BR' ? /\bontem\b/u : /\byesterday\b/,
-      resolve: () => {
-        const d = new Date(today);
-        d.setDate(d.getDate() - 1);
-        return d;
-      },
-    },
-    {
-      re: new RegExp(locale === 'pt-BR' ? `\\bpr[oó]xim[oa] ${weekdayPattern}` : `\\bnext ${weekdayPattern}`, 'u'),
-      resolve: (m) => {
-        const target = weekdayIndex(m[1]);
-        const d = new Date(today);
-        d.setDate(d.getDate() + ((target + 7 - d.getDay()) % 7 || 7));
-        return d;
-      },
-    },
-    {
-      re: new RegExp(`\\b${weekdayPattern}`, 'u'),
-      resolve: (m) => {
-        const target = weekdayIndex(m[1]);
-        const d = new Date(today);
-        const diff = (target + 7 - d.getDay()) % 7 || 7;
-        d.setDate(d.getDate() + diff);
-        return d;
-      },
-    },
-    {
-      re: locale === 'pt-BR' ? /\bem (\d+) dias?\b/u : /\bin (\d+) days?\b/,
-      resolve: (m) => {
-        const d = new Date(today);
-        d.setDate(d.getDate() + parseInt(m[1]));
-        return d;
-      },
-    },
-    {
-      re: locale === 'pt-BR' ? /\bpr[oó]xima semana\b/u : /\bnext week\b/,
-      resolve: () => {
-        const d = new Date(today);
-        d.setDate(d.getDate() + 7);
-        return d;
-      },
-    },
-  ];
-
-  for (const { re, resolve, recurrence } of patterns) {
-    const m = lower.match(re);
-    if (m) {
-      const date = resolve(m);
-      if (date) {
-        let recRule = undefined;
-        if (typeof recurrence === 'function') {
-          recRule = recurrence(m);
-        } else if (recurrence) {
-          recRule = recurrence;
-        }
-        const isoDate = fmtISO(date);
-        return {
-          text: m[0],
-          preview: new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric' }).format(date)
-            + (recRule ? ` (${locale === 'pt-BR' ? 'Recorrente' : 'Recurring'})` : ''),
-          isoDate,
-          recurrenceRule: recRule,
-        };
-      }
-    }
-  }
-  return null;
-}
-
-export function extractNaturalDate(
-  input: string,
-  fallbackDueDate?: string,
-  locale: 'en' | 'pt-BR' = 'en',
-): { title: string; dueDate?: string; recurrenceRule?: object | null } {
-  const parsed = parseNaturalDate(input, locale);
-  if (!parsed) {
-    return { title: input, dueDate: fallbackDueDate };
-  }
-  const start = input.toLocaleLowerCase(locale).indexOf(parsed.text.toLocaleLowerCase(locale));
-  const stripped = `${input.slice(0, start)} ${input.slice(start + parsed.text.length)}`.replace(/\s+/g, ' ').trim();
-  return {
-    title: stripped || input,
-    dueDate: parsed.isoDate,
-    recurrenceRule: parsed.recurrenceRule,
-  };
 }
 
 /** Label for the date navigator: one day or a span, numeric, optionally compact for a tight toolbar. */

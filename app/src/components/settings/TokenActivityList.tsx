@@ -2,8 +2,8 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { Button } from '../ui/Button';
 import { fetchActivity } from '../../api/client';
 import { useI18n } from '../../i18n/I18nContext';
-import type { TranslationKey } from '../../i18n/catalogs';
 import type { ActivityEntry, ActivityQuery } from '../../types/activity';
+import type { TranslationKey } from '../../types/i18n';
 
 const VERBS: Record<string, TranslationKey> = {
   task_created: 'activity.created',
@@ -24,6 +24,9 @@ const VERBS: Record<string, TranslationKey> = {
   label_created: 'activity.created',
   label_updated: 'activity.updated',
   label_deleted: 'activity.deleted',
+  custom_field_created: 'activity.created',
+  custom_field_updated: 'activity.updated',
+  custom_field_deleted: 'activity.deleted',
   habit_created: 'activity.created',
   habit_updated: 'activity.updated',
   habit_moved: 'activity.moved',

@@ -1,8 +1,13 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient } from '@tanstack/react-query';
+import { typeText } from '../../../test/editableText';
 import { renderWithProviders } from '../../../test/render';
+import { fieldValue } from '../../../test/customFields';
 import { TaskDetailHost } from '../TaskDetailHost';
+// Lazy in the app. Loaded here so the first test does not spend its timeout importing them.
+import '../TaskDetailPanel';
+import '../DocumentEditor';
 import { clearDocumentDrafts } from '../../../hooks/useDocumentDraft';
 import { openTaskDetails, useTaskDetailStore } from '../../../stores/taskDetailStore';
 import type { TaskDetailDto, TaskDetailItem, TaskDetailTask } from '../../../contracts/taskDetail';
@@ -27,10 +32,12 @@ const item = (id: string, title: string, parentTaskId: string | null, extra: Par
 });
 
 const openTask = (id: string, title: string, parentTaskId: string | null, extra: Partial<TaskDetailTask> = {}): TaskDetailTask => ({
-  ...item(id, title, parentTaskId), dueTime: null, endTime: null, durationMinutes: null, deadlineTime: null, recurrenceRule: null, labels: [], ...extra,
+  ...item(id, title, parentTaskId), dueTime: null, endTime: null, durationMinutes: null, deadlineTime: null, recurrenceRule: null, labels: [], fields: [], ...extra,
 });
 
 const COLLECTION = { id: 'col', name: 'Work', color: '#7a9e7e' };
+const WORK = { ...COLLECTION, isInbox: false, isArchived: false };
+const HOME = { ...WORK, id: 'home', name: 'Home' };
 const STATUS = { id: 'st1', name: 'In progress', color: '#7ea2d6' };
 
 const details: Record<string, TaskDetailDto> = {
@@ -41,6 +48,7 @@ const details: Record<string, TaskDetailDto> = {
       deadlineDate: '2026-12-24', deadlineTime: '17:00',
       recurrenceRule: { type: 'weekly', interval: 1, weekdays: [2] },
       labels: [{ id: 'l1', name: 'urgent', color: '#d9534f' }],
+      fields: [fieldValue({ href: 'https://github.com/o/r/pull/649' })],
     }),
     collection: COLLECTION, section: { id: 'sec1', name: 'Backlog' }, status: STATUS,
     ancestors: [], claim: null,
@@ -67,6 +75,7 @@ const details: Record<string, TaskDetailDto> = {
 
 let patchCalls: Array<{ url: string; body: unknown }> = [];
 let postCalls: Array<{ url: string; body: unknown }> = [];
+let failNextCreate = false;
 
 function respond(status: number, body: unknown) {
   return Promise.resolve({ ok: status < 400, status, json: async () => body });
@@ -83,6 +92,7 @@ beforeEach(() => {
   setPhone(false);
   patchCalls = [];
   postCalls = [];
+  failNextCreate = false;
   details[EMBED].descendants = details[EMBED].descendants.slice(0, 2);
   clearDocumentDrafts();
   vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
@@ -96,8 +106,10 @@ beforeEach(() => {
       const body = init.body ? JSON.parse(String(init.body)) : null;
       postCalls.push({ url: path, body });
       if (path === '/tasks') {
-        const created = item('99999999-9999-4999-8999-999999999999', body.title, body.parentTaskId, { orderValue: 3 });
-        details[EMBED].descendants = [...details[EMBED].descendants, created];
+        if (failNextCreate) return respond(500, {});
+        const { title, parentTaskId = null, collectionId, priority = 4, dueDate = null } = body;
+        const created = item('99999999-9999-4999-8999-999999999999', title, parentTaskId, { collectionId, priority, dueDate, orderValue: 3 });
+        if (parentTaskId) details[EMBED].descendants = [...details[EMBED].descendants, created];
         return respond(201, { ...created, userId: 'u1' });
       }
       return respond(200, {});
@@ -141,6 +153,8 @@ beforeEach(() => {
         { id: 'k2', taskId: id, userId: 'u1', body: 'Thanks', createdAt: '2026-11-20T12:06:00Z', updatedAt: null, actorLabel: null },
       ]);
     }
+    if (path === '/collections') return respond(200, [WORK, HOME]);
+    if (path === '/labels') return respond(200, []);
     if (path.startsWith('/tasks/') && details[id]) return respond(200, details[id]);
     return respond(404, { error: { code: 'NOT_FOUND', message: 'Task not found' } });
   }));
@@ -181,7 +195,7 @@ describe('TaskDetailPanel', () => {
     act(() => openTaskDetails(ROOT, { origin: row }));
 
     const panel = await loadedPanel();
-    expect(within(panel).getByRole('textbox', { name: 'Title' })).toHaveValue('Plan the slice');
+    expect(within(panel).getByRole('textbox', { name: 'Title' })).toHaveTextContent('Plan the slice');
     const properties = within(panel).getByRole('region', { name: 'Properties' });
     const bar = within(properties).getByRole('progressbar', { name: 'Progress' });
     expect(bar).toHaveAttribute('aria-valuenow', '1');
@@ -200,11 +214,12 @@ describe('TaskDetailPanel', () => {
     const panel = await loadedPanel();
     const titleInput = within(panel).getByRole('textbox', { name: 'Title' });
 
-    fireEvent.change(titleInput, { target: { value: 'Accidental edit' } });
-    expect(titleInput).toHaveValue('Accidental edit');
+    act(() => titleInput.focus());
+    typeText(titleInput, 'Accidental edit');
+    expect(within(panel).getByRole('textbox', { name: 'Title' })).toHaveTextContent('Accidental edit');
     fireEvent.keyDown(titleInput, { key: 'Escape' });
 
-    expect(titleInput).toHaveValue('Plan the slice');
+    expect(within(panel).getByRole('textbox', { name: 'Title' })).toHaveTextContent('Plan the slice');
     expect(patchCalls).toHaveLength(0);
   });
 
@@ -272,12 +287,64 @@ describe('TaskDetailPanel', () => {
     await screen.findByRole('textbox', { name: 'Description' });
     fireEvent.click(within(panel).getByRole('button', { name: 'Add task to text' }));
     const input = await within(panel).findByRole('textbox', { name: 'New task title' });
-    fireEvent.change(input, { target: { value: 'Brand new step' } });
+    typeText(input, 'Brand new step');
     fireEvent.keyDown(input, { key: 'Enter' });
 
     await waitFor(() => expect(postCalls.find((call) => call.url === '/tasks')?.body).toMatchObject({ title: 'Brand new step', parentTaskId: EMBED, collectionId: 'col' }));
     const editor = screen.getByRole('textbox', { name: 'Description' });
     expect(await within(editor).findByRole('button', { name: 'Open Brand new step' })).toBeInTheDocument();
+  });
+
+  describe('typing a new subtask', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 22, 14, 5) });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const openComposer = async () => {
+      renderAt(EMBED);
+      const panel = await loadedPanel();
+      const editor = await screen.findByRole('textbox', { name: 'Description' });
+      fireEvent.click(within(panel).getByRole('button', { name: 'Add task to text' }));
+      const input = await within(panel).findByRole('textbox', { name: 'New task title' });
+      await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith('/collections'))).toBe(true));
+      return { panel, editor, input };
+    };
+    const created = () => postCalls.find((call) => call.url === '/tasks')?.body;
+
+    it('saves every typed field under the open task', async () => {
+      const { panel, editor, input } = await openComposer();
+      typeText(input, 'pay rent tomorrow @work !!');
+      await waitFor(() => expect(within(panel).getByRole('group', { name: 'Recognized in the text' })).toHaveTextContent('Work'));
+      fireEvent.keyDown(input, { key: 'Enter' });
+
+      expect(await within(editor).findByRole('button', { name: 'Open pay rent' })).toBeInTheDocument();
+      expect(created()).toEqual({ title: 'pay rent', parentTaskId: EMBED, collectionId: WORK.id, dueDate: '2026-12-23', priority: 2 });
+    });
+
+    it('leaves the text alone when a typed collection takes the task away', async () => {
+      const { panel, editor, input } = await openComposer();
+      typeText(input, 'pay rent tomorrow @home !!');
+      await waitFor(() => expect(within(panel).getByRole('group', { name: 'Recognized in the text' })).toHaveTextContent('Home'));
+      fireEvent.keyDown(input, { key: 'Enter' });
+
+      await waitFor(() => expect(input).not.toBeInTheDocument());
+      expect(created()).toEqual({ title: 'pay rent', collectionId: HOME.id, dueDate: '2026-12-23', priority: 2 });
+      expect(within(editor).queryByRole('button', { name: 'Open pay rent' })).not.toBeInTheDocument();
+      await waitFor(() => expect(editor).toHaveFocus());
+    });
+
+    it('keeps the text and says so when saving fails', async () => {
+      const { panel, input } = await openComposer();
+      failNextCreate = true;
+      typeText(input, 'pay rent tomorrow !!');
+      fireEvent.keyDown(input, { key: 'Enter' });
+
+      expect(await within(panel).findByRole('alert')).toBeInTheDocument();
+      expect(input).toHaveTextContent('pay rent tomorrow !!');
+    });
   });
 
   it('refreshes the lists behind the panel after creating a subtask, since they skip this tab\'s own sync echo', async () => {
@@ -287,7 +354,7 @@ describe('TaskDetailPanel', () => {
     await screen.findByRole('textbox', { name: 'Description' });
     fireEvent.click(within(panel).getByRole('button', { name: 'Add task to text' }));
     const input = await within(panel).findByRole('textbox', { name: 'New task title' });
-    fireEvent.change(input, { target: { value: 'Listed step' } });
+    typeText(input, 'Listed step');
     fireEvent.keyDown(input, { key: 'Enter' });
 
     await waitFor(() => {
@@ -306,7 +373,7 @@ describe('TaskDetailPanel', () => {
     // Tiptap's focus() waits a frame; block frames so only a synchronous hand-off passes.
     const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 0);
     try {
-      fireEvent.change(input, { target: { value: 'Fast typist' } });
+      typeText(input, 'Fast typist');
       fireEvent.keyDown(input, { key: 'Enter' });
       await within(editor).findByRole('button', { name: 'Open Fast typist' });
       expect(editor).toHaveFocus();
@@ -321,7 +388,7 @@ describe('TaskDetailPanel', () => {
     const editor = await screen.findByRole('textbox', { name: 'Description' });
     fireEvent.click(within(panel).getByRole('button', { name: 'Add task to text' }));
     const input = await within(panel).findByRole('textbox', { name: 'New task title' });
-    fireEvent.change(input, { target: { value: 'Caret step' } });
+    typeText(input, 'Caret step');
     fireEvent.keyDown(input, { key: 'Enter' });
 
     const button = await within(editor).findByRole('button', { name: 'Open Caret step' });
@@ -337,11 +404,11 @@ describe('TaskDetailPanel', () => {
     await screen.findByRole('textbox', { name: 'Description' });
     fireEvent.click(within(panel).getByRole('button', { name: 'Open Write tests' }));
 
-    await waitFor(() => expect(within(panel).getByRole('textbox', { name: 'Title' })).toHaveValue('Write tests'));
+    await waitFor(() => expect(within(panel).getByRole('textbox', { name: 'Title' })).toHaveTextContent('Write tests'));
     await screen.findByRole('textbox', { name: 'Description' });
     const crumbs = within(panel).getByRole('navigation', { name: 'Parent tasks' });
     fireEvent.click(within(crumbs).getByRole('button', { name: 'Plan the slice' }));
-    await waitFor(() => expect(within(panel).getByRole('textbox', { name: 'Title' })).toHaveValue('Plan the slice'));
+    await waitFor(() => expect(within(panel).getByRole('textbox', { name: 'Title' })).toHaveTextContent('Plan the slice'));
     await screen.findByRole('textbox', { name: 'Description' });
   });
 
@@ -400,6 +467,7 @@ describe('TaskDetailPanel', () => {
     expect(deadline.querySelector('.ui-meta-chip')).toHaveClass('text-danger-text');
     expect(within(propertyValue(properties, 'Priority')).getByText('!1').closest('.ui-meta-chip')).toHaveClass('text-danger-text');
     expect(propertyValue(properties, 'Tags')).toHaveTextContent('#urgent');
+    expect(within(propertyValue(properties, 'Fields')).getByRole('link', { name: 'PR 649' })).toHaveAttribute('href', 'https://github.com/o/r/pull/649');
   });
 
   it('shows the duration alone in Date when the task has no date or time', async () => {
@@ -425,7 +493,7 @@ describe('TaskDetailPanel', () => {
     expect(within(panel).getByText('In progress').closest('.ui-meta-chip')).toBeInTheDocument();
 
     fireEvent.click(within(panel).getByRole('button', { name: 'Open Write tests' }));
-    await waitFor(() => expect(within(panel).getByRole('textbox', { name: 'Title' })).toHaveValue('Write tests'));
+    await waitFor(() => expect(within(panel).getByRole('textbox', { name: 'Title' })).toHaveTextContent('Write tests'));
     await screen.findByRole('textbox', { name: 'Description' });
 
     const requestedUrls = vi.mocked(fetch).mock.calls.map(([url]) => String(url));

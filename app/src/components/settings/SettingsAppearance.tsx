@@ -8,8 +8,8 @@ import { handleRadioNavigation } from '../../utils/radioNavigation';
 import { THEME_SWATCHES } from '../../utils/theme';
 import type { Preferences } from '../../types/api';
 import type { FontOption } from '../../types/utils';
-import type { TranslationKey } from '../../i18n/catalogs';
 import type { SettingsAppearanceProps } from '../../types/settings';
+import type { TranslationKey } from '../../types/i18n';
 
 const FONT_OPTIONS: Array<{
   value: FontOption;

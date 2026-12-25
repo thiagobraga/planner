@@ -41,6 +41,7 @@ export function formatTaskLine(task: McpTaskLike, collectionNames: Map<string, s
 
   const labels = task.labelNames ?? task.labels?.map((l) => l.name) ?? [];
   for (const label of labels) parts.push(`@${label}`);
+  for (const field of task.fields ?? []) parts.push(`${field.name}:${field.value}`);
 
   const collection = task.collectionName ?? (task.collectionId ? collectionNames.get(task.collectionId) : undefined);
   if (collection) parts.push(`#${collection}`);
@@ -49,17 +50,4 @@ export function formatTaskLine(task: McpTaskLike, collectionNames: Map<string, s
 
   parts.push(`id:${task.id}`);
   return parts.join(" · ");
-}
-
-export function formatTaskList(
-  tasks: McpTaskLike[],
-  collectionNames: Map<string, string>,
-  empty = "No tasks.",
-): string {
-  if (tasks.length === 0) return empty;
-  const lines = tasks.slice(0, MAX_LISTED).map((task) => formatTaskLine(task, collectionNames));
-  if (tasks.length > MAX_LISTED) {
-    lines.push(moreLine(tasks.length - MAX_LISTED, MAX_LISTED));
-  }
-  return lines.join("\n");
 }

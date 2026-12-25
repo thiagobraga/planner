@@ -1,4 +1,4 @@
-import type { TranslationKey } from '../i18n/catalogs';
+import type { TranslationKey } from './i18n';
 
 export interface Rgb {
   r: number;
@@ -43,16 +43,7 @@ export interface MonthDay {
   future: boolean;
 }
 
-export interface ParsedDate {
-  text: string;
-  preview: string;
-  isoDate: string;
-  recurrenceRule?: object | null;
-}
-
 export type FontOption = 'lora' | 'playpen' | 'hubballi';
-
-export type PhraseSection = 'daily' | 'inbox' | 'habits' | 'upcoming' | 'monthly';
 
 export type QueuedMutationMethod = 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 

@@ -3,6 +3,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CollectionsDetailRoute, CollectionsLanding, CollectionsLayout } from '../CollectionsLayout';
+import { CollectionsSidebar } from '../../components/collections/CollectionsSidebar';
+import { CollectionsSidebarToggle } from '../../components/collections/CollectionsSidebarToggle';
 import { PlannerDragProvider } from '../../contexts/PlannerDragContext';
 import {
   apiAddSavedColor,
@@ -63,6 +65,8 @@ function renderApp(initialPath = `/collection/${WORK_ID}`) {
     <QueryClientProvider client={client}>
       <PlannerDragProvider>
         <MemoryRouter initialEntries={[initialPath]}>
+          <CollectionsSidebarToggle placement="bar" />
+          <CollectionsSidebar />
           <Routes>
             <Route element={<CollectionsLayout />}>
               <Route path="/collections" element={<CollectionsLanding />} />
@@ -73,6 +77,11 @@ function renderApp(initialPath = `/collection/${WORK_ID}`) {
       </PlannerDragProvider>
     </QueryClientProvider>,
   );
+}
+
+function openSidebar() {
+  fireEvent.click(screen.getByRole('button', { name: 'Collections sidebar' }));
+  return screen.getByRole('region', { name: 'Collection tree' });
 }
 
 beforeEach(() => {
@@ -115,7 +124,7 @@ beforeEach(() => {
 describe('collections interactions', () => {
   it('opens only one color picker at a time from tree dots and commits a new color', async () => {
     renderApp('/collections');
-    const tree = screen.getByRole('region', { name: 'Collection tree' });
+    const tree = openSidebar();
     const workRow = (await within(tree).findByRole('link', { name: 'Work' })).closest('.collections-index-row')!;
     const homeRow = within(tree).getByRole('link', { name: 'Home' }).closest('.collections-index-row')!;
 
@@ -147,12 +156,12 @@ describe('collections interactions', () => {
 
   it('splits vertically and horizontally without duplicating panes, and promotes the next pane when closing primary', async () => {
     renderApp(`/collection/${WORK_ID}`);
-    const tree = screen.getByRole('region', { name: 'Collection tree' });
+    const tree = () => screen.queryByRole('region', { name: 'Collection tree' }) ?? openSidebar();
     const detail = screen.getByRole('region', { name: 'Collection details' });
     await within(detail).findByRole('heading', { name: 'Work' });
 
-    const homeRow = within(tree).getByRole('link', { name: 'Home' }).closest('.collections-index-row')!;
-    fireEvent.contextMenu(homeRow, { clientX: 120, clientY: 120 });
+    const homeRow = () => within(tree()).getByRole('link', { name: 'Home' }).closest('.collections-index-row')!;
+    fireEvent.contextMenu(homeRow(), { clientX: 120, clientY: 120 });
     fireEvent.click(screen.getByRole('menuitem', { name: 'Split vertically' }));
 
     expect(detail).toHaveAttribute('data-split', 'vertical');
@@ -161,7 +170,7 @@ describe('collections interactions', () => {
     expect(within(detail).getAllByRole('button', { name: 'Close pane' })).toHaveLength(2);
 
     // Splitting the same collection horizontally changes direction without duplicating the pane.
-    fireEvent.contextMenu(homeRow, { clientX: 120, clientY: 120 });
+    fireEvent.contextMenu(homeRow(), { clientX: 120, clientY: 120 });
     fireEvent.click(screen.getByRole('menuitem', { name: 'Split horizontally' }));
     expect(detail).toHaveAttribute('data-split', 'horizontal');
     expect(within(detail).getAllByRole('button', { name: 'Close pane' })).toHaveLength(2);
@@ -174,16 +183,16 @@ describe('collections interactions', () => {
 
   it('prunes a secondary split pane immediately when deleted from the tree', async () => {
     renderApp(`/collection/${WORK_ID}`);
-    const tree = screen.getByRole('region', { name: 'Collection tree' });
+    const tree = () => screen.queryByRole('region', { name: 'Collection tree' }) ?? openSidebar();
     const detail = screen.getByRole('region', { name: 'Collection details' });
     await within(detail).findByRole('heading', { name: 'Work' });
 
-    const homeRow = within(tree).getByRole('link', { name: 'Home' }).closest('.collections-index-row')!;
-    fireEvent.contextMenu(homeRow, { clientX: 120, clientY: 120 });
+    const homeRow = () => within(tree()).getByRole('link', { name: 'Home' }).closest('.collections-index-row')!;
+    fireEvent.contextMenu(homeRow(), { clientX: 120, clientY: 120 });
     fireEvent.click(screen.getByRole('menuitem', { name: 'Split vertically' }));
     expect(await within(detail).findByRole('heading', { name: 'Home' })).toBeVisible();
 
-    fireEvent.contextMenu(homeRow, { clientX: 120, clientY: 120 });
+    fireEvent.contextMenu(homeRow(), { clientX: 120, clientY: 120 });
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
     const confirmDialog = await screen.findByRole('dialog');
     fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Delete' }));
@@ -230,6 +239,7 @@ describe('collections interactions', () => {
 
   it('uses accessible 24px inline inputs for adding root and child collections', async () => {
     renderApp('/collections');
+    openSidebar();
     await screen.findByText('Work');
 
     fireEvent.click(screen.getByRole('button', { name: 'Add collection' }));

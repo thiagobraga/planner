@@ -13,6 +13,7 @@ import { isNativeContextMenu, isTouchContextMenu } from '../../utils/contextMenu
 import { DateDisplayContext } from '../../contexts/DateDisplayContext';
 import { formatDueDate } from '../../utils/formatDueDate';
 import { scheduleTimeText } from '../../utils/taskTime';
+import { FieldChips } from '../FieldChips';
 import { LabelChips, PriorityChip, ScheduleChip } from '../TaskItemMeta';
 import { TaskMetaChip } from '../ui/Chip';
 
@@ -113,7 +114,7 @@ export function BoardCard({ task, subtasks, containerId = '', subtreeIds, progre
 
       <BoardCardChecklist parentTask={task} tasks={subtasks} progress={progress} childCounts={childCounts} onToggle={onToggle} />
 
-      {(cardDate || scheduleTimeText(task) || markedPriority || Boolean(task.labels?.length)) && (
+      {(cardDate || scheduleTimeText(task) || markedPriority || Boolean(task.labels?.length) || Boolean(task.fields?.length)) && (
         <footer className="board-card-date">
           {markedPriority && <PriorityChip priority={markedPriority} />}
           {task.completedAt ? (
@@ -123,6 +124,7 @@ export function BoardCard({ task, subtasks, containerId = '', subtreeIds, progre
             </TaskMetaChip>
           ) : <ScheduleChip date={cardDate} task={task} />}
           {task.labels && task.labels.length > 0 && <LabelChips labels={task.labels} />}
+          {task.fields && task.fields.length > 0 && <FieldChips fields={task.fields} />}
         </footer>
       )}
     </article>

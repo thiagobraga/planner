@@ -9,6 +9,7 @@ import { recurrenceChipLabel, recurrenceSummary } from '../utils/recurrenceSumma
 import { DateDisplayContext } from '../contexts/DateDisplayContext';
 import { scheduleTimeText } from '../utils/taskTime';
 import { priorityClasses } from './taskPriorityClasses';
+import { FieldChips } from './FieldChips';
 import { TaskMetaChip } from './ui/Chip';
 import './TaskItemMeta.css';
 
@@ -115,11 +116,12 @@ export function LabelChips({ labels }: { labels: LabelSummary[] }) {
   );
 }
 
-/** Task row metadata pills in canonical order: date/hour, repeat, deadline, priority, collection, tags. */
+/** Task row metadata pills in canonical order: date/hour, repeat, deadline, priority, collection, tags, custom fields. */
 export function TaskItemMeta({ task, hideDueDate, collectionBadge }: TaskItemMetaProps) {
   const dueDate = hideDueDate ? null : task.dueDate;
   const showPriority = task.priority >= 1 && task.priority <= 3;
   const hasLabels = Boolean(task.labels && task.labels.length > 0);
+  const hasFields = Boolean(task.fields?.length);
 
   if (
     !dueDate &&
@@ -128,13 +130,14 @@ export function TaskItemMeta({ task, hideDueDate, collectionBadge }: TaskItemMet
     !task.deadlineDate &&
     !showPriority &&
     !collectionBadge &&
-    !hasLabels
+    !hasLabels &&
+    !hasFields
   ) {
     return null;
   }
 
   return (
-    <span className="task-item-meta inline-flex flex-wrap items-center gap-x-1.5 ml-1.5">
+    <span className="task-item-meta inline-flex flex-wrap items-center gap-x-1.5 ml-1.5 min-w-0">
       <ScheduleChip date={dueDate} task={task} />
       {task.recurrenceRule && <RecurrenceChip rule={task.recurrenceRule} />}
       {task.deadlineDate && <DeadlineChip date={task.deadlineDate} time={task.deadlineTime} />}
@@ -143,6 +146,7 @@ export function TaskItemMeta({ task, hideDueDate, collectionBadge }: TaskItemMet
         <span className="task-item-collection h-6 inline-flex items-center shrink-0">{collectionBadge}</span>
       )}
       {hasLabels && <LabelChips labels={task.labels!} />}
+      {hasFields && <FieldChips fields={task.fields!} />}
     </span>
   );
 }

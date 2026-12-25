@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CollectionsSidebarToggle } from '../components/collections/CollectionsSidebarToggle';
 import { helpContent } from '../i18n/helpContent';
 import { useI18n } from '../i18n/I18nContext';
 
@@ -42,6 +43,7 @@ export function HelpPage() {
     <div className="flex w-full min-h-full items-start">
       <div className="flex-1 pb-32">
         <header className="page-header-copy sticky-page-header">
+          <CollectionsSidebarToggle placement="header" />
           <div className="page-header-copy-text">
             <h1 className="m-0 h-6 p-0 text-[18px] leading-6 font-semibold text-ink">{content.title}</h1>
             <p className="page-header-subtitle m-0 h-6 p-0 text-[13px] leading-6 text-ink-light opacity-60">{content.subtitle}</p>

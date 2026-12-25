@@ -1,10 +1,10 @@
-import type { ComponentProps, HTMLAttributes, ReactNode } from 'react';
+import type { HTMLAttributes } from 'react';
 import type { ApiSection, ApiStatus, ApiTask, BoardOrder } from './api';
 import type { BoardGroupBy } from './drag';
-import type { Task, TaskListCallbacks } from './task';
-import type { TaskList } from '../components/TaskList';
+import type { TaskListCallbacks } from './task';
 import type { LeafProgress } from './detail';
 import type { ColumnLimits } from './columns';
+import type { NaturalInputSubmission } from './naturalInput';
 
 /** Presentation is local to a page; `kanban` remains the legacy card-board value. */
 export type BoardViewMode = 'list' | 'kanban-list' | 'kanban' | 'calendar';
@@ -20,19 +20,6 @@ export interface BoardColumn {
   tasks: ApiTask[];
   /** Cards of this column the server holds back until "Load more". */
   hidden?: number;
-}
-
-export interface StatusListTask {
-  id: string;
-  parentTaskId?: string;
-  statusId?: string | null;
-}
-
-export interface StatusListGroup<T> {
-  id: string;
-  title: string;
-  color: string;
-  tasks: T[];
 }
 
 export interface BoardColumnDeleteOption {
@@ -55,7 +42,7 @@ export interface BoardViewProps {
   onLoadMore?: (columnId: string) => void;
   statuses?: ApiStatus[];
   onUpdateStatusRoute?: (statusId: string, patch: Partial<Pick<ApiStatus, 'nextStatusMode' | 'nextStatusId' | 'acceptStatusId' | 'rejectStatusId'>>) => void;
-  onCreateTask?: (title: string, column: BoardColumn) => Promise<void>;
+  onCreateTask?: (submission: NaturalInputSubmission, column: BoardColumn) => Promise<void>;
   presentation?: Exclude<BoardViewMode, 'list' | 'calendar'>;
   taskListProps?: TaskListCallbacks & { editingId?: string; activeDragId?: string | null };
 }
@@ -125,7 +112,7 @@ export interface BoardColumnProps {
   onLoadMore?: (columnId: string) => void;
   statuses?: ApiStatus[];
   onUpdateStatusRoute?: (statusId: string, patch: Partial<Pick<ApiStatus, 'nextStatusMode' | 'nextStatusId' | 'acceptStatusId' | 'rejectStatusId'>>) => void;
-  onCreate?: (title: string, column: BoardColumn) => Promise<void>;
+  onCreate?: (submission: NaturalInputSubmission, column: BoardColumn) => Promise<void>;
   presentation?: 'kanban-list' | 'kanban';
   taskListProps?: TaskListCallbacks & { editingId?: string; activeDragId?: string | null };
 }
@@ -138,17 +125,6 @@ export interface BoardCardChecklistProps {
   /** Direct child counts by task id, shown on rows that have their own subtasks. */
   childCounts?: ReadonlyMap<string, number>;
   onToggle?: (taskId: string, completed: boolean) => void;
-}
-
-export type SharedTaskListProps = Omit<
-  ComponentProps<typeof TaskList>,
-  'tasks' | 'containerId' | 'sectionId' | 'dayDate'
->;
-
-export interface StatusTaskListProps {
-  groups: StatusListGroup<Task>[];
-  taskListProps: SharedTaskListProps;
-  afterFirstGroup?: ReactNode;
 }
 
 export interface ColumnDeleteModalProps {

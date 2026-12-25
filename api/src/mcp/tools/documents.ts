@@ -5,7 +5,7 @@ import { withActor } from "../../middleware/requestContext.js";
 import { listActivity } from "../../services/activityService.js";
 import { createComment, deleteComment, listComments, updateComment } from "../../services/commentService.js";
 import { documentToPlainText } from "../../services/document/plainText.js";
-import { editTaskDocumentBlocks, type DocumentBlockOperation } from "../../services/document/editBlocks.js";
+import { editTaskDocumentBlocks } from "../../services/document/editBlocks.js";
 import { getTaskDocument } from "../../services/documentService.js";
 import { batchCreateTasks } from "../../services/task/batch.js";
 import { claimTask, getTaskClaim, releaseTaskClaim } from "../../services/task/claim.js";
@@ -15,6 +15,7 @@ import { formatTaskLine } from "../format.js";
 import { withPlacement } from "../listing.js";
 import { assertUuid, resolveCollection, ToolInputError } from "../resolve.js";
 import { collectionNameMap, runTool } from "../toolkit.js";
+import type { DocumentBlockOperation } from "../../types/document.js";
 
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false } as const;
 const taskId = z.string().describe("Task id (the id:... value from a listing)");
@@ -52,6 +53,10 @@ export function registerDocumentReadTools(server: McpServer, ctx: McpAuthContext
           }
           if (claim) {
             lines.push(`Claimed by: ${claim.label} until ${claim.expiresAt}`);
+          }
+          const links = detail.task.fields.filter((field) => field.href);
+          if (links.length > 0) {
+            lines.push("Links:", ...links.map((field) => `- ${field.name}: ${field.href}`));
           }
           lines.push(`Document revision:${doc.revision}`);
           if (plain) {

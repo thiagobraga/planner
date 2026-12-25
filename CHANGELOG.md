@@ -1,5 +1,62 @@
 # Changelog
 
+## [0.54.3](https://github.com/thiagobraga/planner/compare/v0.54.2...v0.54.3) (2026-12-24)
+
+
+### Changed
+
+* move shared inline types ([2b469a1](https://github.com/thiagobraga/planner/commit/2b469a1c5c4a2dad6ab78bdb24e63af953a69cab))
+
+## [0.54.2](https://github.com/thiagobraga/planner/compare/v0.54.1...v0.54.2) (2026-12-24)
+
+
+### Fixed
+
+* **api:** keep the test database at the checked-out schema ([536b76b](https://github.com/thiagobraga/planner/commit/536b76bbc752d171d1b0c73ca803682c316e6290))
+* **api:** let only one process migrate a database at a time ([2ff2c34](https://github.com/thiagobraga/planner/commit/2ff2c344650cab47e77e6cf042ec06cb426edb44))
+
+## [0.54.1](https://github.com/thiagobraga/planner/compare/v0.54.0...v0.54.1) (2026-12-24)
+
+
+### Fixed
+
+* **app:** limit the first level of a context menu to the viewport ([db68fdd](https://github.com/thiagobraga/planner/commit/db68fddbe118b8622a37875da226178e1a01d3f2))
+
+## [0.54.0](https://github.com/thiagobraga/planner/compare/v0.53.1...v0.54.0) (2026-12-24)
+
+
+### Added
+
+* **tasks:** custom fields on tasks ([17ebd19](https://github.com/thiagobraga/planner/commit/17ebd1929bbc3e316662e5f9a4e58537c4ad43e9))
+
+## [0.53.1](https://github.com/thiagobraga/planner/compare/v0.53.0...v0.53.1) (2026-12-24)
+
+
+### Fixed
+
+* **app:** move subtask caret to the left gutter so rows stay 24px ([3b91f44](https://github.com/thiagobraga/planner/commit/3b91f442184a4c7b72b9b7f49525997d30ec37ab))
+
+## [0.53.0](https://github.com/thiagobraga/planner/compare/v0.52.1...v0.53.0) (2026-12-24)
+
+
+### Added
+
+* **app:** show recognised parts while typing a task ([6f333cc](https://github.com/thiagobraga/planner/commit/6f333ccd99978279e12086d87d1299f3cd5d37ec))
+
+## [0.52.1](https://github.com/thiagobraga/planner/compare/v0.52.0...v0.52.1) (2026-12-24)
+
+
+### Changed
+
+* **api:** send board positions and labels for returned tasks only ([95b8daa](https://github.com/thiagobraga/planner/commit/95b8daa0811d80750c5872fa11c113717c7ecbf4))
+
+## [0.52.0](https://github.com/thiagobraga/planner/compare/v0.51.0...v0.52.0) (2026-12-24)
+
+
+### Added
+
+* **deploy:** run production on patched nginx, postgres and redis images ([e11d9cd](https://github.com/thiagobraga/planner/commit/e11d9cd4d11dc0feb1d1ab67109e7fbae249a61d))
+
 ## [0.51.0](https://github.com/thiagobraga/planner/compare/v0.50.0...v0.51.0) (2026-12-24)
 
 

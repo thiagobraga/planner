@@ -1,5 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import { expect, STORAGE_STATE_PATH, test } from './fixtures/api';
+import { openCollectionsSidebar } from './fixtures/collectionsSidebar';
 
 test.use({
   storageState: STORAGE_STATE_PATH,
@@ -24,7 +25,8 @@ test('mobile keeps the keyboard closed and remembers the last collection until r
     await expect(composer).toBeVisible();
     await expect(composer).not.toBeFocused();
     await collections.click();
-    await page.getByRole('link', { name: collection.name }).click();
+    const sidebar = await openCollectionsSidebar(page);
+    await sidebar.getByRole('link', { name: collection.name }).click();
     await expect(page.getByRole('heading', { name: collection.name })).toBeVisible();
     await expect(composer).not.toBeFocused();
     await composer.click();
@@ -175,22 +177,23 @@ test('a nested Collection submenu shows a scrollbar at its height cap', async ({
       await expect(submenu.getByRole('menuitem').nth(2)).toHaveText('Destination 01 grandchild');
       await expect(submenu.getByRole('menuitem').nth(2).locator('.ui-context-menu-item-content'))
         .toHaveCSS('padding-left', '24px');
+      const scroller = submenu.locator('.ui-context-menu-scroll');
       const bounds = (await submenu.boundingBox())!;
       expect(bounds.x).toBeGreaterThanOrEqual(8);
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(width - 8);
       expect(bounds.y).toBeGreaterThanOrEqual(8);
       expect(bounds.y + bounds.height).toBeLessThanOrEqual(height - 8);
       expect(bounds.height).toBeLessThanOrEqual(420);
-      expect(await submenu.evaluate((panel) => panel.scrollHeight > panel.clientHeight)).toBe(true);
-      expect(await submenu.evaluate((panel) => panel.offsetWidth - panel.clientWidth)).toBeGreaterThanOrEqual(8);
+      expect(await scroller.evaluate((panel) => panel.scrollHeight > panel.clientHeight)).toBe(true);
+      expect(await scroller.evaluate((panel) => panel.offsetWidth - panel.clientWidth)).toBeGreaterThanOrEqual(8);
 
       // The pointer is still on the parent item: the thumb must already show.
-      await expect.poll(() => submenu.evaluate((panel) =>
+      await expect.poll(() => scroller.evaluate((panel) =>
         getComputedStyle(panel, '::-webkit-scrollbar-thumb').backgroundColor,
       )).not.toBe('rgba(0, 0, 0, 0)');
       await page.screenshot({ path: `dist/screenshots/ui-collections-scroll-${name}.png` });
       for (let index = 0; index < 30; index++) await page.keyboard.press('ArrowDown');
-      await expect.poll(() => submenu.evaluate((panel) => panel.scrollTop)).toBeGreaterThan(0);
+      await expect.poll(() => scroller.evaluate((panel) => panel.scrollTop)).toBeGreaterThan(0);
       await expect(submenu.getByRole('menuitem', { name: 'Destination 10 grandchild' })).toBeVisible();
       await page.screenshot({ path: `dist/screenshots/ui-collections-scroll-${name}-end.png` });
       if (name === 'mobile') {
@@ -243,6 +246,56 @@ test('the date picker is reachable by keyboard and Postpone hides once the draft
     await expect(day).toBeFocused();
     await expect(postpone).toHaveCount(0);
     await page.screenshot({ path: 'dist/screenshots/ui-date-picker-dirty.png' });
+    expect(errors).toEqual([]);
+  } finally {
+    await api.delete(`/tasks/${task.id}`);
+  }
+});
+
+test('a long first-level task menu scrolls inside the viewport and its submenu follows', async ({ page, api }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+  const task = await api.createTask({ title: 'Open a long menu' });
+  try {
+    await mkdir('dist/screenshots', { recursive: true });
+    for (const [width, height, name] of [[1280, 220, 'desktop'], [390, 220, 'mobile']] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/inbox');
+      await page.getByText(task.title, { exact: true }).click({ button: 'right' });
+      const menu = page.getByRole('menu').first();
+      const scroller = menu.locator('.ui-context-menu-scroll');
+      const bounds = (await menu.boundingBox())!;
+      expect(bounds.y).toBeGreaterThanOrEqual(8);
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(height - 8);
+      expect(await scroller.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+      expect(await scroller.evaluate((el) => el.offsetWidth - el.clientWidth)).toBeGreaterThanOrEqual(8);
+      await expect(menu.locator('.ui-context-menu-caret')).toBeVisible();
+
+      const parent = menu.getByRole('menuitem', { name: 'Collection', exact: true });
+      await parent.hover();
+      const submenu = page.getByRole('menu').nth(1);
+      await expect(submenu).toBeVisible();
+      const before = (await parent.boundingBox())!.y;
+      await scroller.evaluate((el) => { el.scrollTop += el.scrollTop > 0 ? -24 : 24; });
+      const after = (await parent.boundingBox())!.y;
+      expect(after).not.toBe(before);
+      const area = (await scroller.boundingBox())!;
+      const anchor = Math.min(Math.max(after, area.y), area.y + area.height - 24);
+      const subHeight = (await submenu.boundingBox())!.height;
+      const expected = Math.max(8, Math.min(anchor - 4, height - 8 - subHeight));
+      await expect.poll(async () => Math.round((await submenu.boundingBox())!.y)).toBe(Math.round(expected));
+      await page.screenshot({ path: `dist/screenshots/ui-context-menu-first-level-${name}.png` });
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+
+      await page.getByText(task.title, { exact: true }).click({ button: 'right' });
+      for (let index = 0; index < 30; index++) await page.keyboard.press('ArrowDown');
+      await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+      await expect(menu.getByRole('menuitem').last()).toBeInViewport();
+      await page.screenshot({ path: `dist/screenshots/ui-context-menu-first-level-${name}-end.png` });
+      await page.keyboard.press('Escape');
+    }
     expect(errors).toEqual([]);
   } finally {
     await api.delete(`/tasks/${task.id}`);

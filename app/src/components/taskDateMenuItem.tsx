@@ -4,8 +4,8 @@ import { apiPostponePreview, apiPostponeTask } from '../api/client';
 import type { ContextMenuItem } from '../types/contextMenu';
 import { TaskDatePickerPanel } from './ui/TaskDatePickerPanel';
 import type { Task, TaskSchedule } from '../types/task';
-import type { TranslationKey } from '../i18n/catalogs';
 import type { TaskDateMenuPanelProps } from '../types/ui';
+import type { TranslationKey } from '../types/i18n';
 
 // Some views keep the API's full timestamp ("2026-10-15T00:00:00.000Z"); the picker works in date keys.
 const dateKey = (value: string | null | undefined) => (value ? value.slice(0, 10) : null);

@@ -1,17 +1,16 @@
 import { v4 as uuidv4 } from 'uuid';
 import pool from '../db/pool.js';
 import { AppError } from '../utils/AppError.js';
-import { attachLabels, verifyLabelOwnership } from './labelService.js';
+import { verifyLabelOwnership } from './labelService.js';
+import { lockFieldsToSet, writeTaskFields } from './customField/values.js';
 import { runMutation } from './mutationRunner.js';
 import type {
   CreateTaskInput,
-  MoveTaskInput,
-  ReorganizeMove,
-  TaskOrderScope,
   TaskRow,
-  UpdateTaskInput,
 } from '../types/task.js';
+import type { TaskFieldChange } from '../types/customField.js';
 import { getAccessibleTask } from './task/access.js';
+import { attachLabelsAndFields } from './task/attach.js';
 import { taskDeletedEvent, taskEvent } from './task/events.js';
 import { formatTask } from './task/format.js';
 import {
@@ -35,15 +34,8 @@ export {
   reorganizeTasks,
 };
 
-export type {
-  CreateTaskInput,
-  UpdateTaskInput,
-  TaskOrderScope,
-  MoveTaskInput,
-  ReorganizeMove,
-};
-
-export async function createTask(userId: string, input: CreateTaskInput) {
+/** `fieldChanges` are custom field values to create the task with: a refused one creates nothing. */
+export async function createTask(userId: string, input: CreateTaskInput, fieldChanges: TaskFieldChange[] = []) {
   validateTaskScalarFields({
     title: input.title,
     priority: input.priority,
@@ -137,6 +129,7 @@ export async function createTask(userId: string, input: CreateTaskInput) {
   ];
 
   return runMutation(async (tx) => {
+    const fields = await lockFieldsToSet(tx.client, userId, fieldChanges);
     const result = await tx.client.query(insertQuery, insertValues);
     if (labelIds.length > 0) {
       const placeholders = labelIds.map((_, i) => `($1, $${i + 2})`).join(', ');
@@ -145,8 +138,9 @@ export async function createTask(userId: string, input: CreateTaskInput) {
         [id, ...labelIds],
       );
     }
-    // Read through the transaction: the label rows are not committed yet.
-    const [task] = await attachLabels([formatTask(result.rows[0] as TaskRow)], tx.client);
+    await writeTaskFields(tx.client, result.rows[0] as TaskRow, fields, fieldChanges);
+    // Read through the transaction: the label and field rows are not committed yet.
+    const [task] = await attachLabelsAndFields([formatTask(result.rows[0] as TaskRow)], tx.client);
     await tx.recordActivity({
       userId,
       collectionId: task.collectionId,

@@ -1,7 +1,10 @@
 export const collectionsEnglish = {
+  'collections.sidebar': 'Collections sidebar',
+  'collections.toggleShortcut': 'Open or close collections',
   'collections.tree': 'Collection tree',
+  'collections.pin': 'Always show collections',
   'collections.details': 'Collection details',
-  'collections.back': 'Back to collections',
+  'collections.open': 'Open collections',
   'collections.select': 'Select a collection',
   'collections.new': 'New collection',
   'collections.notFound': 'Collection not found',
@@ -19,9 +22,12 @@ export const collectionsEnglish = {
 } as const;
 
 export const collectionsPortuguese = {
+  'collections.sidebar': 'Barra lateral de coleções',
+  'collections.toggleShortcut': 'Abrir ou fechar coleções',
   'collections.tree': 'Árvore de coleções',
+  'collections.pin': 'Sempre mostrar coleções',
   'collections.details': 'Detalhes da coleção',
-  'collections.back': 'Voltar às coleções',
+  'collections.open': 'Abrir coleções',
   'collections.select': 'Selecione uma coleção',
   'collections.new': 'Nova coleção',
   'collections.notFound': 'Coleção não encontrada',

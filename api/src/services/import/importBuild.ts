@@ -4,26 +4,11 @@ import type { MarkdownImportInput, ParsedTask } from "../../types/import.js";
 import { MAX_DEPTH, validationError } from "../task/validation.js";
 import { UUID_RE } from "../document/schema.js";
 import { parseMarkdown } from "./markdownParse.js";
+import type { BuiltImport, NormalizedImport } from "../../types/import.js";
 
 const MAX_SOURCE_CHARS = 200_000;
 const MAX_IMPORT_TASKS = 200;
 export const TASK_SECTION_TITLE = "Tasks (task.md)";
-
-export interface NormalizedImport {
-  sourcePath: string;
-  title: string;
-  plan: string;
-  task: string | null;
-  collectionId: string;
-  parentTaskId: string | null;
-  checklists: "tasks" | "text";
-  /** Absent unless asked for, so the source hash of a plain import does not change. */
-  dueDate?: string;
-  dueTime?: string;
-  sectionId?: string;
-  statusId?: string;
-  completed?: boolean;
-}
 
 function cardFields(input: Partial<MarkdownImportInput>) {
   const fields: Pick<NormalizedImport, "dueDate" | "dueTime" | "sectionId" | "statusId" | "completed"> = {};
@@ -86,12 +71,6 @@ export function importHash(input: NormalizedImport): string {
   const { title, plan, task, collectionId, parentTaskId, checklists, dueDate, dueTime, sectionId, statusId, completed } = input;
   const content = { title, plan, task, collectionId, parentTaskId, checklists, dueDate, dueTime, sectionId, statusId, completed };
   return crypto.createHash("sha256").update(JSON.stringify(content)).digest("hex");
-}
-
-export interface BuiltImport {
-  blocks: DocumentNode[];
-  tasks: ParsedTask[];
-  warnings: string[];
 }
 
 /**
