@@ -18,7 +18,7 @@ describe('BoardCard', () => {
     const { container } = render(
       <DateDisplayContext value={format}>
         <PlannerDragProvider><BoardCard
-          task={{ id: 'date-1', title: 'Dated card', priority: 4, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task', dueDate: '2027-08-14T00:00:00.000Z' }}
+          task={{ id: 'date-1', title: 'Dated card', priority: 4, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task', depth: 0, dueDate: '2027-08-14T00:00:00.000Z' }}
           subtasks={[]}
         /></PlannerDragProvider>
       </DateDisplayContext>,
@@ -29,7 +29,7 @@ describe('BoardCard', () => {
   });
 
   it('uses the list chips on the footer: date with time, then tags, also without a date', () => {
-    const task = { id: 'tag-1', title: 'Tagged', priority: 4, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task' as const, labels: [{ id: 'l1', name: 'garden', color: '#3a7d44' }] };
+    const task = { id: 'tag-1', title: 'Tagged', priority: 4, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task' as const, depth: 0, labels: [{ id: 'l1', name: 'garden', color: '#3a7d44' }] };
     const { container, rerender } = render(<PlannerDragProvider><BoardCard task={{ ...task, dueDate: '2027-08-14', dueTime: '14:30' }} subtasks={[]} /></PlannerDragProvider>);
     const chips = () => [...container.querySelectorAll('footer.board-card-date .ui-meta-chip')].map((chip) => chip.textContent);
     expect(chips()).toEqual(['8/14/2714:30', '#garden']);
@@ -39,7 +39,7 @@ describe('BoardCard', () => {
 
   it.each([1, 2, 3])('marks priority %i on the card and with the first footer chip', (priority) => {
     const { container } = render(<PlannerDragProvider><BoardCard
-      task={{ id: 'p-1', title: 'Urgent', priority, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task', dueDate: '2027-08-14', labels: [{ id: 'l1', name: 'garden', color: '#3a7d44' }] }}
+      task={{ id: 'p-1', title: 'Urgent', priority, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task', depth: 0, dueDate: '2027-08-14', labels: [{ id: 'l1', name: 'garden', color: '#3a7d44' }] }}
       subtasks={[]}
     /></PlannerDragProvider>);
     expect(container.querySelector('.board-card')).toHaveAttribute('data-priority', String(priority));
@@ -48,7 +48,7 @@ describe('BoardCard', () => {
 
   it('shows the P2 chip in the bright orange, not the darker text shade', () => {
     render(<PlannerDragProvider><BoardCard
-      task={{ id: 'p-2', title: 'Soon', priority: 2, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task' }}
+      task={{ id: 'p-2', title: 'Soon', priority: 2, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task', depth: 0 }}
       subtasks={[]}
     /></PlannerDragProvider>);
     expect(screen.getByText('!2').closest('.ui-meta-chip')).toHaveClass('text-priority-2-bright');
@@ -56,7 +56,7 @@ describe('BoardCard', () => {
 
   it('leaves cards without a priority unmarked', () => {
     const { container } = render(<PlannerDragProvider><BoardCard
-      task={{ id: 'p-4', title: 'Whenever', priority: 4, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task' }}
+      task={{ id: 'p-4', title: 'Whenever', priority: 4, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task', depth: 0 }}
       subtasks={[]}
     /></PlannerDragProvider>);
     expect(container.querySelector('.board-card')).not.toHaveAttribute('data-priority');
@@ -66,7 +66,7 @@ describe('BoardCard', () => {
   it('opens its task menu from the options button and keyboard', () => {
     const onTaskContextMenu = vi.fn();
     render(<PlannerDragProvider><BoardCard
-      task={{ id: 'task-1', title: 'Ship board', priority: 1, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task' }}
+      task={{ id: 'task-1', title: 'Ship board', priority: 1, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task', depth: 0 }}
       subtasks={[]}
       onTaskContextMenu={onTaskContextMenu}
     /></PlannerDragProvider>);
@@ -82,12 +82,12 @@ describe('BoardCard', () => {
         <BoardCard
         task={{
           id: 'task-1', title: 'Ship board', priority: 1, collectionId: 'collection-1',
-          isCompleted: false, orderValue: 0, type: 'task',
+          isCompleted: false, orderValue: 0, type: 'task', depth: 0,
           labels: [{ id: 'label-1', name: 'feature', color: '#7dbfb2' }],
         }}
         subtasks={[
-          { id: 'child-1', title: 'Write tests', priority: 4, collectionId: 'collection-1', parentTaskId: 'task-1', isCompleted: true, orderValue: 0, type: 'task' },
-          { id: 'child-2', title: 'Run browser', priority: 4, collectionId: 'collection-1', parentTaskId: 'task-1', isCompleted: false, orderValue: 1, type: 'task' },
+          { id: 'child-1', title: 'Write tests', priority: 4, collectionId: 'collection-1', parentTaskId: 'task-1', isCompleted: true, orderValue: 0, type: 'task', depth: 0 },
+          { id: 'child-2', title: 'Run browser', priority: 4, collectionId: 'collection-1', parentTaskId: 'task-1', isCompleted: false, orderValue: 1, type: 'task', depth: 0 },
         ]}
           onToggle={onToggle}
         />
@@ -108,7 +108,7 @@ describe('BoardCard progress', () => {
   const renderCard = (subtasks: never[]) => render(
     <PlannerDragProvider>
       <BoardCard
-        task={{ id: 'task-1', title: 'Ship board', priority: 1, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task' }}
+        task={{ id: 'task-1', title: 'Ship board', priority: 1, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task', depth: 0 }}
         subtasks={subtasks}
       />
     </PlannerDragProvider>,

@@ -33,6 +33,7 @@ const dragData = (id: string, subtreeIds: string[]): TaskDragData => ({
   depth: 0,
   containerId: 'list',
   subtreeIds,
+  sectionId: null,
 });
 
 const container = (id: string, top: number) => ({

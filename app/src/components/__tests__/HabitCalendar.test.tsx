@@ -2,7 +2,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { HabitCalendar } from '../habits/HabitCalendar';
 import { PlannerDragProvider } from '../../contexts/PlannerDragContext';
-import type { HabitNode, HabitSections } from '../../utils/habitTree';
+import type { HabitNode, HabitSections } from '../../types/habits';
 
 function habit(id: string, name: string, children: HabitNode[] = []): HabitNode {
   return {
@@ -164,7 +164,7 @@ describe('HabitCalendar: inline rename', () => {
     renderCalendar({
       sections: {
         ungrouped: [habit('water', 'Drink water')],
-        groups: [{ group: { id: 'morning', name: 'Morning', orderValue: 0 }, habits: [] }],
+        groups: [{ group: { id: 'morning', name: 'Morning', orderValue: 0, icon: null }, habits: [] }],
       },
     });
 

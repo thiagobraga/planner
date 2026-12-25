@@ -14,8 +14,8 @@ function renderCard(onToggle = vi.fn(), onTaskContextMenu = vi.fn()) {
   render(
     <PlannerDragProvider>
       <BoardCard
-        task={{ id: 'card-1', title: 'Ship board', priority: 1, collectionId: 'c', isCompleted: false, orderValue: 0, type: 'task' }}
-        subtasks={[{ id: 'child-1', title: 'Write tests', priority: 4, collectionId: 'c', parentTaskId: 'card-1', isCompleted: false, orderValue: 0, type: 'task' }]}
+        task={{ id: 'card-1', title: 'Ship board', priority: 1, collectionId: 'c', isCompleted: false, orderValue: 0, type: 'task', depth: 0 }}
+        subtasks={[{ id: 'child-1', title: 'Write tests', priority: 4, collectionId: 'c', parentTaskId: 'card-1', isCompleted: false, orderValue: 0, type: 'task', depth: 0 }]}
         onToggle={onToggle}
         onTaskContextMenu={onTaskContextMenu}
       />
