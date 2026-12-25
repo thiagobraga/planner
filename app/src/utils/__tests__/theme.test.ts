@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { resolveTheme, THEME_COLORS, updateDocumentThemeColor } from '../theme';
+import { THEME_SWATCHES, resolveTheme, THEME_COLORS, updateDocumentThemeColor } from '../theme';
 import type { ResolvedTheme } from '../../types/theme';
 
 describe('updateDocumentThemeColor', () => {
@@ -13,7 +13,7 @@ describe('updateDocumentThemeColor', () => {
     document.head.innerHTML = '';
   });
 
-  it.each([['nord-light', '#eceff4'], ['nord-dark', '#2e3440']] as const)('uses %s page color for browser chrome', (theme, color) => {
+  it.each([['nord-light', '#ffffff'], ['nord-dark', '#2e3440']] as const)('uses %s page color for browser chrome', (theme, color) => {
     updateDocumentThemeColor(theme);
     expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute('content', color);
   });
@@ -105,5 +105,12 @@ describe('resolveTheme', () => {
   it('follows the OS scheme for the system preference', () => {
     expect(resolveTheme('system', true)).toBe('dark');
     expect(resolveTheme('system', false)).toBe('beige');
+  });
+});
+
+describe('THEME_SWATCHES', () => {
+  it('gives every theme a distinct preview', () => {
+    const papers = Object.values(THEME_SWATCHES).map((swatch) => swatch.paper);
+    expect(new Set(papers).size).toBe(papers.length);
   });
 });

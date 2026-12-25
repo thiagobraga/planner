@@ -21,7 +21,7 @@ function contrast(first: string, second: string): number {
 describe.each(['nord-light', 'nord-dark'])('%s palette', (theme) => {
   it('defines a complete palette with separate interaction and danger colors', () => {
     const colors = palette(theme);
-    expect(colors['--planner-page-bg']).toBe(theme === 'nord-light' ? '#eceff4' : '#2e3440');
+    expect(colors['--planner-page-bg']).toBe(theme === 'nord-light' ? '#ffffff' : '#2e3440');
     expect(colors['--color-danger']).not.toBe(colors['--color-accent']);
     const existingTokens = ['--planner-page-bg', '--planner-sidebar-bg', '--planner-card-bg', '--planner-overlay-bg', '--planner-control-bg', '--planner-board-card-bg'];
     for (const token of existingTokens) expect(colors[token], token).toBeDefined();
@@ -36,12 +36,34 @@ describe.each(['nord-light', 'nord-dark'])('%s palette', (theme) => {
     }
   });
 
-  it('keeps meaningful control borders and focus indicators visible', () => {
+  it('keeps focus and accent indicators visible', () => {
     const colors = palette(theme);
-    for (const foreground of ['--color-border', '--color-focus']) {
+    for (const foreground of ['--color-focus', '--color-indicator']) {
       for (const surface of ['--planner-page-bg', '--planner-control-bg', '--planner-overlay-bg']) {
         expect(contrast(colors[foreground], colors[surface]), `${foreground} on ${surface}`).toBeGreaterThanOrEqual(3);
       }
     }
+  });
+
+  it('keeps hairlines, dots and switched-off toggles quiet', () => {
+    const colors = palette(theme);
+    for (const [token, surface, limit] of [
+      ['--color-border', '--planner-page-bg', 1.75],
+      ['--color-border', '--planner-overlay-bg', 1.75],
+      ['--color-border-subtle', '--planner-page-bg', 1.75],
+      ['--color-dot', '--planner-page-bg', 1.3],
+      ['--planner-toggle-off-bg', '--planner-card-bg', 2],
+    ] as const) {
+      const ratio = contrast(colors[token], colors[surface]);
+      expect(ratio, `${token} on ${surface}`).toBeGreaterThan(1.1);
+      expect(ratio, `${token} on ${surface}`).toBeLessThanOrEqual(limit);
+    }
+  });
+
+  it('makes placeholder text lighter than secondary text', () => {
+    const colors = palette(theme);
+    const page = colors['--planner-page-bg'];
+    expect(contrast(colors['--color-ink-lighter'], page)).toBeLessThan(contrast(colors['--color-ink-light'], page));
+    expect(contrast(colors['--color-ink-lighter'], page)).toBeGreaterThanOrEqual(3);
   });
 });
