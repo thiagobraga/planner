@@ -38,6 +38,7 @@ import {
 } from '../stores/collectionsSidebarStore';
 import { useDebugStore } from '../stores/debugStore';
 import { AgentNotice } from './AgentNotice';
+import { BackExitToast } from './BackExitToast';
 import { describeAgentChange } from '../utils/agentNotice';
 import { CollectionsSidebar } from './collections/CollectionsSidebar';
 import { TaskDetailHost } from './detail/TaskDetailHost';
@@ -359,6 +360,7 @@ export function AppShell() {
       />
 
       <AgentNotice message={agentNotice} onDone={clearAgentNotice} />
+      <BackExitToast />
 
       {helpOpen && <ShortcutsDialog onClose={() => setHelpOpen(false)} />}
     </div>
