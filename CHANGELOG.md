@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.56.0](https://github.com/thiagobraga/planner/compare/v0.55.0...v0.56.0) (2026-12-25)
+
+
+### Added
+
+* **app:** pull to refresh on touch screens ([39c233d](https://github.com/thiagobraga/planner/commit/39c233d7a3706c03b8f9de9b454af2c13f6d7616))
+
 ## [0.55.0](https://github.com/thiagobraga/planner/compare/v0.54.3...v0.55.0) (2026-12-25)
 
 
