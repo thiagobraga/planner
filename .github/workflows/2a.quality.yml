@@ -16,7 +16,7 @@ env:
 
 jobs:
   api:
-    name: 'API: lint, test, build'
+    name: 'API: lint, typecheck, test, build'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -63,6 +63,9 @@ jobs:
       - run: npm run lint
       - name: Lint gate rejects violations
         run: bash ../infra/scripts/ci/lint-gate.test.sh api
+      - run: npm run typecheck
+      - name: Typecheck gate rejects violations in tests
+        run: bash ../infra/scripts/ci/typecheck-gate.test.sh api
       - run: npm run coverage
         env:
           DATABASE_URL: postgres://${{ env.POSTGRES_USER }}:${{ env.POSTGRES_PASSWORD }}@localhost:5432/planner_test
@@ -75,7 +78,7 @@ jobs:
           NODE_ENV: production
 
   app:
-    name: 'App: lint, test, build'
+    name: 'App: lint, typecheck, test, build'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -94,6 +97,9 @@ jobs:
       - run: npm run lint
       - name: Lint gate rejects violations
         run: bash ../infra/scripts/ci/lint-gate.test.sh app
+      - run: npm run typecheck
+      - name: Typecheck gate rejects violations in tests
+        run: bash ../infra/scripts/ci/typecheck-gate.test.sh app
       - run: npm run coverage
       - run: npm run build
       - name: Verify production edge headers and crawler responses
@@ -122,6 +128,8 @@ jobs:
       - name: Lint gate rejects violations
         run: bash ../infra/scripts/ci/lint-gate.test.sh site
       - run: npm run typecheck
+      - name: Typecheck gate rejects violations in tests
+        run: bash ../infra/scripts/ci/typecheck-gate.test.sh site
       - run: npm run coverage
       - run: npm run build
       - name: Run standalone site E2E tests
