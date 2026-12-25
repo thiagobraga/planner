@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { io } from 'socket.io-client';
 import type { APIRequestContext } from '@playwright/test';
 import { API_URL, BASE_URL, expect, STORAGE_STATE_PATH, test } from './fixtures/api';
-import type { SyncEvent } from '../src/hooks/useSync';
+import type { SyncEvent } from '../src/contracts/sync';
 
 test.use({ storageState: STORAGE_STATE_PATH });
 

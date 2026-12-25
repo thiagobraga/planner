@@ -2,6 +2,8 @@ import { mkdir } from 'node:fs/promises';
 import type { BrowserContext, Locator, Page } from '@playwright/test';
 import { expect, STORAGE_STATE_PATH, test, type AuthedApi } from './fixtures/api';
 
+type TouchType = 'touchStart' | 'touchMove' | 'touchEnd';
+
 test.use({ storageState: STORAGE_STATE_PATH });
 
 const SHOTS = 'dist/screenshots';
@@ -42,7 +44,7 @@ async function mouseDrag(page: Page, from: Locator, dx: number, dy: number) {
 async function touchHoldDrag(context: BrowserContext, page: Page, from: Locator, dx: number, dy: number, holdMs = 450) {
   const cdp = await context.newCDPSession(page);
   const start = await center(from);
-  const send = (type: string, x: number, y: number) =>
+  const send = (type: TouchType, x: number, y: number) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   await send('touchStart', start.x, start.y);
   await page.waitForTimeout(holdMs);

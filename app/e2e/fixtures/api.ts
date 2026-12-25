@@ -9,7 +9,7 @@ import type {
   CollectionView,
   TaskMoveInput,
   TaskMoveResponse,
-} from '../../src/api/client';
+} from '../../src/types/api';
 
 export { expect };
 
@@ -27,7 +27,7 @@ export const API_PATH = new URL(API_URL).pathname.replace(/\/$/, '') || '/api/v1
 
 export const STORAGE_STATE_PATH = path.resolve(import.meta.dirname, '../storageState.json');
 
-type JsonValue = Record<string, unknown> | unknown[] | string | number | boolean | null;
+type JsonValue = object | string | number | boolean | null;
 
 export interface AuthedApi {
   request: APIRequestContext;

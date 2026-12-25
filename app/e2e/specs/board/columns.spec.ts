@@ -1,4 +1,4 @@
-import type { ApiStatus } from '../../../src/api/client';
+import type { ApiStatus } from '../../../src/types/api';
 import { dragCard } from '../../fixtures/drag';
 import { expect, openBoard, statusColumn, STORAGE_STATE_PATH, test, uniqueName } from './helpers';
 

@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import type { Locator, Page } from '@playwright/test';
-import type { ApiTask } from '../../../src/api/client';
+import type { ApiTask } from '../../../src/types/api';
 import { chooseView } from '../../fixtures/view';
 import { dragCard } from '../../fixtures/drag';
 import { card, expect, moveToStatus, openBoard, statusColumn, STORAGE_STATE_PATH, test, uniqueName } from './helpers';

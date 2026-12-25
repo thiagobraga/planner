@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import { test, expect, STORAGE_STATE_PATH } from './fixtures/api';
-import type { ApiTask } from '../src/api/client';
+import type { ApiTask } from '../src/types/api';
 import { chooseView } from './fixtures/view';
 
 const WEEK_NOTEBOOK = { style: 'notebook', range: 'week' };

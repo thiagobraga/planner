@@ -1,7 +1,7 @@
 import { openBoard } from './specs/board/helpers';
 import { mkdir } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import type { ApiStatus, ApiTask } from '../src/api/client';
+import type { ApiStatus, ApiTask } from '../src/types/api';
 import { expect, test, STORAGE_STATE_PATH } from './fixtures/api';
 import { expectSavedDailyView } from './fixtures/view';
 

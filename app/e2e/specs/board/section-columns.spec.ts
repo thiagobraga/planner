@@ -1,4 +1,4 @@
-import type { ApiSection } from '../../../src/api/client';
+import type { ApiSection } from '../../../src/types/api';
 import { dragCard } from '../../fixtures/drag';
 import { expect, openBoard, setGroupBy, STORAGE_STATE_PATH, test, uniqueName } from './helpers';
 

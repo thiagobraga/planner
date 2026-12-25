@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import type { Page } from '@playwright/test';
 
-import type { ApiStatus, ApiTask } from '../../../src/api/client';
+import type { ApiStatus, ApiTask } from '../../../src/types/api';
 import {
   expect,
   test,

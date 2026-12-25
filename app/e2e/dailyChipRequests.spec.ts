@@ -1,5 +1,5 @@
 import { mkdir } from 'node:fs/promises';
-import type { ApiSection, ApiTask } from '../src/api/client';
+import type { ApiSection, ApiTask } from '../src/types/api';
 import { expect, STORAGE_STATE_PATH, test } from './fixtures/api';
 import { uniqueName } from './specs/board/helpers';
 
