@@ -6,8 +6,8 @@ import { STORAGE_STATE_PATH } from './fixtures/api';
 test.use({ storageState: STORAGE_STATE_PATH });
 
 const presets = [
-  { id: 'nord-light', name: 'Nord Light', background: 'rgb(236, 239, 244)', chrome: '#eceff4', scheme: 'light' },
-  { id: 'nord-dark', name: 'Nord Dark', background: 'rgb(46, 52, 64)', chrome: '#2e3440', scheme: 'dark' },
+  { id: 'nord-light', name: 'Nord Light', background: 'rgb(255, 255, 255)', chrome: '#ffffff', scheme: 'light', icon: 'light' },
+  { id: 'nord-dark', name: 'Nord Dark', background: 'rgb(46, 52, 64)', chrome: '#2e3440', scheme: 'dark', icon: 'dark' },
 ] as const;
 
 async function chooseTheme(page: Page, name: string) {
@@ -98,7 +98,10 @@ for (const preset of presets) {
       }
       await expect(page.getByRole('radiogroup', { name: 'Theme', exact: true }).getByRole('radio')).toHaveCount(6);
       await page.goto('/daily');
-      await page.getByRole('button', { name: 'Planner menu', exact: true }).click();
+      const icons = page.getByRole('button', { name: 'Planner menu', exact: true });
+      await expect(icons.locator('img.planner-icon-light')).toBeVisible({ visible: preset.icon === 'light' });
+      await expect(icons.locator('img.planner-icon-dark')).toBeVisible({ visible: preset.icon === 'dark' });
+      await icons.click();
       const group = page.getByRole('menu').getByRole('radiogroup', { name: 'Theme' });
       await expect(group.getByRole('radio')).toHaveCount(5);
       await group.getByRole('radio', { name: preset.name, exact: true }).focus();
