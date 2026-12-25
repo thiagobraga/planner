@@ -5,7 +5,7 @@ import type { DragEndEvent } from '@dnd-kit/core';
 import { ApiError, apiDeleteSection, apiDeleteStatus, apiUpdateSection, apiUpdateStatus } from '../../api/client';
 import type { BoardGroupBy } from '../../types/drag';
 import { useBoardColumnDrag } from '../useBoardColumnDrag';
-import type { BoardColumn as BoardColumnModel, UseBoardColumnDragResult } from '../../types/board';
+import type { BoardColumn as BoardColumnModel, BoardColumnId, UseBoardColumnDragResult } from '../../types/board';
 
 vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
@@ -35,7 +35,7 @@ vi.mock('../../contexts/usePlannerDrag', async (importOriginal) => {
 const COLLECTION = 'collection-1';
 
 function column(
-  id: string,
+  id: BoardColumnId,
   value: string | number | null,
   title: string,
   tasks = 0,
@@ -111,8 +111,8 @@ beforeEach(() => {
   mockDeleteSection.mockReset();
   mockUpdateStatus.mockResolvedValue({} as never);
   mockUpdateSection.mockResolvedValue({} as never);
-  mockDeleteStatus.mockResolvedValue({ success: true });
-  mockDeleteSection.mockResolvedValue({ success: true });
+  mockDeleteStatus.mockResolvedValue(undefined);
+  mockDeleteSection.mockResolvedValue(undefined);
 });
 
 describe('useBoardColumnDrag', () => {

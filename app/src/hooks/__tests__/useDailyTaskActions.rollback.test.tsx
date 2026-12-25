@@ -20,7 +20,7 @@ let load: () => void;
 function Page() {
   const [sections, setSections] = useState<DaySection[]>([]);
   const { handleToggle } = useDailyTaskActions({
-    locale: 'en', todayKey: '2026-12-23', dateFormat: 'MMM d', prefs: undefined,
+    todayKey: '2026-12-23', prefs: undefined,
     sections, setSections, setAllTasks: () => {}, refreshDaily: () => {},
   });
   useLayoutEffect(() => {

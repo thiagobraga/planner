@@ -54,6 +54,7 @@ const dragData = (id: string, subtreeIds: string[] = [id]): TaskDragData => ({
   depth: 0,
   containerId: `day:${DAY}`,
   subtreeIds,
+  sectionId: null,
 });
 
 interface DndContextProps {

@@ -40,6 +40,7 @@ function taskDrag(over: Partial<TaskDragData> = {}): TaskDragData {
     taskId: 'root',
     parentTaskId: null,
     collectionId: HOME,
+    sectionId: null,
     dueDate: '2026-07-18',
     depth: 0,
     containerId: HOME,
@@ -178,10 +179,10 @@ describe('dropping a task on a sidebar collection', () => {
   it('keeps the same task reference for a row the server reports unchanged, but not for one that changed', async () => {
     moveTask.mockResolvedValue({
       moved: [
-        { id: 'root', parentTaskId: null, collectionId: HOME, dueDate: null, orderValue: 0, depth: 0 },
+        { id: 'root', parentTaskId: null, collectionId: HOME, dueDate: null, orderValue: 0, depth: 0, statusId: null, priority: 4, isCompleted: false },
       ],
       reordered: [
-        { id: 'child', parentTaskId: 'root', collectionId: HOME, dueDate: null, orderValue: 5000, depth: 1 },
+        { id: 'child', parentTaskId: 'root', collectionId: HOME, dueDate: null, orderValue: 5000, depth: 1, statusId: null, priority: 4, isCompleted: false },
       ],
     });
 

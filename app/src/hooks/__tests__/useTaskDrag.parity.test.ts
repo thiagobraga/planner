@@ -50,6 +50,7 @@ const dragData = (id: string, dueDate: string, subtreeIds: string[]): TaskDragDa
   depth: 0,
   containerId: `day:${dueDate}`,
   subtreeIds,
+  sectionId: null,
 });
 
 const DAY = '2026-07-19';
@@ -204,8 +205,8 @@ describe('useTaskDrag: optimistic orderValue matches the projected slot', () => 
   it('lands after every sibling when dropped on the empty day container', () => {
     const commit = resolveMove({
       rows,
-      active: { kind: 'task', taskId: 'a', parentTaskId: null, collectionId: 'c1', dueDate: day, depth: 0, containerId: `day:${day}`, subtreeIds: ['a'] },
-      over: { kind: 'day', date: day },
+      active: { kind: 'task', taskId: 'a', parentTaskId: null, collectionId: 'c1', dueDate: day, depth: 0, containerId: `day:${day}`, subtreeIds: ['a'], sectionId: null },
+      over: { kind: 'day', date: day, containerId: `day:${day}` },
       offsetX: 0,
       scope: { kind: 'day', dueDate: day },
     });
