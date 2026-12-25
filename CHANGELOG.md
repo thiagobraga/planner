@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.56.1](https://github.com/thiagobraga/planner/compare/v0.56.0...v0.56.1) (2026-12-25)
+
+
+### Changed
+
+* **app:** extract the collections sidebar header ([2899392](https://github.com/thiagobraga/planner/commit/2899392d50dc0865d3fc1b0a1cd60a2005c4c821))
+* **app:** fix strict lint findings in the back and pull hooks ([9666c1c](https://github.com/thiagobraga/planner/commit/9666c1cb5f1523e75b3597a08cdfbed3a19059a1))
+* **app:** split the styleguide controls into one component per card ([8be16c3](https://github.com/thiagobraga/planner/commit/8be16c373d1227a453c07970d8c94ac1341343a5))
+
 ## [0.56.0](https://github.com/thiagobraga/planner/compare/v0.55.0...v0.56.0) (2026-12-25)
 
 
