@@ -40,6 +40,8 @@ const basePreferences: Preferences = {
   smallCaps: false,
   hideCompletedTasks: false,
   showNotes: true,
+  collapsedCollectionIds: [],
+  boardViewModes: {},
 };
 
 vi.mock('../../api/tasks', async (importOriginal) => ({

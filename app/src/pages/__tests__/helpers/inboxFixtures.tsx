@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
-import type { Preferences, ApiCollection, ApiSection, ApiStatus } from '../../types/api';
+import type { Preferences, ApiCollection, ApiSection, ApiStatus } from '../../../types/api';
 import type { Task, TaskItemProps } from '../../../types/task';
-import type { TaskOrderScope } from '../../types/drag';
+import type { TaskOrderScope } from '../../../types/drag';
 
 export const basePreferences: Preferences = {
   userId: 'user-1',
@@ -63,6 +63,10 @@ export function status(overrides: Partial<ApiStatus> = {}): ApiStatus {
     name: 'Backlog',
     color: '#8fbc8f',
     orderValue: 0,
+    nextStatusMode: 'default',
+    nextStatusId: null,
+    acceptStatusId: null,
+    rejectStatusId: null,
     createdAt: '2026-01-01T00:00:00Z',
     updatedAt: '2026-01-01T00:00:00Z',
     ...overrides,

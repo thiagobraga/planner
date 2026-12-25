@@ -88,6 +88,8 @@ const basePreferences: Preferences = {
   smallCaps: false,
   hideCompletedTasks: false,
   showNotes: true,
+  collapsedCollectionIds: [],
+  boardViewModes: {},
 };
 
 const today = new Date();

@@ -99,7 +99,7 @@ inboxBeforeEach({ mockFetchInboxTasks, mockApiCreateTask, mockApiUpdateTask, moc
 
   describe('context menu', () => {
     beforeEach(() => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
     });
 
     it('opens on right-click and inserts a row above and below', async () => {

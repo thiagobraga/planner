@@ -56,7 +56,7 @@ const collections: ApiCollection[] = [
 const preferences: Preferences = {
   userId: 'u1', locale: 'en', timeZone: 'UTC', weekStart: 'sunday', theme: 'light',
   notificationsEnabled: false, font: 'lora', showDots: true, background: 'beige',
-  smallCaps: false, hideCompletedTasks: false, showNotes: true,
+  smallCaps: false, hideCompletedTasks: false, showNotes: true, collapsedCollectionIds: [], boardViewModes: {},
 };
 
 function renderApp(initialPath = `/collection/${WORK_ID}`) {
@@ -112,11 +112,12 @@ beforeEach(() => {
     const col = collections.find((c) => c.id === id)!;
     return {
       collection: col,
+      collectionId: id,
       tasks: [],
       sections: [],
       statuses: [],
       completionStatusId: null,
-      boardOrder: {},
+      boardOrder: { status: {}, priority: {} },
     };
   });
 });
@@ -125,8 +126,8 @@ describe('collections interactions', () => {
   it('opens only one color picker at a time from tree dots and commits a new color', async () => {
     renderApp('/collections');
     const tree = openSidebar();
-    const workRow = (await within(tree).findByRole('link', { name: 'Work' })).closest('.collections-index-row')!;
-    const homeRow = within(tree).getByRole('link', { name: 'Home' }).closest('.collections-index-row')!;
+    const workRow = (await within(tree).findByRole('link', { name: 'Work' })).closest<HTMLElement>('.collections-index-row')!;
+    const homeRow = within(tree).getByRole('link', { name: 'Home' }).closest<HTMLElement>('.collections-index-row')!;
 
     fireEvent.click(within(workRow).getByRole('button', { name: 'Change color for Work' }));
     const picker = await screen.findByRole('dialog', { name: 'Change color' });
@@ -160,7 +161,7 @@ describe('collections interactions', () => {
     const detail = screen.getByRole('region', { name: 'Collection details' });
     await within(detail).findByRole('heading', { name: 'Work' });
 
-    const homeRow = () => within(tree()).getByRole('link', { name: 'Home' }).closest('.collections-index-row')!;
+    const homeRow = () => within(tree()).getByRole('link', { name: 'Home' }).closest<HTMLElement>('.collections-index-row')!;
     fireEvent.contextMenu(homeRow(), { clientX: 120, clientY: 120 });
     fireEvent.click(screen.getByRole('menuitem', { name: 'Split vertically' }));
 
@@ -187,7 +188,7 @@ describe('collections interactions', () => {
     const detail = screen.getByRole('region', { name: 'Collection details' });
     await within(detail).findByRole('heading', { name: 'Work' });
 
-    const homeRow = () => within(tree()).getByRole('link', { name: 'Home' }).closest('.collections-index-row')!;
+    const homeRow = () => within(tree()).getByRole('link', { name: 'Home' }).closest<HTMLElement>('.collections-index-row')!;
     fireEvent.contextMenu(homeRow(), { clientX: 120, clientY: 120 });
     fireEvent.click(screen.getByRole('menuitem', { name: 'Split vertically' }));
     expect(await within(detail).findByRole('heading', { name: 'Home' })).toBeVisible();
@@ -248,7 +249,7 @@ describe('collections interactions', () => {
     expect(rootInput.parentElement).toHaveClass('h-6');
     fireEvent.keyDown(rootInput, { key: 'Escape' });
 
-    const workRow = screen.getByRole('link', { name: 'Work' }).closest('.collections-index-row')!;
+    const workRow = screen.getByRole('link', { name: 'Work' }).closest<HTMLElement>('.collections-index-row')!;
     fireEvent.contextMenu(workRow, { clientX: 100, clientY: 100 });
     fireEvent.click(screen.getByRole('menuitem', { name: 'Add sub-collection' }));
 

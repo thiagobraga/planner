@@ -9,7 +9,7 @@ import {
   apiUpdateHabitGroup,
   apiToggleHabitCompletion,
 } from '../../api/client';
-import type { HabitNode } from '../../utils/habitTree';
+import type { HabitNode } from '../../types/habits';
 
 vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
@@ -109,6 +109,9 @@ beforeEach(() => {
     smallCaps: false,
     hideCompletedTasks: false,
     showNotes: true,
+    locale: 'en',
+    collapsedCollectionIds: [],
+    boardViewModes: {},
   });
 });
 
