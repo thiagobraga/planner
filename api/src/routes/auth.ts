@@ -1,6 +1,6 @@
 import { Router, type Request, type Response, type NextFunction } from "express";
 import { login, register, requestPasswordReset, confirmPasswordReset } from "../services/authService.js";
-import { validate, type ValidationError } from "../utils/validate.js";
+import { validate } from "../utils/validate.js";
 import { AppError } from "../utils/AppError.js";
 import { authMiddleware } from "../middleware/auth.js";
 import {
@@ -19,6 +19,7 @@ import {
   incrementPasswordResetAttempts,
   incrementRegistrationAttempts,
 } from "../services/rateLimitService.js";
+import type { ValidationError } from "../types/validation.js";
 
 const router: ReturnType<typeof Router> = Router();
 

@@ -21,7 +21,6 @@ const REGISTER_IP_WINDOW = 60 * 60;
 const RESET_IP_MAX = 5;
 const RESET_IP_WINDOW = 60 * 60;
 
-const DELAY_THRESHOLD = 5;
 const LOCKOUT_THRESHOLD = LOGIN_ACCOUNT_MAX;
 
 let memFallbackActive = false;
@@ -170,13 +169,6 @@ async function incrementKey(key: string, windowSeconds: number): Promise<void> {
   incrementMem(key, windowSeconds);
 }
 
-export function getProgressiveDelay(attempts: number): number {
-  if (attempts >= LOCKOUT_THRESHOLD) return 0;
-  if (attempts >= 8) return 2000;
-  if (attempts >= DELAY_THRESHOLD) return 1000;
-  return 0;
-}
-
 export async function checkRegistrationRate(ip: string): Promise<RateLimitResult> {
   if (DISABLE_RATE_LIMITS_IN_DEV) {
     return { allowed: true, remaining: REGISTER_IP_MAX, retryAfterSeconds: 0 };
@@ -223,10 +215,7 @@ export async function incrementPasswordResetAttempts(ip: string): Promise<void> 
   await incrementKey(`rl:reset:ip:${ip}`, RESET_IP_WINDOW);
 }
 
-export function isMemFallbackActive(): boolean {
-  return memFallbackActive;
-}
-
+/** @internal Lets tests start without a prior fallback warning. */
 export function resetMemFallbackFlag(): void {
   memFallbackActive = false;
 }

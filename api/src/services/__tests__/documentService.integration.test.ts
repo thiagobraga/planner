@@ -2,10 +2,10 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import pool from "../../db/pool.js";
 import { redisClient, redisPubClient } from "../../db/redis.js";
 import { createTestUserWithCollection } from "../../test/fixtures.js";
-import type { SyncEvent } from "../syncService.js";
 import type { AppError } from "../../utils/AppError.js";
 import { getTaskDocument, putTaskDocument } from "../documentService.js";
 import { updateTask } from "../task/update.js";
+import type { SyncEvent } from "../../contracts/sync.js";
 
 type Fixture = Awaited<ReturnType<typeof createTestUserWithCollection>>;
 

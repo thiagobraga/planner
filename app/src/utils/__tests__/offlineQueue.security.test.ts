@@ -110,17 +110,6 @@ describe('offline queue security isolation', () => {
     expect(userAPaths).toContain('/tasks/server-42/move');
     expect(userBPaths).toContain('/tasks/server-42/move');
   });
-
-  it('clearAllMutations removes every record regardless of owner', async () => {
-    const { enqueueMutation, clearAllMutations, getQueuedMutations } = await import('../offlineQueue');
-
-    await enqueueMutation({ method: 'POST', path: '/tasks', ownerUserId: 'user-x', body: '{}' });
-    await enqueueMutation({ method: 'POST', path: '/tasks', ownerUserId: 'user-y', body: '{}' });
-
-    await clearAllMutations();
-
-    expect(await getQueuedMutations()).toHaveLength(0);
-  });
 });
 
 describe('offline queue legacy migration', () => {

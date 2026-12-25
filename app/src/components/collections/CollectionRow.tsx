@@ -3,7 +3,6 @@ import { Link } from 'react-router';
 import { ChevronRight, MoreHorizontal } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import type { CollectionRowProps } from '../../types/collections';
-import { isDesktopCollections } from '../../utils/collectionsLayout';
 import { ContextMenu } from '../ui/ContextMenu';
 import { ColorPickerPopover } from '../ui/ColorPickerPopover';
 import { buildCollectionMenuItems } from '../collectionMenuItems';
@@ -113,12 +112,12 @@ export function CollectionRow({ node, depth, ...props }: CollectionRowProps) {
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => {
               if (e.key === 'Enter') props.onSaveRename(node);
-              if (e.key === 'Escape') props.onCancelRename();
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                props.onCancelRename();
+              }
             }}
-            onBlur={(event) => {
-              if (isDesktopCollections() && event.relatedTarget?.closest('.collections-index-link')) return;
-              props.onSaveRename(node);
-            }}
+            onBlur={() => props.onSaveRename(node)}
             className="collections-inline-input col-start-2 col-span-2 min-w-0 h-6 text-xs leading-6 text-ink bg-transparent border-0 border-b border-border-subtle px-0"
           />
         ) : (
@@ -126,10 +125,6 @@ export function CollectionRow({ node, depth, ...props }: CollectionRowProps) {
             to={`/collection/${node.id}`}
             aria-current={props.activeId === node.id ? 'page' : undefined}
             className="collections-index-link min-w-0 truncate text-xs leading-6 text-ink-light"
-            onMouseDown={(event) => {
-              // Keep the tree's menu open when its neighbor link changes the detail pane.
-              if (longPress.current || (props.menuOpenId && isDesktopCollections())) event.stopPropagation();
-            }}
             onClick={(event) => {
               if (longPress.current) {
                 longPress.current = false;
@@ -138,8 +133,9 @@ export function CollectionRow({ node, depth, ...props }: CollectionRowProps) {
                   return;
                 }
               }
-              if (props.activeId === node.id && !event.metaKey && !event.ctrlKey &&
-                  !event.altKey && !event.shiftKey && event.button === 0) event.preventDefault();
+              if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.button !== 0) return;
+              if (props.activeId === node.id) event.preventDefault();
+              props.onPick();
             }}
           >
             {node.name}
@@ -237,7 +233,10 @@ export function CollectionRow({ node, depth, ...props }: CollectionRowProps) {
             onChange={(e) => props.setEditingName(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') props.onSaveNewSub(node.id);
-              if (e.key === 'Escape') props.onCancelNewSub();
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                props.onCancelNewSub();
+              }
             }}
             onBlur={() => props.onSaveNewSub(node.id)}
             className="collections-inline-input col-start-2 min-w-0 w-full h-6 text-xs leading-6 text-ink bg-transparent border-0 border-b border-border-subtle px-0 placeholder:text-ink-light/45"

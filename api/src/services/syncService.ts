@@ -15,8 +15,6 @@ const COLLECTION_MEMBERS_CHANNEL = "sync:collection-members";
 const VERSION_CHANNEL = "version";
 const SESSION_REVALIDATION_INTERVAL_MS = 60_000;
 
-export type { SyncEntityType, SyncEvent, SyncEventType } from "../contracts/sync.js";
-
 function userRoom(userId: string): string {
   return `user:${userId}`;
 }
@@ -69,12 +67,6 @@ function startSessionRevalidation(io: IOServer): NodeJS.Timeout {
       // swallow — don't crash the interval on transient failures
     }
   }, SESSION_REVALIDATION_INTERVAL_MS);
-}
-
-let ioInstance: IOServer | null = null;
-
-export function getIO(): IOServer | null {
-  return ioInstance;
 }
 
 export async function publishEvent(event: SyncEvent): Promise<void> {
@@ -267,6 +259,5 @@ export async function attachSyncServer(httpServer: HTTPServer): Promise<IOServer
 
   startSessionRevalidation(io);
 
-  ioInstance = io;
   return io;
 }

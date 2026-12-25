@@ -8,8 +8,6 @@ import { loadAndLockSubtree, resolveMoveDestination } from './moveDestination.js
 import { applySubtreeMove, renumberMoveScope } from './moveSubtree.js';
 import { validateMoveInput } from './validation.js';
 
-export { reorganizeTasks } from './reorganize.js';
-
 /**
  * Structurally move a task, carrying its entire descendant subtree.
  *

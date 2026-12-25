@@ -33,17 +33,6 @@ export const CalendarDayIcon = ({ size = 15 }: NavIconProps) => {
   );
 };
 
-export const MonthlyIcon = ({ size = 15 }: NavIconProps) => (
-  <svg width={size} height={size} viewBox='0 0 15 15' fill='none' aria-hidden='true'>
-    <circle cx='3' cy='4' r='1' fill='currentColor' />
-    <circle cx='3' cy='7.5' r='1' fill='currentColor' />
-    <circle cx='3' cy='11' r='1' fill='currentColor' />
-    <path d='M6 4H12' stroke='currentColor' strokeWidth='1.4' strokeLinecap='round' />
-    <path d='M6 7.5H12' stroke='currentColor' strokeWidth='1.4' strokeLinecap='round' />
-    <path d='M6 11H12' stroke='currentColor' strokeWidth='1.4' strokeLinecap='round' />
-  </svg>
-);
-
 export const StyleguideIcon = ({ size = 15 }: NavIconProps) => (
   <svg width={size} height={size} viewBox='0 0 15 15' fill='none' aria-hidden='true'>
     <rect x='2' y='2' width='11' height='11' rx='1.5' stroke='currentColor' strokeWidth='1.2' />

@@ -141,7 +141,23 @@ The system explicitly rejects the visual idioms of its category: Todoist's satur
 
 ## Collections split view
 
-At 768px and wider, Collections splits the page column (720px, or 100% with Full width) into a fixed 240px tree pane and a flexible details pane; it never sets its own width. The tree has no fill and no dividing border: the page background shows through seamlessly into the details pane. Its scrollbar stays hidden until the pointer is over the tree or keyboard focus is inside it, with a stable gutter so rows never shift; touch screens keep the native scrollbar. Both panes scroll independently. Show the selected link in semibold with the existing active tint. A collection with children has a collapse/expand chevron toggle (right when collapsed, down when expanded) floating outside the row layout 24px to the left of its color dot; it stays invisible at rest and appears when hovering that collection or any of its children (or on keyboard focus-visible; always visible on touch screens), and collapsed collections are remembered per browser. Clicking any collection color dot opens the color picker directly; right-clicking a collection also offers Split vertically and Split horizontally to open additional collection panes alongside the current one with a close button per pane. Clicking the active collection title on the detail page opens a compact menu listing its child collections and Add sub-collection. Below 768px, show either the tree or the collection, with a Back to collections link in the detail view.
+The open collection fills the page column (720px, or 100% with Full width), like every other screen. The tree lives in the collections sidebar.
+
+- **Split panes:** At 768px and wider, right-clicking a collection offers Split vertically and Split horizontally. Each pane scrolls on its own and has a close button. Other screens do not offer them. On the landing, both open the collection.
+- **Title menu:** Clicking the active collection title lists its child collections and Add sub-collection.
+- **Landing:** `/collections` shows the page title, "Select a collection" and two buttons, Open collections and New collection. The second opens the sidebar with the name field ready. With the sidebar pinned, only New collection shows.
+
+## Collections sidebar
+
+The collection tree opens on any signed-in screen from the panel icon or `g c`. It starts closed unless it is pinned.
+
+- **Desktop (641px and up):** A 240px panel on the window's left edge, below the top bar, in the page color with a 1px border and the overlay shadow. It is not modal. In Full width it pushes the content 240px to the right. In the normal view the page does not move: from about 1200px the sidebar sits in the empty left margin, and below that it covers the left 240px.
+- **Pinned (641px and up):** The pin button, Always show collections, keeps the sidebar on every signed-in screen. It is saved per browser. A pinned sidebar has no shadow, never covers content (the page column starts at least 24px to its right) and never takes focus on arrival. Picks, outside clicks, Esc and route changes leave it open, and Esc goes straight to task details. The panel icon or `g c` unpins and closes it. The pin button unpins it and leaves it open until the next outside click. The top bar does not move.
+- **Phone (640px and below):** A modal drawer over a scrim, always closed on arrival and without a pin, 280px wide (85vw at most), that also covers the bottom bar. Focus stays inside, and the close button is 44px.
+- **Closing (not pinned):** Picking a collection (the current one too), Split, a click outside, Esc or any route change. Collapse, color, rename, add and delete keep it open. A name being typed is saved when the sidebar closes.
+- **Esc and focus:** Esc closes one layer at a time: menu, dialog or name field, then the sidebar, then task details. Focus moves into the sidebar when it opens and returns to the toggle on Esc or the close button.
+- **Rows:** The selected link is semibold with the active tint. A collection with children has a chevron 24px to the left of its color dot (right when collapsed, down when expanded). It appears when hovering that collection or its children, on keyboard focus, and always on touch screens. Collapsed collections are remembered per browser. Clicking a color dot opens the color picker.
+- **Scrollbar:** Only the list scrolls. Its thumb stays hidden until the pointer is over the list or keyboard focus is inside it, and a stable gutter keeps rows from shifting.
 
 ## Detail panel
 
@@ -406,6 +422,7 @@ those same components rather than copying them.
 - **Card surface:** 3px radius, card tint, 1px hairline in a slightly darker shade of the fill (of the priority color on prioritized cards). The card whose details are open gets a 7% ink tint and a soft ink hairline, mixed over the priority tint when it has one.
 - **Card dates:** Due and completion dates use the user's numeric or text date preference. They use the task list's meta chips, filled with the page's paper color on cards; a calendar marks due dates and a check marks completion dates.
 - **Top-level:** One top bar with Daily, Inbox, Habits, Collections. The bar background and border span the window; its row aligns to the page column: `BulletPlanner` wordmark left, tabs centered, version, search and the Planner icon right.
+- **Collections toggle:** A panel icon opens the collections sidebar. On desktop it is a 32px button at the window's far left, outside the row; the row aligns to the page column when there is room and starts 48px from the edge, after the button, when there is not. On phones it sits before the title in the page header, as a 16px glyph with a 44px hit area, and the title starts one 24px cell further right.
 - **Planner menu:** The Planner icon opens the only menu: app name and version, account name and email, Show (completed tasks, completed tasks last, notes), Theme swatches, Settings, Help, keyboard shortcuts (desktop), admin destinations (admins), the update notice when a new version is ready, and Logout. The icon shows the active tint on Settings, Help, Admin and Styleguide.
 - **Active state:** See Navigation Link.
 - **Style:** Account preference offers text only, icon left (default), or icon above. Settings > General and the bar's context menu change the same preference.

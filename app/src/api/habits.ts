@@ -52,10 +52,6 @@ export async function apiToggleHabitCompletion(
   });
 }
 
-export async function fetchHabitGroups(): Promise<ApiHabitGroup[]> {
-  return request('/habit-groups');
-}
-
 export async function apiCreateHabitGroup(input: { name: string }): Promise<ApiHabitGroup> {
   return request<ApiHabitGroup>('/habit-groups', {
     method: 'POST',

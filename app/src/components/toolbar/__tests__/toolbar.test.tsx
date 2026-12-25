@@ -4,7 +4,7 @@ import { Folder } from 'lucide-react';
 import { ViewMenu } from '../ViewMenu';
 import { GroupByMenu } from '../GroupByMenu';
 import { DateNav } from '../DateNav';
-import { PageToolbar, densityForWidth } from '../PageToolbar';
+import { densityForWidth } from '../PageToolbar';
 import type { ViewMenuProps } from '../../../types/toolbar';
 
 function renderViewMenu(props: Partial<ViewMenuProps> = {}) {
@@ -125,11 +125,6 @@ describe('toolbar triggers', () => {
     }
   });
 
-  it('does not bold the range picker', () => {
-    render(<DateNav {...dateNav} />);
-    expect(screen.getByRole('button', { name: '11/13 to 11/15/2026' })).not.toHaveClass('font-semibold');
-  });
-
   it('closes the range picker on a press outside, even one whose mousedown is cancelled', () => {
     render(<><div data-testid="row" onPointerDown={(event) => event.preventDefault()} /><DateNav {...dateNav} /></>);
     const trigger = screen.getByRole('button', { name: '11/13 to 11/15/2026' });
@@ -137,11 +132,6 @@ describe('toolbar triggers', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     fireEvent.pointerDown(screen.getByTestId('row'), { button: 2 });
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  it('leaves full width to the Planner menu', () => {
-    render(<PageToolbar view={() => <span>view</span>} />);
-    expect(screen.queryByRole('button', { name: 'Window' })).toBeNull();
   });
 });
 

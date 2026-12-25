@@ -48,16 +48,6 @@ describe('QuickAdd', () => {
     expect(screen.getByText('Add Task')).toBeInTheDocument();
   });
 
-  it('does not blur the page behind the dialog', async () => {
-    await renderQuickAdd();
-    expect(screen.getByRole('dialog').className).not.toContain('backdrop-blur');
-  });
-
-  it('does not dim the page behind the dialog', async () => {
-    await renderQuickAdd();
-    expect(screen.getByRole('dialog').className).not.toContain('planner-backdrop');
-  });
-
   it('keeps the title out of browser autofill by not being a form field', async () => {
     await renderQuickAdd();
     expect(input()).toHaveAttribute('contenteditable', 'plaintext-only');

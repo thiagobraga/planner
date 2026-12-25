@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import { usePreferences } from '../../../hooks/usePreferences';
 import { useI18n } from '../../../i18n/I18nContext';
-import type { TranslationKey } from '../../../i18n/catalogs';
 import { apiParseDate } from '../../../api/client';
 import { dateQuickOptions, formatShortDay } from '../../../utils/dateQuickOptions';
 import type { DateQuickOptionKey } from '../../../types/utils';
@@ -24,6 +23,7 @@ import { Button } from '../Button';
 import { MonthCalendar } from '../MonthCalendar';
 import { Divider, ICON, ScreenClose, bareInput, quietFieldShell } from './parts';
 import type { DatePreview, DateScreenProps } from '../../../types/ui';
+import type { TranslationKey } from '../../../types/i18n';
 
 const QUICK_ICONS: Record<DateQuickOptionKey, typeof Sun> = {
   today: Sun,

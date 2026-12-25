@@ -6,4 +6,3 @@ app/src/i18n/locales/pt-BR.ts	618	f315cca9aa7e742b7235eecca9c58b0ac1083d645ae905
 app/src/index.css	749	558ef40a88c769fae389b6795c67fcb2a45f6a28723a5011a55bd2a596067194
 app/src/pages/InboxPage.tsx	755	8b9a0f21838145b1d307786323f83d0b0f70f2f6e28dca520a27ea291a1c5c8b
 app/src/pages/SettingsPage.tsx	873	571e2d1149474b78afcb7c1ebe93897834b3ccddbff0a3cfb018b50356643252
-app/src/pages/StyleguidePage.tsx	580	b8a466d32af115a73af8b451b6a324d2adfdaba27dd50374ecde5ba9d9243e8b

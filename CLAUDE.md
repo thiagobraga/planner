@@ -92,6 +92,7 @@ Boundaries:
 
 - Verify before claiming done: run the relevant tests, type checks, builds and integration checks. Report failures and anything unverified. Never claim a test passed without running it.
 - TDD for every behavior change: failing test, make it pass, refactor. Regression test for every bug fix.
+- Removing a feature is not a behavior to test: delete its code and its tests in the same commit, and add no test that it is gone. Test an absence only when a live condition causes it (closed modal, missing permission, old stored data). `npm run lint` fails when only tests use a module or export.
 - Tests live next to the code as `*.test.ts(x)`; integration tests (real PostgreSQL and Redis, no mocked DB) are `*.integration.test.ts`; Playwright specs are `app/e2e/*.spec.ts`.
 - In `app` tests, await async work inside `act()`, `waitFor` or `findBy*`; no "not wrapped in act(...)" warnings.
 - UI changes: build, open the affected route in a browser, exercise the changed control, check console errors, and capture desktop and 390px views after the last build (a build clears `app/dist`). Save to `./app/dist/screenshots/*.png` and show them as clickable markdown links.

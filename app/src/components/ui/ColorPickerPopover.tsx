@@ -15,9 +15,9 @@ import type { ColorFormat } from '../../types/utils';
 import { ColorPickerSliders } from './ColorPickerSliders';
 import { PALETTE_COLORS, fetchSavedColors, apiAddSavedColor } from '../../api/client';
 import { useI18n } from '../../i18n/I18nContext';
-import type { TranslationKey } from '../../i18n/catalogs';
 import type { ChannelKey, ColorPickerPopoverProps, PickerState } from '../../types/ui';
 import { useOutsidePress } from '../../hooks/useOutsidePress';
+import type { TranslationKey } from '../../types/i18n';
 
 const PANEL_WIDTH = 248;
 const VIEWPORT_PADDING = 8;

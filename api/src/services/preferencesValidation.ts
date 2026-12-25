@@ -1,6 +1,7 @@
-import type { BoardGroupBy, BoardViewModes, DailyView, DateDisplayFormat, NavStyle, ViewLayout, ViewRange, ViewStyle } from "../types/preferences.js";
+import type { BoardGroupBy, DailyView, NavStyle, ViewLayout, ViewRange, ViewStyle } from "../types/preferences.js";
 import { AppError } from "../utils/AppError.js";
 import { validate as isUuid } from "uuid";
+import type { UpdatePreferencesInput } from "../types/preferences.js";
 
 const VALID_NAV_STYLES = ["text", "icon-left", "icon-top"] as const;
 const VALID_WEEK_STARTS = ["sunday", "monday"] as const;
@@ -51,32 +52,6 @@ export function isValidIanaTimezone(tz: string): boolean {
   } catch {
     return false;
   }
-}
-
-export interface UpdatePreferencesInput {
-  timeZone?: string;
-  weekStart?: string;
-  theme?: string;
-  notificationsEnabled?: boolean;
-  font?: string;
-  showDots?: boolean;
-  background?: string;
-  smallCaps?: boolean;
-  hideCompletedTasks?: boolean;
-  showNotes?: boolean;
-  showCheckboxes?: boolean;
-  navStyle?: string;
-  agentChangeNotices?: boolean;
-  locale?: string;
-  dateFormat?: string;
-  dateDisplayFormat?: DateDisplayFormat;
-  collapsedCollectionIds?: string[];
-  /** Entries are merged into the stored ones, key by key. */
-  boardViewModes?: BoardViewModes;
-  dailyView?: DailyView;
-  fullWidth?: boolean;
-  alignTaskItemsRight?: boolean;
-  moveCompletedToEnd?: boolean;
 }
 
 export function validatePreferences(input: UpdatePreferencesInput): UpdatePreferencesInput {

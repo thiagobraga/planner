@@ -1,5 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import { expect, STORAGE_STATE_PATH, test } from './fixtures/api';
+import { openCollectionsSidebar } from './fixtures/collectionsSidebar';
 
 test.use({ storageState: STORAGE_STATE_PATH });
 
@@ -18,8 +19,7 @@ test('collapses and expands a parent and a nested child from the keyboard and po
     await api.createCollection({ name: 'Sibling child', color: '#65788a', parentId: sibling.id });
     await page.setViewportSize({ width: 1280, height: 700 });
     await page.goto('/collections');
-    const layout = page.locator('.collections-layout');
-    const tree = page.getByRole('region', { name: 'Collection tree' });
+    const tree = await openCollectionsSidebar(page);
     const parentLink = tree.getByRole('link', { name: parentName });
     const childLink = tree.getByRole('link', { name: 'Collapse child' });
     const grandchildLink = tree.getByRole('link', { name: 'Collapse grandchild' });
@@ -29,11 +29,11 @@ test('collapses and expands a parent and a nested child from the keyboard and po
     await expect(grandchildLink).toBeVisible();
 
     // Toggles float 24px to the left of the collection dot, invisible at rest.
-    const layoutBox = (await layout.boundingBox())!;
+    const headingBox = (await tree.getByRole('heading', { name: 'Collections' }).boundingBox())!;
     const parentToggleBox = (await parentToggle.boundingBox())!;
     const childToggleBox = (await childToggle.boundingBox())!;
-    expect(Math.abs(parentToggleBox.x - (layoutBox.x - 24))).toBeLessThan(1);
-    expect(Math.abs(childToggleBox.x - layoutBox.x)).toBeLessThan(1);
+    expect(Math.abs(parentToggleBox.x - (headingBox.x - 24))).toBeLessThan(1);
+    expect(Math.abs(childToggleBox.x - headingBox.x)).toBeLessThan(1);
 
     await page.mouse.move(1270, 690);
     await expect(parentToggle).toHaveCSS('opacity', '0');
@@ -64,6 +64,7 @@ test('collapses and expands a parent and a nested child from the keyboard and po
     await expect(tree.getByRole('button', { name: `Expand ${parentName}` })).toHaveAttribute('aria-expanded', 'false');
 
     await page.reload();
+    await openCollectionsSidebar(page);
     await expect(parentLink).toBeVisible();
     await expect(childLink).toBeHidden();
 
@@ -84,7 +85,7 @@ test('collapses and expands a parent and a nested child from the keyboard and po
   }
 });
 
-test('the split view follows the page column and the tree stays flat and quiet', async ({ page, api }) => {
+test('a collection fills the page column and the sidebar list scrolls quietly', async ({ page, api }) => {
   const collections = [];
   for (let index = 1; index <= 30; index++) {
     collections.push(await api.createCollection({ name: `Column ${index}`, color: '#c9483b' }));
@@ -94,47 +95,38 @@ test('the split view follows the page column and the tree stays flat and quiet',
     await api.patch('/preferences', { fullWidth: false });
     await page.goto('/collections');
     const layout = page.locator('.collections-layout');
-    const tree = page.getByRole('region', { name: 'Collection tree' });
     const details = page.getByRole('region', { name: 'Collection details' });
-    const heading = tree.getByRole('heading', { name: 'Collections' });
     await expect(layout).toHaveCSS('width', '720px');
-    await expect(tree).toHaveCSS('border-right-width', '0px');
     const layoutBox = (await layout.boundingBox())!;
-    const detailsBox = (await details.boundingBox())!;
     const topRow = (await page.locator('.topbar-row').boundingBox())!;
-    const headingBox = (await heading.boundingBox())!;
-    expect(Math.abs(detailsBox.x - layoutBox.x - 240)).toBeLessThan(1);
+    expect((await details.boundingBox())!.width).toBe(720);
     expect(Math.abs(layoutBox.x - topRow.x)).toBeLessThan(1);
-    expect(Math.abs(headingBox.x - topRow.x)).toBeLessThan(1);
 
-    await expect(tree).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    await expect(tree).toHaveCSS('scrollbar-gutter', 'stable');
-    await expect(tree).toHaveCSS('scrollbar-width', 'auto');
-    await expect(tree).toHaveCSS('scrollbar-color', 'auto');
-    const thumbColor = () => tree.evaluate((el) => getComputedStyle(el, '::-webkit-scrollbar-thumb').backgroundColor);
+    const sidebar = await openCollectionsSidebar(page);
+    const list = page.locator('.collections-sidebar-list');
+    await expect(list).toHaveCSS('scrollbar-gutter', 'stable');
+    await expect(list).toHaveCSS('scrollbar-width', 'auto');
+    await expect(list).toHaveCSS('scrollbar-color', 'auto');
+    const thumbColor = () => list.evaluate((el) => getComputedStyle(el, '::-webkit-scrollbar-thumb').backgroundColor);
     const transparent = 'rgba(0, 0, 0, 0)';
     await page.mouse.move(1270, 490);
     await expect.poll(thumbColor).toBe(transparent);
-    await tree.hover();
+    await list.hover();
     await expect.poll(thumbColor).not.toBe(transparent);
     await page.mouse.wheel(0, 200);
-    await expect.poll(() => tree.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-    await page.mouse.move(1270, 490);
-    await expect.poll(thumbColor).toBe(transparent);
-
-    const collectionLink = tree.getByRole('link', { name: 'Column 1', exact: true });
-    await collectionLink.click();
-    await expect(page).toHaveURL(new RegExp(`/collection/${collections[0].id}$`));
-    await expect(details.getByRole('heading', { name: 'Column 1', exact: true })).toBeVisible();
-    await expect(collectionLink).toBeFocused();
+    await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
     await page.mouse.move(1270, 490);
     await expect.poll(thumbColor).toBe(transparent);
     await mkdir('dist/screenshots', { recursive: true });
     await page.screenshot({ path: 'dist/screenshots/collections-scrollbar-pointer-away-desktop.png' });
-
+    await sidebar.getByRole('button', { name: 'Always show collections' }).focus();
     await page.keyboard.press('Tab');
-    await expect(tree.locator(':focus-visible')).toHaveCount(1);
+    await expect(list.locator(':focus-visible')).toHaveCount(1);
     await expect.poll(thumbColor).not.toBe(transparent);
+
+    await sidebar.getByRole('link', { name: 'Column 1', exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/collection/${collections[0].id}$`));
+    await expect(details.getByRole('heading', { name: 'Column 1', exact: true })).toBeVisible();
 
     await api.patch('/preferences', { fullWidth: true });
     await page.reload();

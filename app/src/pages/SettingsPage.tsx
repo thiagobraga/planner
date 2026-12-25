@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
+import { CollectionsSidebarToggle } from '../components/collections/CollectionsSidebarToggle';
 import { PageHeader } from '../components/PageHeader';
 import { Radio } from '../components/ui/Radio';
 import { fetchPreferences } from '../api/client';
@@ -214,6 +215,7 @@ export function SettingsPage() {
   return (
     <div className="flex min-h-[calc(100dvh-48px)] flex-col text-ink">
       <header className="page-header-copy sticky-page-header shrink-0">
+        <CollectionsSidebarToggle placement="header" />
         <div className="page-header-copy-text w-full !pr-0">
           <h1 className="m-0 h-6 p-0 text-[18px] leading-6 font-semibold text-ink">{t('settings.title')}</h1>
           <p className="page-header-subtitle m-0 min-h-6 p-0 !pr-0 text-[13px] leading-6 text-ink-light opacity-60 !whitespace-normal !overflow-visible">

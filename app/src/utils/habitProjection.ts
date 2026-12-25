@@ -99,12 +99,6 @@ export function removeHabitBlock(
   return { rest: rows.filter((r) => !ids.has(r.id)), block };
 }
 
-/** A habit that already has sub-habits cannot itself become one. */
-export function canBecomeSubHabit(rows: HabitRow[], id: string): boolean {
-  const row = rows.find((r) => r.id === id);
-  return row ? row.childIds.length === 0 : false;
-}
-
 /**
  * Where a habit drag would land.
  *

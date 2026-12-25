@@ -3,6 +3,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { CollectionsLanding, CollectionsLayout } from '../CollectionsLayout';
+import { CollectionsSidebar } from '../../components/collections/CollectionsSidebar';
+import { CollectionsSidebarToggle } from '../../components/collections/CollectionsSidebarToggle';
 
 vi.mock('../../hooks/useSync', () => ({ useSync: vi.fn() }));
 import {
@@ -101,6 +103,8 @@ function renderPage(initialPath = '/collections') {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[initialPath]}>
+        <CollectionsSidebarToggle placement="bar" />
+        <CollectionsSidebar />
         <Routes>
           <Route element={<CollectionsLayout />}>
             <Route path="/collections" element={<CollectionsLanding />} />
@@ -110,6 +114,11 @@ function renderPage(initialPath = '/collections') {
       </MemoryRouter>
     </QueryClientProvider>,
   );
+}
+
+function renderTree() {
+  renderPage();
+  fireEvent.click(screen.getByRole('button', { name: 'Collections sidebar' }));
 }
 
 beforeEach(() => {
@@ -134,15 +143,8 @@ describe('CollectionsLayout', () => {
     expect(title.tagName.toLowerCase()).toBe('h1');
   });
 
-  it('does not render a subtitle', async () => {
-    renderPage();
-
-    await screen.findByRole('heading', { level: 1, name: 'Collections' });
-    expect(screen.queryByText('Your projects at a glance')).not.toBeInTheDocument();
-  });
-
   it('renders parent and child collections in the hierarchy', async () => {
-    renderPage();
+    renderTree();
 
     expect(await screen.findByText('Work')).toBeInTheDocument();
     expect(screen.getByText('Personal')).toBeInTheDocument();
@@ -150,7 +152,7 @@ describe('CollectionsLayout', () => {
   });
 
   it('does not render inbox collections', async () => {
-    renderPage();
+    renderTree();
 
     await screen.findByText('Work');
     expect(screen.queryByText('Inbox')).not.toBeInTheDocument();
@@ -158,28 +160,20 @@ describe('CollectionsLayout', () => {
 
   it('shows empty state when no collections exist', async () => {
     mockFetchCollections.mockResolvedValue([]);
-    renderPage();
+    renderTree();
 
     expect(await screen.findByText('No collections yet')).toBeInTheDocument();
   });
 
-  it('keeps the header row and the add collection button on the 24px grid', async () => {
-    renderPage();
-    const addButton = await screen.findByRole('button', { name: 'Add collection' });
-
-    expect(addButton).toHaveClass('h-6', 'w-6', 'p-0');
-    expect(addButton.closest('.page-header-toolbar')).not.toBeNull();
-  });
-
   it('renders the add collection button', async () => {
-    renderPage();
+    renderTree();
 
     const addButton = await screen.findByRole('button', { name: 'Add collection' });
     expect(addButton).toBeInTheDocument();
   });
 
   it('shows inline input when add button is clicked', async () => {
-    renderPage();
+    renderTree();
 
     const addButton = await screen.findByRole('button', { name: 'Add collection' });
     fireEvent.click(addButton);
@@ -188,7 +182,7 @@ describe('CollectionsLayout', () => {
   });
 
   it('navigates to collection detail on row click', async () => {
-    renderPage();
+    renderTree();
 
     const workLink = await screen.findByText('Work');
     fireEvent.click(workLink.closest('a')!);
@@ -197,7 +191,7 @@ describe('CollectionsLayout', () => {
   });
 
   it('renders a chevron only on collections with children', async () => {
-    renderPage();
+    renderTree();
 
     await screen.findByText('Work');
     const chevrons = document.querySelectorAll('.collections-index-row svg.lucide-chevron-right');
@@ -206,7 +200,7 @@ describe('CollectionsLayout', () => {
   });
 
   it('keeps collection rows on the 24px grid step', async () => {
-    renderPage();
+    renderTree();
 
     await screen.findByText('Work');
     const row = document.querySelector('.collections-index-row');
@@ -227,7 +221,7 @@ describe('CollectionsLayout', () => {
       updatedAt: '2026-01-01T00:00:00Z',
     });
 
-    renderPage();
+    renderTree();
 
     const addButton = await screen.findByRole('button', { name: 'Add collection' });
     fireEvent.click(addButton);
@@ -245,7 +239,7 @@ describe('CollectionsLayout', () => {
 
   describe('row context menu', () => {
     async function openRowMenu(name: string) {
-      renderPage();
+      renderTree();
       const row = (await screen.findByText(name)).closest('.collections-index-row')!;
       fireEvent.contextMenu(row, { clientX: 200, clientY: 80 });
       return screen.getByRole('menu');

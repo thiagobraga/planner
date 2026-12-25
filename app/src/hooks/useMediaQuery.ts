@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 export const PHONE_QUERY = '(max-width: 640px)';
+export const NARROW_VIEWPORT_QUERY = '(max-width: 767px)';
 
 export function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(

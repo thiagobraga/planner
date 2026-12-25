@@ -1,6 +1,6 @@
 import type { ComponentType, MouseEventHandler, Ref } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import type { TranslationKey } from '../i18n/catalogs';
+import type { TranslationKey } from './i18n';
 
 export type NavStyle = 'text' | 'icon-left' | 'icon-top';
 export type PhoneLabels = 'shown' | 'hidden';

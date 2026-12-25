@@ -3,11 +3,11 @@ import { Check } from 'lucide-react';
 import { apiUpdatePreferences, fetchPreferences } from '../../api/client';
 import type { Preferences } from '../../types/api';
 import { useI18n } from '../../i18n/I18nContext';
-import type { TranslationKey } from '../../i18n/catalogs';
 import type { BackgroundPreference } from '../../types/theme';
 import { handleRadioNavigation } from '../../utils/radioNavigation';
 import { THEME_SWATCHES } from '../../utils/theme';
 import { ToolbarSectionLabel } from './ToolbarSectionLabel';
+import type { TranslationKey } from '../../types/i18n';
 
 // Automatic (follow the OS) stays in Settings; the menu offers the color themes only.
 const MENU_THEMES: Array<{ value: BackgroundPreference; labelKey: TranslationKey }> = [

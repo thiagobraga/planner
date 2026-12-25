@@ -1,5 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import { expect, STORAGE_STATE_PATH, test } from './fixtures/api';
+import { collectionsSidebar, openCollectionsSidebar } from './fixtures/collectionsSidebar';
 
 test.use({ storageState: STORAGE_STATE_PATH });
 
@@ -22,7 +23,7 @@ test('supports split panes, dot color picker, clean inline inputs and collection
     await page.setViewportSize({ width: 1280, height: 700 });
     await page.goto(`/collection/${work.id}`);
 
-    const tree = page.getByRole('region', { name: 'Collection tree' });
+    const tree = collectionsSidebar(page);
     const detail = page.getByRole('region', { name: 'Collection details' });
     await expect(detail.getByRole('heading', { name: workName })).toBeVisible();
 
@@ -36,10 +37,13 @@ test('supports split panes, dot color picker, clean inline inputs and collection
     await titleMenu.getByRole('menuitem', { name: subName }).click();
     await expect(detail.getByRole('heading', { name: new RegExp(subName) })).toBeVisible();
 
+    await openCollectionsSidebar(page);
     await tree.getByRole('link', { name: workName }).click();
+    await expect(tree).toHaveCount(0);
     await expect(detail.getByRole('heading', { name: workName })).toBeVisible();
 
     // 2. Clicking the collection circle in the tree opens the color picker.
+    await openCollectionsSidebar(page);
     const workRow = tree.locator('.collections-index-row', { hasText: workName });
     await workRow.getByRole('button', { name: `Change color for ${workName}` }).click();
     const picker = page.getByRole('dialog', { name: 'Change color' });
@@ -67,12 +71,14 @@ test('supports split panes, dot color picker, clean inline inputs and collection
     const homeRow = tree.locator('.collections-index-row', { hasText: homeName });
     await homeRow.click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Split vertically' }).click();
+    await expect(tree).toHaveCount(0);
     await expect(detail).toHaveAttribute('data-split', 'vertical');
     await expect(detail.getByRole('heading', { name: workName })).toBeVisible();
     await expect(detail.getByRole('heading', { name: homeName })).toBeVisible();
     await expect(detail.getByRole('button', { name: 'Close pane' })).toHaveCount(2);
     await page.screenshot({ path: 'dist/screenshots/collections-split-vertical-desktop.png' });
 
+    await openCollectionsSidebar(page);
     await homeRow.click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Split horizontally' }).click();
     await expect(detail).toHaveAttribute('data-split', 'horizontal');

@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, STORAGE_STATE_PATH, test, type AuthedApi } from './fixtures/api';
 import { chooseView } from './fixtures/view';
+import { openCollectionsSidebar } from './fixtures/collectionsSidebar';
 import { openBoard, setGroupBy, uniqueName } from './specs/board/helpers';
 import type { ApiCollection, ApiTask, LabelSummary } from '../src/types/api';
 
@@ -137,6 +138,7 @@ test.describe('a collection and a tag that do not exist yet', () => {
   test('are created once with the task, and used by the next one', async ({ api, page }) => {
     const slots = page.getByRole('group', { name: 'Recognized in the text' });
     await page.goto('/collections');
+    await openCollectionsSidebar(page);
     await expect(page.getByText(collection.name, { exact: true })).toBeVisible();
 
     await page.keyboard.press('q');

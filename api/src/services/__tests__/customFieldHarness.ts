@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach } from "vitest";
 import pool from "../../db/pool.js";
 import { redisClient, redisPubClient } from "../../db/redis.js";
 import { createTestUserWithCollection } from "../../test/fixtures.js";
-import type { SyncEvent } from "../syncService.js";
+import type { SyncEvent } from "../../contracts/sync.js";
 import { createTask } from "../taskService.js";
 
 type Person = Awaited<ReturnType<typeof createTestUserWithCollection>>;

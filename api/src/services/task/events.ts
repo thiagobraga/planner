@@ -1,6 +1,6 @@
 import { buildEvent, publishEvent } from '../syncService.js';
-import type { SyncEventType } from '../syncService.js';
 import type { SyncEventInput } from '../../types/mutation.js';
+import type { SyncEventType } from '../../contracts/sync.js';
 
 // Fire-and-forget: the row is already committed, so a failed broadcast must
 // not fail the request.

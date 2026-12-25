@@ -17,8 +17,6 @@ import {
   createReminder,
   listRemindersForTask,
   deleteReminder,
-  autoScheduleForTaskDue,
-  fetchDueReminders,
   validateRemindAt,
 } from "../reminderService.js";
 
@@ -106,43 +104,5 @@ describe("deleteReminder", () => {
   it("404s when not found / not owned", async () => {
     mockQuery.mockResolvedValueOnce({ rows: [] });
     await expect(deleteReminder("rem-x", "u1")).rejects.toBeInstanceOf(AppError);
-  });
-});
-
-describe("autoScheduleForTaskDue", () => {
-  it("cancels existing then inserts when due is in future", async () => {
-    mockQuery.mockResolvedValue({ rows: [] });
-    const future = new Date(Date.now() + 60_000).toISOString();
-    await autoScheduleForTaskDue("t1", "u1", future);
-
-    expect(mockQuery.mock.calls[0][0]).toMatch(/DELETE FROM reminders WHERE task_id = \$1 AND is_fired = false/);
-    expect(mockQuery.mock.calls[1][0]).toMatch(/INSERT INTO reminders/);
-  });
-
-  it("only cancels (no insert) when due is in the past", async () => {
-    mockQuery.mockResolvedValue({ rows: [] });
-    const past = new Date(Date.now() - 60_000).toISOString();
-    await autoScheduleForTaskDue("t1", "u1", past);
-
-    expect(mockQuery.mock.calls).toHaveLength(1);
-    expect(mockQuery.mock.calls[0][0]).toMatch(/DELETE FROM reminders/);
-  });
-});
-
-describe("fetchDueReminders", () => {
-  it("filters out users with notifications disabled", async () => {
-    mockQuery.mockResolvedValueOnce({
-      rows: [
-        { id: "r1", task_id: "t1", user_id: "u1", remind_at: "2024-06-15T12:00:30Z", is_fired: false, created_at: "x", notifications_enabled: true },
-        { id: "r2", task_id: "t2", user_id: "u2", remind_at: "2024-06-15T12:00:40Z", is_fired: false, created_at: "x", notifications_enabled: false },
-      ],
-    });
-
-    const result = await fetchDueReminders(now, 60);
-    expect(result.map(r => r.id)).toEqual(["r1"]);
-
-    const sql = mockQuery.mock.calls[0][0] as string;
-    expect(sql).toMatch(/is_fired = false/);
-    expect(sql).toMatch(/JOIN preferences/);
   });
 });

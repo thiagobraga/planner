@@ -1,8 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import { CHANGELOG_MARKDOWN } from '../../utils/changelog';
-import { parseChangelogMarkdown } from '../../utils/changelogMarkdown';
 import { ChangelogPage } from '../ChangelogPage';
 
 function renderChangelog(markdown?: string) {
@@ -14,28 +12,24 @@ function renderChangelog(markdown?: string) {
 }
 
 describe('ChangelogPage', () => {
-  it('renders bundled releases without a subtitle and uses external-link icons instead of underlines', () => {
-    const doc = parseChangelogMarkdown(CHANGELOG_MARKDOWN);
-    const firstLink = doc.sections[0]?.heading.find((n) => n.type === 'link');
-    const secondLink = doc.sections[1]?.heading.find((n) => n.type === 'link');
-    if (firstLink?.type !== 'link' || secondLink?.type !== 'link') {
-      throw new Error('Expected top two bundled changelog sections to have release links');
-    }
-    const firstVersion = firstLink.children.map((c) => ('value' in c ? c.value : '')).join('');
-    const secondVersion = secondLink.children.map((c) => ('value' in c ? c.value : '')).join('');
-
-    const { container } = renderChangelog();
+  it('renders releases in order and uses external-link icons instead of underlines', () => {
+    renderChangelog([
+      '# Changelog',
+      '',
+      '## [0.19.1](https://github.com/thiagobraga/planner/compare/v0.19.0...v0.19.1) (2026-11-14)',
+      '',
+      '## [0.19.0](https://github.com/thiagobraga/planner/compare/v0.18.0...v0.19.0) (2026-11-13)',
+    ].join('\n'));
     expect(screen.getByRole('heading', { level: 1, name: 'Changelog' })).toBeInTheDocument();
-    expect(container.querySelector('.page-header-subtitle')).not.toBeInTheDocument();
 
     const releaseHeadings = screen.getAllByRole('heading', { level: 2 });
-    expect(releaseHeadings).toHaveLength(doc.sections.length);
-    expect(releaseHeadings[0]).toHaveTextContent(firstVersion);
-    expect(releaseHeadings[0]).toHaveTextContent(/\d{4}-\d{2}-\d{2}/);
-    expect(releaseHeadings[1]).toHaveTextContent(secondVersion);
+    expect(releaseHeadings).toHaveLength(2);
+    expect(releaseHeadings[0]).toHaveTextContent('0.19.1');
+    expect(releaseHeadings[0]).toHaveTextContent('2026-11-14');
+    expect(releaseHeadings[1]).toHaveTextContent('0.19.0');
 
-    const compareLink = screen.getByRole('link', { name: firstVersion });
-    expect(compareLink).toHaveAttribute('href', firstLink.href);
+    const compareLink = screen.getByRole('link', { name: '0.19.1' });
+    expect(compareLink).toHaveAttribute('href', 'https://github.com/thiagobraga/planner/compare/v0.19.0...v0.19.1');
     expect(compareLink).toHaveAttribute('rel', 'noopener noreferrer');
     expect(compareLink).toHaveAttribute('target', '_blank');
     expect(compareLink).toHaveClass('no-underline');
