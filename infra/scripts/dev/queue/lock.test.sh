@@ -51,6 +51,30 @@ kill -KILL "$holder"
 wait_for "$tmp/after"
 wait "$waiter" || fail "Waiting command failed"
 
+# The list shows runs from every checkout, one line each, without needing Redis.
+mkdir "$tmp/bin"
+ln -s "$(type -P false)" "$tmp/bin/docker"
+ln -s "$(type -P false)" "$tmp/bin/npm"
+queue_list() { PATH="$tmp/bin:$PATH" bash "$PLANNER" queue list 2> /dev/null || true; }
+git init -q "$tmp/alpha"
+git init -q "$tmp/beta"
+mkdir "$tmp/alpha/app"
+[[ -z $(queue_list) ]] || fail "Idle list is not empty: $(queue_list)"
+hold="touch '$tmp/listed'; until [[ -e '$tmp/release' ]]; do sleep 0.05; done"
+(cd "$tmp/alpha/app" && exec bash "$PLANNER" queue run -- bash -c "$hold") &
+holder=$!
+wait_for "$tmp/listed"
+(cd "$tmp/beta" && exec bash "$PLANNER" queue run -- echo 'two
+lines') > /dev/null 2>&1 &
+waiter=$!
+expected="running    alpha: bash -c $hold
+waiting    beta: echo two lines"
+for _ in $(seq 100); do [[ $(queue_list) == "$expected" ]] && break; sleep 0.05; done
+[[ $(queue_list) == "$expected" ]] || fail "Runs were listed as: $(queue_list)"
+touch "$tmp/release"
+wait "$holder" "$waiter"
+[[ -z $(queue_list) ]] || fail "Finished runs are still listed: $(queue_list)"
+
 if queue_run 2> /dev/null; then fail "A call without a command was accepted"; fi
 
 echo 'queue lock: all passed'
