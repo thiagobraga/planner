@@ -10,7 +10,7 @@ export function StyleguideCard({
   children: ReactNode;
 }) {
   return (
-    <section className={`${span ? 'lg:col-span-2' : ''}`}>
+    <section className={span ? 'lg:col-span-2' : ''}>
       <h2 className="text-[11px] font-semibold text-ink uppercase tracking-widest">
         {title}
       </h2>
