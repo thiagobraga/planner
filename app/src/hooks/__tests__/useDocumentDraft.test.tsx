@@ -16,6 +16,7 @@ const dto = (text: string, revision: number): TaskDocumentDto => ({ taskId: 'tas
 let server: TaskDocumentDto;
 let puts: Array<{ content: DocumentNode; baseRevision: number }>;
 let failNext: boolean;
+let holdNext: Promise<void> | null;
 
 function respond(status: number, body: unknown) {
   return Promise.resolve({ ok: status < 400, status, json: async () => body });
@@ -25,6 +26,7 @@ beforeEach(() => {
   server = dto('Server text', 3);
   puts = [];
   failNext = false;
+  holdNext = null;
   vi.stubGlobal('fetch', vi.fn((_url: string, init: RequestInit = {}) => {
     if ((init.method ?? 'GET') === 'GET') return respond(200, server);
     const body = JSON.parse(String(init.body)) as { content: DocumentNode; baseRevision: number };
@@ -37,7 +39,9 @@ beforeEach(() => {
       return respond(409, { error: { code: 'DOCUMENT_CONFLICT', message: 'Conflict', details: [{ current: server }] } });
     }
     server = { ...server, content: body.content, revision: server.revision + 1 };
-    return respond(200, server);
+    const held = holdNext;
+    holdNext = null;
+    return held ? held.then(() => respond(200, server)) : respond(200, server);
   }));
 });
 
@@ -143,6 +147,56 @@ describe('useDocumentDraft', () => {
     expect(again.result.current.view.content).toEqual(doc('Offline words'));
     await act(() => again.result.current.save());
     await waitFor(() => expect(again.result.current.state.status).toBe('saved'));
+  });
+
+  it('hands a save still in flight to the next surface, so its next edit does not conflict', async () => {
+    const first = mount();
+    await waitFor(() => expect(first.result.current.state.base?.revision).toBe(3));
+    let release = () => {};
+    holdNext = new Promise<void>((resolve) => { release = resolve; });
+    act(() => first.result.current.edit(doc('Typed in the panel')));
+    first.unmount();
+
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={first.client}>{children}</QueryClientProvider>;
+    const page = renderHook(() => useDocumentDraft(first.taskId), { wrapper });
+    expect(page.result.current.view.content).toEqual(doc('Typed in the panel'));
+    await act(async () => { release(); });
+    await waitFor(() => expect(page.result.current.state.status).toBe('saved'));
+
+    act(() => page.result.current.edit(doc('Typed on the page')));
+    await act(() => page.result.current.save());
+    expect(page.result.current.state.status).toBe('saved');
+    expect(server.content).toEqual(doc('Typed on the page'));
+  });
+
+  it('keeps words typed on the next surface while the previous save is still in flight', async () => {
+    const first = mount();
+    await waitFor(() => expect(first.result.current.state.base?.revision).toBe(3));
+    let release = () => {};
+    holdNext = new Promise<void>((resolve) => { release = resolve; });
+    act(() => first.result.current.edit(doc('Panel')));
+    first.unmount();
+
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={first.client}>{children}</QueryClientProvider>;
+    const page = renderHook(() => useDocumentDraft(first.taskId), { wrapper });
+    act(() => page.result.current.edit(doc('Panel and page')));
+    await act(async () => { release(); });
+    await waitFor(() => expect(page.result.current.state.status).toBe('saved'), { timeout: 3000 });
+    expect(server.content).toEqual(doc('Panel and page'));
+  });
+
+  it('retries a draft whose save failed on the previous surface', async () => {
+    const first = mount();
+    await waitFor(() => expect(first.result.current.state.base?.revision).toBe(3));
+    failNext = true;
+    act(() => first.result.current.edit(doc('Offline words')));
+    await act(() => first.result.current.save());
+    first.unmount();
+
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={first.client}>{children}</QueryClientProvider>;
+    const page = renderHook(() => useDocumentDraft(first.taskId), { wrapper });
+    await waitFor(() => expect(page.result.current.state.status).toBe('saved'), { timeout: 3000 });
+    expect(server.content).toEqual(doc('Offline words'));
   });
 
   it('clears remembered drafts when clearDocumentDrafts is called on logout', async () => {
