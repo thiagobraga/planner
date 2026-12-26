@@ -56,7 +56,7 @@ What each service, hook and store is for. File names are easy to list; this reco
   - `hooks/useListTaskCreate.ts` (Inbox and collection lists), `hooks/useDailyTaskCreate.ts` (Daily) and `components/board/CollectionBoard.tsx` create the task and settle its row.
 - Where an existing title is edited, `api/naturalInputUpdate.ts` saves it and the surface puts the row where the answer says:
   - `hooks/useTitleEdit.ts`: `onEditCommit` of every list. The boards wrap it to show the row in the column it lands in (`components/board/CollectionBoard.tsx`, `hooks/useDailyColumns.ts`).
-  - `components/detail/DetailTitle.tsx`: the title in the detail panel. `TaskDetailPanel` saves it and refreshes the lists behind it.
+  - `components/detail/DetailTitle.tsx`: the title in the detail panel and on the task page. `useTaskDetail` saves it and refreshes the lists behind it.
 - `hooks/useDocumentDraft.ts`: 800ms debounced save on `baseRevision`; a 409 keeps the draft; remote updates never replace a dirty draft.
 
 ### State layers

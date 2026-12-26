@@ -459,11 +459,21 @@ The open collection fills the page column (720px, or 100% with Full width), like
 One panel opens any task, note or event from Daily, Inbox, Collections and board cards (plain click on a noninteractive part of the row or card, the `o` key on a focused row or card, or Open details in its menu). The URL carries it as `?task=<id>`.
 
 - **Layout:** non-modal overlay at the right edge above 640px, 320px to 460px wide, with a 1px left border, page background and overlay shadow. Opening it never changes the underlying page width, position or board scroll. At 640px and below it is a modal bottom sheet: 56px top gap, 12px top radius, overlay shadow, 40x4 grab handle, `--planner-backdrop` scrim, focus kept inside.
-- **Header (sticky, bottom border):** parent breadcrumb in 12px ink-light (a Back link on phones), italic save state (Saved, Saving..., Unsaved changes, Not saved, Updated elsewhere), 24px close button (44px on phones). Then the square checkbox (12px, 3px radius, same as task rows) centered on the first line of the 20px/600/1.35 title, which edits inline. Then the Full content / Only tasks segmented radiogroup (11px, 20px tall, active = ink fill with cream text; full-width 2 columns, 36px tall on phones).
+- **Header (sticky, bottom border):** parent breadcrumb in 12px ink-light (a Back link on phones), italic save state (Saved, Saving..., Unsaved changes, Not saved, Updated elsewhere), then three 24px icon buttons (44px on phones): the share split button, Open full page and close. Then the square checkbox (12px, 3px radius, same as task rows) centered on the first line of the 20px/600/1.35 title, which edits inline. Then the Full content / Only tasks segmented radiogroup (11px, 20px tall, active = ink fill with cream text; full-width 2 columns, 36px tall on phones).
 - **Full content:** properties as a read-only 96px-label definition list with 24px rows, phones included: Status pill, Collection chip with its section, Progress as the board card's thin moss bar with an "N of M" label (or "No subtasks"), then Type, Date (with time or duration), Repeat, Deadline (with time), Priority and Tags (each prefixed with # in the tag's color) in the task list's chips, a short friendly placeholder per field when empty ("Someday", "Just once", "No rush", "When you can", "No tags yet"). Fields comes last and is the one editable row: each custom field chip with a pencil beside it, then an "Add field" text button. Both open the same popover. Then the description (14px, line height 1.6, headings 15px/600), subtasks not embedded in it under an uppercase 12px "Other subtasks" label, and Activity with comments.
 - **Only tasks:** "N of M done" with a 96x4px moss bar next to the toggle, and the whole descendant tree indented 24px per level.
 - **Task rows in the panel:** 28px min height (44px on phones), 8px gap, 12px square checkbox with 3px radius and an invisible 24px (44px touch) hit area; done = ink fill, cream check, line-through ink-light title. The checkbox only completes; the title opens that subtask.
 - **Editor:** formatting through a bubble menu on selection (overlay surface) plus markdown input rules and keyboard shortcuts. Conflicts and failed saves show a bordered notice with explicit choices; nothing is lost silently.
+
+### Task page
+
+The same item on a page of its own at `/task/<id>`, for long descriptions and shared links. It opens from the panel's Open full page button and from Open full page in the item's menu. Back returns to the screen it came from. Unsaved description text moves along. The panel stays the default.
+
+- **Layout:** a 960px column (Full width still spans the window). Properties and description on the left, subtasks and Activity on the right, 3 to 2 with a 48px gap. The right side drops below the left one when both do not fit, so phones get one column.
+- **Header (sticky):** breadcrumb in 12px ink-light (collections from the outermost one, section, parent tasks; everything but the section is a link), save state and share split button. The checkbox and title sit below it as in the panel. No Full content / Only tasks toggle, since both are on screen.
+- **Subtasks** and parent links open their own task page, not the panel.
+- **Share split button:** the link icon copies the page link at once. The arrow beside it opens a menu with Copy link and Copy ID, also in the item's menu. The app notice confirms with "Link copied" or "ID copied", or says "Could not copy".
+- A signed-out visitor to a shared link signs in first and then lands on the task.
 
 ### Pull to Refresh
 
