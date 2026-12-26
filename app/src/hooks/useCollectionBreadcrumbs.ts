@@ -15,7 +15,7 @@ import type {
   DeletingCollectionState,
 } from '../types/collections';
 import { runOptimistic, patchById, upsertById } from '../stores/optimistic';
-import { childCollectionsOf, getHierarchicalColor } from '../utils/collectionTree';
+import { childCollectionsOf, collectionTrail, getHierarchicalColor } from '../utils/collectionTree';
 
 export function useCollectionBreadcrumbs(
   id: string,
@@ -113,18 +113,8 @@ export function useCollectionBreadcrumbs(
   // tree is visible from the page itself. Falls back to the view payload when the
   // sidebar store has not loaded yet.
   const trail = useMemo<CollectionCrumb[]>(() => {
-    const byId = new Map(collections.map((c) => [c.id, c]));
-    const out: CollectionCrumb[] = [];
-    const seen = new Set<string>();
-
-    let current = byId.get(id);
-    while (current && !seen.has(current.id)) {
-      seen.add(current.id);
-      out.unshift({ id: current.id, name: current.name, color: current.color });
-      current = current.parentId ? byId.get(current.parentId) : undefined;
-    }
-
-    if (out.length > 0) return out;
+    const known = collectionTrail(id, collections);
+    if (known.length > 0) return known.map(({ id: crumbId, name, color }) => ({ id: crumbId, name, color }));
     return fallbackCollection
       ? [{ id: fallbackCollection.id, name: fallbackCollection.name, color: fallbackCollection.color }]
       : [];
