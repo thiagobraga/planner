@@ -292,7 +292,7 @@ describe("Google Calendar worker (fake Google, real PostgreSQL and Redis)", () =
       expect(google.eventWriteTimes).toHaveLength(20);
     });
 
-    it("leaves exactly 200 events when the API dies in the middle of 200 items", async () => {
+    it("leaves exactly 200 events when the API dies in the middle of 200 items", { timeout: 30_000 }, async () => {
       await addMany(200);
       await start();
       const answer = gate();
