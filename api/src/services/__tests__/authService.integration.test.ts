@@ -3,8 +3,16 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import pool from "../../db/pool.js";
 import { redisClient } from "../../db/redis.js";
 
-const sendPasswordResetEmail = vi.hoisted(() => vi.fn<(email: string, link: string) => Promise<void>>());
-vi.mock("../emailService.js", () => ({ sendPasswordResetEmail }));
+// Mocked at the mail provider, so the real email is built and the token is read from what would be sent.
+const send = vi.hoisted(() => {
+  process.env.RESEND_API_KEY = "test";
+  return vi.fn<(message: { to: string; html: string }) => Promise<{ error: null }>>();
+});
+vi.mock("resend", () => ({
+  Resend: class {
+    emails = { send };
+  },
+}));
 
 import { createPersonalToken } from "../apiTokenService.js";
 import { confirmPasswordReset, login, register, requestPasswordReset } from "../authService.js";
@@ -26,7 +34,7 @@ afterAll(async () => {
 beforeEach(() => {
   email = `auth-${crypto.randomUUID()}@example.com`;
   ip = crypto.randomUUID();
-  sendPasswordResetEmail.mockReset();
+  send.mockReset().mockResolvedValue({ error: null });
 });
 afterEach(async () => {
   await clearLoginRate(email, ip);
@@ -39,7 +47,7 @@ const signUp = (extra: { displayName?: string; timeZone?: string } = {}) =>
 const signIn = (password = PASSWORD) => login(email, password, ip);
 const resetToken = async () => {
   await requestPasswordReset(email);
-  return new URL(sendPasswordResetEmail.mock.lastCall![1]).searchParams.get("token")!;
+  return /reset-password\?token=([a-f0-9]{64})/.exec(send.mock.lastCall![0].html)![1]!;
 };
 const badCredentials = { code: "INVALID_CREDENTIALS", statusCode: 401, message: "Invalid email or password." };
 
@@ -136,7 +144,7 @@ describe("login", () => {
 describe("password reset", () => {
   it("answers the same for an unknown email and sends nothing", async () => {
     const unknown = await requestPasswordReset(email);
-    expect(sendPasswordResetEmail).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
     await signUp();
 
     await expect(requestPasswordReset(email)).resolves.toEqual(unknown);
@@ -147,7 +155,7 @@ describe("password reset", () => {
 
     const token = await resetToken();
 
-    expect(sendPasswordResetEmail).toHaveBeenCalledWith(email, expect.stringMatching(/\/reset-password\?token=[a-f0-9]{64}$/));
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ to: email }));
     const { rows } = await pool.query("SELECT token_hash FROM password_reset_tokens WHERE user_id = $1", [user.id]);
     expect(rows).toEqual([{ token_hash: crypto.createHash("sha256").update(token).digest("hex") }]);
   });
