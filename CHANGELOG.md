@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.59.0](https://github.com/thiagobraga/planner/compare/v0.58.0...v0.59.0) (2026-12-26)
+
+
+### Added
+
+* **api:** add, change and clear one value among several ([44f49b6](https://github.com/thiagobraga/planner/commit/44f49b644a6d48930895e8260d230ad7256439fe))
+* **app:** add a field again and edit each of its values ([744d30f](https://github.com/thiagobraga/planner/commit/744d30fa5ccc0a408fa3068adbe7bee721162515))
+* **custom-fields:** allow several values of one field on a task ([08f1ac3](https://github.com/thiagobraga/planner/commit/08f1ac3593c9f2b4802f3788ce43431daecfe4a7))
+* **db:** allow several values of a field on one task ([2434e3e](https://github.com/thiagobraga/planner/commit/2434e3ef9e1cfe0c0775f9d3f3b3d4eae15b938c))
+
+
+### Fixed
+
+* **app:** keep focus on a saved color once it is applied ([57fba9d](https://github.com/thiagobraga/planner/commit/57fba9d33fb9a32a6375f925bc756b5cca4a1543))
+
 ## [0.58.0](https://github.com/thiagobraga/planner/compare/v0.57.0...v0.58.0) (2026-12-26)
 
 
