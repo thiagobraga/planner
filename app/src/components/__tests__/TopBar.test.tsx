@@ -1,10 +1,11 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TopBar } from '../nav/TopBar';
 import { MenuButton } from '../toolbar/MenuButton';
 import { isProduction } from '../../utils/environment';
 import { apiUpdatePreferences } from '../../api/client';
+import { useCollectionsSidebarStore } from '../../stores/collectionsSidebarStore';
 
 vi.mock('../../utils/environment', () => ({ isProduction: vi.fn(() => false) }));
 
@@ -49,6 +50,7 @@ function renderBar(route = '/daily/list') {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  useCollectionsSidebarStore.setState({ isDrawerOpen: false });
   vi.mocked(isProduction).mockReturnValue(false);
   state.style = 'icon-left'; state.mobile = false; state.admin = false; state.dragging = false;
   vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({ matches: state.mobile, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }) as unknown as MediaQueryList);
@@ -90,9 +92,34 @@ describe('TopBar', () => {
     expect(daily).toHaveFocus();
   });
 
-  it('marks Collections active inside a collection', () => {
-    renderBar('/collection/example');
-    expect(screen.getByRole('link', { name: 'Collections' })).toHaveAttribute('aria-current', 'page');
+  it('links Daily, Inbox and Habits on desktop, where the sidebar holds collections', () => {
+    renderBar();
+    const nav = within(screen.getByRole('navigation'));
+    expect(nav.getAllByRole('link').map((link) => link.textContent)).toEqual([expect.stringMatching(/Daily$/), 'Inbox', 'Habits']);
+    expect(nav.queryByRole('button')).toBeNull();
+  });
+
+  it.each([
+    ['/collections', true],
+    ['/collection/example', true],
+    ['/daily/list', false],
+  ])('on phones at %s the Collections tab is active=%s', (route, active) => {
+    state.mobile = true;
+    renderBar(route);
+    const tab = screen.getByRole('button', { name: 'Collections' });
+    if (active) expect(tab).toHaveAttribute('aria-current', 'page');
+    else expect(tab).not.toHaveAttribute('aria-current');
+    expect(tab.classList.contains('topbar-item--active')).toBe(active);
+  });
+
+  it('opens the drawer from the Collections tab without leaving the screen', () => {
+    state.mobile = true;
+    renderBar('/inbox');
+    const tab = screen.getByRole('button', { name: 'Collections' });
+    expect(tab).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(tab);
+    expect(tab).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('location-probe')).toHaveTextContent('/inbox');
   });
 
   it('keeps only the latest toolbar or Planner menu open, including keyboard activation', () => {
@@ -347,9 +374,7 @@ describe('TopBar', () => {
     state.mobile = true; state.style = 'icon-top';
     renderBar();
     const nav = screen.getByRole('navigation');
-    for (const name of ['Daily', 'Inbox', 'Habits', 'Collections']) {
-      expect(screen.getByRole('link', { name }).parentElement).toBe(nav);
-    }
+    expect([...nav.children].map((tab) => tab.textContent)).toEqual([expect.stringMatching(/Daily$/), 'Inbox', 'Habits', 'Collections']);
   });
 
   it('navigates to Inbox on click when nothing is dragged', () => {

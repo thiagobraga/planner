@@ -56,6 +56,8 @@ vi.mock('../QuickAdd', () => ({
   QuickAdd: vi.fn(() => null),
 }));
 
+vi.mock('../collections/CollectionsSidebar', () => ({ CollectionsSidebar: () => null }));
+
 vi.mock('../detail/TaskDetailHost', () => ({ TaskDetailHost: () => null }));
 
 vi.mock('../SearchOverlay', () => ({

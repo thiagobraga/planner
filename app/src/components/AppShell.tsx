@@ -173,7 +173,7 @@ export function AppShell() {
   const sequenceStateRef = useRef<SequenceState>(createSequenceState());
 
   const { toggleFullWidth } = useFullWidth();
-  const { isPinned: sidebarPinned, isShown: sidebarShown, isDrawer: behindDrawer } = useCollectionsSidebarView();
+  const { isExpanded: collectionsExpanded, isDrawer: behindDrawer } = useCollectionsSidebarView();
 
   const isTextInputFocused = useCallback(() => {
     const el = document.activeElement;
@@ -203,8 +203,8 @@ export function AppShell() {
           );
           if (!consumed && !quickAddOpen && !searchOpen && !helpOpen && !hasOtherOverlay) {
             const sidebar = useCollectionsSidebarStore.getState();
-            if (sidebar.isOpen) {
-              sidebar.close({ restoreFocus: true });
+            if (sidebar.isDrawerOpen) {
+              sidebar.closeDrawer({ restoreFocus: true });
             } else {
               useTaskSelectionStore.getState().clearSelection();
               closeTaskDetails();
@@ -308,12 +308,10 @@ export function AppShell() {
       });
   };
 
-  const unpinnedState = sidebarShown ? 'open' : undefined;
-
   return (
     <div
       className={`app-shell fixed inset-0 flex flex-col bg-(--planner-page-bg) overflow-hidden${preferences?.smallCaps ? ' small-caps' : ''}${preferences?.fullWidth ? ' full-width' : ''}${preferences?.alignTaskItemsRight ? ' align-task-items-right' : ''}`}
-      data-collections={sidebarPinned ? 'pinned' : unpinnedState}
+      data-collections={collectionsExpanded ? 'expanded' : 'collapsed'}
     >
       {preferencesLoading ? (
         <div className="flex-1 flex items-center justify-center text-ink-light">

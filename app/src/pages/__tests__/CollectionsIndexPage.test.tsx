@@ -4,7 +4,6 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { CollectionsLanding, CollectionsLayout } from '../CollectionsLayout';
 import { CollectionsSidebar } from '../../components/collections/CollectionsSidebar';
-import { CollectionsSidebarToggle } from '../../components/collections/CollectionsSidebarToggle';
 
 vi.mock('../../hooks/useSync', () => ({ useSync: vi.fn() }));
 import {
@@ -95,7 +94,6 @@ function renderPage(initialPath = '/collections') {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[initialPath]}>
-        <CollectionsSidebarToggle placement="bar" />
         <CollectionsSidebar />
         <Routes>
           <Route element={<CollectionsLayout />}>
@@ -106,11 +104,6 @@ function renderPage(initialPath = '/collections') {
       </MemoryRouter>
     </QueryClientProvider>,
   );
-}
-
-function renderTree() {
-  renderPage();
-  fireEvent.click(screen.getByRole('button', { name: 'Collections sidebar' }));
 }
 
 beforeEach(() => {
@@ -130,13 +123,11 @@ describe('CollectionsLayout', () => {
   it('renders the page title', async () => {
     renderPage();
 
-    const title = await screen.findByText('Collections');
-    expect(title).toBeInTheDocument();
-    expect(title.tagName.toLowerCase()).toBe('h1');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Collections' })).toBeInTheDocument();
   });
 
   it('renders parent and child collections in the hierarchy', async () => {
-    renderTree();
+    renderPage();
 
     expect(await screen.findByText('Work')).toBeInTheDocument();
     expect(screen.getByText('Personal')).toBeInTheDocument();
@@ -146,13 +137,13 @@ describe('CollectionsLayout', () => {
 
   it('shows empty state when no collections exist', async () => {
     mockFetchCollections.mockResolvedValue([]);
-    renderTree();
+    renderPage();
 
     expect(await screen.findByText('No collections yet')).toBeInTheDocument();
   });
 
   it('navigates to collection detail on row click', async () => {
-    renderTree();
+    renderPage();
 
     const workLink = await screen.findByText('Work');
     fireEvent.click(workLink.closest('a')!);
@@ -174,7 +165,7 @@ describe('CollectionsLayout', () => {
       updatedAt: '2026-01-01T00:00:00Z',
     });
 
-    renderTree();
+    renderPage();
 
     const addButton = await screen.findByRole('button', { name: 'Add collection' });
     fireEvent.click(addButton);
@@ -192,7 +183,7 @@ describe('CollectionsLayout', () => {
 
   describe('row context menu', () => {
     async function openRowMenu(name: string) {
-      renderTree();
+      renderPage();
       const row = (await screen.findByText(name)).closest('.collections-index-row')!;
       fireEvent.contextMenu(row, { clientX: 200, clientY: 80 });
       return screen.getByRole('menu');
