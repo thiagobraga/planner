@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import pool from "../../db/pool.js";
 import {
   createGroup,
   createHabit,
@@ -112,6 +113,24 @@ describe("moveHabit", () => {
 
     expect(moved[0].completions).toEqual([DAY]);
     expect(await names()).toEqual(["A", "C", "B"]);
+  });
+
+  it.each([
+    ["within the ungrouped habits", false],
+    ["out of the ungrouped habits", true],
+  ])("neither changes nor returns another user's habits when one moves %s", async (_where, intoGroup) => {
+    const stranger = h.state.stranger.userId;
+    for (const name of ["Private 1", "Private 2"]) await createHabit(stranger, { name });
+    await pool.query("UPDATE habits SET order_value = order_value + 7 WHERE user_id = $1", [stranger]);
+    const before = await listHabits(stranger);
+    const a = await add("A");
+    const b = await add("B");
+    const groupId = intoGroup ? (await createGroup(userId(), "Morning")).id : null;
+
+    const { reordered } = await move(b.id, 0, null, groupId);
+
+    expect(reordered.map((habit) => habit.id)).toEqual([a.id]);
+    expect(await listHabits(stranger)).toEqual(before);
   });
 
   it("nests, reorders and promotes a sub-habit", async () => {
