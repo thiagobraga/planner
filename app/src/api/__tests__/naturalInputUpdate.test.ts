@@ -254,5 +254,15 @@ describe('updateTaskFromDraft', () => {
       await second;
       expect(writes).toEqual([[TASK, { title: 'call ana maria' }]]);
     });
+
+    it('takes the tags of the task, not of a save that already finished', async () => {
+      replies[TASK] = ({ title }) => ({ id: 'task-1', title, labels: [home, { id: 'label-bills', name: 'bills', color: '#000' }] });
+      await updateTaskFromDraft(task(), draft({ labelIds: ['label-bills'] }));
+      writes = [];
+
+      await updateTaskFromDraft(task(), draft({ labelIds: ['label-family'] }));
+
+      expect(writes).toEqual([[TASK, { title: 'call anna', labelIds: ['label-home', 'label-family'] }]]);
+    });
   });
 });
