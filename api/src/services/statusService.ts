@@ -26,6 +26,22 @@ export async function countStatusTasks(statusId: string, userId: string): Promis
   return result.rows[0].count as number;
 }
 
+function invalidStatusField(field: string, message: string): AppError {
+  return new AppError({
+    code: "VALIDATION_ERROR",
+    message: "Validation failed",
+    statusCode: 400,
+    details: [{ field, message }],
+  });
+}
+
+/** Names are unique in a collection, ignoring case. */
+function statusWriteError(error: unknown): unknown {
+  return (error as { code?: string }).code === "23505"
+    ? invalidStatusField("name", "This collection already has a status with this name")
+    : error;
+}
+
 function validateStatusName(name: unknown): string {
   if (typeof name !== "string" || name.length === 0 || name.length > 60) {
     throw new AppError({
@@ -86,7 +102,7 @@ export async function createStatus(collectionId: string, userId: string, input: 
     await client.query("COMMIT");
   } catch (err) {
     await client.query("ROLLBACK");
-    throw err;
+    throw statusWriteError(err);
   } finally {
     client.release();
   }
@@ -101,15 +117,6 @@ const destinationColumns = {
   acceptStatusId: "accept_status_id",
   rejectStatusId: "reject_status_id",
 } as const;
-
-function invalidStatusField(field: string, message: string): AppError {
-  return new AppError({
-    code: "VALIDATION_ERROR",
-    message: "Validation failed",
-    statusCode: 400,
-    details: [{ field, message }],
-  });
-}
 
 export async function updateStatus(statusId: string, userId: string, input: UpdateStatusInput): Promise<Status> {
   if (input.name !== undefined) validateStatusName(input.name);
@@ -218,7 +225,7 @@ export async function updateStatus(statusId: string, userId: string, input: Upda
     await client.query("COMMIT");
   } catch (err) {
     await client.query("ROLLBACK");
-    throw err;
+    throw statusWriteError(err);
   } finally {
     client.release();
   }
