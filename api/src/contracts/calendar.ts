@@ -15,15 +15,28 @@ export interface CalendarConnection extends CalendarChoices {
   googleEmail: string;
   calendarName: string | null;
   lastSyncedAt: string | null;
-  /** Items not sent to Google yet. */
+  /** Items not sent to Google yet, without the failed ones. */
   waiting: number;
+  /** Items Google refused. Planner tries each one 8 times; an edit or Retry starts over. */
+  failedCount: number;
+  /** The first 20 of them, by title. */
+  failedItems: CalendarFailedItem[];
 }
 
+export interface CalendarFailedItem {
+  taskId: string;
+  title: string;
+}
+
+/** Also the payload of the `calendar_connection` sync event. */
 export interface CalendarState {
   /** False when the server has no Google settings: hide the feature. */
   available: boolean;
   connection: CalendarConnection | null;
 }
+
+/** Items each choice sends, or would send. */
+export type CalendarItemCounts = Record<keyof CalendarChoices, number>;
 
 /** `?calendar=` on /settings/integrations after the user returns from Google. */
 export type CalendarConnectResult =

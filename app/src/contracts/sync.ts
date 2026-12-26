@@ -13,7 +13,8 @@ export type SyncEntityType =
   | 'preferences'
   | 'habit'
   | 'habit_completion'
-  | 'habit_group';
+  | 'habit_group'
+  | 'calendar_connection';
 
 export type SyncEventType = 'created' | 'updated' | 'deleted' | 'completed' | 'uncompleted';
 
