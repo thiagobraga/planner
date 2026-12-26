@@ -48,7 +48,7 @@ async function saveDraft(
   return collectionId ? { ...saved, collectionId } : saved;
 }
 
-const savesOnTheirWay = new Map<string, Promise<ApiTask>>();
+const savesOnTheirWay = new Map<string, { saved: Promise<ApiTask> }>();
 
 /**
  * Saves an edited title and the fields typed in it. Edits of one task go one
@@ -58,13 +58,14 @@ const savesOnTheirWay = new Map<string, Promise<ApiTask>>();
 export async function updateTaskFromDraft(task: EditedTask, submission: NaturalInputSubmission): Promise<ApiTask> {
   const lastSave = savesOnTheirWay.get(task.id);
   const save = (async () => {
-    const { labels, collectionId, dueDate } = { ...task, ...(await lastSave?.catch(() => undefined)) };
+    const { labels, collectionId, dueDate } = { ...task, ...(await lastSave?.saved.catch(() => undefined)) };
     return saveDraft({ id: task.id, labels, collectionId, dueDate }, submission);
   })();
-  savesOnTheirWay.set(task.id, save);
+  const entry = { saved: save };
+  savesOnTheirWay.set(task.id, entry);
   try {
     return await save;
   } finally {
-    if (savesOnTheirWay.get(task.id) === save) savesOnTheirWay.delete(task.id);
+    if (savesOnTheirWay.get(task.id) === entry) savesOnTheirWay.delete(task.id);
   }
 }
