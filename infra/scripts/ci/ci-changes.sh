@@ -4,8 +4,7 @@
 #
 # Input (stdin): GitHub files JSON ([{filename, patch}]), one or several arrays
 # (`gh api --paginate` prints one per page). Judged on paths and diff content
-# only, never on branch name or author. The docs set mirrors the `paths-ignore`
-# list in ci.yml, so a docs-only PR still gets a passing "CI gate".
+# only, never on branch name or author.
 set -euo pipefail
 
 jq -rs '
