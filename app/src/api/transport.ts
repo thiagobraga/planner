@@ -127,9 +127,10 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   // synthetic session. Everything else that mutates app data is deferred.
   // Token and OAuth endpoints are excluded too: a queued create could never show
   // the one-time secret, and a queued revoke would leave a live credential believed dead.
+  // A queued calendar disconnect would likewise leave Google connected and look done.
   // Document saves need the real revision back, so offline they fail and the editor keeps the draft.
   // Comments are excluded too because their path embeds the parent task id rather than a comment id.
-  if (!path.startsWith('/auth/') && !path.startsWith('/api-tokens') && !path.startsWith('/oauth/') && !path.startsWith('/account') && !/\/(?:document|comments)(?:\?|$)/.test(path) && WRITE_METHODS.includes(method) && !isOnline()) {
+  if (!path.startsWith('/auth/') && !path.startsWith('/api-tokens') && !path.startsWith('/oauth/') && !path.startsWith('/account') && !path.startsWith('/calendar') && !/\/(?:document|comments)(?:\?|$)/.test(path) && WRITE_METHODS.includes(method) && !isOnline()) {
     // Create calls (POST with no id segment in the path) mint their id here,
     // once, so the same value is both stored on the queued record (as
     // `clientEntityId`, for later remapping - see offlineQueue.remapQueuedId)

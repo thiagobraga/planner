@@ -17,6 +17,7 @@ import { getDetectedTimeZone } from '../utils/date';
 import { useFloatingPosition } from '../hooks/useFloatingPosition';
 import { useI18n } from '../i18n/I18nContext';
 import { ApiTokensSection } from '../components/settings/ApiTokensSection';
+import { CalendarSyncSection } from '../components/settings/CalendarSyncSection';
 import { ConnectedAppsSection } from '../components/settings/ConnectedAppsSection';
 import { AccountDataSection } from '../components/settings/AccountDataSection';
 import type { Preferences } from '../types/api';
@@ -366,6 +367,7 @@ export function SettingsPage() {
                   headingId={panelHeadingId}
                 >
                   <div className="space-y-6">
+                    <CalendarSyncSection />
                     <PreferenceToggle
                       id={`${timeZoneInputId}-agent-notices`}
                       checked={agentChangeNotices}

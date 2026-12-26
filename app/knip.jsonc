@@ -3,7 +3,5 @@
   // version.ts declares globals, so nothing imports it.
   "entry": ["src/main.tsx!", "src/types/version.ts!"],
   "project": ["src/**/*.{ts,tsx}!", "!src/**/__tests__/**!", "!src/**/*.test.{ts,tsx}!", "!src/test/**!"],
-  "ignoreExportsUsedInFile": true,
-  // First used by the Google Calendar section in Settings, two PRs after #688.
-  "ignoreIssues": { "src/contracts/calendar.ts": ["files"] }
+  "ignoreExportsUsedInFile": true
 }

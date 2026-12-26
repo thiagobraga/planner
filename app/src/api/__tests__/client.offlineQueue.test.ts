@@ -115,4 +115,16 @@ describe('client offline integration', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(await getQueuedMutations()).toHaveLength(0);
   });
+
+  it('never queues /calendar calls while offline: a queued disconnect would leave Google connected and look done', async () => {
+    mockConnected = false;
+    setNavigatorOnLine(false);
+    fetchSpy.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    const { apiDisconnectCalendar } = await import('../client');
+    const { getQueuedMutations } = await import('../../utils/offlineQueue');
+
+    await expect(apiDisconnectCalendar(false)).rejects.toThrow('Failed to fetch');
+    expect(await getQueuedMutations()).toHaveLength(0);
+  });
 });
