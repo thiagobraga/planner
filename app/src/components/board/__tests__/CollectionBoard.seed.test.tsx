@@ -33,7 +33,7 @@ function renderBoard(statuses: ApiStatus[], tasks: ApiTask[] = []) {
         statuses={statuses}
         completionStatusId={null}
         sections={[]}
-        boardOrder={{}}
+        boardOrder={{ status: {}, priority: {} }}
       />
     </PlannerDragProvider>,
   );
@@ -64,7 +64,7 @@ describe('CollectionBoard status seeding', () => {
         <LoadingView />
         <PlannerDragProvider>
           <CollectionBoard collectionId="c1" queryKey={['collection', 'c1']} groupBy="status" tasks={[task(null)]}
-            statuses={[status]} completionStatusId={null} sections={[]} boardOrder={{}} />
+            statuses={[status]} completionStatusId={null} sections={[]} boardOrder={{ status: {}, priority: {} }} />
         </PlannerDragProvider>
       </>,
     );

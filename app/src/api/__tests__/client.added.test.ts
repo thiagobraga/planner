@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { vi, describe, it, expect, afterEach } from 'vitest';
+import type { ApiTask } from '../../types/api';
 
 // Tests for app/src/api/client.ts (added from feat/full-coverage-tests)
 
@@ -77,10 +78,10 @@ describe('api client unit tests', () => {
     vi.doMock('../../utils/offlineQueue', () => ({ isOnline: () => false, enqueueMutation: enqueue }));
     vi.doMock('../../utils/socket', () => ({ getSocketId: () => undefined }));
 
-    const { setCurrentUserId, apiCreateTask } = await import('../client');
+    const { setCurrentUserId, request } = await import('../client');
     setCurrentUserId('u-10');
 
-    const task = await apiCreateTask({ id: 'cli-1', title: 'x', priority: 1 });
+    const task = await request<ApiTask>('/tasks', { method: 'POST', body: JSON.stringify({ id: 'cli-1', title: 'x', priority: 1 }) });
     expect(task.id).toBe('cli-1');
     expect(enqueue).toHaveBeenCalled();
     const queued = enqueue.mock.calls[0][0];

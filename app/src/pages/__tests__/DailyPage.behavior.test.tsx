@@ -101,6 +101,9 @@ beforeEach(() => {
     smallCaps: false,
     hideCompletedTasks: true,
     showNotes: true,
+    locale: 'en',
+    collapsedCollectionIds: [],
+    boardViewModes: {},
   });
   mockFetchDaily.mockResolvedValue(dailyView({
     overdue: [],
@@ -115,6 +118,7 @@ beforeEach(() => {
         type: 'task',
         dueDate: '2026-07-20',
         createdAt: '2026-07-20T12:00:00Z',
+        depth: 0,
       },
     ],
   }));
@@ -128,6 +132,7 @@ beforeEach(() => {
     type: 'task',
     dueDate: '2026-07-20',
     createdAt: '2026-07-20T12:00:00Z',
+    depth: 0,
   });
   mockApiUpdatePreferences.mockImplementation(async (patch) => ({
     userId: 'user-1',
@@ -141,6 +146,9 @@ beforeEach(() => {
     smallCaps: false,
     hideCompletedTasks: patch.hideCompletedTasks ?? true,
     showNotes: true,
+    locale: 'en',
+    collapsedCollectionIds: [],
+    boardViewModes: {},
   }));
 });
 

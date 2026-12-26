@@ -185,7 +185,7 @@ test('a nested Collection submenu shows a scrollbar at its height cap', async ({
       expect(bounds.y + bounds.height).toBeLessThanOrEqual(height - 8);
       expect(bounds.height).toBeLessThanOrEqual(420);
       expect(await scroller.evaluate((panel) => panel.scrollHeight > panel.clientHeight)).toBe(true);
-      expect(await scroller.evaluate((panel) => panel.offsetWidth - panel.clientWidth)).toBeGreaterThanOrEqual(8);
+      expect(await scroller.evaluate((panel: HTMLElement) => panel.offsetWidth - panel.clientWidth)).toBeGreaterThanOrEqual(8);
 
       // The pointer is still on the parent item: the thumb must already show.
       await expect.poll(() => scroller.evaluate((panel) =>
@@ -269,7 +269,7 @@ test('a long first-level task menu scrolls inside the viewport and its submenu f
       expect(bounds.y).toBeGreaterThanOrEqual(8);
       expect(bounds.y + bounds.height).toBeLessThanOrEqual(height - 8);
       expect(await scroller.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
-      expect(await scroller.evaluate((el) => el.offsetWidth - el.clientWidth)).toBeGreaterThanOrEqual(8);
+      expect(await scroller.evaluate((el: HTMLElement) => el.offsetWidth - el.clientWidth)).toBeGreaterThanOrEqual(8);
       await expect(menu.locator('.ui-context-menu-caret')).toBeVisible();
 
       const parent = menu.getByRole('menuitem', { name: 'Collection', exact: true });

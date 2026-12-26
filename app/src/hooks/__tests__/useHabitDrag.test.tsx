@@ -2,6 +2,7 @@ import { render, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { PlannerDragProvider } from '../../contexts/PlannerDragContext';
 import { useHabitDrag } from '../useHabitDrag';
+import { UNGROUPED_CONTAINER } from '../../utils/habitProjection';
 import { apiMoveHabit, apiMoveHabitGroup } from '../../api/client';
 import type { ApiHabit, ApiHabitGroup } from '../../types/api';
 import type { DragEndEvent, DragMoveEvent, DragOverEvent, DragStartEvent } from '@dnd-kit/core';
@@ -136,8 +137,8 @@ describe('useHabitDrag: habit moves', () => {
     mount();
 
     await drop({
-      active: drag({ kind: 'habit', habitId: 'c', parentId: null, groupId: null, childIds: [] }),
-      over: over({ kind: 'habit', habitId: 'a', parentId: null, groupId: null, childIds: [] }),
+      active: drag({ kind: 'habit', habitId: 'c', parentId: null, groupId: null, containerId: UNGROUPED_CONTAINER, childIds: [] }),
+      over: over({ kind: 'habit', habitId: 'a', parentId: null, groupId: null, containerId: UNGROUPED_CONTAINER, childIds: [] }),
     } as unknown as DragEndEvent);
 
     expect(moveHabit).toHaveBeenCalledWith('c', {
@@ -152,13 +153,13 @@ describe('useHabitDrag: habit moves', () => {
       <PlannerDragProvider>
         <Harness
           habits={habits}
-          groups={[{ id: 'morning', name: 'Morning', orderValue: 0 }]}
+          groups={[{ id: 'morning', name: 'Morning', orderValue: 0, icon: null }]}
         />
       </PlannerDragProvider>,
     );
 
     await drop({
-      active: drag({ kind: 'habit', habitId: 'a', parentId: null, groupId: null, childIds: [] }),
+      active: drag({ kind: 'habit', habitId: 'a', parentId: null, groupId: null, containerId: UNGROUPED_CONTAINER, childIds: [] }),
       over: over({ kind: 'habit-section', groupId: 'morning' }),
     } as unknown as DragEndEvent);
 
@@ -174,7 +175,7 @@ describe('useHabitDrag: habit moves', () => {
       <PlannerDragProvider>
         <Harness
           habits={[habit({ id: 'a' }), habit({ id: 'grouped', groupId: 'morning' })]}
-          groups={[{ id: 'morning', name: 'Morning', orderValue: 0 }]}
+          groups={[{ id: 'morning', name: 'Morning', orderValue: 0, icon: null }]}
         />
       </PlannerDragProvider>,
     );
@@ -185,6 +186,7 @@ describe('useHabitDrag: habit moves', () => {
         habitId: 'grouped',
         parentId: null,
         groupId: 'morning',
+        containerId: 'morning',
         childIds: [],
       }),
       over: over({ kind: 'habit-section', groupId: null }),
@@ -212,9 +214,10 @@ describe('useHabitDrag: habit moves', () => {
         habitId: 'parent',
         parentId: null,
         groupId: null,
+        containerId: UNGROUPED_CONTAINER,
         childIds: ['kid'],
       }),
-      over: over({ kind: 'habit', habitId: 'target', parentId: null, groupId: null, childIds: [] }),
+      over: over({ kind: 'habit', habitId: 'target', parentId: null, groupId: null, containerId: UNGROUPED_CONTAINER, childIds: [] }),
     } as unknown as DragEndEvent);
 
     // It still moves - as a root. What it must never do is take a parent.
@@ -225,7 +228,7 @@ describe('useHabitDrag: habit moves', () => {
     mount();
 
     await drop({
-      active: drag({ kind: 'habit', habitId: 'a', parentId: null, groupId: null, childIds: [] }),
+      active: drag({ kind: 'habit', habitId: 'a', parentId: null, groupId: null, containerId: UNGROUPED_CONTAINER, childIds: [] }),
       over: null,
     } as unknown as DragEndEvent);
 
@@ -248,8 +251,8 @@ describe('useHabitDrag: habit moves', () => {
     );
 
     await drop({
-      active: drag({ kind: 'habit', habitId: 'c', parentId: null, groupId: null, childIds: [] }),
-      over: over({ kind: 'habit', habitId: 'a', parentId: null, groupId: null, childIds: [] }),
+      active: drag({ kind: 'habit', habitId: 'c', parentId: null, groupId: null, containerId: UNGROUPED_CONTAINER, childIds: [] }),
+      over: over({ kind: 'habit', habitId: 'a', parentId: null, groupId: null, containerId: UNGROUPED_CONTAINER, childIds: [] }),
     } as unknown as DragEndEvent);
 
     await waitFor(() => expect(onError).toHaveBeenCalled());
@@ -268,7 +271,7 @@ describe('useHabitDrag: nesting intent', () => {
     return {
       id,
       data: {
-        current: { kind: 'habit', habitId: id, parentId: null, groupId: null, childIds: [] },
+        current: { kind: 'habit', habitId: id, parentId: null, groupId: null, containerId: UNGROUPED_CONTAINER, childIds: [] },
       },
     };
   }
@@ -285,6 +288,7 @@ describe('useHabitDrag: nesting intent', () => {
       habitId: 'c',
       parentId: null,
       groupId: null,
+      containerId: UNGROUPED_CONTAINER,
       childIds: [],
     });
 
@@ -313,6 +317,7 @@ describe('useHabitDrag: nesting intent', () => {
       habitId: 'c',
       parentId: null,
       groupId: null,
+      containerId: UNGROUPED_CONTAINER,
       childIds: [],
     });
 
@@ -344,9 +349,10 @@ describe('useHabitDrag: unsaved rows', () => {
         habitId: 'temp-habit-1',
         parentId: null,
         groupId: null,
+        containerId: UNGROUPED_CONTAINER,
         childIds: [],
       }),
-      over: over({ kind: 'habit', habitId: 'a', parentId: null, groupId: null, childIds: [] }),
+      over: over({ kind: 'habit', habitId: 'a', parentId: null, groupId: null, containerId: UNGROUPED_CONTAINER, childIds: [] }),
     } as unknown as DragEndEvent);
 
     expect(moveHabit).not.toHaveBeenCalled();
@@ -360,8 +366,8 @@ describe('useHabitDrag: unsaved rows', () => {
         <Harness
           habits={[]}
           groups={[
-            { id: 'g1', name: 'One', orderValue: 0 },
-            { id: 'temp-2', name: 'New', orderValue: 1000 },
+            { id: 'g1', name: 'One', orderValue: 0, icon: null },
+            { id: 'temp-2', name: 'New', orderValue: 1000, icon: null },
           ]}
           onGroups={(next) => emitted.push(next)}
         />
@@ -380,9 +386,9 @@ describe('useHabitDrag: unsaved rows', () => {
 
 describe('useHabitDrag: group moves', () => {
   const groups: ApiHabitGroup[] = [
-    { id: 'g1', name: 'One', orderValue: 0 },
-    { id: 'g2', name: 'Two', orderValue: 1000 },
-    { id: 'g3', name: 'Three', orderValue: 2000 },
+    { id: 'g1', name: 'One', orderValue: 0, icon: null },
+    { id: 'g2', name: 'Two', orderValue: 1000, icon: null },
+    { id: 'g3', name: 'Three', orderValue: 2000, icon: null },
   ];
 
   it('reorders a group to the requested position', async () => {

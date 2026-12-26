@@ -37,6 +37,7 @@ const mockUser: AuthUser = {
   id: 'user-1',
   email: 'test@example.com',
   displayName: 'Test User',
+  role: 'user',
 };
 
 const mockUserJson = JSON.stringify({ user: mockUser });
@@ -56,7 +57,6 @@ function TestConsumer() {
       {JSON.stringify({
         user: auth.user?.id ?? null,
         isAuthenticated: auth.isAuthenticated,
-        isLoading: auth.isLoading,
       })}
     </div>
   );

@@ -7,7 +7,7 @@ import { createTestQueryClient } from '../../test/render';
 import type { Task } from '../../types/task';
 import { useCollectionTasks } from '../useCollectionTasks';
 
-const deleteTask = vi.fn(() => Promise.resolve());
+const deleteTask = vi.fn((_id: string) => Promise.resolve());
 vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
   apiDeleteTask: (id: string) => deleteTask(id),

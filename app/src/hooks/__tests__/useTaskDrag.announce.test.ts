@@ -29,6 +29,7 @@ const active: TaskDragData = {
   depth: 0,
   containerId: 'list',
   subtreeIds: ['a'],
+  sectionId: null,
 };
 
 /** A row in the same list, used as the hovered drop target. */

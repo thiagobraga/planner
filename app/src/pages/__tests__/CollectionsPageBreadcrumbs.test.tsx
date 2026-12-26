@@ -89,6 +89,8 @@ const defaultPreferences = {
   smallCaps: false,
   hideCompletedTasks: false,
   showNotes: true,
+  collapsedCollectionIds: [],
+  boardViewModes: {},
 };
 
 function renderPage(initialPath = '/collection/test-collection-id') {

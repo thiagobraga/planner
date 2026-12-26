@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { PlannerDragProvider } from '../PlannerDragContext';
 import { usePlannerDrag, usePlannerDragHandlers } from '../usePlannerDrag';
 
-type DragHandler = (event: unknown) => void;
+type DragHandler = (event?: unknown) => void;
 
 interface DndContextProps {
   children: React.ReactNode;
@@ -267,7 +267,7 @@ describe('PlannerDragContext', () => {
     expect(screen.getByTestId('drag-value')).toHaveTextContent('none');
 
     act(() => {
-      dndHandlers.onDragStart({
+      dndHandlers.onDragStart!({
         active: {
           id: 'task-1',
           data: {
@@ -297,7 +297,7 @@ describe('PlannerDragContext', () => {
     );
 
     act(() => {
-      dndHandlers.onDragStart({
+      dndHandlers.onDragStart!({
         active: { id: 'unknown', data: { current: undefined } },
       });
     });
@@ -315,7 +315,7 @@ describe('PlannerDragContext', () => {
     expect(screen.getByTestId('has-moved')).toHaveTextContent('false');
 
     act(() => {
-      dndHandlers.onDragMove({
+      dndHandlers.onDragMove!({
         active: { id: 'task-1', data: { current: { kind: 'task' } } },
         delta: { x: 10, y: 0 },
       });
@@ -332,7 +332,7 @@ describe('PlannerDragContext', () => {
     );
 
     act(() => {
-      dndHandlers.onDragMove({
+      dndHandlers.onDragMove!({
         active: { id: 'task-1', data: { current: { kind: 'task' } } },
         delta: { x: 0, y: 0 },
       });
@@ -361,7 +361,7 @@ describe('PlannerDragContext', () => {
     );
 
     act(() => {
-      dndHandlers.onDragStart({
+      dndHandlers.onDragStart!({
         active: {
           id: 'task-1',
           data: {
@@ -383,7 +383,7 @@ describe('PlannerDragContext', () => {
     expect(screen.getByTestId('drag-value')).toHaveTextContent('task:task-1');
 
     act(() => {
-      dndHandlers.onDragEnd({
+      dndHandlers.onDragEnd!({
         active: { id: 'task-1', data: { current: { kind: 'task', taskId: 'task-1' } } },
       });
     });
@@ -413,7 +413,7 @@ describe('PlannerDragContext', () => {
     );
 
     act(() => {
-      dndHandlers.onDragStart({
+      dndHandlers.onDragStart!({
         active: {
           id: 'task-1',
           data: {
@@ -435,7 +435,7 @@ describe('PlannerDragContext', () => {
     expect(screen.getByTestId('drag-value')).toHaveTextContent('task:task-1');
 
     act(() => {
-      dndHandlers.onDragCancel();
+      dndHandlers.onDragCancel!();
     });
 
     expect(screen.getByTestId('drag-value')).toHaveTextContent('none');
@@ -458,7 +458,7 @@ describe('PlannerDragContext', () => {
     );
 
     act(() => {
-      dndHandlers.onDragStart({
+      dndHandlers.onDragStart!({
         active: {
           id: 'task-1',
           data: {
@@ -501,7 +501,7 @@ describe('PlannerDragContext', () => {
     );
 
     act(() => {
-      dndHandlers.onDragStart({
+      dndHandlers.onDragStart!({
         active: {
           id: 'task-1',
           data: {
@@ -521,7 +521,7 @@ describe('PlannerDragContext', () => {
     });
 
     act(() => {
-      dndHandlers.onDragEnd({
+      dndHandlers.onDragEnd!({
         active: { id: 'task-1', data: { current: { kind: 'task', taskId: 'task-1' } } },
       });
     });
@@ -545,7 +545,7 @@ describe('PlannerDragContext', () => {
     );
 
     act(() => {
-      dndHandlers.onDragCancel();
+      dndHandlers.onDragCancel!();
     });
 
     expect(onDragCancel).toHaveBeenCalledTimes(1);
@@ -567,7 +567,7 @@ describe('PlannerDragContext', () => {
     );
 
     act(() => {
-      dndHandlers.onDragStart({
+      dndHandlers.onDragStart!({
         active: {
           id: 'task-1',
           data: {
@@ -606,7 +606,7 @@ describe('PlannerDragContext', () => {
     );
 
     act(() => {
-      dndHandlers.onDragStart({
+      dndHandlers.onDragStart!({
         active: {
           id: 'task-1',
           data: {

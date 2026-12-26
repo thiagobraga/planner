@@ -60,6 +60,9 @@ describe('HabitsPage midnight rollover', () => {
       smallCaps: false,
       hideCompletedTasks: false,
       showNotes: true,
+      locale: 'en',
+      collapsedCollectionIds: [],
+      boardViewModes: {},
     });
   });
 

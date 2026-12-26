@@ -41,8 +41,8 @@ const collectionId = 'collection-1';
 const doneStatusId = 'done';
 
 const statuses: ApiStatus[] = [
-  { id: 'todo', collectionId, name: 'Todo', color: '#adb9c1', orderValue: 0, createdAt: '', updatedAt: '' },
-  { id: doneStatusId, collectionId, name: 'Completed', color: '#8ca46a', orderValue: 1000, createdAt: '', updatedAt: '' },
+  { id: 'todo', collectionId, name: 'Todo', color: '#adb9c1', orderValue: 0, createdAt: '', updatedAt: '', nextStatusMode: 'default', nextStatusId: null, acceptStatusId: null, rejectStatusId: null },
+  { id: doneStatusId, collectionId, name: 'Completed', color: '#8ca46a', orderValue: 1000, createdAt: '', updatedAt: '', nextStatusMode: 'default', nextStatusId: null, acceptStatusId: null, rejectStatusId: null },
 ];
 
 const sections: ApiSection[] = [];
@@ -52,7 +52,6 @@ let currentBoardOrder: BoardOrder = { status: {}, priority: {} };
 
 function task(partial: Partial<ApiTask> & { id: string }): ApiTask {
   return {
-    id: partial.id,
     title: partial.title ?? partial.id,
     priority: partial.priority ?? 4,
     collectionId,

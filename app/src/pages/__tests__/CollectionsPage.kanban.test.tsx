@@ -68,7 +68,7 @@ describe('CollectionsPage kanban wiring', () => {
       sections: [],
       statuses: [],
       completionStatusId: null,
-      boardOrder: {},
+      boardOrder: { status: {}, priority: {} },
     });
     vi.mocked(fetchCollections).mockResolvedValue([]);
     vi.mocked(fetchPreferences).mockResolvedValue({
@@ -134,22 +134,22 @@ describe('CollectionsPage kanban wiring', () => {
       collectionId,
       tasks: [{
         id: 'task-1', title: 'Design board columns', priority: 4, collectionId,
-        statusId: 'backlog', isCompleted: false, orderValue: 1000, type: 'task',
+        statusId: 'backlog', isCompleted: false, orderValue: 1000, type: 'task', depth: 0,
       }],
       sections: [],
       statuses: [{
         id: 'backlog', collectionId, name: 'Backlog', color: '#adb9c1',
-        orderValue: 0, createdAt: '', updatedAt: '',
+        orderValue: 0, createdAt: '', updatedAt: '', nextStatusMode: 'default', nextStatusId: null, acceptStatusId: null, rejectStatusId: null,
       }],
       completionStatusId: 'backlog',
-      boardOrder: {},
+      boardOrder: { status: {}, priority: {} },
     });
     vi.mocked(fetchPreferences).mockResolvedValue({
       userId: 'user-1', locale: 'en', timeZone: 'UTC', weekStart: 'monday', theme: 'light',
       notificationsEnabled: false, font: 'lora', showDots: true, background: 'beige',
       smallCaps: false, hideCompletedTasks: false, showNotes: true,
       collapsedCollectionIds: [],
-      boardViewModes: { [collectionId]: { view: 'list', groupBy: 'status' } },
+      boardViewModes: { [collectionId]: { layout: 'list', groupBy: 'status' } },
     });
 
     await renderPage();

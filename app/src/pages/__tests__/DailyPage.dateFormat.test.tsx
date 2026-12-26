@@ -90,6 +90,7 @@ const apiTask = (id: string, title: string, dueDate: string, orderValue: number)
   collectionId: 'collection-1',
   isCompleted: false,
   orderValue,
+  depth: 0,
   type: 'task' as const,
   dueDate,
   createdAt: `${dueDate}T12:00:00Z`,

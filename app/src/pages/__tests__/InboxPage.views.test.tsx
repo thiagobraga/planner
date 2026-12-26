@@ -26,6 +26,7 @@ import {
 import { apiCreateTask } from '../../api/tasks';
 import { TaskList } from '../../components/TaskList';
 import { useSync } from '../../hooks/useSync';
+import type { SyncEvent } from '../../contracts/sync';
 import { useTaskDrag } from '../../hooks/useTaskDrag';
 import { useSectionDrag } from '../../hooks/useSectionDrag';
 
@@ -88,6 +89,10 @@ vi.mock('../../components/TaskList', () => ({
 vi.mock('../../components/board/CollectionBoard', () => ({
   CollectionBoard: collectionBoardMock,
 }));
+
+function syncEvent(target: Pick<SyncEvent, 'entityType' | 'entityId'>): SyncEvent {
+  return { id: 'evt-1', eventType: 'updated', userId: 'user-1', payload: {}, emittedAt: '2026-01-01T00:00:00Z', ...target };
+}
 
 const { taskListCalls, latestDragOptions, latestSectionDragOptions } = createInboxHarness({
   mockTaskList,
@@ -207,10 +212,10 @@ inboxBeforeEach({ mockFetchInboxTasks, mockApiCreateTask, mockApiUpdateTask, moc
       expect(mockFetchInboxTasks).toHaveBeenCalledTimes(1);
 
       const handler = mockUseSync.mock.calls.at(-1)![0];
-      await act(async () => handler({ entityType: 'task', entityId: 'task-1', payload: {} }));
+      await act(async () => handler(syncEvent({ entityType: 'task', entityId: 'task-1' })));
       await waitFor(() => expect(mockFetchInboxTasks).toHaveBeenCalledTimes(2));
 
-      await act(async () => handler({ entityType: 'section', entityId: 'section-1', payload: {} }));
+      await act(async () => handler(syncEvent({ entityType: 'section', entityId: 'section-1' })));
       expect(mockFetchInboxTasks).toHaveBeenCalledTimes(2);
     });
 
@@ -221,7 +226,7 @@ inboxBeforeEach({ mockFetchInboxTasks, mockApiCreateTask, mockApiUpdateTask, moc
       expect(mockFetchInboxTasks).toHaveBeenCalledTimes(1);
 
       const handler = mockUseSync.mock.calls.at(-1)![0];
-      await act(async () => handler({ entityType: 'task', entityId: 'task-1', payload: {} }));
+      await act(async () => handler(syncEvent({ entityType: 'task', entityId: 'task-1' })));
       expect(mockFetchInboxTasks).toHaveBeenCalledTimes(1);
 
       resetTrackedMoves();

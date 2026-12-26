@@ -2,6 +2,8 @@ import { mkdir } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { expect, STORAGE_STATE_PATH, test, type AuthedApi } from './fixtures/api';
 
+type TouchType = 'touchStart' | 'touchMove' | 'touchEnd';
+
 const SHOTS = 'dist/screenshots';
 const PAGE_DATA = /\/api\/v1\/(views|daily|habits)\b/;
 
@@ -22,7 +24,7 @@ async function open(page: Page, path: string) {
 /** One finger, through CDP because Playwright has no touch drag. */
 async function touch(page: Page, from: Point, to: Point, options: { holdMs?: number; beforeRelease?: () => Promise<void> } = {}) {
   const cdp = await page.context().newCDPSession(page);
-  const send = (type: string, point?: Point) =>
+  const send = (type: TouchType, point?: Point) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints: point ? [point] : [] });
   await send('touchStart', from);
   if (options.holdMs) await page.waitForTimeout(options.holdMs);
@@ -168,7 +170,7 @@ for (const [device, viewport] of Object.entries(SIZES)) {
         await touch(page, start, { x: start.x + 200, y: start.y + 20 });
 
         const cdp = await page.context().newCDPSession(page);
-        const send = (type: string, y?: number) =>
+        const send = (type: TouchType, y?: number) =>
           cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: start.x, y }] });
         await send('touchStart', start.y);
         for (const y of [40, 120, 240, 300, 200, 80, 10]) await send('touchMove', start.y + y);

@@ -9,7 +9,8 @@ Which standards a tool checks, which are convention only, and how to add a check
 | Type-aware lint with zero warnings: `typescript-eslint` strict, complexity and size limits, selected SonarJS rules, React hooks rules in `app` and `site` | `npm run lint` per package | pre-commit (files you staged), pre-push, CI 2a Quality |
 | The lint rules reject real violations | `infra/scripts/ci/lint-gate.test.sh <package>` | CI 2a Quality |
 | No module or export that only tests use (`api`, `app`) | `npm run lint:dead-code` (knip, production mode), part of `npm run lint` | pre-push, CI |
-| TypeScript strict | `npm run typecheck` (`api`, `site`), `tsc -b` inside the `app` build | pre-push build, CI |
+| TypeScript strict in source, tests, E2E specs and `app` and `site` config files | `npm run typecheck` per package | pre-push, CI |
+| The type check covers tests and E2E specs | `infra/scripts/ci/typecheck-gate.test.sh <package>` | CI 2a Quality |
 | Test database at the checked-out schema, also after a merge | `api/src/test/globalSetup.ts` applies pending migrations | every `api` test run: single file, pre-push, CI |
 | Tests and coverage | `npm test`, `npm run coverage` | pre-push, CI |
 | Files under 420 lines (legacy files held by `infra/scripts/ci/line-limits-baseline.tsv`) | `infra/scripts/ci/check-line-limits.sh` | pre-push, CI |
@@ -22,7 +23,7 @@ Setup, once per clone: `bash .hooks/setup-hooks.sh`.
 
 No tool checks these yet, so review has to:
 
-- Strict lint rules in tests, which get the recommended set plus, in `api` and `site`, the promise rules. `app` tests are outside its TypeScript project, so no type-aware rule covers them.
+- Strict lint rules in tests, which get the recommended set plus the promise rules. `app` E2E specs are not linted.
 - A formatter (no Prettier config is committed).
 - Import boundaries between layers and circular dependencies.
 - Design tokens instead of raw colors, fonts and spacing.

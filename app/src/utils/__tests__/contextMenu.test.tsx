@@ -9,7 +9,7 @@ describe('Shift + right click opens the browser menu', () => {
   it('leaves a shift right click on a board card to the browser', () => {
     const onTaskContextMenu = vi.fn();
     render(<PlannerDragProvider><BoardCard
-      task={{ id: 'task-1', title: 'Ship board', priority: 1, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task' }}
+      task={{ id: 'task-1', title: 'Ship board', priority: 1, collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task', depth: 0 }}
       subtasks={[]}
       onTaskContextMenu={onTaskContextMenu}
     /></PlannerDragProvider>);

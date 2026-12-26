@@ -12,7 +12,7 @@ describe('BoardColumn', () => {
 
   it('counts held-back cards in the header and offers to load them', () => {
     const onLoadMore = vi.fn();
-    const task = { id: 't1', title: 'First', priority: 4, collectionId: 'c', isCompleted: false, orderValue: 0, depth: 0 };
+    const task = { id: 't1', title: 'First', priority: 4, collectionId: 'c', isCompleted: false, orderValue: 0, depth: 0, type: 'task' as const };
     const column = { id: 'status:todo' as const, value: 'todo', title: 'Todo', tasks: [task], hidden: 12 };
     const { container } = renderWithProviders(
       <PlannerDragProvider>

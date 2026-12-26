@@ -11,8 +11,8 @@ import {
   containerForGroup,
   UNGROUPED_CONTAINER,
   HABIT_INDENT_WIDTH,
-  type HabitRow,
 } from '../habitProjection';
+import type { HabitRow } from '../../types/habits';
 
 function habit(overrides: Partial<ApiHabit> & { id: string }): ApiHabit {
   return {
@@ -26,7 +26,7 @@ function habit(overrides: Partial<ApiHabit> & { id: string }): ApiHabit {
 }
 
 function group(id: string, orderValue = 0): ApiHabitGroup {
-  return { id, name: id.toUpperCase(), orderValue };
+  return { id, name: id.toUpperCase(), orderValue, icon: null };
 }
 
 function rowsOf(habits: ApiHabit[], groups: ApiHabitGroup[] = []): HabitRow[] {

@@ -1,4 +1,4 @@
-import type { ApiStatus } from '../../../src/api/client';
+import type { ApiStatus } from '../../../src/types/api';
 import { expect, openBoard, STORAGE_STATE_PATH, test, uniqueName } from './helpers';
 
 test.use({ storageState: STORAGE_STATE_PATH });

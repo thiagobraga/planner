@@ -10,6 +10,7 @@ import {
   collectionBoardMock,
 } from './helpers/inboxFixtures';
 import { sampleTasks, createdTask } from '../../test/render';
+import type { Preferences } from '../../types/api';
 import { renderPage, inboxList, inboxBeforeEach } from './helpers/inboxHarness';
 import {
   fetchInboxTasks,
@@ -125,7 +126,7 @@ describe('InboxPage', () => {
   });
 
   it('renders tasks when inbox data arrives', async () => {
-    mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+    mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
     renderPage();
 
     await waitFor(() => {
@@ -156,6 +157,7 @@ describe('InboxPage', () => {
 
   it('preserves structured labels in the inbox task mapper', async () => {
     mockFetchInboxTasks.mockResolvedValue({
+      ...baseInboxData,
       tasks: [
         {
           ...sampleTasks[0],
@@ -310,7 +312,7 @@ describe('InboxPage', () => {
     });
 
     it('starts a note when the leading key is "-"', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       renderPage();
       await screen.findByText('Buy groceries');
 
@@ -323,7 +325,7 @@ describe('InboxPage', () => {
     });
 
     it('ignores non-dash keys in the add input', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       renderPage();
       await screen.findByText('Buy groceries');
 
@@ -335,7 +337,7 @@ describe('InboxPage', () => {
     });
 
     it('committing the temp note creates it with type note', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       mockApiCreateTask.mockResolvedValue(createdTask({ title: 'My note', type: 'note' }));
       renderPage();
       await screen.findByText('Buy groceries');
@@ -418,8 +420,8 @@ describe('InboxPage', () => {
 
   describe('editing', () => {
     it('commits an edited title through the API', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
-      mockApiUpdateTask.mockResolvedValue(undefined);
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
+      mockApiUpdateTask.mockResolvedValue(sampleTasks[0]);
       renderPage();
 
       await screen.findByText('Buy groceries');
@@ -434,7 +436,7 @@ describe('InboxPage', () => {
     });
 
     it('deletes the task when the edited title is blanked', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       mockApiDeleteTask.mockResolvedValue(undefined);
       renderPage();
 
@@ -446,7 +448,7 @@ describe('InboxPage', () => {
     });
 
     it('refetches when the blanked-title delete fails', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       mockApiDeleteTask.mockRejectedValue(new Error('boom'));
       renderPage();
 
@@ -457,7 +459,7 @@ describe('InboxPage', () => {
     });
 
     it('refetches when committing an edited title fails', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       mockApiUpdateTask.mockRejectedValue(new Error('boom'));
       renderPage();
 
@@ -469,7 +471,7 @@ describe('InboxPage', () => {
     });
 
     it('cancelling an edit clears the editing state', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       renderPage();
 
       await screen.findByText('Buy groceries');
@@ -533,7 +535,7 @@ describe('InboxPage', () => {
     });
 
     it('cancelling an edit on a temp task removes the row', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       renderPage();
 
       await screen.findByText('Buy groceries');
@@ -546,8 +548,8 @@ describe('InboxPage', () => {
     });
 
     it('converts a task to a note via the API', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
-      mockApiUpdateTask.mockResolvedValue(undefined);
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
+      mockApiUpdateTask.mockResolvedValue(sampleTasks[0]);
       renderPage();
 
       await screen.findByText('Buy groceries');
@@ -558,7 +560,7 @@ describe('InboxPage', () => {
     });
 
     it('converts a task to an event via the API', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       renderPage();
 
       await screen.findByText('Buy groceries');
@@ -569,7 +571,7 @@ describe('InboxPage', () => {
     });
 
     it('converts a temp row locally without an API call', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       renderPage();
 
       await screen.findByText('Buy groceries');
@@ -583,7 +585,7 @@ describe('InboxPage', () => {
     });
 
     it('refetches when converting a task type fails', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       mockApiUpdateTask.mockRejectedValue(new Error('boom'));
       renderPage();
 
@@ -594,7 +596,7 @@ describe('InboxPage', () => {
     });
 
     it('deletes a task through the API and focuses the previous row', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       mockApiDeleteTask.mockResolvedValue(undefined);
       renderPage();
 
@@ -603,11 +605,11 @@ describe('InboxPage', () => {
 
       await waitFor(() => expect(mockApiDeleteTask).toHaveBeenCalledWith('task-1'));
       expect(screen.queryByTestId('task-item-task-1')).not.toBeInTheDocument();
-      await waitFor(() => expect(document.activeElement?.dataset.taskId).toBe('task-2'));
+      await waitFor(() => expect(document.activeElement).toHaveAttribute('data-task-id', 'task-2'));
     });
 
     it('falls back to focusing the add input when deleting the last task', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: [sampleTasks[0]], collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: [sampleTasks[0]], collectionId: 'col-1' });
       mockApiDeleteTask.mockResolvedValue(undefined);
       renderPage();
 
@@ -620,7 +622,7 @@ describe('InboxPage', () => {
     });
 
     it('deleting a temp row is local-only', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       renderPage();
 
       await screen.findByText('Buy groceries');
@@ -634,7 +636,7 @@ describe('InboxPage', () => {
     });
 
     it('indents a task under its previous sibling and unindents it again', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       mockApiMoveTask.mockResolvedValueOnce({ moved: [{ id: 'task-2', parentTaskId: 'task-1', collectionId: 'col-1', dueDate: null, orderValue: 0, depth: 1, statusId: null, priority: 4, isCompleted: true }], reordered: [] });
       mockApiMoveTask.mockResolvedValueOnce({ moved: [{ id: 'task-2', parentTaskId: null, collectionId: 'col-1', dueDate: null, orderValue: 2, depth: 0, statusId: null, priority: 4, isCompleted: true }], reordered: [] });
       renderPage();
@@ -652,7 +654,7 @@ describe('InboxPage', () => {
     });
 
     it('shows both menu actions and disables directions that cannot move', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       renderPage();
       await screen.findByText('Buy groceries');
       fireEvent.click(screen.getByTestId('context-task-1'));
@@ -664,7 +666,7 @@ describe('InboxPage', () => {
     });
 
     it('refetches when an indent update fails', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       mockApiMoveTask.mockRejectedValue(new Error('boom'));
       renderPage();
 
@@ -677,7 +679,7 @@ describe('InboxPage', () => {
     });
 
     it('does nothing when unindenting a top-level task', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       renderPage();
 
       await screen.findByText('Buy groceries');
@@ -688,7 +690,7 @@ describe('InboxPage', () => {
     });
 
     it('indents a temp row locally without an API call', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       renderPage();
 
       await screen.findByText('Buy groceries');
@@ -702,7 +704,7 @@ describe('InboxPage', () => {
     });
 
     it('refetches when deleting a task fails', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       mockApiDeleteTask.mockRejectedValue(new Error('boom'));
       renderPage();
 
@@ -715,7 +717,7 @@ describe('InboxPage', () => {
 
   describe('completion', () => {
     it('toggles a task to completed', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       mockApiToggleTask.mockResolvedValue({ ...sampleTasks[0], isCompleted: true });
       renderPage();
 
@@ -726,9 +728,9 @@ describe('InboxPage', () => {
     });
 
     it('toggles before the preferences query resolves', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       mockApiToggleTask.mockResolvedValue({ ...sampleTasks[0], isCompleted: true });
-      let resolvePrefs!: (value: unknown) => void;
+      let resolvePrefs!: (value: Preferences) => void;
       mockFetchPreferences.mockReturnValue(
         new Promise((resolve) => {
           resolvePrefs = resolve;
@@ -744,7 +746,7 @@ describe('InboxPage', () => {
     });
 
     it('toggles a temp row locally without an API call', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       renderPage();
 
       await screen.findByText('Buy groceries');
@@ -758,7 +760,7 @@ describe('InboxPage', () => {
     });
 
     it('reopens a completed task', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       mockApiToggleTask.mockResolvedValue({ ...sampleTasks[1], isCompleted: false });
       renderPage();
 
@@ -769,7 +771,7 @@ describe('InboxPage', () => {
     });
 
     it('reverts the optimistic toggle and refetches when the request fails', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       mockApiToggleTask.mockRejectedValueOnce(new Error('boom'));
       renderPage();
 
@@ -781,7 +783,7 @@ describe('InboxPage', () => {
     });
 
     it('removes the row when hideCompletedTasks is on and a task is completed', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       mockFetchPreferences.mockResolvedValue({ ...basePreferences, hideCompletedTasks: true });
       mockApiToggleTask.mockResolvedValue({ ...sampleTasks[0], isCompleted: true });
       renderPage();

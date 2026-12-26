@@ -136,7 +136,7 @@ describe('AppShell', () => {
       vi.mocked(useLocation).mockReturnValue({ pathname } as ReturnType<typeof useLocation>);
       render(<AppShell />);
       await act(async () => {
-        vi.mocked(QuickAdd).mock.lastCall?.[0].onSubmit(typed, 'note');
+        await vi.mocked(QuickAdd).mock.lastCall?.[0].onSubmit(typed, 'note');
       });
     }
 

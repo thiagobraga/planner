@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 
-import type { ApiTask } from '../src/api/client';
+import type { ApiTask } from '../src/types/api';
 import { expect, STORAGE_STATE_PATH, test } from './fixtures/api';
 
 test.use({ storageState: STORAGE_STATE_PATH });

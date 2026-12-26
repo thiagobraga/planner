@@ -25,6 +25,8 @@ const defaultPreferences: Preferences = {
   smallCaps: false,
   hideCompletedTasks: false,
   showNotes: true,
+  collapsedCollectionIds: [],
+  boardViewModes: {},
 };
 
 function createQueryClient() {

@@ -52,6 +52,13 @@ export default tseslint.config(
   {
     files: tests,
     extends: [tseslint.configs.recommended],
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: {
+      "@typescript-eslint/no-floating-promises": ["error", { allowForKnownSafeCalls: safeCalls }],
+      "@typescript-eslint/no-misused-promises": ["error", { checksVoidReturn: false }],
+    },
   },
   {
     files: ["src/**/*.{ts,tsx}"],

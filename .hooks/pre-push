@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs what CI runs - lint, test, build - against the packages this push
+# Runs what CI runs - lint, typecheck, test, build - against the packages this push
 # touches, so a red pipeline is caught here instead of on GitHub.
 #
 # git feeds this hook one line per ref on stdin:
@@ -59,10 +59,10 @@ if [ "${#pkgs[@]}" -gt 0 ]; then
   take_queue_turn "pre-push checks"
 fi
 
-SKIP_CSS_MINIFY=1 run_all "lint + test + build" ${pkgs[@]+"${pkgs[@]}"} -- lint test build || exit 1
+SKIP_CSS_MINIFY=1 run_all "lint + typecheck + test + build" ${pkgs[@]+"${pkgs[@]}"} -- lint typecheck test build || exit 1
 
 for pkg in "${pkgs[@]}"; do
   if [ "$pkg" = site ]; then
-    run_all "site typecheck + E2E" site -- typecheck test:e2e || exit 1
+    run_all "site E2E" site -- test:e2e || exit 1
   fi
 done

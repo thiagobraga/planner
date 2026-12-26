@@ -365,7 +365,7 @@ describe('TopBar', () => {
       vi.setSystemTime(new Date(2026, 8, 23, 23, 59));
       renderBar();
       expect(screen.getByTestId('daily-day-number')).toHaveTextContent('23');
-      act(() => vi.advanceTimersByTime(120000));
+      act(() => { vi.advanceTimersByTime(120000); });
       expect(screen.getByTestId('daily-day-number')).toHaveTextContent('24');
     } finally { vi.useRealTimers(); }
   });

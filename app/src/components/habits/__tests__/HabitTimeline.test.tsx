@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import { HabitTimeline } from '../HabitTimeline';
-import type { HabitSections } from '../../../utils/habitTree';
+import type { HabitSections } from '../../../types/habits';
 import { useDebugStore } from '../../../stores/debugStore';
 
 vi.mock('@dnd-kit/core', () => ({

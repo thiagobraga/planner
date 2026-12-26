@@ -46,6 +46,7 @@ const dragData = (id: string, dueDate: string, subtreeIds: string[]): TaskDragDa
   depth: 0,
   containerId: `day:${dueDate}`,
   subtreeIds,
+  sectionId: null,
 });
 
 const scope = { kind: 'day', dueDate: '2026-07-19' } as const;

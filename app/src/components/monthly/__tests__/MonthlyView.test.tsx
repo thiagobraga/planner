@@ -77,6 +77,7 @@ describe('MonthlyView', () => {
       isCompleted: false,
       orderValue: 4,
       indent: 0,
+      type: 'task',
     },
   ];
 
@@ -113,7 +114,7 @@ describe('MonthlyView', () => {
     const onTaskContextMenu = vi.fn();
     render(<MonthlyView tasks={sampleTasks} onToggle={onToggle} onTaskContextMenu={onTaskContextMenu} />);
 
-    const toggleBtn = screen.getByRole('button', { name: 'Complete: Buy groceries', exact: true });
+    const toggleBtn = screen.getByRole('button', { name: 'Complete: Buy groceries' });
     fireEvent.click(toggleBtn);
 
     expect(onToggle).toHaveBeenCalledTimes(1);

@@ -87,6 +87,8 @@ const basePreferences: Preferences = {
   smallCaps: false,
   hideCompletedTasks: false,
   showNotes: true,
+  collapsedCollectionIds: [],
+  boardViewModes: {},
 };
 
 const overdueTask: ApiTask = {
@@ -247,7 +249,7 @@ describe('DailyPage week kanban view', () => {
     mockFetchPreferences.mockResolvedValue({ ...basePreferences, dateFormat: 'YYYY-MM-DD' });
     await renderPage('cards');
 
-    const heading = await screen.findByRole('heading', { name: `${todayKey} · Today`, exact: true });
+    const heading = await screen.findByRole('heading', { name: `${todayKey} · Today` });
     expect(heading).toHaveClass('daily-board-column-title');
   });
 

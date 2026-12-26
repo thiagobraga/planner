@@ -10,7 +10,7 @@ import { I18nProvider } from '../../i18n/I18nContext';
 import { useSync } from '../../hooks/useSync';
 import { fetchDaily, fetchPreferences, fetchCollections } from '../../api/client';
 import type { ApiTask, Preferences } from '../../types/api';
-import type { Task } from '../../components/TaskItem';
+import type { Task } from '../../types/task';
 import type { SyncEvent } from '../../contracts/sync';
 
 const mockFetchDaily = vi.mocked(fetchDaily);
@@ -50,7 +50,7 @@ vi.mock('../../components/TaskList', () => ({
 
 const prefs: Preferences = {
   userId: 'user-1', locale: 'en', timeZone: 'UTC', weekStart: 'monday', theme: 'light', notificationsEnabled: true,
-  font: 'lora', showDots: true, background: 'beige', smallCaps: false, hideCompletedTasks: false, showNotes: true,
+  font: 'lora', showDots: true, background: 'beige', smallCaps: false, hideCompletedTasks: false, showNotes: true, collapsedCollectionIds: [], boardViewModes: {},
 };
 
 function todayKey() {

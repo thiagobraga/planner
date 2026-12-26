@@ -128,7 +128,7 @@ describe('useDocumentDraft', () => {
     const { result, client, taskId } = mount();
     await waitFor(() => expect(result.current.view.key).toBe(1));
 
-    act(() => client.setQueryData(documentQueryKey(taskId), dto('Remote', 9)));
+    act(() => { client.setQueryData(documentQueryKey(taskId), dto('Remote', 9)); });
 
     await waitFor(() => expect(result.current.view).toEqual({ key: 2, content: doc('Remote') }));
   });

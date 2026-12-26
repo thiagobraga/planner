@@ -38,6 +38,7 @@ function taskDrag(over: Partial<TaskDragData> = {}): TaskDragData {
     taskId: 'root',
     parentTaskId: null,
     collectionId: HOME,
+    sectionId: null,
     dueDate: '2026-09-20',
     depth: 0,
     containerId: HOME,

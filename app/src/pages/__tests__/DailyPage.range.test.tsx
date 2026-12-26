@@ -42,6 +42,8 @@ const preferences: Preferences = {
   smallCaps: false,
   hideCompletedTasks: false,
   showNotes: true,
+  collapsedCollectionIds: [],
+  boardViewModes: {},
 };
 
 async function renderAt(path: string) {
@@ -129,6 +131,7 @@ describe('Daily asks for one range per view', () => {
       collectionId: 'collection-1',
       isCompleted: false,
       orderValue: i,
+      depth: 0,
       type: 'task' as const,
       dueDate: '2026-10-07',
     })) }, '2026-10-07'));
@@ -160,6 +163,7 @@ describe('Daily asks for one range per view', () => {
         orderValue: 0,
         type: 'task' as const,
         dueDate: '2026-10-01',
+        depth: 0,
       }],
       days: [{ date: '2026-10-07', tasks: [] }],
     });

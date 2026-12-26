@@ -109,14 +109,19 @@ const collectionViewData = {
       isCompleted: false,
       orderValue: 1,
       type: 'task' as const,
+      depth: 0,
     },
   ],
   collectionId: 'test-collection-id',
   sections: [],
+  statuses: [],
+  completionStatusId: null,
+  boardOrder: { status: {}, priority: {} },
 };
 
 const defaultPreferences = {
   userId: 'user-1',
+  locale: 'en' as const,
   timeZone: 'UTC',
   weekStart: 'monday' as const,
   theme: 'light' as const,
@@ -127,6 +132,8 @@ const defaultPreferences = {
   smallCaps: false,
   hideCompletedTasks: false,
   showNotes: true,
+  collapsedCollectionIds: [],
+  boardViewModes: {},
 };
 
 function renderPage(initialPath = '/collection/test-collection-id') {
@@ -216,7 +223,7 @@ describe('CollectionsPage', () => {
   it('asks what to do with tasks when a populated section name is blanked', async () => {
     mockFetchCollectionView.mockResolvedValue({
       ...collectionViewData,
-      tasks: [{ ...collectionViewData.tasks[0], sectionId: 'section-1' }],
+      tasks: [{ ...collectionViewData.tasks[0], sectionId: 'section-1', depth: 0 }],
       sections: [{
         id: 'section-1',
         name: 'Work',
@@ -253,6 +260,7 @@ describe('CollectionsPage', () => {
         {
           ...collectionViewData.tasks[0],
           labels: [{ id: 'label-1', name: 'feature', color: '#7dbfb2' }],
+          depth: 0,
         },
       ],
     });
@@ -269,7 +277,7 @@ describe('CollectionsPage', () => {
   it('deletes both tasks and section when confirmed in section delete modal', async () => {
     mockFetchCollectionView.mockResolvedValue({
       ...collectionViewData,
-      tasks: [{ ...collectionViewData.tasks[0], sectionId: 'section-1' }],
+      tasks: [{ ...collectionViewData.tasks[0], sectionId: 'section-1', depth: 0 }],
       sections: [{
         id: 'section-1',
         name: 'Work',
@@ -293,7 +301,7 @@ describe('CollectionsPage', () => {
   });
 
   it('restores a completed task when toggle fails under hideCompletedTasks', async () => {
-    mockFetchPreferences.mockResolvedValue({ ...defaultPreferences, hideCompletedTasks: true });
+    mockFetchPreferences.mockResolvedValue({ ...defaultPreferences, hideCompletedTasks: true, locale: 'en', collapsedCollectionIds: [], boardViewModes: {} });
     mockApiToggleTask.mockRejectedValueOnce(new Error('network error'));
     renderPage();
 

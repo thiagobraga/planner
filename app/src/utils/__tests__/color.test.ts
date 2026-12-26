@@ -10,8 +10,8 @@ import {
   rgbToHsl,
   hslToRgb,
   isLightColor,
-  type Rgb,
 } from '../color';
+import type { Rgb } from '../../types/utils';
 
 const rgbArb = fc.record({
   r: fc.integer({ min: 0, max: 255 }),

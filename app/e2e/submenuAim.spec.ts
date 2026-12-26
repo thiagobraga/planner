@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, STORAGE_STATE_PATH, test } from './fixtures/api';
-import type { ApiTask } from '../src/api/client';
+import type { ApiTask } from '../src/types/api';
 
 test.use({ storageState: STORAGE_STATE_PATH });
 

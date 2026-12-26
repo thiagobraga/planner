@@ -13,8 +13,8 @@ vi.mock('../../../api/client', () => ({
 const mockFetchSavedColors = vi.mocked(fetchSavedColors);
 const mockApiAddSavedColor = vi.mocked(apiAddSavedColor);
 
-function renderPicker(props: Partial<React.ComponentProps<typeof ColorPickerPopover>> = {}) {
-  const onCommit = props.onCommit ?? vi.fn();
+function renderPicker(props: Partial<Omit<React.ComponentProps<typeof ColorPickerPopover>, 'onCommit'>> = {}) {
+  const onCommit = vi.fn<(color: string) => void>();
   const onClose = props.onClose ?? vi.fn();
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
