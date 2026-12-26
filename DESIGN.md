@@ -6,8 +6,10 @@ colors:
   sidebar-bg: '#ebe6de'
   ink: '#44443d'
   ink-light: '#6f665a'
-  dot: '#d4cfc7'
+  dot: '#e5e1d8'
   border: '#e5e1d8'
+  border-subtle: '#d8d3cb'
+  ink-lighter: '#a59b8d'
   accent: '#c9483b'
   accent-light: '#e76052'
   priority-2: '#754b1e'
@@ -89,7 +91,7 @@ components:
     padding: '0 12px'
     height: '32px'
   nav-link-active:
-    backgroundColor: '{colors.dot}'
+    backgroundColor: '{colors.cream}'
     textColor: '{colors.ink}'
     rounded: '{rounded.sm}'
   task-row:
@@ -97,13 +99,13 @@ components:
     textColor: '{colors.ink}'
     typography: '{typography.body}'
     rounded: '{rounded.sm}'
-    height: '24px'
+    height: '28px'
   chip-label:
-    backgroundColor: '{colors.dot}'
+    backgroundColor: '{colors.border-subtle}'
     textColor: '{colors.ink}'
     typography: '{typography.label}'
-    rounded: '{rounded.pill}'
-    padding: '0 6px'
+    rounded: '{rounded.sm}'
+    padding: '0 8px'
   input-text:
     backgroundColor: '{colors.cream}'
     textColor: '{colors.ink}'
@@ -127,14 +129,14 @@ components:
 
 **Creative North Star: "The Paper Journal"**
 
-Planner is a Moleskine page that happens to compute. The surface is warm cream stock printed with a 24-pixel dotted grid; everything that lives on the page should look like ink laid onto paper, not pixels rendered on glass. Lora serif carries every word, headings to checkboxes, because a single typographic voice is what makes a paper journal feel like one object. A single brick-red accent stands in for the red felt-tip; it appears only when the page wants the reader's eye to stop.
+Planner is a Moleskine page that happens to compute. The surface is warm cream stock printed with a 24-pixel dotted grid; everything that lives on the page should look like ink laid onto paper, not pixels rendered on glass. Lora serif, the default, carries every word, headings to checkboxes, because a single typographic voice is what makes a paper journal feel like one object. A single brick-red accent stands in for the red felt-tip; it appears only when the page wants the reader's eye to stop.
 
 The system explicitly rejects the visual idioms of its category: Todoist's saturated red field, Things' iOS-default sans, Notion's neutral grey, Linear's terminal density, and the SaaS-cream-with-rounded-cards template that most planning apps default to. Density is moderate but not cramped; rhythm is set by the 24-pixel baseline grid, the same grid the body dot pattern is printed on. Depth is conveyed through tint and stroke, never shadow.
 
 **Key Characteristics:**
 
-- Cream paper surface (`#f5f0e8`) with a printed dot grid (`#d4cfc7`, 24px spacing) as the page texture
-- One serif (Lora) for everything; no display/body pairing
+- Cream paper surface (`#f5f0e8`) with a printed dot grid (`--color-dot`, 24px spacing) as the page texture
+- One typeface at a time (Lora by default); no display/body pairing
 - Tinted-warm neutrals only; the single brick-red accent appears on ≤10% of any screen
 - Flat by default; depth from tint, stroke, and the dot grid itself
 - 24px vertical rhythm; row heights, line heights, and label heights all snap to it
@@ -183,8 +185,9 @@ A short palette of warm, slightly aged neutrals with one brick-red anchor; every
 
 - **Cream Paper** (`#f5f0e8`): The page itself. Body background, overlay panel surface, input field surface. Never `#fff`.
 - **Surface Cream** (`#ebe6de`): A half-step deeper than Cream Paper, used for the top bar, toolbars, and tonal layering. The only secondary surface.
-- **Dot Grey** (`#d4cfc7`): Chip backgrounds, drag-handle resting color, the printed dot grid, tonal fills. The workhorse neutral.
-- **Border** (`#e5e1d8`): The default hairline for card, panel, input, and divider strokes. A touch lighter/warmer than Dot Grey so 1px edges read as paper creases, not lines.
+- **Subtle Border** (`--color-border-subtle`, `#d8d3cb`): Chip tints, tab and chip borders, tonal fills. The workhorse neutral.
+- **Dot Grid** (`--color-dot`, `#e5e1d8`): The printed dot grid only.
+- **Border** (`#e5e1d8`): The default hairline for card, panel, input, and divider strokes. A touch lighter/warmer than Subtle Border so 1px edges read as paper creases, not lines.
 - **Ink** (`#44443d`): All primary text. The "ink" of the journal. Never `#000`.
 - **Ink Light** (`#6f665a`): Secondary text, captions, italics, due-date labels, empty-state copy, kbd hints. This deeper shade keeps small text readable on both paper surfaces.
 
@@ -266,7 +269,8 @@ Regression tests verify complete scales, preserved anchors, semantic usage, 4.5:
 
 **Display Font:** Lora (with Georgia, serif fallback)
 **Body Font:** Lora (with Georgia, serif fallback)
-**Mono Font:** `ui-monospace, SFMono-Regular, monospace` (for keyboard caps only)
+**Mono Font:** `ui-monospace, SFMono-Regular, monospace` (for keyboard shortcuts and code only)
+**User options:** Playpen Sans and Hubballi replace Lora across the app (Settings > Appearance). No other fonts.
 
 **Character:** One serif, used everywhere. Lora is a contemporary book-weight serif with calligraphic roots; it gives the interface the feel of handwritten ink without looking precious. The decision to use it on buttons, labels, and chips, places where most product UIs default to a clean sans, is what makes the system feel like a paper journal instead of a paper-themed app.
 
@@ -278,11 +282,11 @@ Regression tests verify complete scales, preserved anchors, semantic usage, 4.5:
 - **Body** (Lora 400, 14px / 24px): Task titles, prose, default text. 24px line height locks to the baseline grid.
 - **Caption** (Lora 400, 12px / 24px): Due dates, italic sub-notes, empty states. Italics are part of this style.
 - **Label** (Lora 500, 11px / 24px, `letter-spacing: 0.1em`, UPPERCASE): Section dividers ("OVERDUE", "TODAY", "COLLECTIONS"). The only uppercase style in the system.
-- **Mono** (monospace, 11px / 16px): Keyboard caps inside the help panel and navigation menu shortcuts. Nothing else.
+- **Mono** (monospace, 11px / 16px): Keyboard shortcuts and code, such as commit hashes and cookie names. Nothing else.
 
 ### Named Rules
 
-**The One Serif Rule.** Lora carries everything: headlines, body, buttons, labels, chips. No sans. No second display font. If a UI element needs differentiation, it gets weight, size, case, or letter-spacing, not a different family.
+**The One Typeface Rule.** The selected typeface carries everything: headlines, body, buttons, labels, chips. No second display font. If a UI element needs differentiation, it gets weight, size, case, or letter-spacing, not a different family.
 
 **The Baseline Rule.** Body line-height is 24px; row heights snap to 24px or 32px; section dividers are 24px tall. The page dot grid is printed at 24px. Every vertical measurement is a multiple of 4, and rhythm-critical ones are multiples of 24.
 
@@ -290,7 +294,7 @@ Regression tests verify complete scales, preserved anchors, semantic usage, 4.5:
 
 ## 4. Elevation
 
-Mostly flat. Depth is carried first by three quiet mechanisms: (1) tint, by stepping a surface one notch deeper than its parent (Surface Cream against Cream Paper, Dot Grey against Surface Cream); (2) hairline stroke (1px Border) between sections; (3) the printed dot grid showing through, which signals "this is the page surface, not a card." Shadows are a **last resort**, used sparingly and softly when a card, panel, or modal genuinely needs to lift off the page.
+Mostly flat. Depth is carried first by three quiet mechanisms: (1) tint, by stepping a surface one notch deeper than its parent (Surface Cream against Cream Paper, Subtle Border against Surface Cream); (2) hairline stroke (1px Border) between sections; (3) the printed dot grid showing through, which signals "this is the page surface, not a card." Shadows are a **last resort**, used sparingly and softly when a card, panel, or modal genuinely needs to lift off the page.
 
 ### Shadow Vocabulary
 
@@ -308,20 +312,20 @@ Mostly flat. Depth is carried first by three quiet mechanisms: (1) tint, by step
 
 ### Buttons
 
-- **Shape:** 40px tall, 8px corner radius (`rounded.md`). A left icon sits 8px before the label.
+- **Shape:** Large is 40px tall with a 6px radius (`rounded.sm`). Medium (32px), small (24px, 13px text) and extra small (20px, 11px text) use 4px (`rounded.xs`). A left icon sits 8px before the label.
 - **Primary:** Ink fill (`#44443d`), Cream Paper text, Lora 14px. Reserved for the main confirming action; one per view.
 - **Secondary:** Transparent fill, 1px Border, Ink text. The default medium-emphasis action.
-- **Tertiary (ghost):** No fill, no border; Ink text, hover reveals a Dot Grey tint. For low-emphasis inline actions.
+- **Tertiary (ghost):** No fill, no border; Ink text, hover reveals a Subtle Border tint. For low-emphasis inline actions.
 - **Destructive:** Transparent fill, 1px Warm Brick Red border, Brick Red text (and icon). For delete / clear-data actions.
-- **Disabled:** Dot Grey tint fill, Ink at ~40% opacity, `cursor: not-allowed`. Applies to any variant.
+- **Disabled:** Subtle Border tint fill, Ink at ~40% opacity, `cursor: not-allowed`. Applies to any variant.
 - **Hover / Focus:** No transform. State conveyed through a 150ms opacity or background-tint change; a Subtle shadow is permitted on raised primary buttons but is not required.
 
 ### Task Row (signature)
 
 - **Layout:** 28px min-height row (44px on phones), 8px gap. Drag handle (hidden until row-hover), square checkbox column, serif title (14px), italic due date, label chips.
 - **Checkbox:** A 12px square with 3px radius, centered on the title's first line, with a 24px (44px touch) hit area. Used for tasks everywhere, including card titles and the panel header. Done = Ink fill with Cream check and line-through title. The checkbox only completes; it never opens details.
-- **Selected state:** `rgba(212,207,199,0.6)` background (Dot Grey at 60% alpha).
-- **Hover:** `rgba(212,207,199,0.4)` background.
+- **Selected state:** `--planner-task-selection-bg` background.
+- **Hover:** `--planner-task-hover-bg` background.
 - **Completed state:** Title gets `line-through` and opacity 0.35.
 
 ### Navigation Link
@@ -329,14 +333,14 @@ Mostly flat. Depth is carried first by three quiet mechanisms: (1) tint, by step
 - **Shape (desktop):** A folder tab sitting on the bar's bottom edge: 36px tall for text and icon-left, 52px for icon-above; square sides, 6px top corners, no bottom edge. Narrow rows reduce horizontal padding.
 - **Default:** Transparent border on Surface Cream, Ink text.
 - **Hover:** Neutral 300 in light themes; a darker tint in dark themes. No transforms.
-- **Active (desktop):** 1px Dot Grey border on left, top and right, filled with the page color and overlapping the bar border by 1px so the tab opens into the page. `font-weight: 500`. No shadow, no stripe, no red.
+- **Active (desktop):** 1px subtle border on left, top and right, filled with the page color and overlapping the bar border by 1px so the tab opens into the page. `font-weight: 500`. No shadow, no stripe, no red.
 - **Shape (phone):** Mirrored folder tab on the bottom bar's top edge: square top, 6px bottom corners, no top edge.
-- **Active (phone):** Same as desktop, mirrored: 1px Dot Grey border on left, bottom and right, filled with the page color, overlapping the bar border by 1px.
+- **Active (phone):** Same as desktop, mirrored: 1px subtle border on left, bottom and right, filled with the page color, overlapping the bar border by 1px.
 
 ### Chips (labels)
 
-- **Style:** Dot Grey background, Ink text, 8px pill radius, padding `0 6px`. 10–11px font.
-- **No bordered chip variants.** Filter chips and label chips both use this single style.
+- **Style:** Subtle Border at 40% alpha, Ink text, 6px radius, padding `0 8px`, 11px font, 20px line height.
+- **Metadata chips** (dates, tags, collections in rows and cards): 4px radius, Subtle Border tint at 30% with a 1px border at 50%, optionally split into two halves.
 - **Task metadata:** Use a short recurrence label and keep the full rule in the tooltip. Task dates default to numbers, with the year shown only outside the current year. The Daily heading format is an independent setting.
 - **Custom fields:** One chip in two halves: a 12px icon and the field name on the tint, the value in Ink on the plain half. An underlined value is a link; the whole chip opens it in a new tab and never opens or drags the task. Long values truncate, with the full text in the tooltip. Chips use the same order and style in rows, board cards and the detail panel.
 
@@ -346,10 +350,10 @@ Every field where a task is typed (`NaturalInputField`) shows what it understood
 
 - **Keys:** `#` introduces a tag, spelled as the task row shows it. `@` introduces a collection, which has no symbol on screen. A number alone (`#630`) stays in the title, and so does the name of an archived collection.
 - **New names:** A `#name` or `@name` that does not exist yet is recognised too, as one word, and saving the task creates it. A collection that exists wins over a new one.
-- **Tint:** Recognised words get Dot Grey at 70% alpha behind them, 3px radius. The text colour does not change, and neighbouring parts stay separate. The tint never moves the text or the caret.
+- **Tint:** Recognised words get Subtle Border at 70% alpha behind them, 3px radius. The text colour does not change, and neighbouring parts stay separate. The tint never moves the text or the caret.
 - **Slots:** A row of eight below the text, always in this order: date, time, duration, deadline, collection, tag, priority, repeat. Icons: `Calendar`, `Clock`, `Hourglass`, `AlarmClock`, `Folder`, `Tag`, `Flag`, `Repeat`. The row wraps when it does not fit.
 - **Empty slot:** The 12px icon alone, Ink Light at 45%.
-- **Lit slot:** A 20px Dot Grey pill, 8px radius, no border: icon, value in 11px Ink, x button. The value reads as it will on the task row, except priority, which reads `P1` to `P3`. Each typed tag has its own pill.
+- **Lit slot:** A 20px Subtle Border pill, 8px radius, no border: icon, value in 11px Ink, x button. The value reads as it will on the task row, except priority, which reads `P1` to `P3`. Each typed tag has its own pill.
 - **New mark:** A pill whose tag or collection does not exist yet has a 10px `Plus` icon right before the value. Its tooltip and accessible name read "New tag" or "New collection". Nothing else announces it.
 - **The x:** Undoes that recognition, so the words go back into the title. On a new name it is how the user refuses: nothing is created. Focus stays in the text.
 - **Editing a title:** Only words typed during this edit are recognised. What the title already said stays plain text.
@@ -370,17 +374,17 @@ Kinds differ by icon only, because the palette forbids a colour per kind.
 
 - **Checkbox:** A real 16px box, 4px radius, 1px Border. Checked = Ink fill with a Cream check glyph. Used for multi-select settings and task-list options ("Show completed"). Task completion uses the 12px square checkbox defined under Task Row.
 - **Radio:** A 16px circle, 1px Border. Selected = Ink ring with a small Ink center dot.
-- **Toggle:** A pill switch (`role="switch"`). Off = Dot Grey track, Cream knob; On = Ink track, Cream knob. 150ms ease. For binary on/off preferences.
+- **Toggle:** A pill switch (`role="switch"`). Off = Subtle Border track, Cream knob; On = Ink track, Cream knob. 150ms ease. For binary on/off preferences.
 - These wrap a real underlying `<input>` for accessibility; they are the sanctioned custom controls (the "no custom controls for flavor" rule still bars one-off inventions beyond this set).
 
 ### Status Pills
 
 - **Style:** Pill (8px radius), Lora 11–12px, tinted background + matching text. One per status.
-- **Values:** Open (Dot Grey tint), In progress (Annotation Blue tint), Done (Soft Moss tint), Blocked (Warm Brick Red tint). Distinct from priority bullets and label chips.
+- **Values:** Open (Subtle Border tint), In progress (Annotation Blue tint), Done (Soft Moss tint), Blocked (Warm Brick Red tint). Distinct from priority bullets and label chips.
 
 ### Overlay Panel (modals)
 
-- **Surface:** Cream Paper, 6px radius, 1px Dot Grey border, padding `24px 32px`.
+- **Surface:** Cream Paper, 8px radius, 1px Subtle Border, padding `24px 32px`.
 - **Backdrop:** `rgba(44,44,44,0.3)` with a 2px backdrop-blur. The blur is intentional and minimal; not glassmorphism.
 - **Shadow:** The single overlay drop (see Elevation).
 - **Dismissal:** Click backdrop or Escape. No close X by default; if needed, it's a serif "Close" button, not an icon.
@@ -398,8 +402,8 @@ Kinds differ by icon only, because the palette forbids a colour per kind.
 One 24×24px cell holds one 8px dot. The same dot renders in both habit views — the
 month timeline and the calendar grid — so a habit reads identically in each.
 
-- **Empty:** 1px Dot Grey border, transparent fill.
-- **Half:** bottom half filled with Ink Lighter, 1px Dot Grey border. Reserved for a
+- **Empty:** 1px subtle border, transparent fill.
+- **Half:** bottom half filled with Ink Lighter, 1px subtle border. Reserved for a
   parent habit whose sub-habits are only partly done that day. A habit without
   sub-habits is never half.
 - **Full:** Ink Lighter fill, no border.
@@ -441,9 +445,9 @@ those same components rather than copying them.
 ### Do:
 
 - **Do** lay every vertical measurement onto the 24px (or 4px sub-step) grid. Row heights, line heights, label heights, paddings.
-- **Do** use Lora for every text element, including buttons and labels. One serif, everywhere.
+- **Do** use the selected typeface for every text element, including buttons and labels.
 - **Do** let the dot grid show through. If a section sits on the body background, do not opaque-fill it.
-- **Do** convey depth with tint (Cream → Surface Cream → Dot Grey) and 1px Dot Grey hairlines, not shadow.
+- **Do** convey depth with tint (Cream → Surface Cream → Subtle Border) and 1px Subtle Border hairlines, not shadow.
 - **Do** reserve Warm Brick Red for state that requires the eye to stop: overdue, P1, error, active caret. Keep it under 10% of screen surface.
 - **Do** render counters and metrics in the Numeric style (Lora 600, 56px, tight letter-spacing) when they earn the weight.
 - **Do** use the Chain Rule to join consecutive completed habit days into a single unbroken stroke. The connected run is the chain.
@@ -452,7 +456,7 @@ those same components rather than copying them.
 ### Don't:
 
 - **Don't** use `#fff` or `#000`. Every neutral is tinted warm. Body is Cream Paper, text is Ink.
-- **Don't** introduce a sans-serif. No Inter, no system-ui stack, no SF Pro. Lora carries every glyph.
+- **Don't** add fonts beyond Lora, Playpen Sans and Hubballi. No Inter, no system-ui stack, no SF Pro.
 - **Don't** use Warm Brick Red as a decorative trim, a hover background on a benign control, or a hero band. It is a state color, not a brand color.
 - **Don't** invent custom shadow values or use hard/cool drop shadows. Shadows are limited to the Subtle, Medium, and Overlay tokens, kept soft and warm, and always supplement (never replace) tint and the 1px Border.
 - **Don't** use Pencil Orange or Annotation Blue outside priority bullets. They are not free accent colors.
