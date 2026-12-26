@@ -191,7 +191,7 @@ describe("graceful shutdown", () => {
     vi.restoreAllMocks();
   });
 
-  it("closes idle connections and exits after the HTTP server drains", () => {
+  it("closes idle connections and exits after the HTTP server drains", async () => {
     vi.useFakeTimers();
     let finishClose: (() => void) | undefined;
     const close = vi.spyOn(httpServer, "close").mockImplementation((callback) => {
@@ -210,10 +210,31 @@ describe("graceful shutdown", () => {
     expect(exit).not.toHaveBeenCalled();
 
     finishClose?.();
+    await vi.advanceTimersByTimeAsync(0);
 
     expect(exit).toHaveBeenCalledWith(0);
     vi.advanceTimersByTime(10_000);
     expect(exit).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets the calendar worker finish the item it is sending before it exits", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(httpServer, "close").mockImplementation((callback) => {
+      callback?.();
+      return httpServer;
+    });
+    vi.spyOn(httpServer, "closeIdleConnections").mockImplementation(() => {});
+    const exit = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
+    let finishItem = () => {};
+    const stopWorker = () => new Promise<void>((resolve) => { finishItem = resolve; });
+
+    createShutdownHandler(httpServer, stopWorker)("SIGTERM");
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(exit).not.toHaveBeenCalled();
+
+    finishItem();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(exit).toHaveBeenCalledWith(0);
   });
 
   it("forces exit after ten seconds if the server does not drain", () => {

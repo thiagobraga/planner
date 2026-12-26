@@ -19,6 +19,7 @@ import { oauthRouter } from "./oauth/router.js";
 import { deleteExpiredSessions } from "./services/sessionService.js";
 import { deleteExpiredPersonalTokens } from "./services/apiTokenService.js";
 import { deleteExpiredOAuthRows } from "./services/oauthService.js";
+import { startCalendarWorker } from "./services/googleCalendar/worker.js";
 import authRoutes from "./routes/auth.js";
 import { googleCalendarCallback } from "./routes/calendar.js";
 import { BUILD_VERSION, LATEST_VERSION } from "./utils/buildInfo.js";
@@ -180,7 +181,12 @@ app.use(errorHandler);
 
 const httpServer = createServer(app);
 
-export function createShutdownHandler(server: HTTPServer): (signal: "SIGTERM" | "SIGINT") => void {
+let stopCalendarWorker: () => Promise<void> = () => Promise.resolve();
+
+export function createShutdownHandler(
+  server: HTTPServer,
+  stopWorker = () => stopCalendarWorker(),
+): (signal: "SIGTERM" | "SIGINT") => void {
   let draining = false;
 
   return (signal) => {
@@ -194,10 +200,13 @@ export function createShutdownHandler(server: HTTPServer): (signal: "SIGTERM" | 
     }, 10_000);
     timeout.unref();
 
+    const workerStopped = stopWorker();
     server.close((error) => {
-      clearTimeout(timeout);
-      if (error) console.error("[shutdown] server close failed:", error);
-      process.exit(error ? 1 : 0);
+      void workerStopped.then(() => {
+        clearTimeout(timeout);
+        if (error) console.error("[shutdown] server close failed:", error);
+        process.exit(error ? 1 : 0);
+      });
     });
     server.closeIdleConnections();
   };
@@ -234,6 +243,7 @@ export async function start(): Promise<void> {
   }
 
   startSessionCleanup();
+  stopCalendarWorker = startCalendarWorker();
 
   httpServer.listen(PORT, () => {
     console.log(`Backend listening on port ${PORT}`);

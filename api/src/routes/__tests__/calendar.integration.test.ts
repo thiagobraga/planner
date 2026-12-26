@@ -24,6 +24,7 @@ import { deleteUserAccount } from "../../services/accountService.js";
 import { createPersonalToken } from "../../services/apiTokenService.js";
 import { confirmPasswordReset } from "../../services/authService.js";
 import { buildCookieName, createSession } from "../../services/sessionService.js";
+import { updatePreferences } from "../../services/preferencesService.js";
 import { createTask } from "../../services/taskService.js";
 import { startFakeGoogle, type FakeGoogle } from "../../test/fakeGoogle.js";
 import { createTestUserWithCollection } from "../../test/fixtures.js";
@@ -161,7 +162,8 @@ describe("Google Calendar connection (fake Google, real PostgreSQL and Redis)", 
       expect(await state()).toEqual({
         available: true,
         connection: {
-          status: "setup", googleEmail: user.email, calendarName: null, lastSyncedAt: null, waiting: 0,
+          status: "setup", googleEmail: user.email, calendarName: null, lastSyncedAt: null,
+          waiting: 0, failedCount: 0, failedItems: [],
           syncEvents: true, syncTasks: true, syncNotes: false,
         },
       });
@@ -345,6 +347,34 @@ describe("Google Calendar connection (fake Google, real PostgreSQL and Redis)", 
       expect((await write("patch", "", { syncTasks: 1 })).status).toBe(400);
     });
 
+    it("counts, before syncing starts, the items each choice would send", async () => {
+      await createTask(user.userId, { title: "second event", type: "event", dueDate: day(-30), collectionId: user.collectionId });
+      const counts = (await request(app).get("/api/v1/calendar/counts").set("Cookie", user.cookie)).body;
+      expect(counts).toEqual({ syncEvents: 2, syncTasks: 1, syncNotes: 1 });
+
+      const started = await write("post", "/start", { ...START, syncNotes: true });
+      expect(started.body.connection.waiting).toBe(4);
+      expect(await queuedTitles()).toHaveLength(4);
+      expect((await request(app).get("/api/v1/calendar/counts").set("Cookie", user.cookie)).body).toEqual(counts);
+    });
+
+    it("queues only the timed items without a zone of their own when the preference changes", async () => {
+      const at = (title: string, dueTimezone: string | null, dueTime: string | null = "09:00") =>
+        createTask(user.userId, { title, dueDate: day(1), dueTime, dueTimezone, collectionId: user.collectionId });
+      await at("no zone", null);
+      await at("own zone", "Europe/Lisbon");
+      await at("not a zone", "Mars/Olympus");
+      await at("all day", null, null);
+      await pool.query("INSERT INTO preferences (user_id, time_zone) VALUES ($1, 'UTC')", [user.userId]);
+      await write("post", "/start", START);
+      await clearQueue();
+
+      await updatePreferences(user.userId, { theme: "dark" });
+      expect(await queuedTitles()).toEqual([]);
+      await updatePreferences(user.userId, { timeZone: "America/Sao_Paulo" });
+      expect(await queuedTitles()).toEqual(["no zone", "not a zone"]);
+    });
+
     it("tries waiting items again at once", async () => {
       await write("post", "/start", START);
       const { id } = await row();
@@ -356,6 +386,67 @@ describe("Google Calendar connection (fake Google, real PostgreSQL and Redis)", 
       expect(rows).toEqual([{ attempts: 0, due: true }]);
       expect(await row()).toMatchObject({ failures: 0, retry_at: null });
     });
+  });
+
+  describe("create the calendar again", () => {
+    beforeEach(async () => {
+      await createTask(user.userId, { title: "Dentist", dueDate: day(1), collectionId: user.collectionId });
+      await connect();
+      await write("post", "/start", { ...START, calendarName: "Journal" });
+      await clearQueue();
+      const { id, calendar_id: calendarId } = await row();
+      google.calendars.delete(calendarId);
+      await pool.query("INSERT INTO google_calendar_links (connection_id, task_id, google_event_id, base) SELECT $1, id, 'old', '{}' FROM tasks WHERE collection_id = $2", [id, user.collectionId]);
+      await pool.query("UPDATE google_calendar_connections SET status = 'calendar_missing' WHERE id = $1", [id]);
+    });
+
+    it("makes one calendar with the same name and sends everything to it", async () => {
+      const { calendar_id: oldId, sync_from: syncFrom } = await row();
+      const before = google.calendars.size;
+      const replies = await Promise.all([write("post", "/recreate"), write("post", "/recreate")]);
+      expect(replies.map((res) => res.status).sort()).toEqual([200, 409]);
+
+      const { id, calendar_id: newId, sync_from: newSyncFrom } = await row();
+      expect(newId).not.toBe(oldId);
+      expect(newSyncFrom).toEqual(syncFrom);
+      expect(google.calendars.size).toBe(before + 1);
+      expect(google.calendars.get(newId)?.summary).toBe("Journal");
+      expect((await state()).connection).toMatchObject({ status: "active", calendarName: "Journal", waiting: 1 });
+      const { rows } = await pool.query("SELECT 1 FROM google_calendar_links WHERE connection_id = $1", [id]);
+      expect(rows).toEqual([]);
+    });
+
+    it("still reports the missing calendar when Google fails", async () => {
+      google.fail("/calendar/v3/calendars", 500);
+      expect((await write("post", "/recreate")).body.error.code).toBe("GOOGLE_UNAVAILABLE");
+      expect((await state()).connection.status).toBe("calendar_missing");
+      google.recover();
+      expect((await write("post", "/recreate")).status).toBe(200);
+    });
+  });
+
+  it("sends each new state to the user's other tabs", async () => {
+    const published: { userId: string; entityType: string; payload: unknown }[] = [];
+    await redisSubClient.subscribe("sync", (message) => { published.push(JSON.parse(message)); });
+    const lastPublished = () =>
+      published.filter((event) => event.userId === user.userId && event.entityType === "calendar_connection").at(-1)?.payload;
+    try {
+      await connect();
+      await vi.waitFor(async () => expect(lastPublished()).toMatchObject({ connection: { status: "setup" } }));
+      for (const change of [
+        () => write("post", "/start", START),
+        () => write("patch", "", { syncNotes: true }),
+        () => write("post", "/retry"),
+      ]) {
+        published.length = 0;
+        const { body } = await change();
+        await vi.waitFor(() => expect(lastPublished()).toEqual(body));
+      }
+      await write("post", "/disconnect");
+      await vi.waitFor(() => expect(lastPublished()).toEqual({ available: true, connection: null }));
+    } finally {
+      await redisSubClient.unsubscribe("sync");
+    }
   });
 
   describe("disconnect", () => {
@@ -464,6 +555,7 @@ describe("Google Calendar connection (fake Google, real PostgreSQL and Redis)", 
     const replies = await Promise.all([
       send("get", ""), send("post", "/connect"), send("post", "/start"),
       send("patch", ""), send("post", "/retry"), send("post", "/disconnect"),
+      send("get", "/counts"), send("post", "/recreate"),
     ]);
     expect(replies.map((res) => [res.status, res.body.error.code])).toEqual(replies.map(() => [403, "SESSION_REQUIRED"]));
   });
@@ -473,5 +565,7 @@ describe("Google Calendar connection (fake Google, real PostgreSQL and Redis)", 
       write("post", "/start", START), write("patch", "", { syncTasks: true }), write("post", "/retry"), write("post", "/disconnect"),
     ]);
     expect(replies.map((res) => res.status)).toEqual([404, 404, 404, 404]);
+    expect((await write("post", "/recreate")).status).toBe(404);
+    expect((await request(app).get("/api/v1/calendar/counts").set("Cookie", user.cookie)).status).toBe(404);
   });
 });

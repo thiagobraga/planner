@@ -2,7 +2,7 @@ import { Router, type Request, type Response, type NextFunction } from "express"
 import { z } from "zod";
 import { PUBLIC_BASE_URL } from "../config.js";
 import type { CalendarConnectResult } from "../contracts/calendar.js";
-import { retryNow, startSync, updateChoices } from "../services/googleCalendar/choices.js";
+import { getItemCounts, recreateCalendar, retryNow, startSync, updateChoices } from "../services/googleCalendar/choices.js";
 import { beginConnect, completeConnect } from "../services/googleCalendar/connect.js";
 import { disconnect, getCalendarState } from "../services/googleCalendar/connection.js";
 import { buildCookieName, validateSession } from "../services/sessionService.js";
@@ -31,8 +31,10 @@ function reply(work: (session: Session, body: unknown) => Promise<unknown>) {
 
 router.get("/", reply(({ userId }) => getCalendarState(userId)));
 router.patch("/", reply(({ userId }, body) => updateChoices(userId, body)));
+router.get("/counts", reply(({ userId }) => getItemCounts(userId)));
 router.post("/connect", reply(async ({ sessionId }) => ({ url: await beginConnect(sessionId) })));
 router.post("/start", reply(({ userId }, body) => startSync(userId, body)));
+router.post("/recreate", reply(({ userId }) => recreateCalendar(userId)));
 router.post("/retry", reply(({ userId }) => retryNow(userId)));
 router.post("/disconnect", reply(({ userId }, body) => disconnect(userId, parseBody(disconnectSchema, body).deleteCalendar)));
 
