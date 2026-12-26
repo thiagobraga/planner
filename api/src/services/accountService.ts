@@ -9,6 +9,7 @@ import { runMutation } from "./mutationRunner.js";
 import { revokeAllUserSessions } from "./sessionService.js";
 import { revokeAllUserTokens } from "./apiTokenService.js";
 import { revokeAllUserGrants } from "./oauthService.js";
+import { removeConnection, revokeStoredToken } from "./googleCalendar/connection.js";
 import type {
   AccountCollectionRow,
   AccountCommentRow,
@@ -332,7 +333,9 @@ export async function deleteUserAccount(userId: string): Promise<void> {
   await revokeAllUserTokens(userId, "account-deleted");
   await revokeAllUserGrants(userId, "account-deleted");
 
-  await runMutation(async (tx) => {
+  const calendar = await runMutation(async (tx) => {
+    // First, so that deleting the tasks queues nothing for it.
+    const connection = await removeConnection(tx.client, userId);
     const { rows: owned } = await tx.client.query<{ id: string }>("SELECT id FROM collections WHERE user_id = $1", [userId]);
     if (owned.length > 0) {
       const collectionIds = await lockCollectionTree(tx.client, owned.map((row) => row.id));
@@ -348,7 +351,9 @@ export async function deleteUserAccount(userId: string): Promise<void> {
         statusCode: 404,
       });
     }
+    return connection;
   });
+  if (calendar) await revokeStoredToken(calendar);
 
   securityLog.sessionRevoked(userId, "account-deleted", userId);
 }
