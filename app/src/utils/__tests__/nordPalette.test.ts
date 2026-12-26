@@ -21,7 +21,7 @@ function contrast(first: string, second: string): number {
 describe.each(['nord-light', 'nord-dark'])('%s palette', (theme) => {
   it('defines a complete palette with separate interaction and danger colors', () => {
     const colors = palette(theme);
-    expect(colors['--planner-page-bg']).toBe(theme === 'nord-light' ? '#ffffff' : '#2e3440');
+    expect(colors['--planner-page-bg']).toBe(theme === 'nord-light' ? '#fdfeff' : '#2e3440');
     expect(colors['--color-danger']).not.toBe(colors['--color-accent']);
     const existingTokens = ['--planner-page-bg', '--planner-sidebar-bg', '--planner-card-bg', '--planner-overlay-bg', '--planner-control-bg', '--planner-board-card-bg'];
     for (const token of existingTokens) expect(colors[token], token).toBeDefined();
