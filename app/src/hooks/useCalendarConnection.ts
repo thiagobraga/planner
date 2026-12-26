@@ -108,8 +108,9 @@ export function useCalendarConnection(onControlsReplaced: () => void) {
     }),
     start: (calendarName: string, syncTasks: boolean) => replaceControls('start', () =>
       apiStartCalendar({ calendarName, syncEvents: true, syncTasks, syncNotes: false })),
-    setSyncTasks: (syncTasks: boolean) =>
-      action.mutate({ name: 'change', call: () => apiUpdateCalendar({ syncTasks }) }),
+    setSyncTasks: (syncTasks: boolean) => {
+      if (!action.isPending) action.mutate({ name: 'change', call: () => apiUpdateCalendar({ syncTasks }) });
+    },
     retry: () => replaceControls('retry', apiRetryCalendar),
     recreate: () => replaceControls('recreate', apiRecreateCalendar),
     disconnect: (deleteCalendar: boolean) => replaceControls('disconnect', async () => {

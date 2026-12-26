@@ -20,36 +20,31 @@ export function ConnectedCalendar({ connection, calendar }: ConnectedCalendarPro
   const disconnectRef = useRef<HTMLButtonElement>(null);
   const [confirming, setConfirming] = useState(false);
 
+  const disconnectButton = (
+    <Button ref={disconnectRef} variant="destructive" size="md" disabled={disabled} onClick={() => setConfirming(true)}>
+      {t('settings.calendar.disconnect')}
+    </Button>
+  );
+
   return (
     <>
       {status === 'setup' && (
-        <CalendarSetupForm
-          syncTasks={connection.syncTasks}
-          disabled={disabled}
-          starting={calendar.pending === 'start'}
-          onStart={calendar.start}
-        />
+        <CalendarSetupForm syncTasks={connection.syncTasks} calendar={calendar}>{disconnectButton}</CalendarSetupForm>
       )}
       {(status === 'active' || status === 'needs_reconnect') && (
-        <CalendarSyncDetails
-          connection={connection}
-          disabled={disabled}
-          onSyncTasksChange={calendar.setSyncTasks}
-          onRetry={calendar.retry}
-        />
+        <CalendarSyncDetails connection={connection} calendar={calendar} />
       )}
-
-      <div className="flex flex-wrap gap-3">
-        {status === 'needs_reconnect' && (
-          <Button size="md" disabled={disabled} onClick={calendar.connect}>{t('settings.calendar.reconnect')}</Button>
-        )}
-        {status === 'calendar_missing' && (
-          <Button size="md" disabled={disabled} onClick={calendar.recreate}>{t('settings.calendar.recreate')}</Button>
-        )}
-        <Button ref={disconnectRef} variant="destructive" size="md" disabled={disabled} onClick={() => setConfirming(true)}>
-          {t('settings.calendar.disconnect')}
-        </Button>
-      </div>
+      {status !== 'setup' && (
+        <div className="flex flex-wrap gap-3">
+          {status === 'needs_reconnect' && (
+            <Button size="md" disabled={disabled} onClick={calendar.connect}>{t('settings.calendar.reconnect')}</Button>
+          )}
+          {status === 'calendar_missing' && (
+            <Button size="md" disabled={disabled} onClick={calendar.recreate}>{t('settings.calendar.recreate')}</Button>
+          )}
+          {disconnectButton}
+        </div>
+      )}
 
       {confirming && (
         <CalendarDisconnectDialog

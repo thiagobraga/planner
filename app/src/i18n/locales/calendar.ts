@@ -39,7 +39,7 @@ export const calendarEnglish = {
   'settings.calendar.disconnectMessage': 'Your changes stop going to Google. Your items here stay as they are.',
   'settings.calendar.deleteCalendar': 'Also delete the calendar "{{name}}" in Google',
   'settings.calendar.notDeleted': 'The calendar could not be deleted. Delete it in Google Calendar.',
-  'settings.calendar.notRevoked': 'Google did not confirm. Remove the access in your Google account too.',
+  'settings.calendar.notRevoked': 'Google did not confirm that the access ended. Remove it in your Google account too.',
 } as const;
 
 export const calendarPortuguese = {
@@ -83,5 +83,5 @@ export const calendarPortuguese = {
   'settings.calendar.disconnectMessage': 'Suas mudanças param de ir para o Google. Seus itens aqui continuam como estão.',
   'settings.calendar.deleteCalendar': 'Excluir também a agenda "{{name}}" no Google',
   'settings.calendar.notDeleted': 'Não foi possível excluir a agenda. Exclua no Google Agenda.',
-  'settings.calendar.notRevoked': 'O Google não confirmou. Remova o acesso também na sua conta Google.',
+  'settings.calendar.notRevoked': 'O Google não confirmou o fim do acesso. Remova o acesso também na sua conta Google.',
 } satisfies Record<keyof typeof calendarEnglish, string>;

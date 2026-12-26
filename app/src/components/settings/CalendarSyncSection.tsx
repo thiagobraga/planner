@@ -66,7 +66,7 @@ function CalendarStatus({ calendar }: { calendar: CalendarControls }) {
         {state && notes.map((note) => <p key={note}>{t(note)}</p>)}
         {state && <p>{describe(state.connection)}</p>}
       </div>
-      {failure && <p role="alert" className="m-0 text-[13px] leading-6 text-danger-text">{t(failure)}</p>}
+      {failure && <p role="alert" className="text-[13px] leading-6 text-danger-text">{t(failure)}</p>}
     </>
   );
 }

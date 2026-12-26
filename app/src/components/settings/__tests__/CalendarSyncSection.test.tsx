@@ -261,14 +261,27 @@ describe('CalendarSyncSection: connected', () => {
     expect(screen.getByText(/Items waiting: 12/)).toBeInTheDocument();
   });
 
+  it('keeps the switch in place while the answer is on its way, and sends one change at a time', async () => {
+    vi.mocked(apiUpdateCalendar).mockReturnValue(new Promise(() => {}));
+    await renderState(connected());
+    const tasks = screen.getByRole('switch', { name: /Tasks with a date/ });
+    fireEvent.click(tasks);
+    await waitFor(() => expect(button('Disconnect')).toBeDisabled());
+    expect(tasks).toBeEnabled();
+
+    fireEvent.click(tasks);
+    await act(async () => {});
+    expect(apiUpdateCalendar).toHaveBeenCalledTimes(1);
+  });
+
   it('lists what Google refused and tries it again', async () => {
     vi.mocked(apiRetryCalendar).mockResolvedValue(connected({ waiting: 21 }));
     const failedItems = Array.from({ length: 20 }, (_, index) => ({ taskId: `t${index}`, title: `Item ${index}` }));
     await renderState(connected({ failedCount: 21, failedItems }));
     expect(screen.getByText('Google refused 21 item(s). Edit them, or try again.')).toBeInTheDocument();
     const list = screen.getByRole('list', { name: 'Items Google refused' });
-    expect(within(list).getAllByRole('listitem')).toHaveLength(20);
-    expect(screen.getByText('And 1 more')).toBeInTheDocument();
+    expect(within(list).getAllByRole('listitem')).toHaveLength(21);
+    expect(list).toHaveTextContent(/Item 19And 1 more$/);
 
     fireEvent.click(button('Try again'));
     await waitFor(() => expect(screen.queryByRole('list')).not.toBeInTheDocument());
@@ -324,7 +337,7 @@ describe('CalendarSyncSection: disconnecting', () => {
     await waitFor(() => expect(status()).toHaveTextContent('Not connected.'));
     expect(apiDisconnectCalendar).toHaveBeenCalledWith(true);
     expect(status()).toHaveTextContent('The calendar could not be deleted. Delete it in Google Calendar.');
-    expect(status()).toHaveTextContent('Google did not confirm. Remove the access in your Google account too.');
+    expect(status()).toHaveTextContent('Google did not confirm that the access ended. Remove it in your Google account too.');
   });
 
   it.each(['setup', 'needs_reconnect', 'calendar_missing'] as const)(
