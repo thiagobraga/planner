@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.60.0](https://github.com/thiagobraga/planner/compare/v0.59.0...v0.60.0) (2026-12-26)
+
+
+### Added
+
+* **api:** give collections and tasks a status from creation ([01429d3](https://github.com/thiagobraga/planner/commit/01429d3bf28f3f1b0b594f894c2b93f1d197949b))
+
 ## [0.59.0](https://github.com/thiagobraga/planner/compare/v0.58.0...v0.59.0) (2026-12-26)
 
 
