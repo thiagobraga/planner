@@ -1,5 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import { expect, STORAGE_STATE_PATH, test } from './fixtures/api';
+import { collectionsTab } from './fixtures/collectionsSidebar';
 import type { ApiTask } from '../src/types/api';
 
 test.use({ storageState: STORAGE_STATE_PATH });
@@ -30,7 +31,7 @@ test('wordmark typography renders on desktop and stays hidden on phones', async 
 test('primary links navigate and mark the current destination', async ({ page }) => {
   await page.goto('/daily/list');
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
-  for (const [name, path] of [['Inbox', '/inbox'], ['Habits', '/habits'], ['Collections', '/collections'], ['Daily', '/daily/list']]) {
+  for (const [name, path] of [['Inbox', '/inbox'], ['Habits', '/habits'], ['Daily', '/daily/list']]) {
     await nav.getByRole('link', { name, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
     await expect(nav.getByRole('link', { name, exact: true })).toHaveAttribute('aria-current', 'page');
@@ -46,8 +47,8 @@ test.describe('phone tab bar', () => {
     await page.goto('/habits');
     const nav = page.getByRole('navigation', { name: 'Main navigation' });
     // Inbox once sat in an extra drop-target wrapper; phone Safari then ignored taps on it.
-    await expect(nav.locator(':scope > a')).toHaveCount(4);
-    for (const [name, path] of [['Inbox', '/inbox'], ['Daily', '/daily/list'], ['Inbox', '/inbox'], ['Collections', '/collections'], ['Inbox', '/inbox']]) {
+    await expect(nav.locator(':scope > a')).toHaveCount(3);
+    for (const [name, path] of [['Inbox', '/inbox'], ['Daily', '/daily/list'], ['Inbox', '/inbox'], ['Habits', '/habits'], ['Inbox', '/inbox']]) {
       await nav.getByRole('link', { name, exact: true }).tap();
       await expect(page).toHaveURL(new RegExp(`${path}$`));
       await expect(nav.getByRole('link', { name, exact: true })).toHaveAttribute('aria-current', 'page');
@@ -105,7 +106,7 @@ test('menus toggle, dismiss, restore focus and navigate with the keyboard', asyn
   await expect(page.getByRole('dialog', { name: /Keyboard shortcuts/i })).toBeVisible();
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await more.click();
-  await page.locator('main').click({ position: { x: 20, y: 100 } });
+  await page.locator('main').click({ position: { x: 260, y: 100 } });
   await expect(page.getByRole('menu')).toHaveCount(0);
 });
 
@@ -143,7 +144,8 @@ test('phone planner menu exposes name, version, search and secondary navigation 
   const account = page.getByRole('button', { name: 'Planner menu', exact: true });
   const bar = await page.locator('.topbar').boundingBox();
   expect(Math.round(bar!.y + bar!.height)).toBe(844);
-  await expect(page.locator('.topbar').getByRole('link')).toContainText(['Daily', 'Inbox', 'Habits', 'Collections']);
+  await expect(page.locator('.topbar').getByRole('link')).toContainText(['Daily', 'Inbox', 'Habits']);
+  await expect(collectionsTab(page)).toBeVisible();
   await expect(account.locator('img.planner-icon-light')).toBeVisible();
   await expect(account).not.toContainText(/\w/);
   await account.click();
@@ -367,12 +369,12 @@ test('dismissing the topbar style menu does not leave a focus border on the topb
   await page.screenshot({ path: 'dist/screenshots/topbar-no-focus-border-desktop.png' });
 
   // Keyboard context menu on a nav tab restores focus to that tab instead of the header.
-  const collections = page.getByRole('link', { name: 'Collections', exact: true });
-  await collections.focus();
+  const habits = page.getByRole('link', { name: 'Habits', exact: true });
+  await habits.focus();
   await page.keyboard.press('Shift+F10');
   await expect(page.getByRole('menu')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(collections).toBeFocused();
+  await expect(habits).toBeFocused();
   await expect(bar).toHaveCSS('outline-style', 'none');
 
   // Verify the same on phone viewport.
