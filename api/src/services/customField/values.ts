@@ -40,8 +40,8 @@ export async function writeTaskFields(
   changes: TaskFieldChange[],
 ): Promise<{ name: string; value: string | null }[]> {
   if (changes.length === 0) return [];
-  const { rows } = await client.query<{ field_id: string; value: string; url: string | null }>(
-    "SELECT field_id, value, url FROM task_field_values WHERE task_id = $1",
+  const { rows } = await client.query<{ id: string; field_id: string; value: string; url: string | null }>(
+    "SELECT id, field_id, value, url FROM task_field_values WHERE task_id = $1",
     [task.id],
   );
   const current = new Map(rows.map((row) => [row.field_id, row]));
@@ -52,17 +52,15 @@ export async function writeTaskFields(
     const before = current.get(fieldId);
     if (value === null) {
       if (!before) continue;
-      await client.query("DELETE FROM task_field_values WHERE task_id = $1 AND field_id = $2", [task.id, fieldId]);
+      await client.query("DELETE FROM task_field_values WHERE id = $1", [before.id]);
+    } else if (before) {
+      if (before.value === value && before.url === url) continue;
+      await client.query("UPDATE task_field_values SET value = $2, url = $3, updated_at = NOW() WHERE id = $1", [before.id, value, url]);
     } else {
-      if (!before && field.user_id === null && field.collection_id !== task.collection_id) {
+      if (field.user_id === null && field.collection_id !== task.collection_id) {
         throw validationError("fieldId", `"${field.name}" belongs to another collection`);
       }
-      if (before?.value === value && before.url === url) continue;
-      await client.query(
-        `INSERT INTO task_field_values (task_id, field_id, value, url) VALUES ($1, $2, $3, $4)
-         ON CONFLICT (task_id, field_id) DO UPDATE SET value = EXCLUDED.value, url = EXCLUDED.url, updated_at = NOW()`,
-        [task.id, fieldId, value, url],
-      );
+      await client.query("INSERT INTO task_field_values (task_id, field_id, value, url) VALUES ($1, $2, $3, $4)", [task.id, fieldId, value, url]);
     }
     written.push({ name: field.name, value });
   }

@@ -15,7 +15,7 @@ export function httpHref(href: string | null): string | null {
 }
 
 export function toFieldRef(field: CustomField): TaskFieldRef {
-  return { fieldId: field.id, userId: field.userId, collectionId: field.collectionId, name: field.name, icon: field.icon };
+  return { fieldId: field.id, userId: field.userId, collectionId: field.collectionId, name: field.name, icon: field.icon, color: field.color };
 }
 
 /** A moved task can carry a field of a collection the viewer may not be in. */

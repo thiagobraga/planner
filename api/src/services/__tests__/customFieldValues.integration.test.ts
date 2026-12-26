@@ -43,8 +43,8 @@ describe("setting a task's custom fields", () => {
 
     expect(result).toMatchObject({ id: task.id, title: "Ship it", labels: [] });
     expect(result.fields).toEqual([
-      { fieldId: design.id, userId: null, collectionId: owner.collectionId, name: "Design", icon: "link", value: "Login screen", url: "https://design.penpot.app/#/view?page=1", href: "https://design.penpot.app/#/view?page=1", display: "Login screen" },
-      { fieldId: pr.id, userId: null, collectionId: owner.collectionId, name: "PR", icon: "link", value: "649", url: null, href: "https://github.com/a/b/pull/649", display: "649" },
+      { fieldId: design.id, userId: null, collectionId: owner.collectionId, name: "Design", icon: "link", color: null, value: "Login screen", url: "https://design.penpot.app/#/view?page=1", href: "https://design.penpot.app/#/view?page=1", display: "Login screen" },
+      { fieldId: pr.id, userId: null, collectionId: owner.collectionId, name: "PR", icon: "link", color: null, value: "649", url: null, href: "https://github.com/a/b/pull/649", display: "649" },
     ]);
     await expect.poll(() => h.eventsFor(task.id).filter((e) => e.eventType === "updated")).toHaveLength(2);
     expect(h.eventsFor(task.id).at(-1)).toMatchObject({ entityType: "task", userId: member.userId, collectionId: owner.collectionId, payload: { title: "Ship it", fields: [{ name: "Design" }, { name: "PR" }] } });
@@ -53,6 +53,19 @@ describe("setting a task's custom fields", () => {
       user_id: member.userId,
       after_data: { title: "Ship it", fields: ["customFields"], customFields: [{ name: "Design", value: "Login screen" }] },
     });
+  });
+
+  it("gives every value the color of its field", async () => {
+    const { owner } = state;
+    const pr = await createCustomField(owner.userId, { name: "PR", color: "#7dbfb2" });
+    const branch = await createCustomField(owner.userId, { name: "Branch" });
+    const task = await sharedTask();
+    await set(task.id, owner.userId, pr.id, "649");
+    await set(task.id, owner.userId, branch.id, "feat/x");
+    expect((await attachFields([{ id: task.id }]))[0].fields).toMatchObject([{ name: "Branch", color: null }, { name: "PR", color: "#7dbfb2" }]);
+
+    await updateCustomField(pr.id, owner.userId, { color: "#c98079" });
+    expect((await attachFields([{ id: task.id }]))[0].fields).toMatchObject([{ name: "Branch", color: null }, { name: "PR", color: "#c98079" }]);
   });
 
   it("replaces a value together with its link, and clears it", async () => {
@@ -211,15 +224,15 @@ describe("custom field values over a task's life", () => {
 describe("removing a collaborator", () => {
   it("leaves their chips in the collection, out of their hands", async () => {
     const { owner, member } = state;
-    const field = await createCustomField(member.userId, { name: "Spec", linkTemplate: "https://docs.example.com/{value}" });
+    const field = await createCustomField(member.userId, { name: "Spec", color: "#7dbfb2", linkTemplate: "https://docs.example.com/{value}" });
     const task = await h.addTask(owner.userId, owner.collectionId);
     await setTaskFields(task.id, member.userId, [validateFieldValue(field.id, { value: "login" })]);
 
     await removeCollaborator(owner.collectionId, member.userId, owner.userId);
-    await updateCustomField(field.id, member.userId, { name: "Changed", linkTemplate: "https://evil.example/{value}" });
+    await updateCustomField(field.id, member.userId, { name: "Changed", color: "#d56b64", linkTemplate: "https://evil.example/{value}" });
 
     const [{ fields }] = await attachFields([{ id: task.id }]);
-    expect(fields).toMatchObject([{ name: "Spec", collectionId: owner.collectionId, href: "https://docs.example.com/login" }]);
+    expect(fields).toMatchObject([{ name: "Spec", color: "#7dbfb2", collectionId: owner.collectionId, href: "https://docs.example.com/login" }]);
     expect((await setTaskFields(task.id, owner.userId, [{ fieldId: fields[0].fieldId, value: null, url: null }])).fields).toEqual([]);
   });
 

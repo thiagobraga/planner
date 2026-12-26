@@ -158,7 +158,7 @@ export async function exportUserData(userId: string): Promise<AccountExportData>
       [userId],
     ),
     pool.query<AccountCustomFieldRow>(
-      `SELECT id, collection_id, name, icon, link_template, created_at, updated_at
+      `SELECT id, collection_id, name, icon, color, link_template, created_at, updated_at
        FROM custom_fields
        WHERE user_id = $1 OR collection_id IN (SELECT id FROM collections WHERE user_id = $1)
        ORDER BY LOWER(name), id`,
@@ -311,6 +311,7 @@ export async function exportUserData(userId: string): Promise<AccountExportData>
       collectionId: row.collection_id,
       name: row.name,
       icon: row.icon,
+      color: row.color,
       linkTemplate: row.link_template,
       createdAt: toIso(row.created_at),
       updatedAt: toIso(row.updated_at),

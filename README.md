@@ -246,7 +246,7 @@ Copy a task's `id:` value, then call `update_task` with only `id` and `status`, 
 
 ### Custom fields
 
-`create_task` and `update_task` take `fields`, a map of field name to value: `{"id":"<task-id>","fields":{"PR":"649","Branch":"feat/x"}}`. A value may also be `{"value":"Login screen","url":"https://..."}`, and `null` clears it on update. Fields you do not name stay as they are. `list_custom_fields` shows what exists; `create_custom_field` adds one with an optional `link_template` such as `https://github.com/org/repo/pull/{value}`. Omit `collection` for a personal field.
+`create_task` and `update_task` take `fields`, a map of field name to value: `{"id":"<task-id>","fields":{"PR":"649","Branch":"feat/x"}}`. A value may also be `{"value":"Login screen","url":"https://..."}`, and `null` clears it on update. Fields you do not name stay as they are. `list_custom_fields` shows what exists; `create_custom_field` adds one with an optional `link_template` such as `https://github.com/org/repo/pull/{value}` and an optional `color` for its chips. Omit `collection` for a personal field.
 
 ### Agent workflow
 

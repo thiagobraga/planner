@@ -193,6 +193,7 @@ describe("Account export and deletion routes (real PostgreSQL + Redis)", () => {
       pool.query("INSERT INTO task_field_values (task_id, field_id, value, url) VALUES ($1, $2, $3, $4)", [task, fieldId, text, url]);
     const estimate = await field("Estimate", { userId });
     const pr = await field("PR", { collectionId }, "https://github.com/a/b/pull/{value}");
+    await pool.query("UPDATE custom_fields SET color = '#7dbfb2' WHERE id = $1", [pr]);
     const theirs = await field("Their note", { userId: otherUserId }, "https://private.example/{value}");
     await value(taskId, estimate, "3 days");
     await value(taskId, pr, "649", "https://x.example/649");
@@ -203,8 +204,8 @@ describe("Account export and deletion routes (real PostgreSQL + Redis)", () => {
     const res = await request(app).get(`${API}/account/export`).set("Cookie", sessionCookie);
 
     expect(res.body.customFields).toEqual([
-      { id: estimate, collectionId: null, name: "Estimate", icon: "link", linkTemplate: null, createdAt: expect.any(String), updatedAt: expect.any(String) },
-      { id: pr, collectionId, name: "PR", icon: "link", linkTemplate: "https://github.com/a/b/pull/{value}", createdAt: expect.any(String), updatedAt: expect.any(String) },
+      { id: estimate, collectionId: null, name: "Estimate", icon: "link", color: null, linkTemplate: null, createdAt: expect.any(String), updatedAt: expect.any(String) },
+      { id: pr, collectionId, name: "PR", icon: "link", color: "#7dbfb2", linkTemplate: "https://github.com/a/b/pull/{value}", createdAt: expect.any(String), updatedAt: expect.any(String) },
     ]);
     expect(res.body.taskFieldValues).toMatchObject([
       { taskId, fieldId: estimate, fieldName: "Estimate", value: "3 days", url: null },

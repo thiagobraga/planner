@@ -42,6 +42,7 @@ export interface TaskDetailField {
   collectionId: string | null;
   name: string;
   icon: string;
+  color: string | null;
   value: string;
   url: string | null;
   href: string | null;

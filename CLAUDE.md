@@ -98,7 +98,7 @@ Boundaries:
 
 ## Plans
 
-Before a feature or non-trivial fix, write a plan: what changes from the user's side (behavior, flows, intent), a checklist of steps, and the files involved. Plans are never committed to the repo. A "card" or "task" the user mentions is a Planner card. Use the first option that applies:
+Before a feature or non-trivial fix, write a plan: what changes from the user's side (behavior, flows, intent), a checklist of steps, and the files involved. Plans are never committed to the repo. A "card" or "task" the user mentions is a Planner card. Write plans and everything you put in Planner (titles, documents, subtasks, comments) in English, whatever language the user writes in; keep existing names such as `Concluído`. Use the first option that applies:
 
 1. **Planner MCP tools available:** the plan is a Planner card. Follow [docs/planner-workflow.md](docs/planner-workflow.md).
 2. **No Planner, GitHub available** (a remote and an authenticated `gh`): open a draft PR first and put the plan in its description. Tick the checklist as steps finish.

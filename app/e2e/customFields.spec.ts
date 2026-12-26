@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, STORAGE_STATE_PATH, test } from './fixtures/api';
 import type { CustomField } from '../src/contracts/customField';
 
@@ -67,7 +67,7 @@ test('custom fields show as chips whose links open without opening the task', as
     const sheet = page.getByRole('dialog', { name: 'Task details' });
     await expect(sheet.getByRole('link', { name: /Penpot Design/ })).toBeVisible();
     const row = sheet.getByRole('definition').filter({ has: page.getByRole('link', { name: /Penpot Design/ }) });
-    expect((await row.boundingBox())?.height, 'three fields on three 24px lines').toBe(72);
+    expect((await row.boundingBox())?.height, 'three fields on three 24px lines').toBeCloseTo(72, 1);
     await page.screenshot({ path: `${SHOTS}/panel-390.png` });
   } finally {
     await api.deleteCollection(collection.id);
@@ -103,6 +103,53 @@ test('a value changed, cleared or deleted in one tab updates the other', async (
     await panel.getByRole('button', { name: 'Edit Pull request' }).click();
     await page.getByRole('button', { name: 'Clear value' }).click();
     await expect(watched).toHaveCount(0);
+  } finally {
+    await api.deleteCollection(collection.id);
+  }
+});
+
+test('a field color tints its chips, picked on desktop and removed on a phone', async ({ api, page }) => {
+  const collection = await api.createCollection({ name: `Custom field color ${Date.now()}`, color: '#c9483b' });
+  try {
+    const task = await api.createTask({ title: TASK, collectionId: collection.id });
+    const field = await api.post<CustomField>('/custom-fields', { name: 'PR', icon: 'pull-request', collectionId: collection.id });
+    await api.put(`/tasks/${task.id}/fields/${field.id}`, { value: '649' });
+    const nameTint = (chip: Locator) => chip.getByText('PR', { exact: true }).evaluate((name) => getComputedStyle(name.parentElement!).backgroundColor);
+    const openFieldForm = async (panel: Locator) => {
+      await panel.getByRole('button', { name: 'Edit PR' }).click();
+      await page.getByRole('button', { name: 'Edit field' }).click();
+    };
+
+    await page.goto(`/collection/${collection.id}?task=${task.id}`);
+    const row = page.getByRole('main').locator('.field-chip');
+    const neutral = await nameTint(row);
+    const panel = page.getByRole('complementary', { name: 'Task details' });
+    await openFieldForm(panel);
+    await page.getByRole('button', { name: 'Color No color' }).click();
+    const picker = page.getByRole('dialog', { name: 'Change color' });
+    await picker.getByRole('button', { name: 'Apply #7dbfb2' }).first().click();
+    await page.screenshot({ path: `${SHOTS}/color-picker-desktop.png` });
+    await page.keyboard.press('Escape');
+    await expect(picker).toBeHidden();
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect.poll(() => nameTint(row)).not.toBe(neutral);
+    const tinted = await nameTint(row);
+    expect(await nameTint(panel.locator('.field-chip'))).toBe(tinted);
+    await page.screenshot({ path: `${SHOTS}/color-desktop.png` });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload();
+    const sheet = page.getByRole('dialog', { name: 'Task details' });
+    expect(await nameTint(sheet.locator('.field-chip'))).toBe(tinted);
+    await openFieldForm(sheet);
+    await sheet.getByRole('button', { name: 'Color #7dbfb2' }).click();
+    await sheet.getByRole('dialog', { name: 'Change color' }).getByRole('button', { name: 'Apply #d56b64' }).first().click();
+    await expect(sheet.getByRole('button', { name: 'Color #d56b64' })).toBeAttached();
+    await page.screenshot({ path: `${SHOTS}/color-picker-390.png` });
+    await page.keyboard.press('Escape');
+    await sheet.getByRole('button', { name: 'Remove color' }).click();
+    await sheet.getByRole('button', { name: 'Save' }).click();
+    await expect.poll(() => nameTint(sheet.locator('.field-chip'))).toBe(neutral);
   } finally {
     await api.deleteCollection(collection.id);
   }

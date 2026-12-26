@@ -6,6 +6,7 @@ export interface CustomFieldRow {
   collection_id: string | null;
   name: string;
   icon: CustomFieldIcon;
+  color: string | null;
   link_template: string | null;
   created_at: string;
   updated_at: string;
@@ -24,6 +25,7 @@ export interface TaskFieldValueRow {
   collection_id: string | null;
   name: string;
   icon: CustomFieldIcon;
+  color: string | null;
   link_template: string | null;
   value: string;
   url: string | null;

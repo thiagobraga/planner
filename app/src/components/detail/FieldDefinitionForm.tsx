@@ -9,6 +9,7 @@ import { CUSTOM_FIELD_ICON_NAMES, FieldIcon } from '../FieldIcon';
 import { Button } from '../ui/Button';
 import { ButtonGroup } from '../ui/ButtonGroup';
 import { Select } from '../ui/Select';
+import { FieldColorInput } from './FieldColorInput';
 import { LabeledInput } from './LabeledInput';
 
 type Scope = 'personal' | 'collection';
@@ -18,7 +19,6 @@ const SCOPE_LABEL: Record<Scope, TranslationKey> = {
   collection: 'customFields.scopeCollection',
 };
 
-/** The field itself: name, icon, link template and, only while creating it, its scope. */
 export function FieldDefinitionForm({ collectionId, field, onSaved, onCancel }: {
   collectionId: string;
   /** The field to change; omitted to create one. */
@@ -30,6 +30,7 @@ export function FieldDefinitionForm({ collectionId, field, onSaved, onCancel }: 
   const scopeId = useId();
   const [name, setName] = useState(field?.name ?? '');
   const [icon, setIcon] = useState<CustomFieldIcon>(field?.icon ?? 'link');
+  const [color, setColor] = useState(field?.color ?? null);
   const [scope, setScope] = useState<Scope>(field?.collectionId ? 'collection' : 'personal');
   const [linkTemplate, setLinkTemplate] = useState(field?.linkTemplate ?? '');
   const save = useSaveCustomField(field);
@@ -44,6 +45,7 @@ export function FieldDefinitionForm({ collectionId, field, onSaved, onCancel }: 
       {
         name: name.trim(),
         icon,
+        color,
         linkTemplate: linkTemplate.trim() || null,
         ...(scope === 'collection' ? { collectionId } : {}),
       },
@@ -76,6 +78,7 @@ export function FieldDefinitionForm({ collectionId, field, onSaved, onCancel }: 
           }))}
         />
       </div>
+      <FieldColorInput value={color} onChange={setColor} />
       {field ? !isFromElsewhere(field, collectionId) && (
         <div>
           <span className="detail-field-label">{t('customFields.scope')}</span>

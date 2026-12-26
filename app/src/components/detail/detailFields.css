@@ -84,6 +84,26 @@
   padding: 0;
 }
 
+.detail-field-color {
+  display: flex;
+  justify-content: space-between;
+  min-height: 24px;
+}
+
+.detail-field-color-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-ink);
+}
+
+.detail-field-swatch {
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+}
+
 .detail-field-manage {
   display: flex;
   justify-content: space-between;

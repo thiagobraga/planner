@@ -11,6 +11,7 @@ function formatFieldValue(row: TaskFieldValueRow): TaskFieldValue {
     collectionId: row.collection_id,
     name: row.name,
     icon: row.icon,
+    color: row.color,
     value: row.value,
     url: row.url,
     ...resolveFieldLink(row.value, row.url, row.link_template),
@@ -25,7 +26,7 @@ export async function attachFields<T extends { id: string }>(
   if (items.length === 0) return [];
 
   const { rows } = await db.query<TaskFieldValueRow>(
-    `SELECT v.task_id, v.field_id, v.value, v.url, f.user_id, f.collection_id, f.name, f.icon, f.link_template
+    `SELECT v.task_id, v.field_id, v.value, v.url, f.user_id, f.collection_id, f.name, f.icon, f.color, f.link_template
      FROM task_field_values v
      INNER JOIN custom_fields f ON f.id = v.field_id
      WHERE v.task_id = ANY($1::uuid[])

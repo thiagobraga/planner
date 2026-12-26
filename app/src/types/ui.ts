@@ -89,6 +89,7 @@ export interface ColorPickerPopoverProps {
   value: string;
   onCommit: (color: string) => void;
   onClose: () => void;
+  portalContainer?: Element;
 }
 
 export interface PickerState {

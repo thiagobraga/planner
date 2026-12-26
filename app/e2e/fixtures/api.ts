@@ -34,6 +34,7 @@ export interface AuthedApi {
   get<T>(path: string): Promise<T>;
   post<T>(path: string, data?: JsonValue): Promise<T>;
   patch<T>(path: string, data?: JsonValue): Promise<T>;
+  put<T>(path: string, data?: JsonValue): Promise<T>;
   delete<T>(path: string, data?: JsonValue): Promise<T>;
   fetchCollectionView(collectionId: string): Promise<CollectionView>;
   fetchStatuses(collectionId: string): Promise<ApiStatus[]>;
@@ -113,6 +114,7 @@ function createApi(request: APIRequestContext): AuthedApi {
     get: async <T>(path: string) => sendJson<T>(request, 'GET', path),
     post: async <T>(path: string, data?: JsonValue) => sendJson<T>(request, 'POST', path, data),
     patch: async <T>(path: string, data?: JsonValue) => sendJson<T>(request, 'PATCH', path, data),
+    put: async <T>(path: string, data?: JsonValue) => sendJson<T>(request, 'PUT', path, data),
     delete: async <T>(path: string, data?: JsonValue) => sendJson<T>(request, 'DELETE', path, data),
     fetchCollectionView: async (collectionId: string) =>
       sendJson<CollectionView>(request, 'GET', `/views/collection/${collectionId}`),

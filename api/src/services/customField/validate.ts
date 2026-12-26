@@ -1,5 +1,6 @@
 import type { CustomFieldIcon } from "../../contracts/customField.js";
 import type { TaskFieldChange } from "../../types/customField.js";
+import { validateColor } from "../../utils/color.js";
 import { validationError } from "../task/validation.js";
 import { isLinkTemplate, isSafeUrl } from "./link.js";
 
@@ -45,6 +46,9 @@ export function validateIcon(icon: unknown): CustomFieldIcon {
   }
   return icon as CustomFieldIcon;
 }
+
+export const validateFieldColor = (color: unknown): string | null =>
+  color === undefined || color === null ? null : validateColor(color);
 
 export const validateLinkTemplate = (template: unknown): string | null =>
   validateAddress(

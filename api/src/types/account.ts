@@ -140,6 +140,7 @@ export interface ExportedCustomField {
   collectionId: string | null;
   name: string;
   icon: string;
+  color: string | null;
   linkTemplate: string | null;
   createdAt: string;
   updatedAt: string;
