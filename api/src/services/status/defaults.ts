@@ -1,27 +1,32 @@
+import type { PoolClient } from "pg";
 import { v4 as uuidv4 } from "uuid";
 import pool from "../../db/pool.js";
 import type { StatusRow, Status } from "../../types/status.js";
 import { formatStatus, publishStatusEvent, verifyCollectionAccess } from "./common.js";
 
-interface DefaultStatusName {
-  name: string;
-  isCompletionStatus?: boolean;
-}
-
-export const DEFAULT_STATUS_NAMES: Record<string, DefaultStatusName[]> = {
-  en: [
-    { name: "Backlog" },
-    { name: "Todo" },
-    { name: "Doing" },
-    { name: "Completed", isCompletionStatus: true },
-  ],
-  "pt-BR": [
-    { name: "Backlog" },
-    { name: "A fazer" },
-    { name: "Fazendo" },
-    { name: "Concluído", isCompletionStatus: true },
-  ],
+const DEFAULT_STATUS_NAMES: Record<string, { open: string[]; completion: string }> = {
+  en: { open: ["Backlog", "Todo", "Doing"], completion: "Completed" },
+  "pt-BR": { open: ["Backlog", "A fazer", "Fazendo"], completion: "Concluído" },
 };
+
+/** Creates the statuses of a collection that has none, in the language of `userId`, and returns the completion status. */
+export async function createDefaultStatuses(client: PoolClient, collectionId: string, userId: string): Promise<string> {
+  const { rows } = await client.query<{ locale: string }>(`SELECT locale FROM preferences WHERE user_id = $1`, [userId]);
+  const { open, completion } = DEFAULT_STATUS_NAMES[rows[0]?.locale] ?? DEFAULT_STATUS_NAMES.en;
+  const completionStatusId = uuidv4();
+
+  await client.query(
+    `INSERT INTO task_statuses (id, collection_id, name, order_value)
+     SELECT status.id, $1, status.name, (status.position - 1) * 1000
+     FROM unnest($2::uuid[], $3::text[]) WITH ORDINALITY AS status(id, name, position)`,
+    [collectionId, [...open.map(() => uuidv4()), completionStatusId], [...open, completion]],
+  );
+  await client.query(
+    `UPDATE collections SET completion_status_id = $1, updated_at = NOW() WHERE id = $2`,
+    [completionStatusId, collectionId],
+  );
+  return completionStatusId;
+}
 
 // Idempotent: two tabs opening the board at once must not double-seed.
 export async function ensureCollectionStatuses(collectionId: string, userId: string): Promise<Status[]> {
@@ -42,36 +47,19 @@ export async function ensureCollectionStatuses(collectionId: string, userId: str
       [collectionId],
     );
 
-    const statuses = existing.rows as StatusRow[];
-    const created: StatusRow[] = [];
-
-    if (statuses.length === 0) {
-      const localeResult = await client.query(`SELECT locale FROM preferences WHERE user_id = $1`, [userId]);
-      const locale = (localeResult.rows[0]?.locale as string | undefined) ?? "en";
-      const defaults = DEFAULT_STATUS_NAMES[locale] ?? DEFAULT_STATUS_NAMES.en;
-
-      for (let i = 0; i < defaults.length; i++) {
-        const result = await client.query(
-          `INSERT INTO task_statuses (id, collection_id, name, order_value)
-           VALUES ($1, $2, $3, $4)
-           RETURNING *`,
-          [uuidv4(), collectionId, defaults[i].name, i * 1000],
-        );
-        const row = result.rows[0] as StatusRow;
-        created.push(row);
-        statuses.push(row);
-        if (defaults[i].isCompletionStatus) completionStatusId = row.id;
-      }
+    let statuses = existing.rows as StatusRow[];
+    const isNew = statuses.length === 0;
+    if (isNew) {
+      completionStatusId = await createDefaultStatuses(client, collectionId, userId);
+      const created = await client.query(
+        `SELECT * FROM task_statuses WHERE collection_id = $1 ORDER BY order_value ASC`,
+        [collectionId],
+      );
+      statuses = created.rows as StatusRow[];
     }
 
     if (!completionStatusId && statuses.length > 0) {
       throw new Error(`Collection ${collectionId} has statuses but no completion status`);
-    }
-    if (completionStatusId && collectionResult.rows[0]?.completion_status_id !== completionStatusId) {
-      await client.query(
-        `UPDATE collections SET completion_status_id = $1, updated_at = NOW() WHERE id = $2`,
-        [completionStatusId, collectionId],
-      );
     }
 
     const completionStatus = statuses.find((status) => status.id === completionStatusId);
@@ -104,7 +92,7 @@ export async function ensureCollectionStatuses(collectionId: string, userId: str
     await client.query("COMMIT");
 
     const formatted = statuses.map((row) => formatStatus(row));
-    if (created.length > 0) {
+    if (isNew) {
       for (const status of formatted) {
         publishStatusEvent("created", status.id, userId, collectionId, status);
       }

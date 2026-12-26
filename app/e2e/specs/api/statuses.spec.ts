@@ -58,12 +58,10 @@ test.describe('Statuses API', () => {
     });
 
     try {
-      const created = await api.createStatus(collection.id, {
-        name: uniqueName('only'),
-        color: '#adb9c1',
-      });
+      const [last, ...others] = (await api.fetchStatuses(collection.id)).reverse();
+      for (const status of others) await api.deleteStatus(status.id);
 
-      await expect(api.deleteStatus(created.id)).rejects.toThrow(/409/);
+      await expect(api.deleteStatus(last.id)).rejects.toThrow(/409/);
     } finally {
       await api.deleteCollection(collection.id);
     }

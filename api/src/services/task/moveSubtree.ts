@@ -1,5 +1,6 @@
 import type { PoolClient } from 'pg';
 import { syncCompletionToStatus } from '../completionSync.js';
+import { initialStatusSql } from '../status/initial.js';
 import type {
   MovedTaskSummary,
   MoveTaskInput,
@@ -80,8 +81,8 @@ export async function applySubtreeMove(
 
   // Their parent links and relative order are untouched; only the values that
   // are inherited from the root shift. Explicit status and priority changes
-  // apply to the root only; crossing collections clears stale descendant
-  // status references because statuses are collection-owned.
+  // apply to the root only; crossing collections gives descendants a
+  // status of the destination because statuses are collection-owned.
   const descendantIds = subtreeIds.filter((id) => id !== taskId);
   if (descendantIds.length > 0) {
     if (depthDelta !== 0) {
@@ -96,7 +97,7 @@ export async function applySubtreeMove(
           `UPDATE tasks
            SET collection_id = $1,
                section_id = $2,
-               status_id = NULL,
+               status_id = ${initialStatusSql('$1', 'is_completed')},
                previous_status_id = NULL,
                updated_at = NOW()
            WHERE id = ANY($3::uuid[])`,
@@ -180,7 +181,7 @@ export async function renumberMoveScope(
       scopeType: input.scope.kind,
       scopeId:
         input.scope.kind === 'status'
-          ? (input.scope.statusId ?? 'none')
+          ? (destStatusId ?? 'none')
           : String(input.scope.priority),
       collectionId: destCollectionId,
       statusId: destStatusId,

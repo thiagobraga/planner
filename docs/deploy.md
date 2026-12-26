@@ -34,6 +34,15 @@ Every deploy runs `infra/scripts/backup/db-backup.sh --docker` (pg_dump with sha
 
 The `5. Backup` workflow repeats both daily and posts only metadata. `6. Rollback` redeploys a previous image (`app`) or, losing data, restores a named dump over the live database after a safety backup (`db-restore` via `infra/scripts/backup/db-restore.sh`). Database restore waits for a required reviewer on the `production-db-restore` GitHub environment.
 
+## Fill missing statuses
+
+Collections and tasks created before statuses were set at creation can lack one. This reports how many, and `--apply` fills them. It is safe to run again. Add `--collection <id>` to try it on one collection first.
+
+```bash
+docker exec <active api container> node dist/db/fillStatuses.js
+docker exec <active api container> node dist/db/fillStatuses.js --apply
+```
+
 ## PostgreSQL volume
 
 Production uses PostgreSQL 18 with the existing external `<shared-project>_pgdata18` volume. The cluster's `.planner-upgrade-ready` guard remains required. Never recreate or rename the data volume during deployment.

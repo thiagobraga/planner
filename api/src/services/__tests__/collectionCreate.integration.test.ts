@@ -51,6 +51,21 @@ describe("createCollection with real PostgreSQL and Redis", () => {
     for (const f of failed) expect(f.reason).toMatchObject({ code: "VALIDATION_ERROR" });
   });
 
+  it.each([
+    ["en", ["Backlog", "Todo", "Doing", "Completed"]],
+    ["pt-BR", ["Backlog", "A fazer", "Fazendo", "Concluído"]],
+  ])("creates the statuses in the language of a %s user, the last one for completion", async (locale, names) => {
+    await pool.query("UPDATE preferences SET locale = $2 WHERE user_id = $1", [userId, locale]);
+    const { id } = await createCollection(userId, { name: "Roadmap", color });
+    const { rows } = await pool.query(
+      `SELECT s.name, s.id = c.completion_status_id AS completes
+       FROM task_statuses s JOIN collections c ON c.id = s.collection_id
+       WHERE c.id = $1 ORDER BY s.order_value`,
+      [id],
+    );
+    expect(rows).toEqual(names.map((name, i) => ({ name, completes: i === 3 })));
+  });
+
   it("records an activity row titled with the collection name", async () => {
     const created = await createCollection(userId, { name: "Roadmap", color });
     const row = await pool.query("SELECT after_data FROM activity_events WHERE entity_id = $1 AND event_type = 'collection_created'", [created.id]);

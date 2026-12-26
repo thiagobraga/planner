@@ -70,7 +70,7 @@ function typePassword(line: string) {
 
 describe("provisionUser CLI", () => {
   beforeEach(() => {
-    mockClientQuery.mockReset();
+    mockClientQuery.mockReset().mockResolvedValue({ rows: [] });
     mockReadFileSync.mockReset();
     vi.clearAllMocks();
     vi.resetModules();
@@ -109,7 +109,7 @@ describe("provisionUser CLI", () => {
     const statements = mockClientQuery.mock.calls.map(([sql]) => sql);
     expect(statements[0]).toBe("BEGIN");
     expect(statements.at(-1)).toBe("COMMIT");
-    for (const table of ["users", "collections", "preferences"]) {
+    for (const table of ["users", "collections", "preferences", "task_statuses"]) {
       expect(statements.join()).toContain(`INSERT INTO ${table}`);
     }
     const written = JSON.stringify(mockClientQuery.mock.calls);

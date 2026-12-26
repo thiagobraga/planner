@@ -141,7 +141,7 @@ describe("Planner MCP server (real PostgreSQL + Redis)", () => {
     expect((await call(writer, "update_task", { id, status: doing })).text).toContain("[ ] Child");
     expect((await call(writer, "update_task", { id, status: null })).isError).toBe(false);
     const cleared = await pool.query("SELECT status_id FROM tasks WHERE id = $1", [id]);
-    expect(cleared.rows[0].status_id).toBeNull();
+    expect(cleared.rows[0].status_id).toBe(doing);
     expect((await call(writer, "update_task", { id, status })).isError).toBe(false);
 
     const inboxTask = idOf((await call(writer, "create_task", { title: "Inbox task" })).text);

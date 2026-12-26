@@ -25,7 +25,7 @@ What each service, hook and store is for. File names are easy to list; this reco
 - `documentService.ts` and `document/`: rich task documents: revision 0 is seeded from the plain description, saves are compare-and-swap and re-derive `tasks.description` in the same transaction. `validate.ts` and `schema.ts` hold the node allowlist.
 - `import/`: Markdown spec import (`importJobs.ts` runs background batches, state in Redis): dry-run preview, one-transaction apply with an `import_manifests` row, exact retry returns the earlier import, undo deletes only unchanged tasks.
 - `filterService.ts` and `filterEvaluator.ts`: saved filters over the Peggy DSL.
-- `statusService.ts`: task statuses (defaults, delete and shared checks in `status/`); `completionSync.ts` reconciles completion with the collection's completion status.
+- `statusService.ts`: task statuses (defaults, delete and shared checks in `status/`); `completionSync.ts` reconciles completion with the collection's completion status. Every collection, the Inbox included, is created with `createDefaultStatuses`. Anything that inserts a task or changes its collection must set `status_id` with `status/initial.ts`, or the task is missing from status boards.
 - `customFieldService.ts` and `customField/`: custom fields, their values on tasks and safe links (`link.ts`). `task/attach.ts` adds labels and fields to every task the API returns; use it instead of reading either alone.
 - `emailService.ts`: Resend wrapper; prints reset links to the console when `RESEND_API_KEY` is unset.
 

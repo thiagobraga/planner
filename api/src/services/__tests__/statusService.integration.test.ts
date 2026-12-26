@@ -118,6 +118,16 @@ describe("createStatus and updateStatus", () => {
     }
   });
 
+  it("refuses a name the collection already has, on create and on rename", async () => {
+    await add("Todo");
+    const other = await add("Other");
+    const duplicate = { code: "VALIDATION_ERROR", statusCode: 400, details: [expect.objectContaining({ field: "name" })] };
+
+    await expect(add("todo")).rejects.toMatchObject(duplicate);
+    await expect(updateStatus(other.id, owner().userId, { name: "TODO" })).rejects.toMatchObject(duplicate);
+    expect((await list()).map((s) => s.name)).toEqual(["Todo", "Other"]);
+  });
+
   it("renames and reorders", async () => {
     const first = await add("First");
     const second = await add("Second");

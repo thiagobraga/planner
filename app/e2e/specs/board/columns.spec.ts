@@ -80,10 +80,8 @@ test('deleting the final status surfaces the API conflict', async ({ api, page }
   });
 
   try {
-    const only = await api.createStatus(collection.id, {
-      name: uniqueName('only-status'),
-      color: '#adb9c1',
-    });
+    const [only, ...others] = (await api.fetchStatuses(collection.id)).reverse();
+    for (const status of others) await api.deleteStatus(status.id);
 
     await openBoard(page, collection.id);
     await openColumnMenu(page, only);
