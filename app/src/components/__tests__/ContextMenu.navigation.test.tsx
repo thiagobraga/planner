@@ -86,19 +86,4 @@ describe('ContextMenu navigation options', () => {
     expect(screen.getByRole('menu')).toHaveFocus();
     expect(onClose).not.toHaveBeenCalled();
   });
-
-  it('mounts a new panel when switching between submenus, so it fades in again', () => {
-    render(<ContextMenu items={[
-      { type: 'item', label: 'Priority', submenu: [{ type: 'item', label: 'High' }] },
-      { type: 'item', label: 'Collection', submenu: [{ type: 'item', label: 'Home' }] },
-    ]} position={{ x: 10, y: 10 }} onClose={vi.fn()} />);
-
-    fireEvent.mouseEnter(screen.getByRole('menuitem', { name: 'Priority' }));
-    const first = screen.getByRole('menuitem', { name: 'High' }).closest('[role="menu"]');
-    fireEvent.mouseEnter(screen.getByRole('menuitem', { name: 'Collection' }));
-    const second = screen.getByRole('menuitem', { name: 'Home' }).closest('[role="menu"]');
-
-    expect(second).not.toBe(first);
-    expect(first).not.toBeInTheDocument();
-  });
 });

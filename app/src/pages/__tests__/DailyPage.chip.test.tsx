@@ -132,14 +132,16 @@ describe('DailyPage collection chip', () => {
     expect(row).toHaveTextContent('Bills');
   });
 
-  it('refetches the daily view when a collection or section is renamed', async () => {
+  it.each([
+    ['collection', 'col-1', { collectionName: 'money' }, 'money'],
+    ['section', 'sec-1', { sectionName: 'Invoices' }, 'Invoices'],
+  ] as const)('shows the new name when a %s is renamed', async (entityType, entityId, change, name) => {
     renderPage();
     await screen.findByText('finance');
-    const before = mockFetchDaily.mock.calls.length;
+    mockFetchDaily.mockResolvedValue(dailyView({ today: [{ ...sectioned, ...change }] }));
 
-    act(() => lastSyncHandler()(syncEvent({ entityType: 'collection', entityId: 'col-1' })));
-    act(() => lastSyncHandler()(syncEvent({ entityType: 'section', entityId: 'sec-1', eventType: 'deleted' })));
+    act(() => lastSyncHandler()(syncEvent({ entityType, entityId })));
 
-    await waitFor(() => expect(mockFetchDaily.mock.calls.length).toBeGreaterThan(before));
+    await waitFor(() => expect(screen.getByTestId('task-t1')).toHaveTextContent(name));
   });
 });

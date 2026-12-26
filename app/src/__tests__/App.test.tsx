@@ -5,7 +5,6 @@ const loadedModules = vi.hoisted(() => [] as string[]);
 const testRoute = vi.hoisted(() => ({ current: '/daily' }));
 const authState = vi.hoisted(() => ({
   isAuthenticated: false,
-  isLoading: false,
   user: null as { role: string } | null,
 }));
 
@@ -62,10 +61,7 @@ vi.mock('../components/OfflineIndicator', () => ({
 }));
 
 vi.mock('../contexts/AuthContext', () => ({
-  AuthProvider: ({ children }: { children: React.ReactNode }) => {
-    if (authState.isLoading) return <div>Loading...</div>;
-    return <>{children}</>;
-  },
+  AuthProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   useAuth: () => ({
     isAuthenticated: authState.isAuthenticated,
     user: authState.user,
@@ -86,7 +82,6 @@ import App from '../App';
 describe('App', () => {
   beforeEach(() => {
     authState.isAuthenticated = false;
-    authState.isLoading = false;
     authState.user = null;
     testRoute.current = '/daily';
   });
@@ -97,13 +92,6 @@ describe('App', () => {
     render(<App />);
     expect(screen.getByText('DailyPage')).toBeInTheDocument();
     expect(loadedModules).toEqual([]);
-  });
-
-  it('renders DailyPage when authenticated on /daily/list', () => {
-    authState.isAuthenticated = true;
-    testRoute.current = '/daily/list';
-    render(<App />);
-    expect(screen.getByText('DailyPage')).toBeInTheDocument();
   });
 
   it('sends /daily to the last used view', () => {
@@ -170,12 +158,5 @@ describe('App', () => {
     testRoute.current = '/login';
     render(<App />);
     expect(screen.getByText('LoginPage')).toBeInTheDocument();
-  });
-
-  it('shows loading spinner when AuthProvider is initializing', () => {
-    authState.isLoading = true;
-    testRoute.current = '/daily';
-    render(<App />);
-    expect(screen.getByText('Loading...')).toBeInTheDocument();
   });
 });

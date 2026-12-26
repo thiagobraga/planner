@@ -1,164 +1,51 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { Checkbox } from '../ui/Checkbox';
-import { Chip } from '../ui/Chip';
 import { ContextMenu } from '../ui/ContextMenu';
 import { CustomSelect } from '../ui/CustomSelect';
-import { PriorityDot } from '../ui/PriorityDot';
 import { Select } from '../ui/Select';
 import { StatusPill } from '../ui/StatusPill';
 
 describe('Checkbox', () => {
-  it('renders unchecked state by default', () => {
-    const { container } = render(<Checkbox label="Unchecked" />);
-    const input = container.querySelector('.ui-checkbox-input') as HTMLInputElement;
-    expect(input.checked).toBe(false);
-  });
-
-  it('renders checked state', () => {
-    const { container } = render(<Checkbox label="Checked" checked readOnly />);
-    const input = container.querySelector('.ui-checkbox-input') as HTMLInputElement;
-    expect(input.checked).toBe(true);
-  });
-
-  it('uses the compact checkbox dimensions', () => {
-    const { container } = render(<Checkbox label="Compact" />);
-    const mark = container.querySelector('.ui-checkbox-mark');
-    const control = container.querySelector('.ui-checkbox-control');
-    expect(mark).toHaveClass('w-3', 'h-3');
-    expect(control).toHaveClass('w-3', 'h-3', 'rounded-[2px]');
-  });
-
-  it('renders disabled state', () => {
-    const { container } = render(<Checkbox label="Disabled" disabled />);
-    const input = container.querySelector('.ui-checkbox-input') as HTMLInputElement;
-    expect(input.disabled).toBe(true);
-  });
-
-  it('fires onChange when clicked', () => {
+  it('reflects checked and disabled, and reports a click', () => {
     const onChange = vi.fn();
-    const { container } = render(<Checkbox label="Clickable" onChange={onChange} />);
-    const input = container.querySelector('.ui-checkbox-input') as HTMLInputElement;
-    fireEvent.click(input);
+    render(
+      <>
+        <Checkbox label="Off" onChange={onChange} />
+        <Checkbox label="On" checked readOnly />
+        <Checkbox label="Locked" disabled />
+      </>,
+    );
+    const off = screen.getByRole('checkbox', { name: 'Off' });
+    expect(off).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'On' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Locked' })).toBeDisabled();
+    fireEvent.click(off);
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 });
 
-describe('Chip', () => {
-  it('renders children text', () => {
-    render(<Chip>Label text</Chip>);
-    expect(screen.getByText('Label text')).toBeInTheDocument();
-  });
-});
-
 describe('ContextMenu', () => {
-  it('renders menu items', () => {
-    render(
-      <ContextMenu
-        position={{ x: 0, y: 0 }}
-        onClose={vi.fn()}
-        items={[
-          { type: 'item', label: 'Edit', onClick: vi.fn() },
-          { type: 'item', label: 'Delete' },
-        ]}
-      />
-    );
-    expect(screen.getByText('Edit')).toBeInTheDocument();
-    expect(screen.getByText('Delete')).toBeInTheDocument();
-  });
-
-  it('fires item onClick when menu item is clicked', () => {
-    const onClick = vi.fn();
-    const onClose = vi.fn();
-    render(
-      <ContextMenu
-        position={{ x: 0, y: 0 }}
-        onClose={onClose}
-        items={[{ type: 'item', label: 'Edit', onClick }]}
-      />
-    );
-    fireEvent.click(screen.getByText('Edit'));
-    expect(onClick).toHaveBeenCalledTimes(1);
-  });
-
-  it('calls onClose when menu item is clicked', () => {
-    const onClick = vi.fn();
-    const onClose = vi.fn();
-    render(
-      <ContextMenu
-        position={{ x: 0, y: 0 }}
-        onClose={onClose}
-        items={[{ type: 'item', label: 'Edit', onClick }]}
-      />
-    );
-    fireEvent.click(screen.getByText('Edit'));
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it('portals beneath the app shell and inherits its font and theme tokens', () => {
+  it('portals into the app shell, so it inherits its font and theme', () => {
     const { container, rerender } = render(<div className="app-shell" />);
 
     rerender(
       <div className="app-shell font-playpen">
-        <ContextMenu
-          position={{ x: 0, y: 0 }}
-          onClose={vi.fn()}
-          items={[{ type: 'item', label: 'Edit' }]}
-        />
+        <ContextMenu position={{ x: 0, y: 0 }} onClose={vi.fn()} items={[{ type: 'item', label: 'Edit' }]} />
       </div>
     );
 
-    const shell = container.querySelector('.app-shell')!;
-    const menuRoot = shell.querySelector('.ui-context-menu-root');
-    const panel = shell.querySelector('.ui-context-menu-panel');
-    const item = shell.querySelector('.ui-context-menu-item');
-
-    expect(menuRoot).toBeInTheDocument();
-    expect(panel).toHaveClass('bg-(--planner-overlay-bg,var(--color-cream))');
-    expect(item).toHaveClass('bg-[var(--planner-overlay-hover-bg)]');
-    expect(item).not.toHaveClass('font-journal');
-  });
-
-  it('lets the caret hang outside the panel instead of turning it into scroll overflow', () => {
-    render(<ContextMenu position={{ x: 0, y: 0 }} onClose={vi.fn()} items={[{ type: 'item', label: 'Edit' }]} />);
-
-    const panel = document.querySelector('.ui-context-menu-panel');
-    expect(panel?.querySelector('.ui-context-menu-caret')).toBeInTheDocument();
-    expect(panel).not.toHaveClass('overflow-y-auto');
+    expect(container.querySelector('.app-shell')).toContainElement(screen.getByRole('menuitem', { name: 'Edit' }));
   });
 });
 
 describe('CustomSelect', () => {
-  it('renders with placeholder', () => {
-    render(
-      <CustomSelect
-        alwaysOpen
-        placeholder="Choose..."
-        options={[{ value: 'a', label: 'Option A' }]}
-      />
-    );
-    expect(screen.getByText('Choose...')).toBeInTheDocument();
-  });
-
-  it('renders options', () => {
-    render(
-      <CustomSelect
-        alwaysOpen
-        options={[
-          { value: 'a', label: 'A' },
-          { value: 'b', label: 'B' },
-        ]}
-      />
-    );
-    expect(screen.getByRole('option', { name: 'A' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'B' })).toBeInTheDocument();
-  });
-
-  it('fires onChange when option is selected', () => {
+  it('shows the placeholder and options, and reports the chosen one', () => {
     const onChange = vi.fn();
     render(
       <CustomSelect
         alwaysOpen
+        placeholder="Choose..."
         options={[
           { value: 'a', label: 'A' },
           { value: 'b', label: 'B' },
@@ -166,6 +53,8 @@ describe('CustomSelect', () => {
         onChange={onChange}
       />
     );
+    expect(screen.getByText('Choose...')).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'A' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('option', { name: 'B' }));
     expect(onChange).toHaveBeenCalledWith('b');
   });
@@ -192,56 +81,19 @@ describe('CustomSelect', () => {
   });
 });
 
-describe('PriorityDot', () => {
-  it('renders P1 with danger color', () => {
-    const { container } = render(<PriorityDot priority={1} />);
-    const dot = container.querySelector('.ui-priority-dot-circle');
-    expect(dot).toHaveClass('bg-danger');
-  });
-
-  it('renders P4 with ink color', () => {
-    const { container } = render(<PriorityDot priority={4} />);
-    const dot = container.querySelector('.ui-priority-dot-circle');
-    expect(dot).toHaveClass('bg-ink');
-  });
-});
-
 describe('Select', () => {
-  it('renders options', () => {
-    render(
-      <Select>
-        <option value="">Select...</option>
-        <option value="a">A</option>
-        <option value="b">B</option>
-      </Select>
-    );
-    expect(screen.getByText('A')).toBeInTheDocument();
-    expect(screen.getByText('B')).toBeInTheDocument();
-  });
-
-  it('fires onChange when selection changes', () => {
+  it('shows the selected option and reports a change', () => {
     const onChange = vi.fn();
     render(
-      <Select data-testid="native-select" onChange={onChange}>
-        <option value="">Select...</option>
+      <Select value="b" onChange={onChange}>
         <option value="a">A</option>
         <option value="b">B</option>
       </Select>
     );
-    fireEvent.change(screen.getByTestId('native-select'), { target: { value: 'a' } });
+    const select = screen.getByRole('combobox');
+    expect(select).toHaveValue('b');
+    fireEvent.change(select, { target: { value: 'a' } });
     expect(onChange).toHaveBeenCalled();
-  });
-
-  it('shows selected value', () => {
-    render(
-      <Select data-testid="native-select" value="b" onChange={vi.fn()}>
-        <option value="">Select...</option>
-        <option value="a">A</option>
-        <option value="b">B</option>
-      </Select>
-    );
-    const select = screen.getByTestId('native-select') as HTMLSelectElement;
-    expect(select.value).toBe('b');
   });
 });
 

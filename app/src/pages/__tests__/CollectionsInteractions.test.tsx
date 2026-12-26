@@ -238,23 +238,26 @@ describe('collections interactions', () => {
     expect(await within(detail).findByRole('heading', { name: /Design/ })).toBeVisible();
   });
 
-  it('uses accessible 24px inline inputs for adding root and child collections', async () => {
+  it('cancels a new root collection with Escape and adds a sub-collection from a tree row', async () => {
     renderApp('/collections');
     openSidebar();
     await screen.findByText('Work');
 
     fireEvent.click(screen.getByRole('button', { name: 'Add collection' }));
-    const rootInput = screen.getByRole('textbox', { name: 'Collection name…' });
-    expect(rootInput).toHaveClass('collections-inline-input');
-    expect(rootInput.parentElement).toHaveClass('h-6');
-    fireEvent.keyDown(rootInput, { key: 'Escape' });
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Collection name…' }), { key: 'Escape' });
+    expect(screen.queryByRole('textbox', { name: 'Collection name…' })).not.toBeInTheDocument();
 
     const workRow = screen.getByRole('link', { name: 'Work' }).closest<HTMLElement>('.collections-index-row')!;
     fireEvent.contextMenu(workRow, { clientX: 100, clientY: 100 });
     fireEvent.click(screen.getByRole('menuitem', { name: 'Add sub-collection' }));
 
     const subInput = screen.getByRole('textbox', { name: 'Collection name…' });
-    expect(subInput).toHaveClass('collections-inline-input');
-    expect(subInput.parentElement).toHaveClass('h-6');
+    fireEvent.change(subInput, { target: { value: 'Research' } });
+    fireEvent.keyDown(subInput, { key: 'Enter' });
+
+    await waitFor(() =>
+      expect(apiCreateCollection).toHaveBeenCalledWith(expect.objectContaining({ name: 'Research', parentId: WORK_ID })),
+    );
+    expect(apiCreateCollection).toHaveBeenCalledTimes(1);
   });
 });

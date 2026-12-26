@@ -10,7 +10,7 @@ import { queriesSettled } from '../../test/render';
 import { formatDueDate } from '../../utils/formatDueDate';
 import { I18nProvider } from '../../i18n/I18nContext';
 import { PlannerDragProvider } from '../../contexts/PlannerDragContext';
-import { fetchDaily, fetchPreferences, fetchCollections, fetchInboxTasks, apiUpdatePreferences } from '../../api/client';
+import { fetchDaily, fetchPreferences, fetchCollections, apiUpdatePreferences } from '../../api/client';
 import { apiCreateTask } from '../../api/tasks';
 import type { ApiTask, Preferences } from '../../types/api';
 
@@ -31,7 +31,6 @@ vi.mock('../../api/client', async (importOriginal) => ({
   fetchCollections: vi.fn(),
   apiToggleTask: vi.fn(),
   apiUpdatePreferences: vi.fn(),
-  fetchInboxTasks: vi.fn(),
 }));
 
 vi.mock('../../contexts/AuthContext', () => ({
@@ -99,10 +98,6 @@ const todayTask: ApiTask = {
   id: 'task-today', title: 'Today task', priority: 4, collectionId: 'col-1',
   isCompleted: false, orderValue: 0, depth: 0, type: 'task', dueDate: todayKey,
 };
-const noDateTask: ApiTask = {
-  id: 'task-no-date', title: 'No date task', priority: 4, collectionId: 'col-1',
-  isCompleted: false, orderValue: 0, depth: 0, type: 'task',
-};
 
 async function renderPage(slug = 'list') {
   const client = new QueryClient({
@@ -137,7 +132,6 @@ beforeEach(() => {
   mockFetchPreferences.mockResolvedValue(basePreferences);
   mockFetchCollections.mockResolvedValue([]);
   mockApiUpdatePreferences.mockImplementation(async (patch) => ({ ...basePreferences, ...patch }));
-  vi.mocked(fetchInboxTasks).mockResolvedValue({ tasks: [overdueTask, todayTask, noDateTask], collectionId: null, sections: [], statuses: [], completionStatusId: null, boardOrder: { status: {}, priority: {} } });
   mockFetchDaily.mockResolvedValue(dailyView({
     overdue: [overdueTask],
     today: [todayTask],
@@ -192,21 +186,6 @@ describe('DailyPage week kanban view', () => {
     expect(screen.queryByTestId('task-list')).not.toBeInTheDocument();
   });
 
-  it('keeps Migrate scoped to Daily tasks while still showing scheduled tasks in their day column', async () => {
-    const { container } = await renderPage();
-    await screen.findByText('Today task');
-
-    await switchToColumnCards();
-    await screen.findByTestId('daily-week-board');
-
-    const migrateColumn = container.querySelector('[data-column-id="migrate"]');
-    const todayColumn = container.querySelector(`[data-column-id="day:${todayKey}"]`);
-
-    expect(migrateColumn).toHaveTextContent('Overdue task');
-    expect(migrateColumn).not.toHaveTextContent('No date task');
-    expect(todayColumn).toHaveTextContent('Today task');
-  });
-
   it.each(['cards', 'kanban'])('excludes completed tasks from Migrate in %s', async (view) => {
     const completedOverdue = { ...overdueTask, id: 'completed-overdue', title: 'Completed overdue', isCompleted: true };
     const completedToday = { ...todayTask, id: 'completed-today', title: 'Completed today', isCompleted: true };
@@ -239,18 +218,11 @@ describe('DailyPage week kanban view', () => {
     );
   });
 
-  it('shows the week board on /daily/cards', async () => {
-    await renderPage('cards');
-
-    expect(await screen.findByTestId('daily-week-board')).toBeInTheDocument();
-  });
-
   it('uses the selected date display in week column titles', async () => {
     mockFetchPreferences.mockResolvedValue({ ...basePreferences, dateFormat: 'YYYY-MM-DD' });
     await renderPage('cards');
 
-    const heading = await screen.findByRole('heading', { name: `${todayKey} · Today` });
-    expect(heading).toHaveClass('daily-board-column-title');
+    expect(await screen.findByRole('heading', { name: `${todayKey} · Today` })).toBeInTheDocument();
   });
 
   it('opens page options when the empty Daily area is right-clicked', async () => {

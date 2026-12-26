@@ -121,16 +121,9 @@ const defaultProps = {
 };
 
 describe('HabitTimeline', () => {
-  it('renders without crashing with empty data', () => {
-    render(<HabitTimeline {...defaultProps} />, { wrapper: createWrapper() });
-  });
-
   it('renders the new section button when there are no groups', () => {
     render(<HabitTimeline {...defaultProps} />, { wrapper: createWrapper() });
-    const button = screen.getByRole('button', { name: /New section/i });
-    expect(button).toBeInTheDocument();
-    expect(button).toHaveClass('opacity-0');
-    expect(button).toHaveClass('hover:opacity-100');
+    expect(screen.getByRole('button', { name: /New section/i })).toBeInTheDocument();
   });
 
   it.each([
@@ -173,11 +166,6 @@ describe('HabitTimeline', () => {
     }
   });
 
-  it('renders exactly 7 day columns for the current week', () => {
-    const { container } = render(<HabitTimeline {...defaultProps} />, { wrapper: createWrapper() });
-    expect(container.querySelectorAll('.habit-timeline-header-day')).toHaveLength(7);
-  });
-
   it('starts the week on the configured weekStart day', () => {
     const anchor = new Date(2026, 6, 18); // Saturday, Jul 18 2026
     const letters = (container: HTMLElement) =>
@@ -197,25 +185,19 @@ describe('HabitTimeline', () => {
     expect(numbers(container)).toEqual(['13', '14', '15', '16', '17', '18', '19']);
   });
 
-  it('does not dim the days after today', () => {
+  it('disables the days after today', () => {
     const sections: HabitSections = {
       ungrouped: [{ id: 'water', name: 'Water', parentId: null, groupId: null, orderValue: 0, completions: new Set<string>(), children: [] }],
       groups: [],
     };
     // Wednesday Jul 15, so Thu-Sat are still ahead.
-    const { container } = render(
+    render(
       <HabitTimeline {...defaultProps} sections={sections} today={new Date(2026, 6, 15)} weekAnchor={new Date(2026, 6, 15)} />,
       { wrapper: createWrapper() },
     );
 
-    expect(container.querySelectorAll('.habit-timeline-header-day')).toHaveLength(7);
-    const futureButtons = container.querySelectorAll<HTMLButtonElement>('.habit-timeline-day-future');
-    expect(futureButtons).toHaveLength(3);
-    for (const button of futureButtons) {
-      expect(button).toBeDisabled();
-      expect(button.querySelector('.habit-dot-empty')).toBeInTheDocument();
-    }
-    expect(container.querySelectorAll('.opacity-40')).toHaveLength(0);
+    const disabled = screen.getAllByRole<HTMLButtonElement>('button').filter((button) => button.disabled);
+    expect(disabled).toHaveLength(3);
   });
 
   it('hides the group icon while keeping its name visible', () => {
@@ -315,9 +297,8 @@ describe('HabitTimeline', () => {
     // The overlay is published as a node rather than a title, so the thing under
     // the pointer is the row itself - name, marks and the sub-habit it carries.
     const { container } = render(<>{overlayNode}</>, { wrapper: createWrapper() });
-    expect(container.querySelector('.habit-timeline-block-preview')).toBeInTheDocument();
-    expect(screen.getAllByText('Drink water').length).toBeGreaterThan(0);
-    expect(container.textContent).toContain('Drink 1L');
+    expect(container).toHaveTextContent('Drink water');
+    expect(container).toHaveTextContent('Drink 1L');
     expect(container.querySelectorAll('.habit-timeline-day-cell').length).toBeGreaterThan(0);
   });
 
@@ -353,58 +334,16 @@ describe('HabitTimeline', () => {
     expect(screen.getByLabelText('Reorder Morning')).toBeInTheDocument();
   });
 
-  it('aligns habit and group names with the new habit label without showing group icons', () => {
+  it('opens the options menu of a habit', () => {
     const sections: HabitSections = {
-      ungrouped: [{
-        id: 'water', name: 'Drink water', parentId: null, groupId: null,
-        orderValue: 0, completions: new Set(), children: [],
-      }],
-      groups: [{
-        group: { id: 'morning', name: 'Morning', icon: '☀️', orderValue: 0 },
-        habits: [],
-      }],
-    };
-
-    const { container } = render(
-      <HabitTimeline {...defaultProps} sections={sections} />,
-      { wrapper: createWrapper() },
-    );
-
-    const habit = container.querySelector('.habit-timeline-row-label');
-    const addHabit = container.querySelector('.habit-timeline-add-habit');
-    const group = container.querySelector('.habit-timeline-group-header');
-    expect(habit?.querySelector('.habit-timeline-row-name')?.previousElementSibling).toHaveAttribute('data-drag-handle');
-    expect(addHabit?.querySelector('span:last-child')?.previousElementSibling).toHaveClass('shrink-0');
-    expect(group?.querySelector('.habit-timeline-group-name')?.previousElementSibling).toHaveAttribute('data-drag-handle');
-    expect(group?.querySelector('.habit-group-icon')).not.toBeInTheDocument();
-  });
-
-  it('renders a visible option button affordance for habits', () => {
-    const sections: HabitSections = {
-      ungrouped: [
-        {
-          id: 'water',
-          name: 'Drink water',
-          parentId: null,
-          groupId: null,
-          orderValue: 0,
-          completions: new Set(),
-          children: [],
-        },
-      ],
+      ungrouped: [{ id: 'water', name: 'Drink water', parentId: null, groupId: null, orderValue: 0, completions: new Set(), children: [] }],
       groups: [],
     };
 
-    render(
-      <HabitTimeline {...defaultProps} sections={sections} />,
-      { wrapper: createWrapper() },
-    );
+    render(<HabitTimeline {...defaultProps} sections={sections} />, { wrapper: createWrapper() });
+    fireEvent.click(screen.getByRole('button', { name: 'Options for Drink water' }));
 
-    const button = screen.getByLabelText('Options for Drink water');
-    expect(button).toBeInTheDocument();
-    // The button is transparent until the row is hovered or it takes focus, so
-    // the class is what carries that reveal.
-    expect(button).toHaveClass('habit-timeline-row-options');
+    expect(screen.getByRole('button', { name: 'Rename' })).toBeInTheDocument();
   });
 });
 

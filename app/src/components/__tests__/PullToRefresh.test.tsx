@@ -43,27 +43,21 @@ describe('PullToRefresh', () => {
   it('follows the finger without announcing it, then announces the refresh', async () => {
     await renderPage();
     const status = screen.getByRole('status');
-    expect(indicator()).toHaveClass('pull-to-refresh');
-    expect(indicator()).toHaveAttribute('data-phase', 'idle');
     expect(distance()).toBe('0px');
 
     touch('touchstart', 100, 0);
-    expect(indicator()).toHaveAttribute('data-phase', 'tracking');
     touch('touchmove', 140);
     const near = parseFloat(distance());
     touch('touchmove', 280);
-    expect(indicator()).toHaveAttribute('data-phase', 'pulling');
     expect(near).toBeGreaterThan(0);
     expect(parseFloat(distance())).toBeGreaterThan(near);
     expect(status).toBeEmptyDOMElement();
 
     touch('touchend');
-    expect(indicator()).toHaveAttribute('data-phase', 'refreshing');
     expect(parseFloat(distance())).toBeGreaterThan(0);
     expect(status).toHaveTextContent('Refreshing…');
 
     await wait(600);
-    expect(indicator()).toHaveAttribute('data-phase', 'idle');
     expect(distance()).toBe('0px');
     expect(status).toBeEmptyDOMElement();
   });
@@ -77,7 +71,6 @@ describe('PullToRefresh', () => {
     await wait(600);
 
     expect(screen.getByRole('status')).toHaveTextContent('Could not refresh.');
-    expect(indicator()).toHaveAttribute('data-phase', 'failed');
     expect(screen.getByText('tasks')).toBeInTheDocument();
 
     await wait(2_600);

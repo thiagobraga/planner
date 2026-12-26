@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { StyleguidePage } from '../StyleguidePage';
 import { ThemePalettes } from '../../components/styleguide/ThemePalettes';
@@ -13,6 +13,11 @@ vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
   fetchPreferences: vi.fn(),
 }));
+
+vi.mock('../../components/styleguide/ThemePalettes', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../components/styleguide/ThemePalettes')>();
+  return { ...actual, ThemePalettes: vi.fn(actual.ThemePalettes) };
+});
 
 const basePreferences: Preferences = {
   userId: 'user-1',
@@ -53,33 +58,30 @@ function renderPage() {
 
 describe('StyleguidePage', () => {
   it('renders every section and its specimens', async () => {
+    vi.mocked(ThemePalettes).mockImplementationOnce(() => <></>);
     renderPage();
 
     expect(await screen.findByText('Colors')).toBeInTheDocument();
-    for (const section of [
+    const expected = [
       'Buttons', 'Button Group', 'Forms', 'Chips & Tags', 'Navigation', 'Page toolbar', 'Task Rows', 'Calendar & Monthly',
       'Month Selector', 'Habit', 'Calendar', 'Essential Tokens', 'Indicators', 'Context Menu',
-    ]) {
-      expect(screen.getByText(section)).toBeInTheDocument();
-    }
-    for (const specimen of [
       'Checkbox', 'Radio', 'Toggle', 'Right-click me', 'New version available',
       "Offline. Changes sync automatically when you're back online.",
-    ]) {
-      expect(screen.getByText(specimen)).toBeInTheDocument();
-    }
+    ];
+    const shown = new Set(screen.getAllByText((text) => expected.includes(text)).map((el) => el.textContent?.trim()));
+    expect(expected.filter((text) => !shown.has(text))).toEqual([]);
   });
 
   it('shows every theme and shade without switching the saved theme', () => {
     document.documentElement.dataset.theme = 'nord-dark';
-    render(<ThemePalettes />);
+    const { container } = render(<ThemePalettes />);
 
     for (const name of ['White', 'Beige', 'Dark', 'Nord Light', 'Nord Dark']) {
-      const palette = screen.getByRole('region', { name: `${name} palette` });
-      expect(within(palette).getAllByRole('list')).toHaveLength(6);
-      expect(within(palette).getAllByRole('listitem')).toHaveLength(66);
-      expect(within(palette).getByText('--color-ink')).toBeInTheDocument();
-      expect(within(palette).getAllByText(/^#[\da-f]{6}$/i)).toHaveLength(66);
+      const palette = container.querySelector<HTMLElement>(`section[aria-label="${name} palette"]`)!;
+      expect(palette.querySelectorAll('ul')).toHaveLength(6);
+      expect(palette.querySelectorAll('li')).toHaveLength(66);
+      expect(palette.textContent).toContain('--color-ink');
+      expect(palette.textContent!.match(/#[\da-f]{6}/gi)).toHaveLength(66);
     }
     expect(document.documentElement).toHaveAttribute('data-theme', 'nord-dark');
   });

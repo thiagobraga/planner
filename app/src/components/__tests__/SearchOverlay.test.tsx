@@ -49,151 +49,72 @@ describe('SearchOverlay', () => {
   it('renders modal with search input when open', () => {
     render(<SearchOverlay isOpen={true} onClose={onClose} />);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByRole('combobox')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Search tasks, collections, labels…')).toBeInTheDocument();
   });
 
-  it('shows hint when query is less than 2 characters', () => {
-    render(<SearchOverlay isOpen={true} onClose={onClose} tasks={tasks} />);
-    const input = screen.getByRole('combobox');
-    fireEvent.change(input, { target: { value: 'a' } });
-    expect(screen.getByText(/Type at least 2 characters/)).toBeInTheDocument();
-  });
-
-  it('shows results for 2+ character query', () => {
+  function search(query: string, shown = tasks) {
     render(
       <SearchOverlay
         isOpen={true}
         onClose={onClose}
-        tasks={tasks}
+        onSelectTask={onSelectTask}
+        tasks={shown}
         collections={collections}
         labels={labels}
       />
     );
     const input = screen.getByRole('combobox');
-    fireEvent.change(input, { target: { value: 'gro' } });
+    fireEvent.change(input, { target: { value: query } });
+    return input;
+  }
+
+  it('waits for two characters before showing results', () => {
+    const input = search('g');
+    expect(screen.getByText(/Type at least 2 characters/)).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: 'gr' } });
     expect(screen.getByText('Buy groceries')).toBeInTheDocument();
     expect(screen.queryByText(/Type at least 2 characters/)).not.toBeInTheDocument();
   });
 
-  it('shows "No results" when query has no match', () => {
-    render(
-      <SearchOverlay
-        isOpen={true}
-        onClose={onClose}
-        tasks={tasks}
-        collections={collections}
-        labels={labels}
-      />
-    );
-    const input = screen.getByRole('combobox');
-    fireEvent.change(input, { target: { value: 'zzz' } });
-    expect(screen.getByText(/No results for/)).toBeInTheDocument();
-    expect(screen.getByText(/zzz/)).toBeInTheDocument();
-  });
-
-  it('searches across tasks, collections, and labels', () => {
-    render(
-      <SearchOverlay
-        isOpen={true}
-        onClose={onClose}
-        tasks={tasks}
-        collections={collections}
-        labels={[
-          { id: 'l1', name: 'urgent' },
-          { id: 'l2', name: 'tests' },
-        ]}
-      />
-    );
-    const input = screen.getByRole('combobox');
-    fireEvent.change(input, { target: { value: 'es' } });
-    expect(screen.getByText('Write tests')).toBeInTheDocument();
-    expect(screen.getByText('tests')).toBeInTheDocument();
-  });
-
-  it('ArrowDown and ArrowUp navigate results', () => {
-    render(
-      <SearchOverlay
-        isOpen={true}
-        onClose={onClose}
-        tasks={tasks}
-        onSelectTask={onSelectTask}
-      />
-    );
-    const input = screen.getByRole('combobox');
-    fireEvent.change(input, { target: { value: 'test' } });
-
-    fireEvent.keyDown(input, { key: 'ArrowDown' });
-    fireEvent.keyDown(input, { key: 'ArrowDown' });
-    fireEvent.keyDown(input, { key: 'ArrowUp' });
-
-    fireEvent.keyDown(input, { key: 'Enter' });
-    expect(onSelectTask).toHaveBeenCalledWith('t3');
-  });
-
-  it('Enter selects active result', () => {
-    render(
-      <SearchOverlay
-        isOpen={true}
-        onClose={onClose}
-        tasks={tasks}
-        onSelectTask={onSelectTask}
-      />
-    );
-    const input = screen.getByRole('combobox');
-    fireEvent.change(input, { target: { value: 'test' } });
-
-    fireEvent.keyDown(input, { key: 'ArrowDown' });
-    fireEvent.keyDown(input, { key: 'ArrowDown' });
-    fireEvent.keyDown(input, { key: 'ArrowDown' });
-
-    fireEvent.keyDown(input, { key: 'Enter' });
-    expect(onSelectTask).toHaveBeenCalledWith('t3');
-  });
-
-  it('Enter does nothing when there are no results', () => {
-    render(
-      <SearchOverlay
-        isOpen={true}
-        onClose={onClose}
-        tasks={tasks}
-        onSelectTask={onSelectTask}
-      />
-    );
-    const input = screen.getByRole('combobox');
-    fireEvent.change(input, { target: { value: 'zzz' } });
-
+  it('says there are no results, and Enter then does nothing', () => {
+    const input = search('zzz');
+    expect(screen.getByText(/No results for/)).toHaveTextContent('zzz');
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(onSelectTask).not.toHaveBeenCalled();
   });
 
-  it('Escape calls onClose', () => {
-    render(<SearchOverlay isOpen={true} onClose={onClose} />);
-    const input = screen.getByRole('combobox');
-    fireEvent.keyDown(input, { key: 'Escape' });
-    expect(onClose).toHaveBeenCalled();
+  it('searches across tasks, collections, and labels', () => {
+    const input = search('or');
+    expect(screen.getByText('Work')).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: 'es' } });
+    expect(screen.getByText('Write tests')).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: 'urg' } });
+    expect(screen.getByText('urgent')).toBeInTheDocument();
+  });
+
+  it('ArrowDown and ArrowUp move the result that Enter selects', () => {
+    const input = search('plan', ['mon', 'tue', 'wed'].map((day) => makeTask({ id: day, title: `Plan ${day}` })));
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'ArrowUp' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(onSelectTask).toHaveBeenCalledWith('tue');
   });
 
   it('clicking a result selects the task', () => {
-    render(
-      <SearchOverlay
-        isOpen={true}
-        onClose={onClose}
-        tasks={tasks}
-        onSelectTask={onSelectTask}
-      />
-    );
-    const input = screen.getByRole('combobox');
-    fireEvent.change(input, { target: { value: 'buy' } });
-
+    search('buy');
     fireEvent.click(screen.getByText('Buy groceries'));
     expect(onSelectTask).toHaveBeenCalledWith('t1');
   });
 
-  it('clicking the overlay background calls onClose', () => {
+  it.each([
+    ['Escape', () => fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' })],
+    ['a click on the overlay', () => fireEvent.click(screen.getByRole('dialog'))],
+  ])('closes on %s', (_, dismiss) => {
     render(<SearchOverlay isOpen={true} onClose={onClose} />);
-    const dialog = screen.getByRole('dialog');
-    fireEvent.click(dialog);
+    dismiss();
     expect(onClose).toHaveBeenCalled();
   });
 });

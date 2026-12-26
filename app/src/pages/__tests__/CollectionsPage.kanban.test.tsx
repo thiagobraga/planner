@@ -120,14 +120,6 @@ describe('CollectionsPage kanban wiring', () => {
     expect(fetchCollectionView).toHaveBeenCalledTimes(1);
   });
 
-  it('hides the grouping menu on List', async () => {
-    withMode({ layout: 'list', groupBy: 'priority' });
-    await renderPage();
-
-    await screen.findByRole('button', { name: 'View' });
-    expect(screen.queryByRole('button', { name: /^Group:/ })).not.toBeInTheDocument();
-  });
-
   it('ignores the status groupBy preference and lists by section after switching to list', async () => {
     vi.mocked(fetchCollectionView).mockResolvedValue({
       collection: { id: collectionId, name: 'Kanban Lab', color: '#c98079', isInbox: false },
@@ -157,5 +149,6 @@ describe('CollectionsPage kanban wiring', () => {
     expect(await screen.findByTestId('task-list')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Backlog' })).not.toBeInTheDocument();
     expect(screen.queryByTestId('collection-board')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Group:/ })).not.toBeInTheDocument();
   });
 });

@@ -81,20 +81,13 @@ describe('MonthlyView', () => {
     },
   ];
 
-  it('renders MonthSelector and ledger structure', () => {
-    render(<MonthlyView tasks={[]} onToggle={vi.fn()} />);
-
-    expect(screen.getByTestId('month-selector')).toBeInTheDocument();
-    expect(screen.getByTestId('current-month')).toHaveTextContent(`${month + 1}/${year}`);
-  });
-
-  it('slots tasks into correct day row by dueDate', () => {
+  it('lists dated tasks and puts undated ones under No date', () => {
     render(<MonthlyView tasks={sampleTasks} onToggle={vi.fn()} />);
 
     expect(screen.getByText('Buy groceries')).toBeInTheDocument();
     expect(screen.getByText('Meeting notes')).toBeInTheDocument();
     expect(screen.getByText('Conference call')).toBeInTheDocument();
-    // Task without dueDate is placed in the "No date" section
+    expect(screen.getByText('No date')).toBeInTheDocument();
     expect(screen.getByText('Unscheduled task')).toBeInTheDocument();
   });
 
@@ -139,12 +132,5 @@ describe('MonthlyView', () => {
     render(<MonthlyView tasks={datedTasks} onToggle={vi.fn()} />);
 
     expect(screen.queryByText('No date')).not.toBeInTheDocument();
-  });
-
-  it('shows No date section when tasks without due dates are provided', () => {
-    render(<MonthlyView tasks={sampleTasks} onToggle={vi.fn()} />);
-
-    expect(screen.getByText('No date')).toBeInTheDocument();
-    expect(screen.getByText('Unscheduled task')).toBeInTheDocument();
   });
 });

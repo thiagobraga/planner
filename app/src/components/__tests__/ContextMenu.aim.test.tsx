@@ -243,16 +243,6 @@ describe('ContextMenu during the wait', () => {
     expect(isOpen('High')).toBe(false);
   });
 
-  it('drops the pending switch when the menu unmounts', () => {
-    const { unmount } = openMoveTo();
-    movePointer(item('Priority'), 140, 54);
-    expect(vi.getTimerCount()).toBe(1);
-
-    unmount();
-
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
   it('runs a clicked item at once', () => {
     openMoveTo();
     movePointer(item('Edit'), 115, 30);

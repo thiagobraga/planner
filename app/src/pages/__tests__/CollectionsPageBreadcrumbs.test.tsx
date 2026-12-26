@@ -130,14 +130,6 @@ describe('CollectionsPage breadcrumb context menu', () => {
     expect(labels).toEqual(['Change color…', 'Rename', 'Add sub-collection', 'Delete']);
   });
 
-  it('targets the crumb that was right-clicked, not the current collection', async () => {
-    const menu = await openCrumbMenu('Parent');
-    fireEvent.click(within(menu).getByText('Change color…'));
-
-    const picker = await screen.findByRole('dialog', { name: 'Change color' });
-    expect(within(picker).getByLabelText('Color value')).toHaveValue('#7dbfb2');
-  });
-
   it('recolors the crumb collection without touching its children', async () => {
     mockApiUpdateCollection.mockResolvedValue({ ...parentCollection, color: '#b7bf4e' });
 
@@ -146,6 +138,7 @@ describe('CollectionsPage breadcrumb context menu', () => {
 
     const picker = await screen.findByRole('dialog', { name: 'Change color' });
     const input = within(picker).getByLabelText('Color value');
+    expect(input).toHaveValue('#7dbfb2');
     fireEvent.change(input, { target: { value: '#b7bf4e' } });
     fireEvent.keyDown(input, { key: 'Enter' });
 

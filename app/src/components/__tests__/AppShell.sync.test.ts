@@ -63,6 +63,8 @@ const queryKeys = [
   ['preferences'],
   ['document', 'task-abc'],
   ['document', 'other-task'],
+  ['comments', 'task-abc'],
+  ['comments', 'other-task'],
 ] as const;
 
 describe('AppShell: sync event invalidation', () => {
@@ -163,6 +165,12 @@ describe('AppShell: sync event invalidation', () => {
     expectInvalidated([
       ['preferences'], ['inbox'], ['collection', 'collection-1'], ['collection', 'collection-2'],
     ]);
+  });
+
+  it("refreshes only the commented task's thread", async () => {
+    renderShell();
+    await emit({ entityType: 'comment', entityId: 'comment-1', payload: { taskId: 'task-abc' } });
+    expectInvalidated([['comments', 'task-abc']]);
   });
 
   it('invalidates only the updated task document', async () => {

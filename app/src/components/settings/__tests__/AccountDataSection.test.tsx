@@ -75,12 +75,9 @@ describe('AccountDataSection', () => {
     mockNotifyUnauthorized.mockReset();
   });
 
-  it('renders export and delete buttons and legal links', () => {
+  it('links to the privacy policy and terms', () => {
     renderSection();
 
-    expect(screen.getByText('Data & Privacy')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Export data' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Delete account' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy');
     expect(screen.getByRole('link', { name: 'Terms of Service' })).toHaveAttribute('href', '/terms');
   });

@@ -129,14 +129,19 @@ describe.each([
   });
 
   it('opens a note for a leading dash and leaves a dash inside a task alone', async () => {
-    await open();
+    const { api, settled } = await open();
     typeText(endOfList(), 'pay rent');
     fireEvent.keyDown(endOfList(), { key: '-' });
     expect(within(lists()[0]).queryByRole('textbox')).not.toBeInTheDocument();
 
     typeText(endOfList(), '');
     fireEvent.keyDown(endOfList(), { key: '-' });
-    expect(within(lists()[0]).getByRole('textbox')).toBeInTheDocument();
+    const note = within(lists()[0]).getByRole('textbox');
+    typeText(note, 'bring the receipt');
+    act(() => note.blur());
+    await settled();
+
+    expect(api.created).toEqual([expect.objectContaining({ title: 'bring the receipt', type: 'note' })]);
   });
 
   describe('in a new row between the others', () => {

@@ -16,7 +16,13 @@ describe('ConfirmModal', () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it('renders title, message, and button labels', () => {
+  it.each([
+    ['Confirm Action', 1, 0],
+    ['Cancel Action', 0, 1],
+  ])('runs the matching handler on "%s"', (button, confirms, cancels) => {
+    const onConfirm = vi.fn();
+    const onCancel = vi.fn();
+
     render(
       <ConfirmModal
         isOpen={true}
@@ -24,53 +30,16 @@ describe('ConfirmModal', () => {
         message="Are you sure you want to proceed?"
         confirmLabel="Confirm Action"
         cancelLabel="Cancel Action"
-        onConfirm={vi.fn()}
-        onCancel={vi.fn()}
+        onConfirm={onConfirm}
+        onCancel={onCancel}
       />
     );
 
     expect(screen.getByText('Delete Custom')).toBeInTheDocument();
     expect(screen.getByText('Are you sure you want to proceed?')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Confirm Action' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Cancel Action' })).toBeInTheDocument();
-  });
-
-  it('calls onConfirm when confirm button is clicked', () => {
-    const onConfirm = vi.fn();
-    const onCancel = vi.fn();
-
-    render(
-      <ConfirmModal
-        isOpen={true}
-        title="Confirm Title"
-        message="Proceed?"
-        onConfirm={onConfirm}
-        onCancel={onCancel}
-      />
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
-    expect(onConfirm).toHaveBeenCalledTimes(1);
-    expect(onCancel).not.toHaveBeenCalled();
-  });
-
-  it('calls onCancel when cancel button is clicked', () => {
-    const onConfirm = vi.fn();
-    const onCancel = vi.fn();
-
-    render(
-      <ConfirmModal
-        isOpen={true}
-        title="Confirm Title"
-        message="Proceed?"
-        onConfirm={onConfirm}
-        onCancel={onCancel}
-      />
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(onCancel).toHaveBeenCalledTimes(1);
-    expect(onConfirm).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: button }));
+    expect(onConfirm).toHaveBeenCalledTimes(confirms);
+    expect(onCancel).toHaveBeenCalledTimes(cancels);
   });
 
   it('calls onCancel when Escape key is pressed', () => {

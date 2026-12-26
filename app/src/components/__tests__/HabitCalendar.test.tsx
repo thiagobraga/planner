@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { HabitCalendar } from '../habits/HabitCalendar';
+import { renderDraggable } from '../../test/componentsDrag';
 import { PlannerDragProvider } from '../../contexts/PlannerDragContext';
 import type { HabitNode, HabitSections } from '../../types/habits';
 
@@ -42,7 +43,7 @@ describe('HabitCalendar', () => {
     expect(screen.queryByText('Drink 1L')).not.toBeInTheDocument();
   });
 
-  it('shows low-opacity day numbers for future dates in the selected month', () => {
+  it('shows day numbers for future dates in the selected month', () => {
     const sections: HabitSections = {
       ungrouped: [habit('water', 'Drink water')],
       groups: [],
@@ -66,7 +67,6 @@ describe('HabitCalendar', () => {
     expect(futureCells.map((cell) => cell.textContent)).toEqual(
       Array.from({ length: 13 }, (_, index) => String(index + 19)),
     );
-    expect(futureCells.every((cell) => cell.classList.contains('opacity-35'))).toBe(true);
   });
 
   it('reorders weekday headers and leading blanks from the week-start preference', () => {
@@ -167,18 +167,17 @@ describe('HabitCalendar: inline rename', () => {
         groups: [{ group: { id: 'morning', name: 'Morning', orderValue: 0, icon: null }, habits: [] }],
       },
     });
-
     // Pointer drag is card-wide here; these handles exist so the keyboard
     // sensor has something to pick up from.
-    expect(screen.getByLabelText('Reorder Drink water')).toHaveAttribute('data-drag-handle');
-    expect(screen.getByLabelText('Reorder Morning')).toHaveAttribute('data-drag-handle');
+    expect(screen.getByLabelText('Reorder Drink water')).toBeInTheDocument();
+    expect(screen.getByLabelText('Reorder Morning')).toBeInTheDocument();
   });
 
-  it('keeps day cells out of the card drag so tracking still works', () => {
-    const onToggleDay = vi.fn();
-    const { container } = renderCalendar({ onToggleDay });
-
-    const cell = container.querySelector('.habit-month-grid-cell:not([disabled])');
-    expect(cell).toHaveAttribute('data-no-drag');
+  it('drags a card by its heading but not by a day cell', () => {
+    const drags = renderDraggable(
+      <HabitCalendar sections={sections} today={new Date(2026, 6, 18)} year={2026} month={6} weekStart="sunday" onMonthChange={vi.fn()} onToggleDay={vi.fn()} />,
+    );
+    expect(drags(document.querySelector('.habit-month-grid-cell:not([disabled])')!)).toBe(false);
+    expect(drags(screen.getByText('Drink water'))).toBe(true);
   });
 });
