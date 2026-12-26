@@ -6,8 +6,10 @@ colors:
   sidebar-bg: '#ebe6de'
   ink: '#44443d'
   ink-light: '#6f665a'
-  dot: '#d4cfc7'
+  dot: '#e5e1d8'
   border: '#e5e1d8'
+  border-subtle: '#d8d3cb'
+  ink-lighter: '#a59b8d'
   accent: '#c9483b'
   accent-light: '#e76052'
   priority-2: '#754b1e'
@@ -89,7 +91,7 @@ components:
     padding: '0 12px'
     height: '32px'
   nav-link-active:
-    backgroundColor: '{colors.dot}'
+    backgroundColor: '{colors.cream}'
     textColor: '{colors.ink}'
     rounded: '{rounded.sm}'
   task-row:
@@ -99,11 +101,11 @@ components:
     rounded: '{rounded.sm}'
     height: '24px'
   chip-label:
-    backgroundColor: '{colors.dot}'
+    backgroundColor: '{colors.border-subtle}'
     textColor: '{colors.ink}'
     typography: '{typography.label}'
-    rounded: '{rounded.pill}'
-    padding: '0 6px'
+    rounded: '{rounded.sm}'
+    padding: '0 8px'
   input-text:
     backgroundColor: '{colors.cream}'
     textColor: '{colors.ink}'
@@ -127,48 +129,17 @@ components:
 
 **Creative North Star: "The Paper Journal"**
 
-Planner is a Moleskine page that happens to compute. The surface is warm cream stock printed with a 24-pixel dotted grid; everything that lives on the page should look like ink laid onto paper, not pixels rendered on glass. Lora serif carries every word, headings to checkboxes, because a single typographic voice is what makes a paper journal feel like one object. A single brick-red accent stands in for the red felt-tip; it appears only when the page wants the reader's eye to stop.
+Planner is a Moleskine page that happens to compute. The surface is warm cream stock printed with a 24-pixel dotted grid; everything that lives on the page should look like ink laid onto paper, not pixels rendered on glass. Lora serif, the default, carries every word, headings to checkboxes, because a single typographic voice is what makes a paper journal feel like one object. A single brick-red accent stands in for the red felt-tip; it appears only when the page wants the reader's eye to stop.
 
-The system explicitly rejects the visual idioms of its category: Todoist's saturated red field, Things' iOS-default sans, Notion's neutral grey, Linear's terminal density, and the SaaS-cream-with-rounded-cards template that most planning apps default to. Density is moderate but not cramped; rhythm is set by the 24-pixel baseline grid, the same grid the body dot pattern is printed on. Depth is conveyed through tint and stroke, never shadow.
+The system explicitly rejects the visual idioms of its category: Todoist's saturated red field, Things' iOS-default sans, Notion's neutral grey, Linear's terminal density, and the SaaS-cream-with-rounded-cards template that most planning apps default to. Density is moderate but not cramped; rhythm is set by the 24-pixel baseline grid, the same grid the body dot pattern is printed on. Depth is conveyed through tint and stroke; shadows belong to overlays.
 
 **Key Characteristics:**
 
-- Cream paper surface (`#f5f0e8`) with a printed dot grid (`#d4cfc7`, 24px spacing) as the page texture
-- One serif (Lora) for everything; no display/body pairing
+- Cream paper surface (`#f5f0e8`) with a printed dot grid (`--color-dot`, 24px spacing) as the page texture
+- One typeface at a time (Lora by default); no display/body pairing
 - Tinted-warm neutrals only; the single brick-red accent appears on ≤10% of any screen
 - Flat by default; depth from tint, stroke, and the dot grid itself
 - 24px vertical rhythm; row heights, line heights, and label heights all snap to it
-
-## Collections split view
-
-The open collection fills the page column (720px, or 100% with Full width), like every other screen. The tree lives in the collections sidebar.
-
-- **Split panes:** At 768px and wider, right-clicking a collection offers Split vertically and Split horizontally. Each pane scrolls on its own and has a close button. Other screens do not offer them. On the landing, both open the collection.
-- **Title menu:** Clicking the active collection title lists its child collections and Add sub-collection.
-- **Landing:** `/collections` shows the page title, "Select a collection" and two buttons, Open collections and New collection. The second opens the sidebar with the name field ready. With the sidebar pinned, only New collection shows.
-
-## Collections sidebar
-
-The collection tree opens on any signed-in screen from the panel icon or `g c`. It starts closed unless it is pinned.
-
-- **Desktop (641px and up):** A 240px panel on the window's left edge, below the top bar, in the page color with a 1px border and the overlay shadow. It is not modal. In Full width it pushes the content 240px to the right. In the normal view the page does not move: from about 1200px the sidebar sits in the empty left margin, and below that it covers the left 240px.
-- **Pinned (641px and up):** The pin button, Always show collections, keeps the sidebar on every signed-in screen. It is saved per browser. A pinned sidebar has no shadow, never covers content (the page column starts at least 24px to its right) and never takes focus on arrival. Picks, outside clicks, Esc and route changes leave it open, and Esc goes straight to task details. The panel icon or `g c` unpins and closes it. The pin button unpins it and leaves it open until the next outside click. The top bar does not move.
-- **Phone (640px and below):** A modal drawer over a scrim, always closed on arrival and without a pin, 280px wide (85vw at most), that also covers the bottom bar. Focus stays inside, and the close button is 44px.
-- **Closing (not pinned):** Picking a collection (the current one too), Split, a click outside, Esc or any route change. Collapse, color, rename, add and delete keep it open. A name being typed is saved when the sidebar closes.
-- **Esc and focus:** Esc closes one layer at a time: menu, dialog or name field, then the sidebar, then task details. Focus moves into the sidebar when it opens and returns to the toggle on Esc or the close button.
-- **Rows:** The selected link is semibold with the active tint. A collection with children has a chevron 24px to the left of its color dot (right when collapsed, down when expanded). It appears when hovering that collection or its children, on keyboard focus, and always on touch screens. Collapsed collections are remembered per browser. Clicking a color dot opens the color picker.
-- **Scrollbar:** Only the list scrolls. Its thumb stays hidden until the pointer is over the list or keyboard focus is inside it, and a stable gutter keeps rows from shifting.
-
-## Detail panel
-
-One panel opens any task, note or event from Daily, Inbox, Collections and board cards (plain click on a noninteractive part of the row or card, the `o` key on a focused row or card, or Open details in its menu). The URL carries it as `?task=<id>`.
-
-- **Layout:** non-modal overlay at the right edge above 640px, 320px to 460px wide, with a 1px left border, page background and overlay shadow. Opening it never changes the underlying page width, position or board scroll. At 640px and below it is a modal bottom sheet: 56px top gap, 12px top radius, overlay shadow, 40x4 grab handle, `--planner-backdrop` scrim, focus kept inside.
-- **Header (sticky, bottom border):** parent breadcrumb in 12px ink-light (a Back link on phones), italic save state (Saved, Saving..., Unsaved changes, Not saved, Updated elsewhere), 24px close button (44px on phones). Then the square checkbox (12px, 3px radius, same as task rows) centered on the first line of the 20px/600/1.35 title, which edits inline. Then the Full content / Only tasks segmented radiogroup (11px, 20px tall, active = ink fill with cream text; full-width 2 columns, 36px tall on phones).
-- **Full content:** properties as a read-only 96px-label definition list with 24px rows, phones included: Status pill, Collection chip with its section, Progress as the board card's thin moss bar with an "N of M" label (or "No subtasks"), then Type, Date (with time or duration), Repeat, Deadline (with time), Priority and Tags (each prefixed with # in the tag's color) in the task list's chips, a short friendly placeholder per field when empty ("Someday", "Just once", "No rush", "When you can", "No tags yet"). Fields comes last and is the one editable row: each custom field chip with a pencil beside it, then an "Add field" text button. Both open the same popover. Then the description (14px, line height 1.6, headings 15px/600), subtasks not embedded in it under an uppercase 12px "Other subtasks" label, and Activity with comments.
-- **Only tasks:** "N of M done" with a 96x4px moss bar next to the toggle, and the whole descendant tree indented 24px per level.
-- **Task rows in the panel:** 28px min height (44px on phones), 8px gap, 12px square checkbox with 3px radius and an invisible 24px (44px touch) hit area; done = ink fill, cream check, line-through ink-light title. The checkbox only completes; the title opens that subtask.
-- **Editor:** formatting through a bubble menu on selection (overlay surface) plus markdown input rules and keyboard shortcuts. Conflicts and failed saves show a bordered notice with explicit choices; nothing is lost silently.
 
 ## 2. Colors
 
@@ -183,8 +154,9 @@ A short palette of warm, slightly aged neutrals with one brick-red anchor; every
 
 - **Cream Paper** (`#f5f0e8`): The page itself. Body background, overlay panel surface, input field surface. Never `#fff`.
 - **Surface Cream** (`#ebe6de`): A half-step deeper than Cream Paper, used for the top bar, toolbars, and tonal layering. The only secondary surface.
-- **Dot Grey** (`#d4cfc7`): Chip backgrounds, drag-handle resting color, the printed dot grid, tonal fills. The workhorse neutral.
-- **Border** (`#e5e1d8`): The default hairline for card, panel, input, and divider strokes. A touch lighter/warmer than Dot Grey so 1px edges read as paper creases, not lines.
+- **Subtle Border** (`--color-border-subtle`, `#d8d3cb`): Chip tints, tab and chip borders, tonal fills. The workhorse neutral.
+- **Dot Grid** (`--color-dot`, `#e5e1d8`): The printed dot grid only.
+- **Border** (`#e5e1d8`): The default hairline for card, panel, input, and divider strokes. A touch lighter/warmer than Subtle Border so 1px edges read as paper creases, not lines.
 - **Ink** (`#44443d`): All primary text. The "ink" of the journal. Never `#000`.
 - **Ink Light** (`#6f665a`): Secondary text, captions, italics, due-date labels, empty-state copy, kbd hints. This deeper shade keeps small text readable on both paper surfaces.
 
@@ -208,20 +180,7 @@ The same journal read by lamplight: warm coffee paper, cream ink, a lighter bric
 
 Tokens are redefined under `:root[data-theme="dark"]` in `app/src/styles/theme.css`; components keep using the same utilities (`bg-cream`, `text-ink`, `border-border-subtle`), so inverted pairs like `bg-ink text-cream` flip on their own.
 
-| Token | Light | Dark | Role |
-| --- | --- | --- | --- |
-| Cream Paper `--color-cream` | `#f5f0e8` | `#292219` | Page surface |
-| Surface Cream `--color-sidebar-bg` | `#ebe6de` | `#292219` | Top bar; separated from the page by its 1px border |
-| Ink `--color-ink` | `#44443d` | `#ede3d3` | Primary text |
-| Ink Light `--color-ink-light` | `#6f665a` | `#aea294` | Secondary text |
-| Ink Lighter `--color-ink-lighter` | `#a59b8d` | `#918274` | Decorative or disabled glyphs, never body copy |
-| Dot Grid `--color-dot` | `#e5e1d8` | `#292219` | Dot grid background only |
-| Subtle Border `--color-border-subtle` | `#d8d3cb` | `#3b3229` | Dividers, chips, subtle borders |
-| Border `--color-border` | `#e5e1d8` | `#463b31` | Hairlines |
-| Warm Brick Red `--color-accent` | `#c9483b` | `#d8705f` | Accent, lifted for contrast on dark paper |
-| Active nav `--planner-sidebar-active-bg` | tinted dot | `#3b3229` | Selected navigation item |
-| Overlay `--planner-overlay-bg` | Cream Paper | `#292219` | Dialogs and menus use the page's paper shade |
-| Browser chrome `theme-color` | `#ebe6de` | `#292219` | PWA title bar, matches `--color-sidebar-bg` on original themes and page surface on Nord (`#ffffff` / `#2e3440`) |
+The browser chrome `theme-color` follows the top bar (`--color-sidebar-bg`) on Beige and Dark, and the page surface on Nord.
 
 ### Nord Themes
 
@@ -266,7 +225,8 @@ Regression tests verify complete scales, preserved anchors, semantic usage, 4.5:
 
 **Display Font:** Lora (with Georgia, serif fallback)
 **Body Font:** Lora (with Georgia, serif fallback)
-**Mono Font:** `ui-monospace, SFMono-Regular, monospace` (for keyboard caps only)
+**Mono Font:** `ui-monospace, SFMono-Regular, monospace` (for keyboard shortcuts and code only)
+**User options:** Playpen Sans and Hubballi replace Lora across the app (Settings > Appearance). No other fonts.
 
 **Character:** One serif, used everywhere. Lora is a contemporary book-weight serif with calligraphic roots; it gives the interface the feel of handwritten ink without looking precious. The decision to use it on buttons, labels, and chips, places where most product UIs default to a clean sans, is what makes the system feel like a paper journal instead of a paper-themed app.
 
@@ -278,11 +238,11 @@ Regression tests verify complete scales, preserved anchors, semantic usage, 4.5:
 - **Body** (Lora 400, 14px / 24px): Task titles, prose, default text. 24px line height locks to the baseline grid.
 - **Caption** (Lora 400, 12px / 24px): Due dates, italic sub-notes, empty states. Italics are part of this style.
 - **Label** (Lora 500, 11px / 24px, `letter-spacing: 0.1em`, UPPERCASE): Section dividers ("OVERDUE", "TODAY", "COLLECTIONS"). The only uppercase style in the system.
-- **Mono** (monospace, 11px / 16px): Keyboard caps inside the help panel and navigation menu shortcuts. Nothing else.
+- **Mono** (monospace, 11px / 16px): Keyboard shortcuts and code, such as commit hashes and cookie names. Nothing else.
 
 ### Named Rules
 
-**The One Serif Rule.** Lora carries everything: headlines, body, buttons, labels, chips. No sans. No second display font. If a UI element needs differentiation, it gets weight, size, case, or letter-spacing, not a different family.
+**The One Typeface Rule.** The selected typeface carries everything: headlines, body, buttons, labels, chips. No second display font. If a UI element needs differentiation, it gets weight, size, case, or letter-spacing, not a different family.
 
 **The Baseline Rule.** Body line-height is 24px; row heights snap to 24px or 32px; section dividers are 24px tall. The page dot grid is printed at 24px. Every vertical measurement is a multiple of 4, and rhythm-critical ones are multiples of 24.
 
@@ -290,12 +250,12 @@ Regression tests verify complete scales, preserved anchors, semantic usage, 4.5:
 
 ## 4. Elevation
 
-Mostly flat. Depth is carried first by three quiet mechanisms: (1) tint, by stepping a surface one notch deeper than its parent (Surface Cream against Cream Paper, Dot Grey against Surface Cream); (2) hairline stroke (1px Border) between sections; (3) the printed dot grid showing through, which signals "this is the page surface, not a card." Shadows are a **last resort**, used sparingly and softly when a card, panel, or modal genuinely needs to lift off the page.
+Mostly flat. Depth is carried first by three quiet mechanisms: (1) tint, by stepping a surface one notch deeper than its parent (Surface Cream against Cream Paper, Subtle Border against Surface Cream); (2) hairline stroke (1px Border) between sections; (3) the printed dot grid showing through, which signals "this is the page surface, not a card." Cards never carry a shadow. Shadows are a **last resort** for overlays: popovers, menus, panels and modals that genuinely need to lift off the page.
 
 ### Shadow Vocabulary
 
-- **Subtle** (`0 1px 2px rgba(68,68,61,0.06), 0 1px 3px rgba(68,68,61,0.08)`): The lightest lift. For cards and grouped panels that should read as a distinct sheet on the page without shouting. Pair with a 1px Border, never replace it.
-- **Medium** (`0 4px 12px rgba(68,68,61,0.10)`): For popovers, menus, and raised cards that float above sibling content.
+- **Subtle** (`0 1px 2px rgba(68,68,61,0.06), 0 1px 3px rgba(68,68,61,0.08)`): The lightest lift. For grouped panels and raised controls, never cards. Pair with a 1px Border, never replace it.
+- **Medium** (`0 4px 12px rgba(68,68,61,0.10)`): For popovers and menus that float above sibling content.
 - **Overlay drop** (`0 8px 32px rgba(44,44,44,0.15)`): For modal overlays (search, keyboard-shortcuts dialog) floating over a dimmed page. Large, soft, warm-tinted; reads like a sheet of paper resting on the journal, not a glassmorphic chip.
 
 ### Named Rules
@@ -308,20 +268,20 @@ Mostly flat. Depth is carried first by three quiet mechanisms: (1) tint, by step
 
 ### Buttons
 
-- **Shape:** 40px tall, 8px corner radius (`rounded.md`). A left icon sits 8px before the label.
+- **Shape:** Large is 40px tall with a 6px radius (`rounded.sm`). Medium (32px), small (24px, 13px text) and extra small (20px, 11px text) use 4px (`rounded.xs`). A left icon sits 8px before the label.
 - **Primary:** Ink fill (`#44443d`), Cream Paper text, Lora 14px. Reserved for the main confirming action; one per view.
 - **Secondary:** Transparent fill, 1px Border, Ink text. The default medium-emphasis action.
-- **Tertiary (ghost):** No fill, no border; Ink text, hover reveals a Dot Grey tint. For low-emphasis inline actions.
+- **Tertiary (ghost):** No fill, no border; Ink text, hover reveals a Subtle Border tint. For low-emphasis inline actions.
 - **Destructive:** Transparent fill, 1px Warm Brick Red border, Brick Red text (and icon). For delete / clear-data actions.
-- **Disabled:** Dot Grey tint fill, Ink at ~40% opacity, `cursor: not-allowed`. Applies to any variant.
+- **Disabled:** Subtle Border tint fill, Ink at ~40% opacity, `cursor: not-allowed`. Applies to any variant.
 - **Hover / Focus:** No transform. State conveyed through a 150ms opacity or background-tint change; a Subtle shadow is permitted on raised primary buttons but is not required.
 
 ### Task Row (signature)
 
-- **Layout:** 28px min-height row (44px on phones), 8px gap. Drag handle (hidden until row-hover), square checkbox column, serif title (14px), italic due date, label chips.
-- **Checkbox:** A 12px square with 3px radius, centered on the title's first line, with a 24px (44px touch) hit area. Used for tasks everywhere, including card titles and the panel header. Done = Ink fill with Cream check and line-through title. The checkbox only completes; it never opens details.
-- **Selected state:** `rgba(212,207,199,0.6)` background (Dot Grey at 60% alpha).
-- **Hover:** `rgba(212,207,199,0.4)` background.
+- **Layout:** One dot-grid cell (24px) min-height, growing with wrapped titles. Drag handle (hidden until row-hover), 24px mark column, serif title (14px), date and label chips.
+- **Mark:** Bullet Journal notation by default: a dot for a task (colored by priority), `×` when done, `-` for a note, `○` for an event. Settings > Appearance > Show checkboxes instead of dots swaps the dot for a 12px square with 3px radius and a 24px hit area (done = Ink fill with Cream check). The mark only completes; it never opens details. Board card titles and the detail panel always use the square checkbox.
+- **Selected state:** `--planner-task-selection-bg` background.
+- **Hover:** `--planner-task-hover-bg` background.
 - **Completed state:** Title gets `line-through` and opacity 0.35.
 
 ### Navigation Link
@@ -329,14 +289,14 @@ Mostly flat. Depth is carried first by three quiet mechanisms: (1) tint, by step
 - **Shape (desktop):** A folder tab sitting on the bar's bottom edge: 36px tall for text and icon-left, 52px for icon-above; square sides, 6px top corners, no bottom edge. Narrow rows reduce horizontal padding.
 - **Default:** Transparent border on Surface Cream, Ink text.
 - **Hover:** Neutral 300 in light themes; a darker tint in dark themes. No transforms.
-- **Active (desktop):** 1px Dot Grey border on left, top and right, filled with the page color and overlapping the bar border by 1px so the tab opens into the page. `font-weight: 500`. No shadow, no stripe, no red.
+- **Active (desktop):** 1px subtle border on left, top and right, filled with the page color and overlapping the bar border by 1px so the tab opens into the page. `font-weight: 500`. No shadow, no stripe, no red.
 - **Shape (phone):** Mirrored folder tab on the bottom bar's top edge: square top, 6px bottom corners, no top edge.
-- **Active (phone):** Same as desktop, mirrored: 1px Dot Grey border on left, bottom and right, filled with the page color, overlapping the bar border by 1px.
+- **Active (phone):** Same as desktop, mirrored: 1px subtle border on left, bottom and right, filled with the page color, overlapping the bar border by 1px.
 
 ### Chips (labels)
 
-- **Style:** Dot Grey background, Ink text, 8px pill radius, padding `0 6px`. 10–11px font.
-- **No bordered chip variants.** Filter chips and label chips both use this single style.
+- **Style:** Subtle Border at 40% alpha, Ink text, 6px radius, padding `0 8px`, 11px font, 20px line height.
+- **Metadata chips** (dates, tags, collections in rows and cards): 4px radius, Subtle Border tint at 30% with a 1px border at 50%, optionally split into two halves.
 - **Task metadata:** Use a short recurrence label and keep the full rule in the tooltip. Task dates default to numbers, with the year shown only outside the current year. The Daily heading format is an independent setting.
 - **Custom fields:** One chip in two halves: a 12px icon and the field name on the tint, the value in Ink on the plain half. An underlined value is a link; the whole chip opens it in a new tab and never opens or drags the task. Long values truncate, with the full text in the tooltip. Chips use the same order and style in rows, board cards and the detail panel.
 
@@ -346,10 +306,10 @@ Every field where a task is typed (`NaturalInputField`) shows what it understood
 
 - **Keys:** `#` introduces a tag, spelled as the task row shows it. `@` introduces a collection, which has no symbol on screen. A number alone (`#630`) stays in the title, and so does the name of an archived collection.
 - **New names:** A `#name` or `@name` that does not exist yet is recognised too, as one word, and saving the task creates it. A collection that exists wins over a new one.
-- **Tint:** Recognised words get Dot Grey at 70% alpha behind them, 3px radius. The text colour does not change, and neighbouring parts stay separate. The tint never moves the text or the caret.
+- **Tint:** Recognised words get Subtle Border at 70% alpha behind them, 3px radius. The text colour does not change, and neighbouring parts stay separate. The tint never moves the text or the caret.
 - **Slots:** A row of eight below the text, always in this order: date, time, duration, deadline, collection, tag, priority, repeat. Icons: `Calendar`, `Clock`, `Hourglass`, `AlarmClock`, `Folder`, `Tag`, `Flag`, `Repeat`. The row wraps when it does not fit.
 - **Empty slot:** The 12px icon alone, Ink Light at 45%.
-- **Lit slot:** A 20px Dot Grey pill, 8px radius, no border: icon, value in 11px Ink, x button. The value reads as it will on the task row, except priority, which reads `P1` to `P3`. Each typed tag has its own pill.
+- **Lit slot:** A 20px Subtle Border pill, 8px radius, no border: icon, value in 11px Ink, x button. The value reads as it will on the task row, except priority, which reads `P1` to `P3`. Each typed tag has its own pill.
 - **New mark:** A pill whose tag or collection does not exist yet has a 10px `Plus` icon right before the value. Its tooltip and accessible name read "New tag" or "New collection". Nothing else announces it.
 - **The x:** Undoes that recognition, so the words go back into the title. On a new name it is how the user refuses: nothing is created. Focus stays in the text.
 - **Editing a title:** Only words typed during this edit are recognised. What the title already said stays plain text.
@@ -368,38 +328,30 @@ Kinds differ by icon only, because the palette forbids a colour per kind.
 
 ### Checkbox, Radio, Toggle
 
-- **Checkbox:** A real 16px box, 4px radius, 1px Border. Checked = Ink fill with a Cream check glyph. Used for multi-select settings and task-list options ("Show completed"). Task completion uses the 12px square checkbox defined under Task Row.
+- **Checkbox:** A real 16px box, 4px radius, 1px Border. Checked = Ink fill with a Cream check glyph. Used for multi-select settings and task-list options ("Show completed"). Task completion uses the mark defined under Task Row.
 - **Radio:** A 16px circle, 1px Border. Selected = Ink ring with a small Ink center dot.
-- **Toggle:** A pill switch (`role="switch"`). Off = Dot Grey track, Cream knob; On = Ink track, Cream knob. 150ms ease. For binary on/off preferences.
+- **Toggle:** A pill switch (`role="switch"`). Off = Subtle Border track, Cream knob; On = Ink track, Cream knob. 150ms ease. For binary on/off preferences.
 - These wrap a real underlying `<input>` for accessibility; they are the sanctioned custom controls (the "no custom controls for flavor" rule still bars one-off inventions beyond this set).
 
 ### Status Pills
 
 - **Style:** Pill (8px radius), Lora 11–12px, tinted background + matching text. One per status.
-- **Values:** Open (Dot Grey tint), In progress (Annotation Blue tint), Done (Soft Moss tint), Blocked (Warm Brick Red tint). Distinct from priority bullets and label chips.
+- **Values:** Open (Subtle Border tint), In progress (Annotation Blue tint), Done (Soft Moss tint), Blocked (Warm Brick Red tint). Distinct from priority bullets and label chips.
 
 ### Overlay Panel (modals)
 
-- **Surface:** Cream Paper, 6px radius, 1px Dot Grey border, padding `24px 32px`.
+- **Surface:** Cream Paper, 8px radius, 1px Subtle Border, padding `24px 32px`.
 - **Backdrop:** `rgba(44,44,44,0.3)` with a 2px backdrop-blur. The blur is intentional and minimal; not glassmorphism.
 - **Shadow:** The single overlay drop (see Elevation).
 - **Dismissal:** Click backdrop or Escape. No close X by default; if needed, it's a serif "Close" button, not an icon.
-
-### Pull to Refresh
-
-- **What:** on touch screens, pulling down at the top of a signed-in page reloads its data. The page itself never moves; only the indicator does.
-- **Indicator:** a small round disc on `--planner-overlay-bg` with a 1px Border and no shadow, centered under the top bar, above the sticky page header. Its icon turns with the finger, in Ink Light until letting go would refresh and in Ink from then on, never the accent. It spins until the data is on screen.
-- **Failure:** a short text replaces the icon for a moment. The data already on screen stays.
-- **Motion:** 120-200ms ease-out, no bounce. With reduced motion the icon does not spin and the disc does not slide.
-- **Gesture limits:** a sideways swipe, a hold (which picks up a task), a scrolled pane, a focused text field and offline never start a pull.
 
 ### Habit Day Dot (signature)
 
 One 24×24px cell holds one 8px dot. The same dot renders in both habit views — the
 month timeline and the calendar grid — so a habit reads identically in each.
 
-- **Empty:** 1px Dot Grey border, transparent fill.
-- **Half:** bottom half filled with Ink Lighter, 1px Dot Grey border. Reserved for a
+- **Empty:** 1px subtle border, transparent fill.
+- **Half:** bottom half filled with Ink Lighter, 1px subtle border. Reserved for a
   parent habit whose sub-habits are only partly done that day. A habit without
   sub-habits is never half.
 - **Full:** Ink Lighter fill, no border.
@@ -413,7 +365,39 @@ month timeline and the calendar grid — so a habit reads identically in each.
 Implemented once in `HabitDot` and `HabitMonthGrid`; the styleguide specimen drives
 those same components rather than copying them.
 
-### Navigation
+## 6. Do's and Don'ts
+
+### Do:
+
+- **Do** lay every vertical measurement onto the 24px (or 4px sub-step) grid. Row heights, line heights, label heights, paddings.
+- **Do** use the selected typeface for every text element, including buttons and labels.
+- **Do** let the dot grid show through. If a section sits on the body background, do not opaque-fill it.
+- **Do** convey depth with tint (Cream → Surface Cream → Subtle Border) and 1px Subtle Border hairlines, not shadow.
+- **Do** reserve Warm Brick Red for state that requires the eye to stop: overdue, P1, error, active caret. Keep it under 10% of screen surface.
+- **Do** render counters and metrics in the Numeric style (Lora 600, 56px, tight letter-spacing) when they earn the weight.
+- **Do** use the Chain Rule to join consecutive completed habit days into a single unbroken stroke. The connected run is the chain.
+- **Do** style labels as UPPERCASE with `letter-spacing: 0.1em` at 11px. That treatment belongs to labels and nothing else.
+
+### Don't:
+
+- **Don't** use `#fff` or `#000`. Every neutral is tinted warm. Body is Cream Paper, text is Ink.
+- **Don't** add fonts beyond Lora, Playpen Sans and Hubballi. No Inter, no system-ui stack, no SF Pro.
+- **Don't** use Warm Brick Red as a decorative trim, a hover background on a benign control, or a hero band. It is a state color, not a brand color.
+- **Don't** invent custom shadow values or use hard/cool drop shadows. Shadows are limited to the Subtle, Medium, and Overlay tokens, kept soft and warm, and always supplement (never replace) tint and the 1px Border.
+- **Don't** use Pencil Orange or Annotation Blue beyond priority data (see the Tertiary Restraint Rule) and the In progress status pill. They are not free accent colors.
+- **Don't** cover the dot grid with opaque card fills on the body surface. The page must read through.
+- **Don't** apply `border-left` or `border-right` greater than 1px as a colored stripe on rows, cards, or callouts. Side-stripe borders are forbidden.
+- **Don't** use `background-clip: text` with a gradient on any heading or numeric readout. The Numeric style is solid Ink.
+- **Don't** reach for a modal first. Inline progressive disclosure (task detail panel, quick-add inline) is the default; modals are for search, shortcuts, and confirmations only.
+- **Don't** invent custom form controls "for flavor" beyond the sanctioned set (Button, Input, Select, Checkbox, Radio, Toggle, Chip, Status Pill). The system already departs from category convention through type and surface; controls should be quiet.
+- **Don't** add bounce, elastic, or spring motion. Transitions are 120–200ms, ease-out, no overshoot.
+- **Don't** swap the dotted-paper body background for a flat fill. The grid is the page; without it, the metaphor breaks.
+
+## 7. Screens
+
+Only the behaviour a screen's code does not make obvious. Visual rules are in sections 2 to 5.
+
+### Layout and navigation
 
 - **Page column:** Every page sits in one centered column, `--container-page` (720px), fluid below that. Boards scroll sideways inside it. No page sets its own max width. Planner menu > Full width (`v f`) sets `--container-page: 100%` on the shell, widening the column and the top bar row together.
 - **Board card width:** Daily, Inbox and Collections share 272px columns in every board presentation, including full-width pages. Columns shrink only when the containing pane is narrower; additional columns scroll inside the board instead of stretching cards.
@@ -428,7 +412,7 @@ those same components rather than copying them.
 - **Collections toggle:** A panel icon opens the collections sidebar. On desktop it is a 32px button at the window's far left, outside the row; the row aligns to the page column when there is room and starts 48px from the edge, after the button, when there is not. On phones it sits before the title in the page header, as a 16px glyph with a 44px hit area, and the title starts one 24px cell further right.
 - **Planner menu:** The Planner icon opens the only menu: app name and version, account name and email, Show (completed tasks, completed tasks last, notes), Theme swatches, Settings, Help, keyboard shortcuts (desktop), admin destinations (admins), the update notice when a new version is ready, and Logout. The icon shows the active tint on Settings, Help, Admin and Styleguide.
 - **Active state:** See Navigation Link.
-- **Style:** Account preference offers text only, icon left (default), or icon above. Settings > General and the bar's context menu change the same preference.
+- **Style:** Account preference offers Text only, Text right (icon left, default) or Text below (icon above). Settings > General and the bar's context menu change the same preference.
 - **Desktop:** 48px bar for text and icon-left, 64px for icon-above. The version shows only while the row has its full 720px.
 - **Mobile:** At 640px and below the bar moves to the bottom as one 64px row: four primary destinations and the Planner icon. The bar mirrors the desktop top bar: folder tabs hang from the bar's top edge, square top, 6px bottom corners, the active tab filled with the page color and overlapping the bar border so it opens upward into the page. Icons sit above labels; tab icons share one line through CSS subgrid rows, each icon + label group is centered vertically, and the 36px Planner button is centered on those groups. Search joins the Planner menu; the wordmark hides.
 - **Page toolbar:** Always on the title row, right-aligned; the title truncates first. Order: navigation (Today, previous, range picker, next on Daily; `Group: X` on Collections and Inbox when showing Columns), a 1px divider, then `View ▾`. Every toolbar control, including `View ▾` and `Group: X ▾`, is the same small secondary button as Today (20px high, 11px text, 1px border); range labels use regular weight. On touch screens each button keeps a 44px hit area without growing. Menus show each shortcut on the right in ink-light (`v l`). View holds Layout (List, Columns; Table and Calendar in phase 2), Style (segmented Notebook | Cards with icons), Range (named presets on List, `DAYS 1-6`, `WEEKS 1-3`, `MONTH` pills on Columns, the active pill filled with ink, unavailable ones disabled) and Actions. When the row tightens it sheds, in order: compact date (`13-15/11`), then the Today button (moves into the picker). Overlay drop-shadow only on the open panel.
@@ -436,30 +420,55 @@ those same components rather than copying them.
 - **Icons:** Daily is a plain square with a filled top band and the bold day number. Inbox is the inbox tray.
 - **Rhythm:** Navigation dimensions use the 4px sub-grid. Page spacing retains the 24px baseline.
 
-## 6. Do's and Don'ts
+### Daily
 
-### Do:
+- **URL:** `/daily/:view` holds the layout (List or Columns). `/daily` reopens the last one used in that browser.
+- **Overdue:** A List range that includes today starts at today; earlier days with open tasks appear as overdue, each under its own day.
+- **Month:** The Month range on List is a month log, not a longer list.
 
-- **Do** lay every vertical measurement onto the 24px (or 4px sub-step) grid. Row heights, line heights, label heights, paddings.
-- **Do** use Lora for every text element, including buttons and labels. One serif, everywhere.
-- **Do** let the dot grid show through. If a section sits on the body background, do not opaque-fill it.
-- **Do** convey depth with tint (Cream → Surface Cream → Dot Grey) and 1px Dot Grey hairlines, not shadow.
-- **Do** reserve Warm Brick Red for state that requires the eye to stop: overdue, P1, error, active caret. Keep it under 10% of screen surface.
-- **Do** render counters and metrics in the Numeric style (Lora 600, 56px, tight letter-spacing) when they earn the weight.
-- **Do** use the Chain Rule to join consecutive completed habit days into a single unbroken stroke. The connected run is the chain.
-- **Do** style labels as UPPERCASE with `letter-spacing: 0.1em` at 11px. That treatment belongs to labels and nothing else.
+### Habits
 
-### Don't:
+Timeline (default) or Calendar, saved per browser. Timeline steps by week, Calendar by month. Habit days follow Habit Day Dot.
 
-- **Don't** use `#fff` or `#000`. Every neutral is tinted warm. Body is Cream Paper, text is Ink.
-- **Don't** introduce a sans-serif. No Inter, no system-ui stack, no SF Pro. Lora carries every glyph.
-- **Don't** use Warm Brick Red as a decorative trim, a hover background on a benign control, or a hero band. It is a state color, not a brand color.
-- **Don't** invent custom shadow values or use hard/cool drop shadows. Shadows are limited to the Subtle, Medium, and Overlay tokens, kept soft and warm, and always supplement (never replace) tint and the 1px Border.
-- **Don't** use Pencil Orange or Annotation Blue outside priority bullets. They are not free accent colors.
-- **Don't** cover the dot grid with opaque card fills on the body surface. The page must read through.
-- **Don't** apply `border-left` or `border-right` greater than 1px as a colored stripe on rows, cards, or callouts. Side-stripe borders are forbidden.
-- **Don't** use `background-clip: text` with a gradient on any heading or numeric readout. The Numeric style is solid Ink.
-- **Don't** reach for a modal first. Inline progressive disclosure (task detail panel, quick-add inline) is the default; modals are for search, shortcuts, and confirmations only.
-- **Don't** invent custom form controls "for flavor" beyond the sanctioned set (Button, Input, Select, Checkbox, Radio, Toggle, Chip, Status Pill). The system already departs from category convention through type and surface; controls should be quiet.
-- **Don't** add bounce, elastic, or spring motion. Transitions are 120–200ms, ease-out, no overshoot.
-- **Don't** swap the dotted-paper body background for a flat fill. The grid is the page; without it, the metaphor breaks.
+### Settings
+
+One route per section: `/settings/general` (navigation style, language, time zone, date formats, account data), `/settings/appearance` and `/settings/integrations` (connected apps, API tokens). An unknown section falls back to General.
+
+### Collections sidebar
+
+The collection tree opens on any signed-in screen from the panel icon or `g c`. It starts closed unless it is pinned.
+
+- **Desktop (641px and up):** A 240px panel on the window's left edge, below the top bar, in the page color with a 1px border and the overlay shadow. It is not modal. In Full width it pushes the content 240px to the right. In the normal view the page does not move: from about 1200px the sidebar sits in the empty left margin, and below that it covers the left 240px.
+- **Pinned (641px and up):** The pin button, Always show collections, keeps the sidebar on every signed-in screen. It is saved per browser. A pinned sidebar has no shadow, never covers content (the page column starts at least 24px to its right) and never takes focus on arrival. Picks, outside clicks, Esc and route changes leave it open, and Esc goes straight to task details. The panel icon or `g c` unpins and closes it. The pin button unpins it and leaves it open until the next outside click. The top bar does not move.
+- **Phone (640px and below):** A modal drawer over a scrim, always closed on arrival and without a pin, 280px wide (85vw at most), that also covers the bottom bar. Focus stays inside, and the close button is 44px.
+- **Closing (not pinned):** Picking a collection (the current one too), Split, a click outside, Esc or any route change. Collapse, color, rename, add and delete keep it open. A name being typed is saved when the sidebar closes.
+- **Esc and focus:** Esc closes one layer at a time: menu, dialog or name field, then the sidebar, then task details. Focus moves into the sidebar when it opens and returns to the toggle on Esc or the close button.
+- **Rows:** The selected link is semibold with the active tint. A collection with children has a chevron 24px to the left of its color dot (right when collapsed, down when expanded). It appears when hovering that collection or its children, on keyboard focus, and always on touch screens. Collapsed collections are remembered per browser. Clicking a color dot opens the color picker.
+- **Scrollbar:** Only the list scrolls. Its thumb stays hidden until the pointer is over the list or keyboard focus is inside it, and a stable gutter keeps rows from shifting.
+
+### Collections split view
+
+The open collection fills the page column (720px, or 100% with Full width), like every other screen. The tree lives in the collections sidebar.
+
+- **Split panes:** At 768px and wider, right-clicking a collection offers Split vertically and Split horizontally. Each pane scrolls on its own and has a close button. Other screens do not offer them. On the landing, both open the collection.
+- **Title menu:** Clicking the active collection title lists its child collections and Add sub-collection.
+- **Landing:** `/collections` shows the page title, "Select a collection" and two buttons, Open collections and New collection. The second opens the sidebar with the name field ready. With the sidebar pinned, only New collection shows.
+
+### Detail panel
+
+One panel opens any task, note or event from Daily, Inbox, Collections and board cards (plain click on a noninteractive part of the row or card, the `o` key on a focused row or card, or Open details in its menu). The URL carries it as `?task=<id>`.
+
+- **Layout:** non-modal overlay at the right edge above 640px, 320px to 460px wide, with a 1px left border, page background and overlay shadow. Opening it never changes the underlying page width, position or board scroll. At 640px and below it is a modal bottom sheet: 56px top gap, 12px top radius, overlay shadow, 40x4 grab handle, `--planner-backdrop` scrim, focus kept inside.
+- **Header (sticky, bottom border):** parent breadcrumb in 12px ink-light (a Back link on phones), italic save state (Saved, Saving..., Unsaved changes, Not saved, Updated elsewhere), 24px close button (44px on phones). Then the square checkbox (12px, 3px radius, same as task rows) centered on the first line of the 20px/600/1.35 title, which edits inline. Then the Full content / Only tasks segmented radiogroup (11px, 20px tall, active = ink fill with cream text; full-width 2 columns, 36px tall on phones).
+- **Full content:** properties as a read-only 96px-label definition list with 24px rows, phones included: Status pill, Collection chip with its section, Progress as the board card's thin moss bar with an "N of M" label (or "No subtasks"), then Type, Date (with time or duration), Repeat, Deadline (with time), Priority and Tags (each prefixed with # in the tag's color) in the task list's chips, a short friendly placeholder per field when empty ("Someday", "Just once", "No rush", "When you can", "No tags yet"). Fields comes last and is the one editable row: each custom field chip with a pencil beside it, then an "Add field" text button. Both open the same popover. Then the description (14px, line height 1.6, headings 15px/600), subtasks not embedded in it under an uppercase 12px "Other subtasks" label, and Activity with comments.
+- **Only tasks:** "N of M done" with a 96x4px moss bar next to the toggle, and the whole descendant tree indented 24px per level.
+- **Task rows in the panel:** 28px min height (44px on phones), 8px gap, 12px square checkbox with 3px radius and an invisible 24px (44px touch) hit area; done = ink fill, cream check, line-through ink-light title. The checkbox only completes; the title opens that subtask.
+- **Editor:** formatting through a bubble menu on selection (overlay surface) plus markdown input rules and keyboard shortcuts. Conflicts and failed saves show a bordered notice with explicit choices; nothing is lost silently.
+
+### Pull to Refresh
+
+- **What:** on touch screens, pulling down at the top of a signed-in page reloads its data. The page itself never moves; only the indicator does.
+- **Indicator:** a small round disc on `--planner-overlay-bg` with a 1px Border and no shadow, centered under the top bar, above the sticky page header. Its icon turns with the finger, in Ink Light until letting go would refresh and in Ink from then on, never the accent. It spins until the data is on screen.
+- **Failure:** a short text replaces the icon for a moment. The data already on screen stays.
+- **Motion:** 120-200ms ease-out, no bounce. With reduced motion the icon does not spin and the disc does not slide.
+- **Gesture limits:** a sideways swipe, a hold (which picks up a task), a scrolled pane, a focused text field and offline never start a pull.
