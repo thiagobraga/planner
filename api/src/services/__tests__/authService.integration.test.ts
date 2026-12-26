@@ -42,7 +42,7 @@ afterEach(async () => {
   await pool.query("DELETE FROM users WHERE LOWER(email) = LOWER($1)", [email]);
 });
 
-const signUp = (extra: { displayName?: string; timeZone?: string } = {}) =>
+const signUp = (extra: { displayName?: string; timeZone?: string; locale?: string } = {}) =>
   register({ email, password: PASSWORD, ...extra });
 const signIn = (password = PASSWORD) => login(email, password, ip);
 const resetToken = async () => {
@@ -68,6 +68,23 @@ describe("register", () => {
   it("reports every invalid field at once", async () => {
     const error = await register({ email: "bad", password: "sh", displayName: "" }).catch((e) => e);
     expect(error.details).toHaveLength(3);
+  });
+
+  it.each([
+    ["pt-BR", "pt-BR", "A fazer"],
+    ["xx", "en", "Todo"],
+    [undefined, "en", "Todo"],
+  ])("signs up with the language %s: saves %s and creates the Inbox statuses in it", async (locale, saved, second) => {
+    const user = await signUp({ locale });
+    const { rows } = await pool.query(
+      `SELECT p.locale, s.name FROM collections c
+       JOIN preferences p ON p.user_id = c.user_id
+       JOIN task_statuses s ON s.collection_id = c.id
+       WHERE c.user_id = $1 AND c.is_inbox ORDER BY s.order_value`,
+      [user.id],
+    );
+    expect(rows).toHaveLength(4);
+    expect(rows[1]).toEqual({ locale: saved, name: second });
   });
 
   it("creates the user with an Inbox and refuses the same email again", async () => {

@@ -8,14 +8,15 @@ import { dailyView } from '../../test/dailyFixtures';
 import { HOME } from '../../test/fakePlannerApi';
 import { I18nProvider } from '../../i18n/I18nContext';
 import { useSync } from '../../hooks/useSync';
-import { fetchDaily, fetchPreferences, fetchCollections } from '../../api/client';
-import type { ApiTask, Preferences } from '../../types/api';
+import { fetchDaily, fetchPreferences, fetchCollections, fetchCollectionView } from '../../api/client';
+import type { ApiStatus, ApiTask, CollectionView, Preferences } from '../../types/api';
 import type { Task } from '../../types/task';
 import type { SyncEvent } from '../../contracts/sync';
 
 const mockFetchDaily = vi.mocked(fetchDaily);
 const mockFetchPreferences = vi.mocked(fetchPreferences);
 const mockFetchCollections = vi.mocked(fetchCollections);
+const mockFetchCollectionView = vi.mocked(fetchCollectionView);
 const mockUseSync = vi.mocked(useSync);
 
 vi.mock('../../api/client', async (importOriginal) => ({
@@ -23,7 +24,7 @@ vi.mock('../../api/client', async (importOriginal) => ({
   fetchDaily: vi.fn(),
   fetchPreferences: vi.fn(),
   fetchCollections: vi.fn(),
-  fetchCollectionView: vi.fn(() => new Promise(() => {})),
+  fetchCollectionView: vi.fn(),
   apiUpdateTask: vi.fn(),
 }));
 
@@ -69,6 +70,19 @@ const inboxTask: ApiTask = {
   collectionName: 'Inbox', collectionColor: '#bababa', collectionIsInbox: true,
 };
 
+function openStatus(id: string, name: string, orderValue: number): ApiStatus {
+  return {
+    id, collectionId: 'col-1', name, color: '#adb9c1', orderValue,
+    nextStatusMode: 'default', nextStatusId: null, acceptStatusId: null, rejectStatusId: null, createdAt: '', updatedAt: '',
+  };
+}
+
+const financeView: CollectionView = {
+  collection: { id: 'col-1', name: 'finance', color: '#c9483b', isInbox: false },
+  collectionId: 'col-1', tasks: [], sections: [], completionStatusId: null, boardOrder: { status: {}, priority: {} },
+  statuses: [openStatus('backlog', 'Backlog', 0), openStatus('todo', 'Todo', 1000)],
+};
+
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -96,6 +110,7 @@ beforeEach(() => {
   mockFetchDaily.mockResolvedValue(dailyView({ today: [sectioned, inboxTask] }));
   mockFetchPreferences.mockResolvedValue(prefs);
   mockFetchCollections.mockResolvedValue([]);
+  mockFetchCollectionView.mockResolvedValue(financeView);
 });
 
 describe('DailyPage collection chip', () => {
@@ -117,6 +132,28 @@ describe('DailyPage collection chip', () => {
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Collection' }));
 
     expect(await screen.findByRole('menuitem', { name: 'Home' })).toBeInTheDocument();
+  });
+
+  it('opens the task menu with its next stage already in place', async () => {
+    let resolveView!: (view: CollectionView) => void;
+    mockFetchCollectionView.mockReturnValue(new Promise((resolve) => { resolveView = resolve; }));
+    renderPage();
+
+    fireEvent.contextMenu(await screen.findByTestId('task-t1'));
+    await waitFor(() => expect(mockFetchCollectionView).toHaveBeenCalledWith('col-1'));
+    expect(screen.queryByRole('menuitem', { name: 'Delete' })).not.toBeInTheDocument();
+
+    await act(async () => resolveView(financeView));
+    expect(await screen.findByRole('menuitem', { name: 'Move to Todo' })).toBeInTheDocument();
+  });
+
+  it('opens the task menu when the statuses cannot be loaded', async () => {
+    mockFetchCollectionView.mockRejectedValue(new Error('offline'));
+    renderPage();
+
+    fireEvent.contextMenu(await screen.findByTestId('task-t1'));
+
+    expect(await screen.findByRole('menuitem', { name: 'Delete' })).toBeInTheDocument();
   });
 
   it('keeps the chip when a synced update carries no names', async () => {

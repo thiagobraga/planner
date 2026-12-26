@@ -103,7 +103,7 @@ export function registerCollectionWriteTools(server: McpServer, ctx: McpAuthCont
     "create_collection",
     {
       title: "Create collection",
-      description: "Create a collection, optionally inside an existing parent. Use list_collections first and pass parent ids when names are ambiguous. View sets your personal presentation; kanban uses status columns and cards.",
+      description: "Create a collection, optionally inside an existing parent. Use list_collections first and pass parent ids when names are ambiguous. It starts with four statuses, the last one for completed tasks. View sets your personal presentation; kanban uses status columns and cards.",
       inputSchema: {
         name: z.string().trim().min(1).max(120),
         parent: z.string().optional().describe("Parent collection name or id. Omit for a root collection."),

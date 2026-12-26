@@ -7,6 +7,7 @@ import type { TaskRow } from "../../types/task.js";
 import { verifyLabelOwnership } from "../labelService.js";
 import { attachLabelsAndFields } from "./attach.js";
 import { runMutation } from "../mutationRunner.js";
+import { initialStatusSql } from "../status/initial.js";
 import { getAccessibleTask } from "./access.js";
 import { taskEvent } from "./events.js";
 import { formatTask } from "./format.js";
@@ -177,13 +178,13 @@ export async function batchCreateTasks(userId: string, input: BatchCreateTasksIn
 
       const id = uuidv4();
       const result = await tx.client.query<TaskRow>(
-        `INSERT INTO tasks (id, user_id, collection_id, section_id, parent_task_id, title, description, priority, due_date, depth, type, order_value, due_time, deadline_date, deadline_time)
+        `INSERT INTO tasks (id, user_id, collection_id, section_id, parent_task_id, title, description, priority, due_date, depth, type, order_value, due_time, deadline_date, deadline_time, status_id)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
            (SELECT COALESCE(MAX(order_value) + 1000, 0) FROM tasks
             WHERE collection_id IS NOT DISTINCT FROM $3::uuid
               AND section_id IS NOT DISTINCT FROM $4::uuid
               AND parent_task_id IS NOT DISTINCT FROM $5::uuid),
-           $12, $13, $14)
+           $12, $13, $14, ${initialStatusSql("$3")})
          RETURNING *`,
         [
           id,

@@ -1,5 +1,6 @@
 import { render, screen, waitFor, act } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest';
+import { getI18n } from 'react-i18next';
 import { AuthProvider, useAuth } from '../AuthContext';
 import { apiLogin, apiRegister, apiLogout, setCurrentUserId } from '../../api/client';
 import type { AuthUser } from '../../types/api';
@@ -372,6 +373,18 @@ describe('AuthContext', () => {
     return () => captured;
   }
 
+  it('register() sends the language the app is shown in', async () => {
+    mockApiRegister.mockResolvedValue(mockUser);
+    mockApiLogin.mockResolvedValue(mockUser);
+    const auth = await renderLoggedOut();
+    onTestFinished(async () => { await getI18n().changeLanguage('en'); });
+
+    await act(async () => { await getI18n().changeLanguage('pt-BR'); });
+    await act(async () => { await auth().register('new@example.com', 'password'); });
+
+    expect(mockApiRegister).toHaveBeenCalledWith(expect.objectContaining({ email: 'new@example.com', locale: 'pt-BR' }));
+  });
+
   it('register() registers then logs in to obtain a session', async () => {
     mockApiRegister.mockResolvedValue(mockUser);
     mockApiLogin.mockResolvedValue(mockUser);
@@ -384,7 +397,9 @@ describe('AuthContext', () => {
 
     // /auth/register issues no session cookie - only /auth/login does - so the
     // context must chain the two or the user lands authenticated with no session.
-    expect(mockApiRegister).toHaveBeenCalledWith('new@example.com', 'password', 'New User', expect.any(String));
+    expect(mockApiRegister).toHaveBeenCalledWith({
+      email: 'new@example.com', password: 'password', displayName: 'New User', timeZone: expect.any(String), locale: 'en',
+    });
     expect(mockApiLogin).toHaveBeenCalledWith('new@example.com', 'password');
     expect(mockSetCurrentUserId).toHaveBeenCalledWith('user-1');
     expect(mockConnectSocket).toHaveBeenCalled();

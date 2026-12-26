@@ -10,6 +10,7 @@ test('moves a task with a collection status and its subtask to another collectio
   page.on('pageerror', (error) => errors.push(error.message));
 
   try {
+    const [firstOpen] = await api.fetchStatuses(destination.id);
     const status = await api.createStatus(source.id, { name: 'In progress' });
     const task = await api.createTask({ collectionId: source.id, title: 'Move this parent' });
     const child = await api.createTask({ collectionId: source.id, parentTaskId: task.id, title: 'Carry this child' });
@@ -35,8 +36,8 @@ test('moves a task with a collection status and its subtask to another collectio
       return view.tasks.filter((item) => item.id === task.id || item.id === child.id)
         .map((item) => [item.id, item.collectionId, item.statusId]);
     }).toEqual([
-      [task.id, destination.id, null],
-      [child.id, destination.id, null],
+      [task.id, destination.id, firstOpen.id],
+      [child.id, destination.id, firstOpen.id],
     ]);
     await page.goto(`/collection/${destination.id}`);
     await expect(page.locator(`[data-task-id="${task.id}"]`)).toBeVisible();

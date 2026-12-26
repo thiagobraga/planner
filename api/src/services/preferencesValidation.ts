@@ -8,7 +8,7 @@ const VALID_WEEK_STARTS = ["sunday", "monday"] as const;
 const VALID_THEMES = ["light", "dark", "system"] as const;
 const VALID_FONTS = ["lora", "playpen", "hubballi"] as const;
 const VALID_BACKGROUNDS = ["beige", "white", "dark", "system", "nord-light", "nord-dark"] as const;
-const VALID_LOCALES = ["en", "pt-BR"] as const;
+const VALID_LOCALES: readonly unknown[] = ["en", "pt-BR"];
 const VALID_GROUPINGS: readonly BoardGroupBy[] = ["status", "section", "priority", "none", "collection"];
 const VALID_LAYOUTS: readonly ViewLayout[] = ["list", "columns", "table", "calendar"];
 const VALID_STYLES: readonly ViewStyle[] = ["notebook", "cards"];
@@ -16,6 +16,10 @@ const VALID_RANGES: readonly ViewRange[] = [
   "today", "tomorrow", "week", "next7", "upcoming", "month",
   "d1", "d2", "d3", "d4", "d5", "d6", "w1", "w2", "w3",
 ];
+
+export function isValidLocale(value: unknown): value is string {
+  return VALID_LOCALES.includes(value);
+}
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -111,7 +115,7 @@ export function validatePreferences(input: UpdatePreferencesInput): UpdatePrefer
     errors.push({ field: "agentChangeNotices", message: "agentChangeNotices must be a boolean" });
   }
 
-  if (input.locale !== undefined && !VALID_LOCALES.includes(input.locale as (typeof VALID_LOCALES)[number])) {
+  if (input.locale !== undefined && !isValidLocale(input.locale)) {
     errors.push({ field: "locale", message: "locale must be one of: en, pt-BR" });
   }
 

@@ -1,5 +1,13 @@
 import type { DateDisplayFormat } from './api';
 
+export interface RegisterInput {
+  email: string;
+  password: string;
+  displayName?: string;
+  timeZone?: string;
+  locale?: string;
+}
+
 export interface ExportedUser {
   email: string;
   displayName: string;

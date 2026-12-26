@@ -1,6 +1,8 @@
 import { v4 as uuidv4 } from "uuid";
 import pool from "./pool.js";
 import { hashPassword } from "../services/passwordService.js";
+import { createDefaultStatuses } from "../services/status/defaults.js";
+import { initialStatusSql } from "../services/status/initial.js";
 
 async function seed() {
   const email = "dev@planner.local";
@@ -33,9 +35,16 @@ async function seed() {
 
     await client.query(
       `INSERT INTO collections (id, user_id, name, color, is_inbox)
-       VALUES ($1, $2, 'Inbox', 'grey', true)`,
+       VALUES ($1, $2, 'Inbox', '#bababa', true)`,
       [collectionId, userId]
     );
+
+    await client.query(
+      `INSERT INTO preferences (user_id) VALUES ($1)`,
+      [userId]
+    );
+
+    await createDefaultStatuses(client, collectionId, userId);
 
     // Example collections + tasks so the Collections page has content out of the box.
     const exampleCollections: Array<{
@@ -97,21 +106,17 @@ async function seed() {
           collectionOrder++,
         ]
       );
+      await createDefaultStatuses(client, id, userId);
 
       let taskOrder = 1;
       for (const task of proj.tasks) {
         await client.query(
-          `INSERT INTO tasks (id, user_id, collection_id, title, priority, order_value)
-           VALUES ($1, $2, $3, $4, $5, $6)`,
+          `INSERT INTO tasks (id, user_id, collection_id, title, priority, order_value, status_id)
+           VALUES ($1, $2, $3, $4, $5, $6, ${initialStatusSql("$3")})`,
           [uuidv4(), userId, id, task.title, task.priority ?? 4, taskOrder++]
         );
       }
     }
-
-    await client.query(
-      `INSERT INTO preferences (user_id) VALUES ($1)`,
-      [userId]
-    );
 
     await client.query("COMMIT");
   } catch (err) {

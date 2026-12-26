@@ -106,10 +106,10 @@ describe('ApiError', () => {
 });
 
 describe('auth client functions', () => {
-  it('apiRegister includes displayName when supplied', async () => {
+  it('apiRegister posts what it is given', async () => {
     fetchMock.mockResolvedValue(jsonResponse(201, { user: { id: 'u1' } }));
 
-    await apiRegister('a@b.com', 'pw', 'Alice');
+    await apiRegister({ email: 'a@b.com', password: 'pw', displayName: 'Alice' });
 
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
       email: 'a@b.com',

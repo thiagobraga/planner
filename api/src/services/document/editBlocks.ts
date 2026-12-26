@@ -5,6 +5,7 @@ import type { DocumentNode, TaskDocumentDto } from "../../contracts/document.js"
 import type { TaskRow } from "../../types/task.js";
 import { attachLabelsAndFields } from "../task/attach.js";
 import { runMutation } from "../mutationRunner.js";
+import { initialStatusSql } from "../status/initial.js";
 import { getAccessibleTask } from "../task/access.js";
 import { taskEvent } from "../task/events.js";
 import { formatTask } from "../task/format.js";
@@ -185,12 +186,13 @@ export async function editTaskDocumentBlocks(
 
       createdTaskId = uuidv4();
       const inserted = await tx.client.query<TaskRow>(
-        `INSERT INTO tasks (id, user_id, collection_id, section_id, parent_task_id, title, priority, depth, type, order_value)
+        `INSERT INTO tasks (id, user_id, collection_id, section_id, parent_task_id, title, priority, depth, type, order_value, status_id)
          VALUES ($1, $2, $3, $4, $5, $6, 4, $7, 'task',
            (SELECT COALESCE(MAX(order_value) + 1000, 0) FROM tasks
             WHERE collection_id IS NOT DISTINCT FROM $3::uuid
               AND section_id IS NOT DISTINCT FROM $4::uuid
-              AND parent_task_id IS NOT DISTINCT FROM $5::uuid))
+              AND parent_task_id IS NOT DISTINCT FROM $5::uuid),
+           ${initialStatusSql("$3")})
          RETURNING *`,
         [createdTaskId, userId, owner.collection_id, owner.section_id, parentId, operation.title.trim(), depth],
       );

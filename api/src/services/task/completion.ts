@@ -6,6 +6,7 @@ import type { TaskRow } from '../../types/task.js';
 import { recordActivity } from '../activityService.js';
 import { copyTaskFields } from '../customField/values.js';
 import { syncStatusToCompletion } from '../completionSync.js';
+import { initialStatusSql } from '../status/initial.js';
 import { attachLabelsAndFields } from './attach.js';
 import { getUserTimezone, localDateInTimezone } from '../viewService.js';
 import { getAccessibleTask } from './access.js';
@@ -46,9 +47,9 @@ export async function completeTask(taskId: string, userId: string, now: Date = n
       // 2. Clone the task
       const newId = uuidv4();
       const insertResult = await client.query(
-        `INSERT INTO tasks (id, user_id, collection_id, section_id, parent_task_id, title, description, priority, due_date, due_time, due_timezone, recurrence_rule, depth, type, order_value, deadline_date, deadline_time, deadline_timezone, duration_minutes)
+        `INSERT INTO tasks (id, user_id, collection_id, section_id, parent_task_id, title, description, priority, due_date, due_time, due_timezone, recurrence_rule, depth, type, order_value, deadline_date, deadline_time, deadline_timezone, duration_minutes, status_id)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
-                 (SELECT deadline_date + ($9::date - due_date) FROM tasks WHERE id = $16), $17, $18, $19)
+                 (SELECT deadline_date + ($9::date - due_date) FROM tasks WHERE id = $16), $17, $18, $19, ${initialStatusSql('$3')})
          RETURNING *`,
         [
           newId,

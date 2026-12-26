@@ -95,7 +95,7 @@ test.describe('Task move API', () => {
     }
   });
 
-  test('clears status when moving across collections without an explicit destination status', async ({ api }) => {
+  test('takes the first open status when moving across collections without an explicit destination status', async ({ api }) => {
     const sourceCollection = await api.createCollection({
       name: uniqueName('source'),
       color: '#adb9c1',
@@ -128,10 +128,10 @@ test.describe('Task move API', () => {
       });
 
       expect(moved.moved[0].collectionId).toBe(targetCollection.id);
-      expect(moved.moved[0].statusId).toBeNull();
+      expect(moved.moved[0].statusId).toBe(targetBacklog.id);
 
       const targetView = await api.fetchCollectionView(targetCollection.id);
-      expect(targetView.tasks.find((entry) => entry.id === task.id)?.statusId).toBeNull();
+      expect(targetView.tasks.find((entry) => entry.id === task.id)?.statusId).toBe(targetBacklog.id);
       expect(targetView.tasks.find((entry) => entry.id === task.id)?.collectionId).toBe(targetCollection.id);
       expect(targetView.statuses.map((status) => status.id)).toEqual(
         expect.arrayContaining([targetBacklog.id, targetTodo.id, targetDoing.id]),

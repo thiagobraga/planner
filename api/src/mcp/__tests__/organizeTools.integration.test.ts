@@ -7,6 +7,8 @@ const h = mcpHarness();
 const one = async (sql: string, id: string) => (await pool.query(sql, [id])).rows[0];
 const task = (id: string) => one("SELECT * FROM tasks WHERE id = $1", id);
 const status = (id: string) => one("SELECT * FROM task_statuses WHERE id = $1", id);
+const statusNamed = async (collection: string, name: string) =>
+  (await pool.query("SELECT id FROM task_statuses WHERE collection_id = $1 AND name = $2", [collection, name])).rows[0].id as string;
 const section = (id: string) => one("SELECT * FROM sections WHERE id = $1", id);
 const label = (id: string) => one("SELECT * FROM labels WHERE id = $1", id);
 
@@ -53,7 +55,7 @@ describe("MCP section, label and status tools", () => {
 
   it("creates statuses, sets the completion status and workflow routes", async () => {
     const { agent, work } = await agentInWork();
-    const todo = h.idIn(await h.ok(agent, "create_status", { collection: "Work", name: "Todo" }));
+    const todo = await statusNamed(work, "Todo");
     const review = h.idIn(await h.ok(agent, "create_status", { collection: "Work", name: "Review" }));
     const done = h.idIn(await h.ok(agent, "create_status", { collection: "Work", name: "Done", color: "#123456" }));
 
@@ -70,10 +72,9 @@ describe("MCP section, label and status tools", () => {
   });
 
   it("asks before clearing a status from tasks, and can reassign them instead", async () => {
-    const { agent } = await agentInWork();
-    await h.ok(agent, "create_status", { collection: "Work", name: "Done" });
-    const todo = h.idIn(await h.ok(agent, "create_status", { collection: "Work", name: "Todo" }));
-    const doing = h.idIn(await h.ok(agent, "create_status", { collection: "Work", name: "Doing" }));
+    const { agent, work } = await agentInWork();
+    const todo = await statusNamed(work, "Todo");
+    const doing = await statusNamed(work, "Doing");
     const taskId = h.idIn(await h.ok(agent, "create_task", { title: "Ship", collection: "Work" }));
     await h.ok(agent, "update_task", { id: taskId, status: "Todo" });
 

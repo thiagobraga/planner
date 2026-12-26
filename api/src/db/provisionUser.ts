@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { v4 as uuidv4 } from "uuid";
 import pool from "./pool.js";
 import { validatePassword, hashPassword } from "../services/passwordService.js";
+import { createDefaultStatuses } from "../services/status/defaults.js";
 import { securityLog } from "../utils/securityLogger.js";
 
 async function provisionUser(
@@ -27,7 +28,7 @@ async function provisionUser(
 
     await client.query(
       `INSERT INTO collections (id, user_id, name, color, is_inbox)
-       VALUES ($1, $2, 'Inbox', 'grey', true)
+       VALUES ($1, $2, 'Inbox', '#bababa', true)
        ON CONFLICT DO NOTHING`,
       [collectionId, userId],
     );
@@ -38,6 +39,7 @@ async function provisionUser(
        ON CONFLICT DO NOTHING`,
       [userId],
     );
+    await createDefaultStatuses(client, collectionId, userId);
 
     await client.query("COMMIT");
     console.log("User provisioned successfully.");

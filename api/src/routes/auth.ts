@@ -19,6 +19,7 @@ import {
   incrementPasswordResetAttempts,
   incrementRegistrationAttempts,
 } from "../services/rateLimitService.js";
+import type { RegisterInput } from "../types/auth.js";
 import type { ValidationError } from "../types/validation.js";
 
 const router: ReturnType<typeof Router> = Router();
@@ -46,8 +47,7 @@ router.post("/register", async (req: Request, res: Response, next: NextFunction)
       return;
     }
 
-    const { email, password, displayName, timeZone } = req.body;
-    const user = await register({ email, password, displayName, timeZone });
+    const user = await register(req.body as RegisterInput);
     // Counted on success only - a rejected attempt (typo, weak password) should
     // not burn a legitimate user's quota.
     await incrementRegistrationAttempts(req.ip ?? "unknown");

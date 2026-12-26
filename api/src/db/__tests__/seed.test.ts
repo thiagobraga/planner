@@ -42,7 +42,7 @@ describe("seed script", () => {
 
   it("creates seed data when user does not exist", async () => {
     mockQuery.mockResolvedValue({ rows: [] });
-    mockClientQuery.mockResolvedValue(undefined);
+    mockClientQuery.mockResolvedValue({ rows: [] });
 
     await import("../seed.js");
 

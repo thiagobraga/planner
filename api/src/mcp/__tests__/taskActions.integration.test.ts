@@ -77,8 +77,6 @@ describe("MCP task actions", () => {
   it("shows section and status on write results and listings", async () => {
     const { agent } = await agentInWork();
     await h.ok(agent, "create_section", { collection: "Work", name: "Now" });
-    await h.ok(agent, "create_status", { collection: "Work", name: "Done" });
-    await h.ok(agent, "create_status", { collection: "Work", name: "Doing" });
     const id = h.idIn(await h.ok(agent, "create_task", { title: "Ship", collection: "Work", due: "today" }));
 
     expect(await h.ok(agent, "move_task", { id, collection: "Work", section: "Now" })).toContain("section:Now");

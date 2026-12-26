@@ -121,7 +121,7 @@ describe("label activity", () => {
 describe("status activity", () => {
   it("records create, update, completion change and delete on the collection", async () => {
     const work = await collections.createCollection(userId, { name: "Work", color: "#c9483b" });
-    const todo = await statuses.createStatus(work.id, userId, { name: "Todo" });
+    const todo = await statuses.createStatus(work.id, userId, { name: "Review" });
     const done = await statuses.createStatus(work.id, userId, { name: "Done" });
     await statuses.updateStatus(todo.id, userId, { name: "Next" });
     await statuses.setCollectionCompletionStatus(work.id, userId, done.id);
@@ -129,7 +129,7 @@ describe("status activity", () => {
 
     const rows = (await activity()).filter((r) => r.entity_type === "status");
     expect(rows.map((r) => `${r.event_type}:${r.title}`)).toEqual([
-      "status_created:Todo",
+      "status_created:Review",
       "status_created:Done",
       "status_updated:Next",
       "status_updated:Done",

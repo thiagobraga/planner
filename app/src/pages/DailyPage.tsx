@@ -134,7 +134,7 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
   // buildSections keeps Today rendered even when empty.
   const allTasks = useMemo(() => sections.flatMap((s) => s.tasks), [sections]);
   const menuTask = allTasks.find((task) => task.id === contextMenu?.taskId);
-  const { data: menuCollection } = useQuery({
+  const { data: menuCollection, isLoading: menuLoading } = useQuery({
     queryKey: ['collection', menuTask?.collectionId],
     queryFn: () => fetchCollectionView(menuTask!.collectionId!),
     enabled: Boolean(contextMenu && menuTask?.collectionId),
@@ -363,7 +363,7 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
         </div>
       )}
       <DailyTaskContextMenu
-        contextMenu={contextMenu}
+        contextMenu={menuLoading ? null : contextMenu}
         menuTask={menuTask}
         statuses={menuCollection?.statuses ?? []}
         completionStatusId={menuCollection?.completionStatusId ?? null}
