@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.58.0](https://github.com/thiagobraga/planner/compare/v0.57.0...v0.58.0) (2026-12-26)
+
+
+### Added
+
+* **api:** give custom fields an optional color ([ebbee2d](https://github.com/thiagobraga/planner/commit/ebbee2de2c5e10bd808db999b5da1abdf9dc1694))
+* **app:** open a task on its own page and share it ([8f5f9fe](https://github.com/thiagobraga/planner/commit/8f5f9fe9523f75ac44f37573baf4a9d40ef12626))
+* **app:** open a task on its own page and share it ([d49edd9](https://github.com/thiagobraga/planner/commit/d49edd9b5e911e06be213cac5e5da8e07bc5a04b))
+* **app:** pick a color for a custom field and tint its chips ([e0e21b6](https://github.com/thiagobraga/planner/commit/e0e21b636849427a617fc75e99194448cb1a5e0f))
+* **app:** start the task page ([b9ec310](https://github.com/thiagobraga/planner/commit/b9ec3101a3e4714f9fa2d189b0d1b5b3116ccf22))
+* **custom-fields:** add a color to custom fields ([97679a3](https://github.com/thiagobraga/planner/commit/97679a3d06ee9670132e81cb8ca8416030ab312f))
+* **db:** add a color to custom fields and an id to their values ([31a24bb](https://github.com/thiagobraga/planner/commit/31a24bbaa21420c194d6953f18ce3f4e419a88c5))
+
+
+### Fixed
+
+* **api:** limit a habit move to the user's own habits ([c778cab](https://github.com/thiagobraga/planner/commit/c778cab2c9532ce533853b1766259bc39948500c))
+* **api:** limit a habit move to the user's own habits ([4fef65d](https://github.com/thiagobraga/planner/commit/4fef65d8c3e7f1562871ce8091bae96144318d29))
+* **app:** hand a description save in flight to the next surface ([46d06f7](https://github.com/thiagobraga/planner/commit/46d06f7b482a671ef04b87f438eaa2cda86de944))
+* **app:** keep the detail panel closed over the task page ([ac06da1](https://github.com/thiagobraga/planner/commit/ac06da1aefd5aa2b75e7f6a2ae4090466a5df867))
+* **app:** round task checkboxes at 3px ([faf3cf8](https://github.com/thiagobraga/planner/commit/faf3cf858fe1aed386b4e76f00c6a486622138e6))
+* **theme:** off-white pages and 3px task checkboxes ([12b8656](https://github.com/thiagobraga/planner/commit/12b8656ec44de2862d46a437d654fa05b1ab54a5))
+* **theme:** replace pure white with off-white in White and Nord Light ([0437521](https://github.com/thiagobraga/planner/commit/043752127265b035017af0b661cd49282e366d88))
+
+
+### Changed
+
+* **api:** write field values without relying on their primary key ([fe9ef18](https://github.com/thiagobraga/planner/commit/fe9ef18293a3de8d9277536ef43e44e2ece4cfd5))
+* **app:** drop comments that repeat the detail code ([7097404](https://github.com/thiagobraga/planner/commit/709740414418f72ce80e1e5b8766449c21f162cd))
+* **app:** let any module show the app notice ([da32fbe](https://github.com/thiagobraga/planner/commit/da32fbe174cb33217e5e1e49b92f224951398068))
+* **app:** move the open item's data and actions out of the panel ([1f903bd](https://github.com/thiagobraga/planner/commit/1f903bdcd5f56bdad40adae067af4f563dcd5051))
+* **app:** name the color picker's portal container ([e0de9c4](https://github.com/thiagobraga/planner/commit/e0de9c4e89db572d9411cd3a5d4a9673395dba92))
+* **app:** share the collection trail lookup ([2112078](https://github.com/thiagobraga/planner/commit/2112078cec37ddfd92898734439f5b6aa909c9f9))
+
 ## [0.57.0](https://github.com/thiagobraga/planner/compare/v0.56.1...v0.57.0) (2026-12-26)
 
 
