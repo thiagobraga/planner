@@ -1,5 +1,7 @@
 import type { PoolClient } from "pg";
-import type { CustomFieldRow, TaskFieldChange } from "../../types/customField.js";
+import { v4 as uuidv4 } from "uuid";
+import pool from "../../db/pool.js";
+import type { CustomFieldRow, FieldValueInput, TaskFieldChange } from "../../types/customField.js";
 import type { TaskRow } from "../../types/task.js";
 import { AppError } from "../../utils/AppError.js";
 import { UUID_RE } from "../document/schema.js";
@@ -10,6 +12,8 @@ import { taskEvent } from "../task/events.js";
 import { formatTask } from "../task/format.js";
 import { validationError } from "../task/validation.js";
 import { fieldNotFound, USABLE_FIELD } from "./access.js";
+import { planChange, valueNotFound, type StoredValue } from "./plan.js";
+import { MAX_VALUES_PER_FIELD } from "./validate.js";
 
 /**
  * The fields being changed, held until the transaction ends. Call it before
@@ -32,7 +36,7 @@ export async function lockFieldsToSet(
   return new Map(rows.map((row) => [row.id, row]));
 }
 
-/** Applies the changes to a task the transaction holds, and returns the ones that changed anything. */
+/** Applies the changes, at most one per field, to a task the transaction holds, and returns what changed. */
 export async function writeTaskFields(
   client: PoolClient,
   task: Pick<TaskRow, "id" | "collection_id">,
@@ -40,34 +44,48 @@ export async function writeTaskFields(
   changes: TaskFieldChange[],
 ): Promise<{ name: string; value: string | null }[]> {
   if (changes.length === 0) return [];
-  const { rows } = await client.query<{ id: string; field_id: string; value: string; url: string | null }>(
-    "SELECT id, field_id, value, url FROM task_field_values WHERE task_id = $1",
+  const { rows } = await client.query<StoredValue>(
+    "SELECT id, field_id, value, url FROM task_field_values WHERE task_id = $1 ORDER BY created_at, id",
     [task.id],
   );
-  const current = new Map(rows.map((row) => [row.field_id, row]));
 
   const written: { name: string; value: string | null }[] = [];
-  for (const { fieldId, value, url } of changes) {
-    const field = fields.get(fieldId)!;
-    const before = current.get(fieldId);
-    if (value === null) {
-      if (!before) continue;
-      await client.query("DELETE FROM task_field_values WHERE id = $1", [before.id]);
-    } else if (before) {
-      if (before.value === value && before.url === url) continue;
-      await client.query("UPDATE task_field_values SET value = $2, url = $3, updated_at = NOW() WHERE id = $1", [before.id, value, url]);
-    } else {
-      if (field.user_id === null && field.collection_id !== task.collection_id) {
-        throw validationError("fieldId", `"${field.name}" belongs to another collection`);
-      }
-      await client.query("INSERT INTO task_field_values (task_id, field_id, value, url) VALUES ($1, $2, $3, $4)", [task.id, fieldId, value, url]);
+  for (const change of changes) {
+    const field = fields.get(change.fieldId)!;
+    const current = rows.filter((row) => row.field_id === change.fieldId);
+    const { added, edited, removed } = planChange(change, current);
+    if (added.length > 0 && current.length === 0 && field.user_id === null && field.collection_id !== task.collection_id) {
+      throw validationError("fieldId", `"${field.name}" belongs to another collection`);
     }
-    written.push({ name: field.name, value });
+    if (added.length > 0 && current.length + added.length > MAX_VALUES_PER_FIELD) {
+      throw validationError("value", `A task can have at most ${MAX_VALUES_PER_FIELD} values of one field`);
+    }
+
+    for (const { id } of removed) {
+      await client.query("DELETE FROM task_field_values WHERE id = $1", [id]);
+      written.push({ name: field.name, value: null });
+    }
+    for (const { id, value, url } of edited) {
+      await client.query("UPDATE task_field_values SET value = $2, url = $3, updated_at = NOW() WHERE id = $1", [id, value, url]);
+      written.push({ name: field.name, value });
+    }
+    for (const { id = uuidv4(), value, url } of added) {
+      // NOW() is the same for the whole transaction, and values are listed in the order they were added.
+      const inserted = await client.query(
+        `INSERT INTO task_field_values (id, task_id, field_id, value, url, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, clock_timestamp(), clock_timestamp()) ON CONFLICT (id) DO NOTHING`,
+        [id, task.id, field.id, value, url],
+      );
+      if (inserted.rowCount === 0) {
+        throw new AppError({ code: "CONFLICT", message: "This value id is already in use", statusCode: 409 });
+      }
+      written.push({ name: field.name, value });
+    }
   }
   return written;
 }
 
-/** Sets or clears the given fields, leaving the task's other fields as they are, and returns the updated task. */
+/** Changes the given fields, leaving the task's other fields as they are, and returns the updated task. */
 export async function setTaskFields(taskId: string, userId: string, changes: TaskFieldChange[]) {
   if (!UUID_RE.test(taskId)) throw new AppError({ code: "NOT_FOUND", message: "Task not found", statusCode: 404 });
 
@@ -96,11 +114,25 @@ export async function setTaskFields(taskId: string, userId: string, changes: Tas
   });
 }
 
+/** Changes one value, or removes it with null. Removing one that is already gone changes nothing. */
+export async function changeTaskFieldValue(taskId: string, userId: string, valueId: string, to: FieldValueInput | null) {
+  if (UUID_RE.test(taskId) && UUID_RE.test(valueId)) {
+    const { rows } = await pool.query<{ field_id: string }>(
+      "SELECT field_id FROM task_field_values WHERE id = $1 AND task_id = $2",
+      [valueId, taskId],
+    );
+    if (rows[0]) return setTaskFields(taskId, userId, [{ kind: "edit", fieldId: rows[0].field_id, valueId, to }]);
+  }
+  const unchanged = await setTaskFields(taskId, userId, []);
+  if (to !== null) throw valueNotFound();
+  return unchanged;
+}
+
 /** Locks the fields, so one being deleted right now is left out instead of failing the copy. */
 export async function copyTaskFields(client: PoolClient, fromTaskId: string, toTaskId: string): Promise<void> {
   await client.query(
-    `INSERT INTO task_field_values (task_id, field_id, value, url)
-     SELECT $2, v.field_id, v.value, v.url
+    `INSERT INTO task_field_values (task_id, field_id, value, url, created_at)
+     SELECT $2, v.field_id, v.value, v.url, v.created_at
      FROM task_field_values v INNER JOIN custom_fields f ON f.id = v.field_id
      WHERE v.task_id = $1
      FOR KEY SHARE OF f`,

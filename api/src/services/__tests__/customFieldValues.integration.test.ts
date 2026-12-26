@@ -7,7 +7,7 @@ import { createCustomField, deleteCustomField, updateCustomField } from "../cust
 import { setTaskFields } from "../customField/values.js";
 import { validateFieldValue } from "../customField/validate.js";
 import { completeTask, createTask, updateTask } from "../taskService.js";
-import { customFieldHarness } from "./customFieldHarness.js";
+import { customFieldHarness, onlyValue } from "./customFieldHarness.js";
 
 const h = customFieldHarness();
 const { state } = h;
@@ -15,9 +15,9 @@ const NOT_FOUND = { code: "NOT_FOUND", statusCode: 404 };
 const INVALID = { code: "VALIDATION_ERROR", statusCode: 400 };
 
 const set = (taskId: string, userId: string, fieldId: string, value: string, url?: string) =>
-  setTaskFields(taskId, userId, [validateFieldValue(fieldId, { value, url })]);
+  setTaskFields(taskId, userId, [onlyValue(fieldId, { value, url })]);
 const clear = (taskId: string, userId: string, fieldId: string) =>
-  setTaskFields(taskId, userId, [{ fieldId, value: null, url: null }]);
+  setTaskFields(taskId, userId, [onlyValue(fieldId, null)]);
 
 async function stored(taskId: string) {
   const { rows } = await pool.query<{ name: string; value: string }>(
@@ -43,8 +43,8 @@ describe("setting a task's custom fields", () => {
 
     expect(result).toMatchObject({ id: task.id, title: "Ship it", labels: [] });
     expect(result.fields).toEqual([
-      { fieldId: design.id, userId: null, collectionId: owner.collectionId, name: "Design", icon: "link", color: null, value: "Login screen", url: "https://design.penpot.app/#/view?page=1", href: "https://design.penpot.app/#/view?page=1", display: "Login screen" },
-      { fieldId: pr.id, userId: null, collectionId: owner.collectionId, name: "PR", icon: "link", color: null, value: "649", url: null, href: "https://github.com/a/b/pull/649", display: "649" },
+      { id: expect.any(String), fieldId: design.id, userId: null, collectionId: owner.collectionId, name: "Design", icon: "link", color: null, value: "Login screen", url: "https://design.penpot.app/#/view?page=1", href: "https://design.penpot.app/#/view?page=1", display: "Login screen" },
+      { id: expect.any(String), fieldId: pr.id, userId: null, collectionId: owner.collectionId, name: "PR", icon: "link", color: null, value: "649", url: null, href: "https://github.com/a/b/pull/649", display: "649" },
     ]);
     await expect.poll(() => h.eventsFor(task.id).filter((e) => e.eventType === "updated")).toHaveLength(2);
     expect(h.eventsFor(task.id).at(-1)).toMatchObject({ entityType: "task", userId: member.userId, collectionId: owner.collectionId, payload: { title: "Ship it", fields: [{ name: "Design" }, { name: "PR" }] } });
@@ -101,7 +101,7 @@ describe("setting a task's custom fields", () => {
     ["a long value", { value: "x".repeat(501) }],
     ["a value with a line break", { value: "a\nb" }],
   ])("refuses %s", (_what, input) => {
-    expect(() => validateFieldValue("id", input)).toThrow(expect.objectContaining(INVALID));
+    expect(() => validateFieldValue(input)).toThrow(expect.objectContaining(INVALID));
   });
 
   it("keeps both values when two people set different fields at once, and the last event carries both", async () => {
@@ -182,8 +182,8 @@ describe("who may set a custom field", () => {
     const other = await createCustomField(owner.userId, { name: "Other", collectionId: await h.addCollection(owner.userId, "Elsewhere") });
 
     await expect(setTaskFields(task.id, owner.userId, [
-      validateFieldValue(pr.id, { value: "649" }),
-      validateFieldValue(other.id, { value: "x" }),
+      onlyValue(pr.id, { value: "649" }),
+      onlyValue(other.id, { value: "x" }),
     ])).rejects.toMatchObject(INVALID);
     expect(await stored(task.id)).toEqual({});
   });
@@ -226,21 +226,21 @@ describe("removing a collaborator", () => {
     const { owner, member } = state;
     const field = await createCustomField(member.userId, { name: "Spec", color: "#7dbfb2", linkTemplate: "https://docs.example.com/{value}" });
     const task = await h.addTask(owner.userId, owner.collectionId);
-    await setTaskFields(task.id, member.userId, [validateFieldValue(field.id, { value: "login" })]);
+    await setTaskFields(task.id, member.userId, [onlyValue(field.id, { value: "login" })]);
 
     await removeCollaborator(owner.collectionId, member.userId, owner.userId);
     await updateCustomField(field.id, member.userId, { name: "Changed", color: "#d56b64", linkTemplate: "https://evil.example/{value}" });
 
     const [{ fields }] = await attachFields([{ id: task.id }]);
     expect(fields).toMatchObject([{ name: "Spec", color: "#7dbfb2", collectionId: owner.collectionId, href: "https://docs.example.com/login" }]);
-    expect((await setTaskFields(task.id, owner.userId, [{ fieldId: fields[0].fieldId, value: null, url: null }])).fields).toEqual([]);
+    expect((await setTaskFields(task.id, owner.userId, [onlyValue(fields[0].fieldId, null)])).fields).toEqual([]);
   });
 
   it("stops their moved tasks from following the collection's fields", async () => {
     const { owner, member } = state;
     const field = await createCustomField(owner.userId, { name: "PR", collectionId: owner.collectionId });
     const task = await h.addTask(member.userId, owner.collectionId);
-    await setTaskFields(task.id, member.userId, [validateFieldValue(field.id, { value: "649" })]);
+    await setTaskFields(task.id, member.userId, [onlyValue(field.id, { value: "649" })]);
     await updateTask(task.id, member.userId, { collectionId: member.collectionId });
 
     await removeCollaborator(owner.collectionId, member.userId, owner.userId);
@@ -257,7 +257,7 @@ it("completes a repeating task while one of its fields is being deleted", async 
   const task = await createTask(owner.userId, {
     title: "Weekly", collectionId: owner.collectionId, dueDate: "2026-12-01", recurrenceRule: { type: "weekly", interval: 1 },
   });
-  await setTaskFields(task.id, owner.userId, [validateFieldValue(field.id, { value: "649" })]);
+  await setTaskFields(task.id, owner.userId, [onlyValue(field.id, { value: "649" })]);
   const deleter = await pool.connect();
   try {
     await deleter.query("BEGIN");

@@ -197,6 +197,7 @@ describe("Account export and deletion routes (real PostgreSQL + Redis)", () => {
     const theirs = await field("Their note", { userId: otherUserId }, "https://private.example/{value}");
     await value(taskId, estimate, "3 days");
     await value(taskId, pr, "649", "https://x.example/649");
+    await value(taskId, pr, "650");
     await value(taskId, theirs, "seen as a chip");
     await value(foreign.id, theirs, "never seen");
     await value(orphanId, theirs, "no longer seen");
@@ -210,6 +211,7 @@ describe("Account export and deletion routes (real PostgreSQL + Redis)", () => {
     expect(res.body.taskFieldValues).toMatchObject([
       { taskId, fieldId: estimate, fieldName: "Estimate", value: "3 days", url: null },
       { taskId, fieldId: pr, fieldName: "PR", value: "649", url: "https://x.example/649" },
+      { taskId, fieldId: pr, fieldName: "PR", value: "650", url: null },
       { taskId, fieldId: theirs, fieldName: "Their note", value: "seen as a chip", url: null },
     ]);
     expect(JSON.stringify(res.body)).not.toMatch(/private\.example|never seen|no longer seen/);

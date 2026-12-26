@@ -3,9 +3,15 @@ import pool from "../../db/pool.js";
 import { redisClient, redisPubClient } from "../../db/redis.js";
 import { createTestUserWithCollection } from "../../test/fixtures.js";
 import type { SyncEvent } from "../../contracts/sync.js";
+import type { TaskFieldChange } from "../../types/customField.js";
+import { validateFieldValue } from "../customField/validate.js";
 import { createTask } from "../taskService.js";
 
 type Person = Awaited<ReturnType<typeof createTestUserWithCollection>>;
+
+/** The field's only value from now on, or none. */
+export const onlyValue = (fieldId: string, input: { value?: unknown; url?: unknown } | null): TaskFieldChange =>
+  ({ kind: "replace", fieldId, values: input ? [validateFieldValue(input)] : [] });
 
 /** An owner sharing a collection with a member, plus a stranger, on the real database. */
 export function customFieldHarness() {

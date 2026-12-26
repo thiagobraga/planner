@@ -7,6 +7,7 @@ import {
   reopenTask,
   deleteTask,
 } from "../../services/taskService.js";
+import { MAX_VALUES_PER_FIELD } from "../../services/customField/validate.js";
 import { postponeRecurringTask, previewPostponeDate } from "../../services/task/postpone.js";
 import { AppError } from "../../utils/AppError.js";
 import type { McpAuthContext } from "../../types/mcp.js";
@@ -40,8 +41,10 @@ const until = z
   .optional()
   .describe(`With a repeating due: last day an occurrence may fall on. ${DATE_HINT}`);
 
-const fieldValue = z.union([z.string(), z.object({ value: z.string(), url: z.string().nullable().optional() })]);
-const FIELDS_HINT = 'Custom fields by name (see list_custom_fields), e.g. {"PR": "649"}. Use {"value": "Login screen", "url": "https://..."} to give a value its own link.';
+const oneFieldValue = z.union([z.string(), z.strictObject({ value: z.string(), url: z.string().nullable().optional() })]);
+const fieldValues = z.union([oneFieldValue, z.array(oneFieldValue).min(1).max(MAX_VALUES_PER_FIELD)]);
+const fieldValue = z.union([fieldValues, z.strictObject({ add: fieldValues })]);
+const FIELDS_HINT = 'Custom fields by name (see list_custom_fields), e.g. {"PR": "649"}. Use {"value": "Login screen", "url": "https://..."} to give a value its own link. A field can have several values: a value or a list like ["688", "690"] replaces them all, and {"add": "690"} adds to them.';
 
 export function registerTaskTools(server: McpServer, ctx: McpAuthContext): void {
   server.registerTool(
@@ -114,7 +117,7 @@ export function registerTaskTools(server: McpServer, ctx: McpAuthContext): void 
         deadline: z.string().nullable().optional().describe(`${DATE_HINT} null clears it.`),
         priority: z.number().int().min(1).max(4).optional(),
         labels: z.array(z.string()).max(20).optional(),
-        fields: z.record(z.string(), fieldValue.nullable()).optional().describe(`${FIELDS_HINT} null clears a field; fields left out stay as they are.`),
+        fields: z.record(z.string(), fieldValue.nullable()).optional().describe(`${FIELDS_HINT} null clears all values of a field; fields left out stay as they are.`),
         type: z.enum(["task", "note", "event"]).optional(),
         duration_minutes: z.number().int().min(1).max(1440).nullable().optional(),
       },

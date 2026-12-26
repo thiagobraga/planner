@@ -1,11 +1,13 @@
 import type { CustomFieldIcon } from "../../contracts/customField.js";
-import type { TaskFieldChange } from "../../types/customField.js";
+import type { FieldValueInput } from "../../types/customField.js";
 import { validateColor } from "../../utils/color.js";
 import { validationError } from "../task/validation.js";
+import { UUID_RE } from "../document/schema.js";
 import { isLinkTemplate, isSafeUrl } from "./link.js";
 
 export const MAX_NAME = 60;
 const MAX_VALUE = 500;
+export const MAX_VALUES_PER_FIELD = 20;
 const MAX_ADDRESS = 2048;
 
 const ICONS: Record<CustomFieldIcon, true> = {
@@ -58,9 +60,14 @@ export const validateLinkTemplate = (template: unknown): string | null =>
     `Link template must be an http(s) address of at most ${MAX_ADDRESS} characters, without a user name or password, with {value} after the host`,
   );
 
-export function validateFieldValue(fieldId: string, input: { value?: unknown; url?: unknown }): TaskFieldChange {
+export function validateValueId(id: unknown): string | undefined {
+  if (id === undefined) return undefined;
+  if (typeof id !== "string" || !UUID_RE.test(id)) throw validationError("id", "Must be a UUID");
+  return id;
+}
+
+export function validateFieldValue(input: { value?: unknown; url?: unknown }): FieldValueInput {
   return {
-    fieldId,
     value: validateLine("value", input.value, MAX_VALUE),
     url: validateAddress(
       "url",

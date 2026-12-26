@@ -6,10 +6,9 @@ import {
   listCustomFields,
   updateCustomField,
 } from "../customFieldService.js";
-import { validateFieldValue } from "../customField/validate.js";
 import { setTaskFields } from "../customField/values.js";
 import { updateTask } from "../taskService.js";
-import { customFieldHarness } from "./customFieldHarness.js";
+import { customFieldHarness, onlyValue } from "./customFieldHarness.js";
 
 const h = customFieldHarness();
 const { state } = h;
@@ -173,8 +172,8 @@ describe("custom field events and activity", () => {
     const moved = await createCustomField(owner.userId, { name: "PR", collectionId: from });
     const task = await h.addTask(owner.userId, from);
     await setTaskFields(task.id, owner.userId, [
-      validateFieldValue(personal.id, { value: "3d" }),
-      validateFieldValue(moved.id, { value: "649" }),
+      onlyValue(personal.id, { value: "3d" }),
+      onlyValue(moved.id, { value: "649" }),
     ]);
     await updateTask(task.id, owner.userId, { collectionId: owner.collectionId });
 

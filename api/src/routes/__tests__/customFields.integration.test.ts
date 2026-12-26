@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
 import pool from "../../db/pool.js";
@@ -122,5 +123,50 @@ describe("/tasks/:id/fields/:fieldId", () => {
     expect((await call("put", `/tasks/nope/fields/${field.id}`).send({ value: "1" })).status).toBe(404);
     expect((await call("put", `/tasks/${taskId}/fields/nope`).send({ value: "1" })).status).toBe(404);
     expect((await pool.query("SELECT 1 FROM task_field_values WHERE task_id = $1", [taskId])).rows).toHaveLength(0);
+  });
+});
+
+describe("/tasks/:id/fields", () => {
+  it("adds values, then changes and clears one of them, answering with the whole task", async () => {
+    const field = await createField({ name: "PR" });
+    const taskId = await createTask();
+    const id = randomUUID();
+
+    const first = await call("post", `/tasks/${taskId}/fields`).send({ id, fieldId: field.id, value: "688" });
+    expect(first.status).toBe(201);
+    expect(first.body).toMatchObject({ id: taskId, title: "Ship it", fields: [{ id, fieldId: field.id, value: "688" }] });
+    const second = await call("post", `/tasks/${taskId}/fields`).send({ fieldId: field.id, value: "690" });
+    expect(second.body.fields).toMatchObject([{ value: "688" }, { value: "690" }]);
+
+    const changed = await call("patch", `/tasks/${taskId}/fields/values/${id}`).send({ value: "701", url: "https://x.example/701" });
+    expect(changed.status).toBe(200);
+    expect(changed.body.fields).toMatchObject([{ id, value: "701", href: "https://x.example/701" }, { value: "690" }]);
+    const cleared = await call("delete", `/tasks/${taskId}/fields/values/${id}`);
+    expect(cleared.status).toBe(200);
+    expect(cleared.body.fields).toMatchObject([{ value: "690" }]);
+  });
+
+  it("refuses bad input, tasks and values out of reach, and changing several values by field", async () => {
+    const field = await createField({ name: "PR" });
+    const taskId = await createTask();
+    const path = `/tasks/${taskId}/fields`;
+    const { body } = await call("post", path).send({ fieldId: field.id, value: "688" });
+    const valuePath = `${path}/values/${body.fields[0].id}`;
+
+    for (const bad of [{ value: "x", url: "javascript:alert(1)" }, { value: "" }, {}, { value: 649 }]) {
+      expect((await call("post", path).send({ fieldId: field.id, ...bad })).status, JSON.stringify(bad)).toBe(400);
+      expect((await call("patch", valuePath).send(bad)).status, JSON.stringify(bad)).toBe(400);
+    }
+    expect((await call("post", path).send({ id: "nope", fieldId: field.id, value: "1" })).status).toBe(400);
+    expect((await call("post", path).send({ value: "1" })).status).toBe(404);
+    expect((await call("post", path, await bearer(stranger.userId)).send({ fieldId: field.id, value: "1" })).status).toBe(404);
+    expect((await call("patch", valuePath, await bearer(stranger.userId)).send({ value: "1" })).status).toBe(404);
+    expect((await call("delete", valuePath, await bearer(stranger.userId))).status).toBe(404);
+    expect((await call("delete", valuePath, await bearer(owner.userId, ["read"]))).status).toBe(403);
+
+    await call("post", path).send({ fieldId: field.id, value: "690" });
+    expect((await call("put", `${path}/${field.id}`).send({ value: "1" })).status).toBe(409);
+    expect((await call("delete", `${path}/${field.id}`)).status).toBe(409);
+    expect((await call("get", `/tasks/${taskId}`)).body.task.fields).toMatchObject([{ value: "688" }, { value: "690" }]);
   });
 });

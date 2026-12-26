@@ -28,8 +28,9 @@ export interface CustomField {
   updatedAt: string;
 }
 
-/** A field's value on one task, with what its chip needs to render. */
+/** One value of a field on one task, with what its chip needs to render. A field may have several. */
 export interface TaskFieldValue {
+  id: string;
   fieldId: string;
   /** The field's scope, so a client can tell whether the viewer may change it. */
   userId: string | null;
@@ -66,4 +67,10 @@ export interface UpdateCustomFieldRequest {
 export interface SetTaskFieldRequest {
   value: string;
   url?: string | null;
+}
+
+export interface AddTaskFieldRequest extends SetTaskFieldRequest {
+  /** A UUID for the new value, so that sending the request again adds nothing. */
+  id?: string;
+  fieldId: string;
 }

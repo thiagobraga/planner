@@ -6,6 +6,7 @@ import { resolveFieldLink } from "./link.js";
 
 function formatFieldValue(row: TaskFieldValueRow): TaskFieldValue {
   return {
+    id: row.id,
     fieldId: row.field_id,
     userId: row.user_id,
     collectionId: row.collection_id,
@@ -18,7 +19,7 @@ function formatFieldValue(row: TaskFieldValueRow): TaskFieldValue {
   };
 }
 
-/** Adds each task's custom field values, ordered by name, in one query for the whole list. */
+/** Adds each task's custom field values, by field name and then in the order they were added, in one query for the whole list. */
 export async function attachFields<T extends { id: string }>(
   items: T[],
   db: Pool | PoolClient = pool,
@@ -26,11 +27,11 @@ export async function attachFields<T extends { id: string }>(
   if (items.length === 0) return [];
 
   const { rows } = await db.query<TaskFieldValueRow>(
-    `SELECT v.task_id, v.field_id, v.value, v.url, f.user_id, f.collection_id, f.name, f.icon, f.color, f.link_template
+    `SELECT v.id, v.task_id, v.field_id, v.value, v.url, f.user_id, f.collection_id, f.name, f.icon, f.color, f.link_template
      FROM task_field_values v
      INNER JOIN custom_fields f ON f.id = v.field_id
      WHERE v.task_id = ANY($1::uuid[])
-     ORDER BY LOWER(f.name), f.id`,
+     ORDER BY LOWER(f.name), f.id, v.created_at, v.id`,
     [items.map((item) => item.id)],
   );
 
