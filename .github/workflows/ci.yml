@@ -101,7 +101,7 @@ jobs:
           {
             echo "workflows=$(flag '^\.github/|^\.hooks/|^compose.*\.yml$|^planner$|^infra/')"
             echo "code=$(flag '^(api|app|site|\.docker)/|^compose.*\.yml$|^package(-lock)?\.json$')"
-            echo "site=$(flag '^site/|^app/src/styles/theme\.css$|^\.docker/site/|^\.github/workflows/|^\.hooks/|^compose\.yml$|^vitest\.config\.ts$')"
+            echo "site=$(flag '^site/|^app/src/styles/(theme|palettes)\.css$|^\.docker/site/|^\.github/workflows/|^\.hooks/|^compose\.yml$|^vitest\.config\.ts$')"
           } >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
 

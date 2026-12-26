@@ -35,7 +35,7 @@ packages_touched_by() {
   local files="$1" pkg
   for pkg in "${PACKAGES[@]}"; do
     if printf '%s\n' "$files" | grep -q "^${pkg}/" \
-      || { [ "$pkg" = site ] && printf '%s\n' "$files" | grep -qx 'app/src/styles/theme.css'; }; then
+      || { [ "$pkg" = site ] && printf '%s\n' "$files" | grep -Eqx 'app/src/styles/(theme|palettes)\.css'; }; then
       printf '%s\n' "$pkg"
     fi
   done

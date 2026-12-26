@@ -16,9 +16,23 @@ expect_packages() {
 
 expect_packages site 'site/src/App.tsx'
 expect_packages app 'app/src/components/TaskItem.tsx'
-expect_packages $'app\nsite' 'app/src/styles/theme.css'
 expect_packages $'api\napp\nsite' $'api/src/index.ts\napp/src/styles/theme.css\nsite/src/App.tsx'
 expect_packages '' 'README.md'
+
+# The site also builds from theme.css and whatever it imports, so both routes must send those files to it.
+REPO_DIR="$SCRIPT_DIR/../../.."
+ci_site_paths=$(sed -nE "s/.*site=\\$\(flag '([^']+)'\).*/\1/p" "$REPO_DIR/.github/workflows/ci.yml")
+[[ -n "$ci_site_paths" ]] || { echo 'FAIL: no site path filter found in ci.yml' >&2; exit 1; }
+shared=$(sed -nE 's#^@import "\./([^"]+)".*#app/src/styles/\1#p' "$REPO_DIR/app/src/styles/theme.css")
+[[ -n "$shared" ]] || { echo 'FAIL: theme.css imports nothing, drop this check' >&2; exit 1; }
+for file in app/src/styles/theme.css $shared; do
+  expect_packages $'app\nsite' "$file"
+  if ! grep -Eq "$ci_site_paths" <<< "$file"; then
+    printf 'FAIL: ci.yml does not run the site checks for %s\n' "$file" >&2
+    exit 1
+  fi
+done
+expect_packages app 'app/src/styles/boards.css'
 
 expect_sources() {
   local want="$1" pkg="$2" files="$3" got
