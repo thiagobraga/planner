@@ -7,7 +7,7 @@ import { encryptToken } from "../../utils/tokenEncryption.js";
 import { runMutation } from "../mutationRunner.js";
 import { generateRawToken, hashToken } from "../sessionService.js";
 import { authorizationUrl, CALENDAR_SCOPE, exchangeCode, type GoogleGrant } from "./client.js";
-import { requireSettings } from "./connection.js";
+import { publishCalendarState, requireSettings } from "./connection.js";
 
 const STATE_TTL_SECONDS = 600;
 
@@ -78,5 +78,7 @@ export async function completeConnect(session: Session, query: URLSearchParams):
 
   const grant = await exchangeCode(client, code, codeVerifierFor(state));
   if (!grant.scopes.includes(CALENDAR_SCOPE)) return "permission_missing";
-  return saveConnection(session, grant);
+  const result = await saveConnection(session, grant);
+  if (result === "connected") await publishCalendarState(session.userId);
+  return result;
 }

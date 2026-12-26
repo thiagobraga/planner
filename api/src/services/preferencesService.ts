@@ -2,6 +2,7 @@ import type { Pool, PoolClient } from "pg";
 import type { BoardViewModes, DailyView, DateDisplayFormat, NavStyle } from "../types/preferences.js";
 import pool from "../db/pool.js";
 import { AppError } from "../utils/AppError.js";
+import { queueForNewTimeZone } from "./googleCalendar/choices.js";
 import { buildEvent, publishEvent } from "./syncService.js";
 import { runMutation } from "./mutationRunner.js";
 import { validatePreferences } from "./preferencesValidation.js";
@@ -207,14 +208,17 @@ export async function updatePreferences(userId: string, input: UpdatePreferences
     payload: preferences,
   } as const);
 
-  if (input.dateDisplayFormat !== undefined) {
+  if (input.dateDisplayFormat !== undefined || input.timeZone !== undefined) {
     return runMutation(async (tx) => {
       const preferences = await write(tx.client);
-      await tx.recordActivity({
-        ...updateEvent(preferences),
-        collectionId: null,
-        afterData: { dateDisplayFormat: preferences.dateDisplayFormat },
-      });
+      if (input.dateDisplayFormat !== undefined) {
+        await tx.recordActivity({
+          ...updateEvent(preferences),
+          collectionId: null,
+          afterData: { dateDisplayFormat: preferences.dateDisplayFormat },
+        });
+      }
+      if (input.timeZone !== undefined) await queueForNewTimeZone(tx.client, userId);
       tx.emit(updateEvent(preferences));
       return preferences;
     });
