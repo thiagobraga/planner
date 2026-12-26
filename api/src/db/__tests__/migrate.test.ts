@@ -1,22 +1,23 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { migrate } from "../migrate.js";
 
-const mockQuery = vi.hoisted(() => vi.fn());
-const mockClientQuery = vi.hoisted(() => vi.fn());
-const mockRelease = vi.hoisted(() => vi.fn());
-const mockConnect = vi.hoisted(() =>
-  vi.fn().mockResolvedValue({
-    query: mockClientQuery,
-    release: mockRelease,
-  }),
-);
-const mockEnd = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+/** Statements sent to the database, in order, each with its first parameter. */
+let ran: string[];
+let applied: string[];
+let failOn: string | undefined;
+
+const run = async (sql: string, params?: unknown[]) => {
+  const statement = params ? `${sql.trim()} ${params[0]}` : sql.trim();
+  ran.push(statement);
+  if (statement === failOn) throw new Error("SQL error");
+  return { rows: statement.startsWith("SELECT filename") ? applied.map((filename) => ({ filename })) : [] };
+};
 
 vi.mock("../pool.js", () => ({
   default: {
-    query: (...args: unknown[]) => mockQuery(...args),
-    connect: () => mockConnect(),
-    end: mockEnd,
+    query: (sql: string, params?: unknown[]) => run(sql, params),
+    connect: async () => ({ query: run, release: () => {} }),
+    end: async () => {},
   },
 }));
 
@@ -34,71 +35,43 @@ vi.mock("node:fs", () => ({
 
 describe("migrate", () => {
   beforeEach(() => {
-    mockQuery.mockReset();
-    mockClientQuery.mockReset();
-    mockRelease.mockReset();
-    mockEnd.mockReset();
-    mockReaddirSync.mockReset();
-    mockReadFileSync.mockReset();
-    mockConnect.mockResolvedValueOnce({ query: vi.fn(), release: vi.fn() }); // holds the lock
+    ran = [];
+    applied = [];
+    failOn = undefined;
+    // Out of order, to prove they run sorted.
+    mockReaddirSync.mockReturnValue(["002_b.sql", "001_a.sql"]);
+    mockReadFileSync.mockImplementation((path: string) => `SQL ${path.split("/").pop()}`);
     vi.spyOn(console, "log").mockReturnValue(undefined);
     vi.spyOn(console, "error").mockReturnValue(undefined);
   });
 
-  it("applies all pending migrations", async () => {
-    mockReaddirSync.mockReturnValue(["001_init.sql", "002_add_index.sql"]);
-    mockReadFileSync.mockReturnValue("CREATE TABLE test (id INT)");
-    mockQuery
-      .mockResolvedValueOnce(undefined)
-      .mockResolvedValueOnce({ rows: [] });
+  const changes = () => ran.filter((s) => /^(BEGIN|SQL|INSERT|COMMIT|ROLLBACK)/.test(s));
+  const applying = (file: string) => [
+    "BEGIN",
+    `SQL ${file}`,
+    `INSERT INTO schema_migrations (filename) VALUES ($1) ${file}`,
+    "COMMIT",
+  ];
 
+  it("applies pending migrations in order, recording each in its own transaction", async () => {
     await migrate();
 
-    expect(mockClientQuery).toHaveBeenCalledTimes(8);
-    expect(mockClientQuery).toHaveBeenNthCalledWith(1, "BEGIN");
-    expect(mockClientQuery).toHaveBeenNthCalledWith(4, "COMMIT");
-    expect(mockClientQuery).toHaveBeenNthCalledWith(5, "BEGIN");
-    expect(mockClientQuery).toHaveBeenNthCalledWith(8, "COMMIT");
-    expect(mockRelease).toHaveBeenCalledTimes(2);
-    expect(mockEnd).toHaveBeenCalledTimes(1);
+    expect(changes()).toEqual([...applying("001_a.sql"), ...applying("002_b.sql")]);
   });
 
   it("skips already-applied migrations", async () => {
-    mockReaddirSync.mockReturnValue(["001_init.sql", "002_add_index.sql"]);
-    mockQuery
-      .mockResolvedValueOnce(undefined)
-      .mockResolvedValueOnce({
-        rows: [
-          { filename: "001_init.sql" },
-          { filename: "002_add_index.sql" },
-        ],
-      });
+    applied = ["001_a.sql"];
 
     await migrate();
 
-    expect(mockClientQuery).not.toHaveBeenCalled();
-    expect(mockRelease).not.toHaveBeenCalled();
-    expect(mockEnd).toHaveBeenCalledTimes(1);
+    expect(changes()).toEqual(applying("002_b.sql"));
   });
 
-  it("rolls back on migration failure and exits with code 1", async () => {
-    mockReaddirSync.mockReturnValue(["001_init.sql", "002_add_index.sql"]);
-    mockReadFileSync.mockReturnValue("CREATE TABLE test (id INT)");
-    mockQuery
-      .mockResolvedValueOnce(undefined)
-      .mockResolvedValueOnce({ rows: [] });
-    mockClientQuery
-      .mockResolvedValueOnce(undefined)
-      .mockResolvedValueOnce(undefined)
-      .mockResolvedValueOnce(undefined)
-      .mockResolvedValueOnce(undefined)
-      .mockResolvedValueOnce(undefined)
-      .mockRejectedValueOnce(new Error("SQL error"));
+  it("rolls back a failing migration and runs none after it", async () => {
+    failOn = "SQL 001_a.sql";
 
     await expect(migrate()).rejects.toThrow("SQL error");
 
-    expect(mockClientQuery).toHaveBeenCalledWith("ROLLBACK");
-    expect(mockRelease).toHaveBeenCalledTimes(2);
-    expect(mockEnd).not.toHaveBeenCalled();
+    expect(changes()).toEqual(["BEGIN", "SQL 001_a.sql", "ROLLBACK"]);
   });
 });

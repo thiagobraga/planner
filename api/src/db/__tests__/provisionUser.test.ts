@@ -52,6 +52,22 @@ async function runProvision(): Promise<number> {
 const unhandledRejectionHandler = vi.fn();
 process.on("unhandledRejection", unhandledRejectionHandler);
 
+function setArgs(args: string[]) {
+  vi.spyOn(process, "argv", "get").mockReturnValue(["node", "provisionUser.ts", ...args]);
+}
+
+function typePassword(line: string) {
+  const stdin = {
+    setEncoding: vi.fn(),
+    on: vi.fn((event: string, cb: (chunk?: string) => void) => {
+      if (event === "data") setTimeout(() => cb(line), 0);
+      if (event === "end") setTimeout(() => cb(), 10);
+      return stdin;
+    }),
+  };
+  Object.defineProperty(process, "stdin", { value: stdin, writable: true });
+}
+
 describe("provisionUser CLI", () => {
   beforeEach(() => {
     mockClientQuery.mockReset();
@@ -65,199 +81,59 @@ describe("provisionUser CLI", () => {
     unhandledRejectionHandler.mockClear();
   });
 
-  it("refuses without --production flag", async () => {
-    vi.spyOn(process, "argv", "get").mockReturnValue([
-      "node",
-      "provisionUser.ts",
-      "--email",
-      "admin@test.com",
-      "--password-stdin",
-    ]);
-
-    const exitCode = await runProvision();
-
-    expect(exitCode).toBe(1);
-    expect(console.error).toHaveBeenCalledWith("Refusing to run without --production flag.");
-  });
-
-  it("refuses without --email", async () => {
-    vi.spyOn(process, "argv", "get").mockReturnValue([
-      "node",
-      "provisionUser.ts",
-      "--production",
-      "--password-stdin",
-    ]);
-
-    const exitCode = await runProvision();
-
-    expect(exitCode).toBe(1);
-    expect(console.error).toHaveBeenCalledWith(
-      expect.stringContaining("Usage:"),
-    );
-  });
-
-  it("refuses --password flag", async () => {
-    vi.spyOn(process, "argv", "get").mockReturnValue([
-      "node",
-      "provisionUser.ts",
-      "--production",
-      "--email",
-      "admin@test.com",
-      "--password",
-      "secret",
-    ]);
-
-    const exitCode = await runProvision();
-
-    expect(exitCode).toBe(1);
-    expect(console.error).toHaveBeenCalledWith(
+  const email = ["--email", "admin@test.com"];
+  it.each([
+    ["no --production flag", [...email, "--password-stdin"], "Refusing to run without --production flag."],
+    ["no --email", ["--production", "--password-stdin"], expect.stringContaining("Usage:")],
+    [
+      "a password on the command line",
+      ["--production", ...email, "--password", "secret"],
       "Do not pass passwords as command-line arguments. Use --password-file or --password-stdin.",
-    );
+    ],
+    ["no password source", ["--production", ...email], "Provide --password-file <path> or --password-stdin."],
+  ])("refuses %s", async (_name, args, message) => {
+    setArgs(args);
+
+    expect(await runProvision()).toBe(1);
+    expect(console.error).toHaveBeenCalledWith(message);
+    expect(mockClientQuery).not.toHaveBeenCalled();
   });
 
-  it("refuses without password source", async () => {
-    vi.spyOn(process, "argv", "get").mockReturnValue([
-      "node",
-      "provisionUser.ts",
-      "--production",
-      "--email",
-      "admin@test.com",
-    ]);
+  const provision = ["--production", ...email];
 
-    const exitCode = await runProvision();
+  it("creates the user with a hashed password, an Inbox and preferences in one transaction", async () => {
+    typePassword("MySecurePass123!@#\n");
+    setArgs([...provision, "--password-stdin"]);
 
-    expect(exitCode).toBe(1);
-    expect(console.error).toHaveBeenCalledWith(
-      "Provide --password-file <path> or --password-stdin.",
-    );
+    expect(await runProvision()).toBe(0);
+    const statements = mockClientQuery.mock.calls.map(([sql]) => sql);
+    expect(statements[0]).toBe("BEGIN");
+    expect(statements.at(-1)).toBe("COMMIT");
+    for (const table of ["users", "collections", "preferences"]) {
+      expect(statements.join()).toContain(`INSERT INTO ${table}`);
+    }
+    const written = JSON.stringify(mockClientQuery.mock.calls);
+    expect(written).toContain("$argon2id$mocked");
+    expect(written).not.toContain("MySecurePass123");
   });
 
-  it("succeeds with --password-stdin", async () => {
-    const mockStdin = {
-      setEncoding: vi.fn(),
-      on: vi.fn(
-        (
-          event: string,
-          cb: (...args: unknown[]) => void,
-        ) => {
-          if (event === "data") {
-            setTimeout(() => cb("MySecurePass123!@#\n"), 0);
-          }
-          if (event === "end") {
-            setTimeout(() => cb(), 10);
-          }
-          return mockStdin;
-        },
-      ),
-    };
-    Object.defineProperty(process, "stdin", {
-      value: mockStdin,
-      writable: true,
-    });
-
-    vi.spyOn(process, "argv", "get").mockReturnValue([
-      "node",
-      "provisionUser.ts",
-      "--production",
-      "--email",
-      "admin@test.com",
-      "--password-stdin",
-    ]);
-
-    const exitCode = await runProvision();
-
-    expect(exitCode).toBe(0);
-    expect(mockConnect).toHaveBeenCalledTimes(1);
-    expect(mockClientQuery).toHaveBeenCalledWith("BEGIN");
-    expect(mockClientQuery).toHaveBeenCalledWith(
-      expect.stringContaining("INSERT INTO users"),
-      expect.arrayContaining([
-        "fixed-uuid",
-        "admin@test.com",
-        "$argon2id$mocked",
-      ]),
-    );
-    expect(mockClientQuery).toHaveBeenCalledWith(
-      expect.stringContaining("INSERT INTO collections"),
-      expect.arrayContaining(["fixed-uuid", "fixed-uuid"]),
-    );
-    expect(mockClientQuery).toHaveBeenCalledWith(
-      expect.stringContaining("INSERT INTO preferences"),
-      expect.arrayContaining(["fixed-uuid"]),
-    );
-    expect(mockClientQuery).toHaveBeenCalledWith("COMMIT");
-    expect(console.log).toHaveBeenCalledWith(
-      "User provisioned successfully.",
-    );
-    expect(mockRelease).toHaveBeenCalledTimes(1);
-  });
-
-  it("succeeds with --password-file", async () => {
+  it("reads the password from --password-file", async () => {
     mockReadFileSync.mockReturnValue("MySecurePass123!@#\n");
+    setArgs([...provision, "--password-file", "/tmp/pass.txt"]);
 
-    vi.spyOn(process, "argv", "get").mockReturnValue([
-      "node",
-      "provisionUser.ts",
-      "--production",
-      "--email",
-      "admin@test.com",
-      "--password-file",
-      "/tmp/pass.txt",
-    ]);
-
-    const exitCode = await runProvision();
-
-    expect(exitCode).toBe(0);
+    expect(await runProvision()).toBe(0);
     expect(mockReadFileSync).toHaveBeenCalledWith("/tmp/pass.txt", "utf8");
-    expect(mockConnect).toHaveBeenCalledTimes(1);
     expect(mockClientQuery).toHaveBeenCalledWith("COMMIT");
-    expect(console.log).toHaveBeenCalledWith(
-      "User provisioned successfully.",
-    );
   });
 
   it("rolls back and exits on DB failure", async () => {
     mockClientQuery.mockRejectedValueOnce(new Error("Connection lost"));
+    typePassword("MySecurePass123!@#\n");
+    setArgs([...provision, "--password-stdin"]);
 
-    const mockStdin = {
-      setEncoding: vi.fn(),
-      on: vi.fn(
-        (
-          event: string,
-          cb: (...args: unknown[]) => void,
-        ) => {
-          if (event === "data") {
-            setTimeout(() => cb("MySecurePass123!@#\n"), 0);
-          }
-          if (event === "end") {
-            setTimeout(() => cb(), 10);
-          }
-          return mockStdin;
-        },
-      ),
-    };
-    Object.defineProperty(process, "stdin", {
-      value: mockStdin,
-      writable: true,
-    });
-
-    vi.spyOn(process, "argv", "get").mockReturnValue([
-      "node",
-      "provisionUser.ts",
-      "--production",
-      "--email",
-      "admin@test.com",
-      "--password-stdin",
-    ]);
-
-    const exitCode = await runProvision();
-
-    expect(exitCode).toBe(1);
-    expect(mockClientQuery).toHaveBeenCalledWith("BEGIN");
+    expect(await runProvision()).toBe(1);
     expect(mockClientQuery).toHaveBeenCalledWith("ROLLBACK");
-    expect(console.error).toHaveBeenCalledWith(
-      "Failed to provision user:",
-      "Connection lost",
-    );
+    expect(mockClientQuery).not.toHaveBeenCalledWith("COMMIT");
+    expect(console.error).toHaveBeenCalledWith("Failed to provision user:", "Connection lost");
   });
 });

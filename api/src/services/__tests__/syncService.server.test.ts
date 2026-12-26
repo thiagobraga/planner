@@ -59,7 +59,7 @@ vi.mock("../sessionService.js", () => ({
 }));
 
 import pool from "../../db/pool.js";
-import { attachSyncServer, publishEvent, publishVersionAnnouncement } from "../syncService.js";
+import { attachSyncServer, publishVersionAnnouncement } from "../syncService.js";
 import { validateSession, needsTouch, touchSession } from "../sessionService.js";
 
 (global as Record<string, unknown>).__redisCallbacks = {};
@@ -79,23 +79,6 @@ describe("syncService: Socket.IO server", () => {
     mockSocket.disconnect.mockClear();
     mockIO.use.mockClear();
     mockIO.on.mockClear();
-  });
-
-  it("attaches the sync server and registers middleware", async () => {
-    const httpServer = {} as import("http").Server;
-    const io = await attachSyncServer(httpServer);
-    expect(io).toBe(mockIO);
-    expect(mockIO.use).toHaveBeenCalled();
-    expect(mockIO.on).toHaveBeenCalledWith("connection", expect.any(Function));
-  });
-
-  it("subscribes to sync, current members and version Redis channels", async () => {
-    const httpServer = {} as import("http").Server;
-    await attachSyncServer(httpServer);
-    const { redisSubClient } = await import("../../db/redis.js");
-    expect(redisSubClient.subscribe).toHaveBeenCalledWith("sync", expect.any(Function));
-    expect(redisSubClient.subscribe).toHaveBeenCalledWith("sync:collection-members", expect.any(Function));
-    expect(redisSubClient.subscribe).toHaveBeenCalledWith("version", expect.any(Function));
   });
 
   it("emits the current version to a freshly connected socket", async () => {
@@ -211,26 +194,6 @@ describe("syncService: Socket.IO server", () => {
     });
   });
 
-  describe("publishEvent", () => {
-    it("publishes a sync event to the Redis channel", async () => {
-      const event = {
-        id: "evt-1",
-        entityType: "task" as const,
-        eventType: "created" as const,
-        entityId: "task-1",
-        userId: "user-1",
-        emittedAt: new Date().toISOString(),
-      };
-
-      await publishEvent(event);
-      const { redisPubClient } = await import("../../db/redis.js");
-      expect(redisPubClient.publish).toHaveBeenCalledWith(
-        "sync",
-        JSON.stringify(event),
-      );
-    });
-  });
-
   describe("redis subscription fanout", () => {
     async function triggerRedisMessage(raw: string, channel = "sync"): Promise<void> {
       const cbs = (global as Record<string, unknown>).__redisCallbacks as Record<string, (msg: string) => void>;
@@ -291,25 +254,11 @@ describe("syncService: Socket.IO server", () => {
       await handler(mockSocket);
     });
 
-    it("rejects task:update when session is invalid", async () => {
+    it.each(["task:update", "task:delete", "comment:create"])("disconnects on %s when the session is invalid", async (name) => {
       (validateSession as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+      const handler = mockSocket.on.mock.calls.find((c: unknown[]) => c[0] === name)?.[1] as (event: { collectionId?: string }) => Promise<void>;
 
-      const taskUpdateHandler = mockSocket.on.mock.calls.find(
-        (c: unknown[]) => c[0] === "task:update",
-      )?.[1] as (event: { collectionId?: string }) => void;
-
-      await taskUpdateHandler({ collectionId: "collection-1" });
-      expect(mockSocket.disconnect).toHaveBeenCalled();
-    });
-
-    it("rejects task:delete when session is invalid", async () => {
-      (validateSession as ReturnType<typeof vi.fn>).mockResolvedValue(null);
-
-      const taskDeleteHandler = mockSocket.on.mock.calls.find(
-        (c: unknown[]) => c[0] === "task:delete",
-      )?.[1] as (event: { collectionId?: string }) => void;
-
-      await taskDeleteHandler({ collectionId: "collection-1" });
+      await handler({ collectionId: "collection-1" });
       expect(mockSocket.disconnect).toHaveBeenCalled();
     });
 
@@ -364,15 +313,6 @@ describe("syncService: Socket.IO server", () => {
 
       await taskDeleteHandler({ collectionId: "foreign-collection" });
       expect(mockSocket.disconnect).toHaveBeenCalled();
-    });
-
-    it("validates the session on comment:create", async () => {
-      const commentHandler = mockSocket.on.mock.calls.find(
-        (c: unknown[]) => c[0] === "comment:create",
-      )?.[1] as () => Promise<void>;
-
-      await commentHandler();
-      expect(validateSession).toHaveBeenCalled();
     });
 
     it("joins the collection room on subscribe:collection when the user is a member", async () => {

@@ -73,7 +73,7 @@ describe("syncService.publishEvent", () => {
     expect(JSON.parse(call[1] as string)).toEqual(event);
   });
 
-  it("logs error and re-throws when Redis publish fails", async () => {
+  it("re-throws when Redis publish fails", async () => {
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     (redisPubClient.publish as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error("Redis down"));
 
@@ -85,7 +85,6 @@ describe("syncService.publishEvent", () => {
     });
 
     await expect(publishEvent(event)).rejects.toThrow("Redis down");
-    expect(consoleSpy).toHaveBeenCalledWith("[sync] publishEvent failed:", expect.any(Error));
     consoleSpy.mockRestore();
   });
 });

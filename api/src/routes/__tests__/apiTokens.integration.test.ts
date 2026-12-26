@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach, afterAll } from "vitest";
 import request from "supertest";
-import crypto from "node:crypto";
 import pool from "../../db/pool.js";
 import { connectRedis, redisClient, redisPubClient, redisSubClient } from "../../db/redis.js";
 import { createSession, buildCookieName } from "../../services/sessionService.js";
 import { PUBLIC_BASE_URL } from "../../config.js";
 import app from "../../index.js";
+import { createUser, csrfHeaders } from "./testUtils.js";
 
 const API = "/api/v1";
 const SESSION_COOKIE = buildCookieName();
@@ -13,29 +13,10 @@ const SESSION_COOKIE = buildCookieName();
 let userId: string;
 let sessionCookie: string;
 
-async function createUser(): Promise<string> {
-  const id = crypto.randomUUID();
-  await pool.query("INSERT INTO users (id, email, password_hash) VALUES ($1, $2, 'x')", [
-    id,
-    `api-token-route-${id}@example.com`,
-  ]);
-  await pool.query(
-    "INSERT INTO collections (user_id, name, color, is_inbox) VALUES ($1, 'Inbox', '#bababa', true)",
-    [id],
-  );
-  return id;
-}
-
 /** A browser-style write: session cookie plus the double-submit CSRF pair. */
 async function sessionWrite(method: "post" | "delete", path: string, body: object = {}) {
-  const primer = await request(app).get(`${API}/api-tokens`).set("Cookie", sessionCookie);
-  const csrfCookie = (primer.headers["set-cookie"] as unknown as string[])
-    .find((c) => c.startsWith("planner_csrf="))!
-    .split(";")[0];
-  const csrfToken = decodeURIComponent(csrfCookie.split("=")[1]).split(":")[0];
   return request(app)[method](`${API}${path}`)
-    .set("Cookie", [sessionCookie, csrfCookie])
-    .set("X-XSRF-TOKEN", csrfToken)
+    .set(await csrfHeaders(app, sessionCookie))
     .send(body);
 }
 
@@ -55,7 +36,7 @@ describe("API token auth through the real app (real PostgreSQL + Redis)", () => 
   });
 
   beforeEach(async () => {
-    userId = await createUser();
+    userId = (await createUser("api-token-route")).id;
     sessionCookie = `${SESSION_COOKIE}=${await createSession(userId)}`;
   });
 

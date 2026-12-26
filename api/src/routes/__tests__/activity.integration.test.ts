@@ -1,24 +1,17 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach, afterAll } from "vitest";
 import request from "supertest";
-import crypto from "node:crypto";
 import pool from "../../db/pool.js";
 import { connectRedis, redisClient, redisPubClient, redisSubClient } from "../../db/redis.js";
 import { createSession, buildCookieName } from "../../services/sessionService.js";
 import { createPersonalToken, revokePersonalToken } from "../../services/apiTokenService.js";
 import app from "../../index.js";
+import { createUser, csrfHeaders } from "./testUtils.js";
 
 const API = "/api/v1";
 
 let userId: string;
 let otherUserId: string;
 let sessionCookie: string;
-
-async function createUser(): Promise<string> {
-  const id = crypto.randomUUID();
-  await pool.query("INSERT INTO users (id, email, password_hash) VALUES ($1, $2, 'x')", [id, `activity-${id}@example.com`]);
-  await pool.query("INSERT INTO collections (user_id, name, color, is_inbox) VALUES ($1, 'Inbox', '#bababa', true)", [id]);
-  return id;
-}
 
 async function token(name: string, forUser = userId): Promise<{ id: string; auth: string }> {
   const { token: created, rawToken } = await createPersonalToken(forUser, { name, scopes: ["read", "write"], expiresInDays: 30 });
@@ -41,8 +34,8 @@ describe("activity attribution through the real app (real PostgreSQL + Redis)", 
   });
 
   beforeEach(async () => {
-    userId = await createUser();
-    otherUserId = await createUser();
+    userId = (await createUser("activity")).id;
+    otherUserId = (await createUser("activity")).id;
     sessionCookie = `${buildCookieName()}=${await createSession(userId)}`;
   });
 
@@ -71,13 +64,9 @@ describe("activity attribution through the real app (real PostgreSQL + Redis)", 
   });
 
   it("records browser changes as session activity", async () => {
-    const primer = await request(app).get(`${API}/views/inbox`).set("Cookie", sessionCookie);
-    const csrf = (primer.headers["set-cookie"] as unknown as string[]).find((c) => c.startsWith("planner_csrf="))!.split(";")[0];
-
     const res = await request(app)
       .post(`${API}/tasks`)
-      .set("Cookie", [sessionCookie, csrf])
-      .set("X-XSRF-TOKEN", decodeURIComponent(csrf.split("=")[1]).split(":")[0])
+      .set(await csrfHeaders(app, sessionCookie))
       .send({ title: "Typed in the app" });
 
     const row = await pool.query("SELECT actor_type, api_token_id, actor_label FROM activity_events WHERE entity_id = $1", [res.body.id]);

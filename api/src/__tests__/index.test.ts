@@ -2,13 +2,6 @@ import { afterEach, describe, it, expect, vi } from "vitest";
 import request from "supertest";
 import type { Request, Response, NextFunction } from "express";
 
-// vi.mock factories are hoisted above the module body, so a shared helper has to
-// be declared with vi.hoisted() to exist by the time a factory runs.
-const { passthrough } = vi.hoisted(() => ({
-  passthrough: () =>
-    vi.fn((_req: Request, _res: Response, next: NextFunction) => next()),
-}));
-
 vi.mock("redis", () => ({
   createClient: vi.fn().mockReturnValue({
     connect: vi.fn().mockResolvedValue(undefined),
@@ -37,59 +30,13 @@ vi.mock("../middleware/auth.js", () => ({
   }),
 }));
 
-vi.mock("../middleware/csrf.js", () => ({
-  csrfProtection: passthrough(),
-}));
-
-vi.mock("../middleware/origin.js", () => ({
-  originCheck: passthrough(),
-}));
-
-vi.mock("../middleware/errorHandler.js", () => ({
-  errorHandler: vi.fn(
-    (_err: unknown, _req: Request, res: Response, _next: NextFunction) => {
-      res.status(500).json({ error: { code: "INTERNAL_ERROR" } });
-    },
-  ),
-}));
-
-vi.mock("../middleware/notFound.js", () => ({
-  notFound: vi.fn((_req: Request, res: Response) => {
-    res.status(404).json({ error: { code: "NOT_FOUND" } });
-  }),
-}));
-
-vi.mock("../routes/auth.js", () => ({ default: passthrough() }));
-
-vi.mock("../routes/tasks.js", () => ({
-  default: vi.fn((_req: Request, _res: Response, next: NextFunction) =>
-    next(new Error("Test error")),
-  ),
-}));
-vi.mock("../routes/labels.js", () => ({ default: passthrough() }));
-vi.mock("../routes/collections.js", () => ({ default: passthrough() }));
-vi.mock("../routes/sections.js", () => ({ default: passthrough() }));
-vi.mock("../routes/views.js", () => ({ default: passthrough() }));
-vi.mock("../routes/filters.js", () => ({ default: passthrough() }));
-vi.mock("../routes/search.js", () => ({ default: passthrough() }));
-vi.mock("../routes/reminders.js", () => ({
-  default: passthrough(),
-  taskReminderRouter: passthrough(),
-}));
-vi.mock("../routes/comments.js", () => ({
-  default: passthrough(),
-  taskCommentRouter: passthrough(),
-}));
-vi.mock("../routes/preferences.js", () => ({ default: passthrough() }));
-vi.mock("../routes/habits.js", () => ({ default: passthrough() }));
-vi.mock("../routes/habitGroups.js", () => ({ default: passthrough() }));
-vi.mock("../routes/activity.js", () => ({ default: passthrough() }));
-vi.mock("../routes/collaboration.js", () => ({
-  default: passthrough(),
-  collectionCollabRouter: passthrough(),
+vi.mock("../services/labelService.js", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../services/labelService.js")>(),
+  listLabels: vi.fn().mockResolvedValue([]),
 }));
 
 import { redisClient } from "../db/redis.js";
+import { listLabels } from "../services/labelService.js";
 import app, { createShutdownHandler, httpServer, start } from "../index.js";
 
 describe("Express app setup", () => {
@@ -105,35 +52,62 @@ describe("Express app setup", () => {
     expect(res.body).toEqual({ current: expect.any(String), latest: expect.any(String) });
   });
 
-  it("GET /api/v1/nonexistent returns 404", async () => {
+  it("answers unknown routes with a structured 404 and no stack trace", async () => {
     const res = await request(app).get("/api/v1/nonexistent");
     expect(res.status).toBe(404);
-    expect(res.body).toHaveProperty("error");
-    expect(res.body.error).toHaveProperty("code", "NOT_FOUND");
+    expect(res.body.error).toEqual({ code: "NOT_FOUND", message: expect.any(String) });
+    expect(res.text).not.toContain("at ");
   });
 
-  it("error handler catches errors", async () => {
-    const res = await request(app).get("/api/v1/tasks");
+  it("turns a thrown error into a 500 that hides its cause", async () => {
+    vi.mocked(listLabels).mockRejectedValueOnce(new Error("secret database detail"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await request(app).get("/api/v1/labels");
+    log.mockRestore();
     expect(res.status).toBe(500);
-    expect(res.body).toHaveProperty("error");
-    expect(res.body.error).toHaveProperty("code", "INTERNAL_ERROR");
+    expect(res.body.error.code).toBe("INTERNAL_ERROR");
+    expect(res.text).not.toContain("secret database detail");
   });
 
-  it("rejects non-JSON content-type on unsafe methods with 415", async () => {
-    const res = await request(app)
-      .post("/api/v1/tasks")
-      .set("Content-Type", "text/plain")
-      .send("title=plain");
+  it("sends security and no-store headers", async () => {
+    const res = await request(app).get("/api/v1/labels");
+    expect(res.headers).toMatchObject({
+      "x-request-id": expect.stringMatching(/^[a-f0-9-]+$/),
+      "cache-control": "private, no-store",
+      "x-frame-options": expect.any(String),
+      "x-content-type-options": "nosniff",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-embedder-policy": "require-corp",
+      "strict-transport-security": expect.stringContaining("max-age="),
+    });
+    expect(res.headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+    expect(res.headers["content-security-policy"]).toContain("report-uri /api/v1/csp-violation");
+    for (const feature of ["camera", "microphone", "geolocation", "payment"]) {
+      expect(res.headers["permissions-policy"]).toContain(`${feature}=()`);
+    }
+  });
+
+  it("rejects an unsafe session request without a CSRF token", async () => {
+    const res = await request(app).post("/api/v1/tasks").send({ title: "test" });
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe("CSRF_INVALID");
+  });
+
+  it("rejects oversized request bodies", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await request(app).post("/api/v1/auth/login").send({ data: "x".repeat(200 * 1024) });
+    log.mockRestore();
+    expect(res.status).toBe(413);
+  });
+
+  it.each(["post", "patch"] as const)("rejects non-JSON %s bodies with 415", async (method) => {
+    const res = await request(app)[method]("/api/v1/tasks").set("Content-Type", "text/plain").send("title=plain");
     expect(res.status).toBe(415);
     expect(res.body.error.code).toBe("UNSUPPORTED_MEDIA_TYPE");
   });
 
   it("does not apply the 415 gate on /auth paths", async () => {
-    // /auth is deliberately exempt: the handlers validate their fields
-    // themselves, and since no urlencoded parser is mounted, a form-encoded
-    // body never parses - real routes answer 400 VALIDATION_ERROR, never 415.
-    // With the auth router stubbed as a passthrough, the request falls through
-    // to notFound, so only the gate's non-application is asserted here.
+    // /auth handlers validate their fields themselves.
     const res = await request(app)
       .post("/api/v1/auth/login")
       .set("Content-Type", "text/plain")
