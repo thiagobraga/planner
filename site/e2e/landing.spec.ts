@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-const themes = { beige: 'rgb(245, 240, 232)', white: 'rgb(255, 255, 255)', dark: 'rgb(41, 34, 25)' };
+const themes = { beige: 'rgb(245, 240, 232)', white: 'rgb(255, 253, 249)', dark: 'rgb(41, 34, 25)' };
 const sizes = {
   desktop: { width: 1440, height: 1000 },
   tablet: { width: 768, height: 1024 },
