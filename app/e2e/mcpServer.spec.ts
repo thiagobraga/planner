@@ -97,12 +97,12 @@ test.describe('MCP server', () => {
           const preferences = await agent.patch(`${API_URL}/preferences`, { data: { fullWidth: true } });
           expect(preferences.status()).toBe(200);
           const collection = await create('/collections', { name: 'bulletplanner.org', color: '#adb9c1' });
-          const statusesPath = `/collections/${collection.id}/statuses`;
-          // The first status becomes the completion column.
-          await create(statusesPath, { name: 'Completed' });
-          const ideas = await create(statusesPath, { name: 'Ideas' });
-          const backlog = await create(statusesPath, { name: 'Backlog' });
-          const fazendo = await create(statusesPath, { name: 'Fazendo' });
+          const [backlog, ideas, fazendo]: { id: string }[] =
+            await (await agent.get(`${API_URL}/collections/${collection.id}/statuses`)).json();
+          for (const [status, name] of [[ideas, 'Ideas'], [fazendo, 'Fazendo']] as const) {
+            const renamed = await agent.patch(`${API_URL}/statuses/${status.id}`, { data: { name } });
+            expect(renamed.status(), `Rename a default status to ${name}`).toBe(200);
+          }
 
           const tasks = [];
           for (const title of ['Draft an onboarding guide', 'Review the publishing workflow']) {
