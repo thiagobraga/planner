@@ -170,7 +170,7 @@ describe('BoardCard compact parent', () => {
   );
 
   beforeEach(() => {
-    useTaskDetailStore.setState({ taskId: null, navigator: { open: vi.fn(), close: vi.fn() }, mode: 'full' });
+    useTaskDetailStore.setState({ taskId: null, navigator: { open: vi.fn(), expand: vi.fn(), close: vi.fn() }, mode: 'full' });
   });
 
   it('previews at most five direct subtasks and offers Show all N above that', () => {

@@ -32,7 +32,7 @@ describe('TaskItem: opening details', () => {
     vi.useFakeTimers();
     vi.stubGlobal('fetch', vi.fn(async () => new Response('[]', { headers: { 'content-type': 'application/json' } })));
     open.mockClear();
-    useTaskDetailStore.setState({ taskId: null, navigator: { open, close: vi.fn() }, origin: null, leaveGuard: null });
+    useTaskDetailStore.setState({ taskId: null, navigator: { open, expand: vi.fn(), close: vi.fn() }, origin: null, leaveGuard: null });
   });
 
   afterEach(() => {

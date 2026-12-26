@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { ChevronLeft, X } from 'lucide-react';
+import { ChevronLeft, Maximize2, X } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
-import { closeTaskDetails, openTaskDetails } from '../../stores/taskDetailStore';
-import { DetailTitle } from './DetailTitle';
-import { TaskCheck } from './TaskCheck';
+import { closeTaskDetails, openTaskDetails, openTaskPage } from '../../stores/taskDetailStore';
+import { DetailTitleRow } from './DetailTitleRow';
+import { ShareButton } from './ShareButton';
 import type { TaskDetailDto } from '../../contracts/taskDetail';
 import type { DetailLayout, DetailMode } from '../../types/detail';
 import type { NaturalInputSubmission } from '../../types/naturalInput';
@@ -17,10 +17,9 @@ interface DetailHeaderProps {
   progress: { done: number; total: number };
   onSaveTitle: (submission: NaturalInputSubmission) => Promise<unknown>;
   onToggle: () => void;
-  titleId?: string;
 }
 
-export function DetailHeader({ detail, layout, mode, onModeChange, saveState, progress, onSaveTitle, onToggle, titleId }: DetailHeaderProps) {
+export function DetailHeader({ detail, layout, mode, onModeChange, saveState, progress, onSaveTitle, onToggle }: DetailHeaderProps) {
   const { t } = useI18n();
   const { task, ancestors } = detail;
   const parent = ancestors.at(-1);
@@ -44,18 +43,18 @@ export function DetailHeader({ detail, layout, mode, onModeChange, saveState, pr
           </nav>
         ) : <span className="detail-breadcrumb" />}
         <span className="detail-save-state">{saveState}</span>
-        <button type="button" className="detail-close" aria-label={t('detail.close')} onClick={() => closeTaskDetails()}>
-          <X size={16} aria-hidden="true" />
-        </button>
+        <span className="detail-actions">
+          <ShareButton taskId={task.id} />
+          <button type="button" className="detail-close" aria-label={t('detail.openPage')} title={t('detail.openPage')} onClick={() => openTaskPage(task.id)}>
+            <Maximize2 size={14} aria-hidden="true" />
+          </button>
+          <button type="button" className="detail-close" aria-label={t('detail.close')} onClick={() => closeTaskDetails()}>
+            <X size={16} aria-hidden="true" />
+          </button>
+        </span>
       </div>
 
-      <div className="detail-title-row">
-        {task.type === 'task' && (
-          <TaskCheck checked={task.isCompleted} label={task.title} size="large" onToggle={onToggle} />
-        )}
-        <h2 id={titleId} className="sr-only">{task.title}</h2>
-        <DetailTitle task={task} onSave={onSaveTitle} />
-      </div>
+      <DetailTitleRow task={task} heading="h2" onSave={onSaveTitle} onToggle={onToggle} />
 
       <div className="detail-mode-row">
         <div className="detail-mode" role="radiogroup" aria-label={t('detail.mode')}>

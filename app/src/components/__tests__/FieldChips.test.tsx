@@ -70,7 +70,7 @@ describe('field chips in task rows and cards', () => {
     vi.useFakeTimers();
     open.mockClear();
     useTaskSelectionStore.getState().clearSelection();
-    useTaskDetailStore.setState({ taskId: null, navigator: { open, close: vi.fn() }, origin: null, leaveGuard: null });
+    useTaskDetailStore.setState({ taskId: null, navigator: { open, expand: vi.fn(), close: vi.fn() }, origin: null, leaveGuard: null });
   });
 
   afterEach(() => vi.useRealTimers());

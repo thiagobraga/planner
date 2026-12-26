@@ -49,6 +49,8 @@ export interface OpenDetailsOptions {
 
 export interface DetailNavigator {
   open: (taskId: string, replace: boolean) => void;
+  /** Shows the item on its own page. */
+  expand: (taskId: string) => void;
   close: () => void;
 }
 

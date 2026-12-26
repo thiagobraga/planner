@@ -28,7 +28,7 @@ describe('BoardCard: opening details', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     open.mockClear();
-    useTaskDetailStore.setState({ taskId: null, navigator: { open, close: vi.fn() }, origin: null, leaveGuard: null });
+    useTaskDetailStore.setState({ taskId: null, navigator: { open, expand: vi.fn(), close: vi.fn() }, origin: null, leaveGuard: null });
     useBoardCardStore.setState({ openIds: new Set(['card-1']) });
   });
 

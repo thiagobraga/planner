@@ -58,6 +58,15 @@ export function openTaskDetails(taskId: string, options: OpenDetailsOptions = {}
   state.navigator.open(taskId, state.taskId !== null);
 }
 
+/** The open item takes its unsaved description along; leaving another one asks first. */
+export function openTaskPage(taskId: string): void {
+  cancelPendingOpen();
+  warmTaskDetail(taskId);
+  const { navigator, taskId: openId } = useTaskDetailStore.getState();
+  if (openId && openId !== taskId && !canLeaveDetails()) return;
+  navigator?.expand(taskId);
+}
+
 /**
  * Click on a row or card: the first click waits out a possible second one, then
  * runs `onSingle`; a second click on the same item inside the window runs

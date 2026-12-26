@@ -1,5 +1,6 @@
-import { Check, PanelRight, RotateCcw } from 'lucide-react';
-import { openTaskDetails } from '../stores/taskDetailStore';
+import { Check, Hash, Link2, Maximize2, PanelRight, RotateCcw } from 'lucide-react';
+import { openTaskDetails, openTaskPage } from '../stores/taskDetailStore';
+import { copyTaskId, copyTaskLink } from './shareTask';
 import type { ContextMenuItem } from '../types/contextMenu';
 import type { ApiStatus } from '../types/api';
 import type { Task } from '../types/task';
@@ -28,18 +29,26 @@ export function buildTaskMenuActions({ task, statuses, completionStatusId, t, on
   onMove: (statusId: string) => void;
 }): ContextMenuItem[] {
   if (!task) return [];
-  const openItem: ContextMenuItem = { type: 'item', label: t('detail.open'), icon: <PanelRight size={14} />, onClick: () => openDetailsFromMenu(task.id) };
-  if (task.type === 'note' || task.type === 'event') return [openItem, { type: 'separator' }];
+  const openItems: ContextMenuItem[] = [
+    { type: 'item', label: t('detail.open'), icon: <PanelRight size={14} />, onClick: () => openDetailsFromMenu(task.id) },
+    { type: 'item', label: t('detail.openPage'), icon: <Maximize2 size={14} />, onClick: () => openTaskPage(task.id) },
+  ];
+  const shareItems: ContextMenuItem[] = [
+    { type: 'separator' },
+    { type: 'item', label: t('detail.copyLink'), icon: <Link2 size={14} />, onClick: () => void copyTaskLink(task.id, t) },
+    { type: 'item', label: t('detail.copyId'), icon: <Hash size={14} />, onClick: () => void copyTaskId(task.id, t) },
+    { type: 'separator' },
+  ];
+  if (task.type === 'note' || task.type === 'event') return [...openItems, ...shareItems];
   const actions = resolveStageActions(task, statuses, completionStatusId);
   const items: ContextMenuItem[] = [
-    openItem,
+    ...openItems,
     { type: 'item', label: task.isCompleted ? t('contextMenu.reopen') : t('contextMenu.complete'), icon: task.isCompleted ? <RotateCcw size={14} /> : <Check size={14} />, onClick: onToggle },
   ];
   if (actions.next) items.push({ type: 'item', label: t('contextMenu.moveToStage', { stage: actions.next.name }), onClick: () => onMove(actions.next!.id) });
   if (actions.accept) items.push({ type: 'item', label: t('contextMenu.accept'), onClick: () => onMove(actions.accept!.id) });
   if (actions.reject) items.push({ type: 'item', label: t('contextMenu.reject'), onClick: () => onMove(actions.reject!.id) });
-  items.push({ type: 'separator' });
-  return items;
+  return [...items, ...shareItems];
 }
 
 function openDetailsFromMenu(taskId: string): void {
