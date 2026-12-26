@@ -131,7 +131,7 @@ components:
 
 Planner is a Moleskine page that happens to compute. The surface is warm cream stock printed with a 24-pixel dotted grid; everything that lives on the page should look like ink laid onto paper, not pixels rendered on glass. Lora serif, the default, carries every word, headings to checkboxes, because a single typographic voice is what makes a paper journal feel like one object. A single brick-red accent stands in for the red felt-tip; it appears only when the page wants the reader's eye to stop.
 
-The system explicitly rejects the visual idioms of its category: Todoist's saturated red field, Things' iOS-default sans, Notion's neutral grey, Linear's terminal density, and the SaaS-cream-with-rounded-cards template that most planning apps default to. Density is moderate but not cramped; rhythm is set by the 24-pixel baseline grid, the same grid the body dot pattern is printed on. Depth is conveyed through tint and stroke, never shadow.
+The system explicitly rejects the visual idioms of its category: Todoist's saturated red field, Things' iOS-default sans, Notion's neutral grey, Linear's terminal density, and the SaaS-cream-with-rounded-cards template that most planning apps default to. Density is moderate but not cramped; rhythm is set by the 24-pixel baseline grid, the same grid the body dot pattern is printed on. Depth is conveyed through tint and stroke; shadows belong to overlays.
 
 **Key Characteristics:**
 
@@ -294,12 +294,12 @@ Regression tests verify complete scales, preserved anchors, semantic usage, 4.5:
 
 ## 4. Elevation
 
-Mostly flat. Depth is carried first by three quiet mechanisms: (1) tint, by stepping a surface one notch deeper than its parent (Surface Cream against Cream Paper, Subtle Border against Surface Cream); (2) hairline stroke (1px Border) between sections; (3) the printed dot grid showing through, which signals "this is the page surface, not a card." Shadows are a **last resort**, used sparingly and softly when a card, panel, or modal genuinely needs to lift off the page.
+Mostly flat. Depth is carried first by three quiet mechanisms: (1) tint, by stepping a surface one notch deeper than its parent (Surface Cream against Cream Paper, Subtle Border against Surface Cream); (2) hairline stroke (1px Border) between sections; (3) the printed dot grid showing through, which signals "this is the page surface, not a card." Cards never carry a shadow. Shadows are a **last resort** for overlays: popovers, menus, panels and modals that genuinely need to lift off the page.
 
 ### Shadow Vocabulary
 
-- **Subtle** (`0 1px 2px rgba(68,68,61,0.06), 0 1px 3px rgba(68,68,61,0.08)`): The lightest lift. For cards and grouped panels that should read as a distinct sheet on the page without shouting. Pair with a 1px Border, never replace it.
-- **Medium** (`0 4px 12px rgba(68,68,61,0.10)`): For popovers, menus, and raised cards that float above sibling content.
+- **Subtle** (`0 1px 2px rgba(68,68,61,0.06), 0 1px 3px rgba(68,68,61,0.08)`): The lightest lift. For grouped panels and raised controls, never cards. Pair with a 1px Border, never replace it.
+- **Medium** (`0 4px 12px rgba(68,68,61,0.10)`): For popovers and menus that float above sibling content.
 - **Overlay drop** (`0 8px 32px rgba(44,44,44,0.15)`): For modal overlays (search, keyboard-shortcuts dialog) floating over a dimmed page. Large, soft, warm-tinted; reads like a sheet of paper resting on the journal, not a glassmorphic chip.
 
 ### Named Rules
@@ -459,7 +459,7 @@ those same components rather than copying them.
 - **Don't** add fonts beyond Lora, Playpen Sans and Hubballi. No Inter, no system-ui stack, no SF Pro.
 - **Don't** use Warm Brick Red as a decorative trim, a hover background on a benign control, or a hero band. It is a state color, not a brand color.
 - **Don't** invent custom shadow values or use hard/cool drop shadows. Shadows are limited to the Subtle, Medium, and Overlay tokens, kept soft and warm, and always supplement (never replace) tint and the 1px Border.
-- **Don't** use Pencil Orange or Annotation Blue outside priority bullets. They are not free accent colors.
+- **Don't** use Pencil Orange or Annotation Blue beyond priority data (see the Tertiary Restraint Rule) and the In progress status pill. They are not free accent colors.
 - **Don't** cover the dot grid with opaque card fills on the body surface. The page must read through.
 - **Don't** apply `border-left` or `border-right` greater than 1px as a colored stripe on rows, cards, or callouts. Side-stripe borders are forbidden.
 - **Don't** use `background-clip: text` with a gradient on any heading or numeric readout. The Numeric style is solid Ink.
