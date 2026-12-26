@@ -42,8 +42,7 @@
   display: flex;
   align-items: center;
   height: 24px;
-  /* Centers the 7px dot at 24px, also when a scrollbar narrows the row. */
-  padding-inline-start: 20.5px;
+  padding-inline-start: calc(var(--dot-grid) - 7px / 2);
 }
 
 .collections-rail-link[aria-current='page'] {
@@ -176,14 +175,13 @@
   }
 }
 
-/* Both widths are whole dot-grid cells, so pushed content stays on the dots. */
 @media (min-width: 641px) {
   .app-shell[data-collections='expanded'] {
-    --collections-width: 240px;
+    --collections-width: calc(10 * var(--dot-grid));
   }
 
   .app-shell[data-collections='collapsed'] {
-    --collections-width: 48px;
+    --collections-width: calc(2 * var(--dot-grid));
   }
 
   .app-shell .page-container {

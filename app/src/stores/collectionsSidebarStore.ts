@@ -32,9 +32,7 @@ interface CollectionsPageHandlers {
 }
 
 interface CollectionsSidebarState {
-  /** Desktop only. */
   isExpanded: boolean;
-  /** Phones only, never saved. */
   isDrawerOpen: boolean;
   addRootOnOpen: boolean;
   addRootRequest: number;
