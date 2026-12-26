@@ -35,13 +35,13 @@ const task = (): TaskDetailTask => ({
   deadlineTime: null, recurrenceRule: null, labels: [], fields: server.values,
 });
 
-function resolved(field: CustomField, value: string, url: string | null): TaskFieldValue {
+function resolved(id: string, field: CustomField, value: string, url: string | null): TaskFieldValue {
   const href = url ?? field.linkTemplate?.replace('{value}', value) ?? null;
-  return { fieldId: field.id, userId: field.userId, collectionId: field.collectionId, name: field.name, icon: field.icon, color: field.color, value, url, href, display: value };
+  return { id, fieldId: field.id, userId: field.userId, collectionId: field.collectionId, name: field.name, icon: field.icon, color: field.color, value, url, href, display: value };
 }
 
 function route(method: string, path: string, body: Record<string, unknown>): unknown {
-  const [, collection, id, , fieldId] = path.split(/[/?]/);
+  const [, collection, id, part, , valueId] = path.split(/[/?]/);
   if (path === '/saved-colors') return [];
   if (collection === 'custom-fields') {
     if (method === 'GET') {
@@ -60,15 +60,19 @@ function route(method: string, path: string, body: Record<string, unknown>): unk
     }
     server.definitions = server.definitions.map((field) => (field.id === id ? { ...field, ...body } : field));
     const changed = server.definitions.find((field) => field.id === id)!;
-    server.values = server.values.map((field) => (field.fieldId === id ? resolved(changed, field.value, field.url) : field));
+    server.values = server.values.map((field) => (field.fieldId === id ? resolved(field.id, changed, field.value, field.url) : field));
     return changed;
   }
-  if (fieldId && method === 'PUT') {
-    const definition = server.definitions.find((field) => field.id === fieldId)!;
-    server.values = [...server.values.filter((field) => field.fieldId !== fieldId), resolved(definition, body.value as string, body.url as string | null)];
+  if (part === 'fields') {
+    const definition = (fieldId: unknown) => server.definitions.find((field) => field.id === fieldId)!;
+    const [value, url] = [body.value as string, body.url as string | null];
+    if (method === 'POST' && !server.values.some((entry) => entry.fieldId === body.fieldId && entry.value === value && entry.url === url)) {
+      server.values = [...server.values, resolved(body.id as string, definition(body.fieldId), value, url)];
+    }
+    if (method === 'PATCH') server.values = server.values.map((entry) => (entry.id === valueId ? resolved(entry.id, definition(entry.fieldId), value, url) : entry));
+    if (method === 'DELETE') server.values = server.values.filter((entry) => entry.id !== valueId);
+    return { ...task() };
   }
-  if (fieldId && method === 'DELETE') server.values = server.values.filter((field) => field.fieldId !== fieldId);
-  if (fieldId) return { ...task() };
   return { task: task(), collection: { id: 'col', name: 'Work', color: '#7a9e7e' }, section: null, status: null, ancestors: [], claim: null, descendants: [] } satisfies TaskDetailDto;
 }
 
@@ -128,12 +132,12 @@ describe('adding a field to a task', () => {
     press('Save');
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(writes()).toEqual([{ method: 'PUT', path: `/tasks/${TASK}/fields/field-pr`, body: { value: '649', url: null } }]);
+    expect(writes()).toEqual([{ method: 'POST', path: `/tasks/${TASK}/fields`, body: { id: expect.any(String), fieldId: 'field-pr', value: '649', url: null } }]);
     expect(await screen.findByRole('link', { name: 'PR 649' })).toHaveAttribute('href', `${PR_URL}649`);
     expect(add).toHaveFocus();
   });
 
-  it('offers the collection field over a personal one with the same name, and none the task already has', async () => {
+  it('offers the collection field over a personal one with the same name, and the ones the task already has', async () => {
     server.definitions = [
       customField({ id: 'mine', userId: ME, collectionId: null, name: 'pr' }),
       customField({ id: 'theirs', name: 'PR' }),
@@ -144,7 +148,23 @@ describe('adding a field to a task', () => {
     fireEvent.click(await renderPanel());
     await screen.findByRole('button', { name: 'PR' });
     const offered = within(screen.getByRole('list', { name: 'Fields' })).getAllByRole('button').map((button) => button.textContent);
-    expect(offered).toEqual(['PR', 'Design']);
+    expect(offered).toEqual(['PR', 'Branch', 'Design']);
+  });
+
+  it('adds another value of a field the task already has, and adds a repeated one only once', async () => {
+    server.definitions = [customField({ linkTemplate: `${PR_URL}{value}` })];
+    server.values = [fieldValue({ value: '688', href: `${PR_URL}688` })];
+    const add = await renderPanel();
+    for (const value of ['690', '688']) {
+      fireEvent.click(add);
+      fireEvent.click(await screen.findByRole('button', { name: 'PR' }));
+      type('Value', value);
+      press('Save');
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    }
+
+    await queriesSettled(client);
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([`${PR_URL}688`, `${PR_URL}690`]);
   });
 
   it('shows the new value at once, without a link until the server resolves it', async () => {
@@ -185,7 +205,7 @@ describe('changing a value', () => {
 
   it('saves a new value and its own link', async () => {
     await renderPanel();
-    const edit = screen.getByRole('button', { name: 'Edit PR' });
+    const edit = screen.getByRole('button', { name: 'Edit PR 649' });
     fireEvent.click(edit);
     expect(screen.getByLabelText('Value')).toHaveValue('649');
     type('Value', '650');
@@ -196,10 +216,30 @@ describe('changing a value', () => {
     await waitFor(() => expect(edit).toHaveFocus());
   });
 
+  it('changes and clears one of several values, leaving the others', async () => {
+    server.values = [fieldValue({ value: '688' }), fieldValue({ value: '690' })];
+    await renderPanel();
+    press('Edit PR 690');
+    expect(screen.getByLabelText('Value')).toHaveValue('690');
+    type('Value', '701');
+    press('Save');
+    expect(await screen.findByRole('link', { name: 'PR 701' })).toHaveAttribute('href', `${PR_URL}701`);
+    expect(screen.getByText('688')).toBeInTheDocument();
+
+    press('Edit PR 688');
+    press('Clear value');
+    await waitFor(() => expect(screen.queryByText('688')).not.toBeInTheDocument());
+    expect(screen.getByRole('link', { name: 'PR 701' })).toBeInTheDocument();
+    expect(writes().map(({ method, path }) => `${method} ${path}`)).toEqual([
+      `PATCH /tasks/${TASK}/fields/values/value-690`,
+      `DELETE /tasks/${TASK}/fields/values/value-688`,
+    ]);
+  });
+
   it('puts the old value back when the save fails, and keeps what was typed with the error', async () => {
     server.failure = { status: 500, message: 'Try again later' };
     await renderPanel();
-    press('Edit PR');
+    press('Edit PR 649');
     type('Value', '650');
     press('Save');
     expect(await screen.findByRole('alert')).toHaveTextContent('Try again later');
@@ -210,7 +250,7 @@ describe('changing a value', () => {
   it('shows a refused link next to its input', async () => {
     server.failure = { status: 400, message: 'Validation failed', details: [{ field: 'url', message: 'Must be an http or https address' }] };
     await renderPanel();
-    press('Edit PR');
+    press('Edit PR 649');
     type('Link (optional)', 'ftp://x');
     press('Save');
     await waitFor(() => expect(screen.getByLabelText('Link (optional)')).toHaveAccessibleDescription('Must be an http or https address'));
@@ -220,17 +260,17 @@ describe('changing a value', () => {
 
   it('clears the value and moves focus to Add field', async () => {
     const add = await renderPanel();
-    press('Edit PR');
+    press('Edit PR 649');
     press('Clear value');
     await waitFor(() => expect(screen.queryByText('649')).not.toBeInTheDocument());
-    expect(writes()).toEqual([{ method: 'DELETE', path: `/tasks/${TASK}/fields/field-pr`, body: {} }]);
+    expect(writes()).toEqual([{ method: 'DELETE', path: `/tasks/${TASK}/fields/values/value-649`, body: {} }]);
     expect(add).toHaveFocus();
   });
 
   it('brings a value back and says why when clearing fails', async () => {
     server.failure = { status: 403, message: 'You cannot change this task' };
     await renderPanel();
-    press('Edit PR');
+    press('Edit PR 649');
     press('Clear value');
     expect(await screen.findByRole('alert')).toHaveTextContent('You cannot change this task');
     expect(screen.getByRole('link', { name: 'PR 649' })).toBeInTheDocument();
@@ -238,7 +278,7 @@ describe('changing a value', () => {
 
   it('keeps Tab inside the popover', async () => {
     await renderPanel();
-    press('Edit PR');
+    press('Edit PR 649');
     const buttons = within(screen.getByRole('dialog')).getAllByRole('button');
     const last = buttons[buttons.length - 1];
     last.focus();
@@ -250,7 +290,7 @@ describe('changing a value', () => {
 
   it('closes when the user presses outside it', async () => {
     await renderPanel();
-    press('Edit PR');
+    press('Edit PR 649');
     fireEvent.pointerDown(document.body);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -261,7 +301,7 @@ describe('who may change a field', () => {
     server.definitions = [customField({ collectionId: 'old', linkTemplate: `${PR_URL}{value}` })];
     server.values = [fieldValue({ collectionId: 'old', href: `${PR_URL}649` })];
     await renderPanel();
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit PR' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit PR 649' }));
     press('Edit field');
     await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('PR'));
     expect(screen.queryByText('Only this collection')).not.toBeInTheDocument();
@@ -273,7 +313,7 @@ describe('who may change a field', () => {
     await renderPanel();
     expect(screen.getByRole('link', { name: 'PR 649' })).toBeInTheDocument();
     await queriesSettled(client);
-    expect(screen.queryByRole('button', { name: 'Edit PR' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit PR 649' })).not.toBeInTheDocument();
   });
 
   it('shows another person\'s personal field without edit controls', async () => {
@@ -284,9 +324,9 @@ describe('who may change a field', () => {
     ];
     await renderPanel();
     expect(screen.getByText('Theirs')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Edit Theirs' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Edit Mine' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Edit Shared' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit Theirs x' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit Mine y' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit Shared z' })).toBeInTheDocument();
   });
 });
 
@@ -313,7 +353,7 @@ describe('creating a field', () => {
     expect(await screen.findByRole('link', { name: 'PR 649' })).toHaveAttribute('href', `${PR_URL}649`);
     expect(writes()).toEqual([
       { method: 'POST', path: '/custom-fields', body: { name: 'PR', icon: 'pull-request', color: null, linkTemplate: `${PR_URL}{value}` } },
-      { method: 'PUT', path: `/tasks/${TASK}/fields/field-new`, body: { value: '649', url: null } },
+      { method: 'POST', path: `/tasks/${TASK}/fields`, body: { id: expect.any(String), fieldId: 'field-new', value: '649', url: null } },
     ]);
     await waitFor(() => expect(add).toHaveFocus());
   });
@@ -373,7 +413,7 @@ describe('changing or deleting the field itself', () => {
 
   it('renames a field and changes its icon and link, but not its scope', async () => {
     await renderPanel();
-    press('Edit PR');
+    press('Edit PR 649');
     press('Edit field');
     await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('PR'));
     expect(screen.getByRole('button', { name: 'Pull request' })).toHaveAttribute('aria-pressed', 'true');
@@ -388,14 +428,14 @@ describe('changing or deleting the field itself', () => {
     expect(writes()).toEqual([
       { method: 'PATCH', path: '/custom-fields/field-pr', body: { name: 'Issue', icon: 'issue', color: null, linkTemplate: 'https://example.org/issues/{value}' } },
     ]);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Edit Issue' })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Edit Issue 649' })).toHaveFocus());
   });
 
   it('removes the color of a field', async () => {
     server.definitions = [customField({ color: '#7dbfb2' })];
     server.values = [fieldValue({ color: '#7dbfb2' })];
     await renderPanel();
-    press('Edit PR');
+    press('Edit PR 649');
     press('Edit field');
     await screen.findByRole('button', { name: 'Color #7dbfb2' });
     press('Remove color');
@@ -407,7 +447,7 @@ describe('changing or deleting the field itself', () => {
 
   it('deletes a field only after confirming, then moves focus to Add field', async () => {
     const add = await renderPanel();
-    press('Edit PR');
+    press('Edit PR 649');
     press('Delete field');
     const confirm = screen.getByRole('dialog', { name: 'Delete PR?' });
     expect(confirm).toHaveTextContent('every task');
@@ -422,7 +462,7 @@ describe('changing or deleting the field itself', () => {
 
   it('Escape on the confirmation keeps the field and goes back to the popover', async () => {
     await renderPanel();
-    press('Edit PR');
+    press('Edit PR 649');
     press('Delete field');
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Delete PR?' })).not.toBeInTheDocument();
@@ -434,7 +474,7 @@ describe('changing or deleting the field itself', () => {
   it('keeps the field and says why when deleting fails', async () => {
     server.failure = { status: 403, message: 'You cannot delete this field' };
     await renderPanel();
-    press('Edit PR');
+    press('Edit PR 649');
     press('Delete field');
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Delete PR?' })).getByRole('button', { name: 'Delete field' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('You cannot delete this field');

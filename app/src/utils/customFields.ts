@@ -32,12 +32,11 @@ export function canChangeField(
   return field.userId === null || field.userId === viewer.id;
 }
 
-/** Fields to offer for a task: a collection field hides a personal one of the same name, then the ones already set drop out. */
-export function offeredFields(fields: CustomField[], values: Pick<TaskDetailField, 'fieldId'>[]): CustomField[] {
+/** Fields to offer for a task: a collection field hides a personal one of the same name. */
+export function offeredFields(fields: CustomField[]): CustomField[] {
   const nameKey = (field: CustomField) => field.name.toLowerCase();
   const collectionNames = new Set(fields.filter((field) => field.collectionId !== null).map(nameKey));
-  const taken = new Set(values.map((value) => value.fieldId));
-  return fields.filter((field) => !taken.has(field.id) && (field.collectionId !== null || !collectionNames.has(nameKey(field))));
+  return fields.filter((field) => field.collectionId !== null || !collectionNames.has(nameKey(field)));
 }
 
 /** Server messages placed next to the input they are about, or on the form when they match none. */

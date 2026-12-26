@@ -24,7 +24,7 @@ export function FieldEditor(props: FieldEditorProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   return (
     <DetailPopover
-      label={t('customFields.edit', { name: props.field.name })}
+      label={t('customFields.edit', { name: `${props.field.name} ${props.field.value}` })}
       triggerRef={triggerRef}
       triggerClassName="detail-field-edit"
       trigger={<Pencil size={12} aria-hidden="true" />}
@@ -59,7 +59,7 @@ function FieldEditorSteps({ task, field, onClear, onDeleted, onDone }: FieldEdit
 
   return (
     <>
-      <FieldValueForm taskId={task.id} field={field} value={field.value} url={field.url} onSaved={onDone}>
+      <FieldValueForm taskId={task.id} field={field} saved={field} onSaved={onDone}>
         <Button variant="secondary" size="md" onClick={onClear}>{t('customFields.clear')}</Button>
       </FieldValueForm>
       <div className="detail-field-manage">

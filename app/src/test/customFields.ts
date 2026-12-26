@@ -3,6 +3,7 @@ import type { CustomField, TaskFieldValue } from '../contracts/customField';
 export function fieldValue(overrides: Partial<TaskFieldValue> = {}): TaskFieldValue {
   const value = overrides.value ?? '649';
   return {
+    id: `value-${value}`,
     fieldId: 'field-pr',
     userId: null,
     collectionId: 'col',

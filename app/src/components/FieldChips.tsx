@@ -6,7 +6,7 @@ import { FieldIcon } from './FieldIcon';
 import { TaskMetaChip } from './ui/Chip';
 import './FieldChips.css';
 
-export type FieldChipValue = Pick<TaskDetailField, 'fieldId' | 'name' | 'icon' | 'color' | 'value' | 'href' | 'display'>;
+export type FieldChipValue = Pick<TaskDetailField, 'id' | 'name' | 'icon' | 'color' | 'value' | 'href' | 'display'>;
 
 /** A custom field as name | value. With a link the whole chip opens it in a new tab and never acts on the task. */
 export function FieldChip({ field }: { field: FieldChipValue }) {
@@ -50,7 +50,7 @@ export function FieldChip({ field }: { field: FieldChipValue }) {
 export function FieldChips({ fields }: { fields: FieldChipValue[] }) {
   return (
     <span className="task-item-fields inline-flex flex-wrap items-center gap-x-1.5 min-w-0 max-w-full">
-      {fields.map((field) => <FieldChip key={field.fieldId} field={field} />)}
+      {fields.map((field) => <FieldChip key={field.id} field={field} />)}
     </span>
   );
 }
