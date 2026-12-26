@@ -35,7 +35,7 @@ async function fetchCurrentUser(attempt = 1): Promise<AuthUser | null> {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [initializing, setInitializing] = useState(true);
@@ -76,10 +76,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // single place instead of growing a second, divergent code path on the server.
   const register = useCallback(
     async (email: string, password: string, displayName?: string) => {
-      await apiRegister(email, password, displayName, getDetectedTimeZone());
+      await apiRegister({ email, password, displayName, timeZone: getDetectedTimeZone(), locale });
       await login(email, password);
     },
-    [login],
+    [login, locale],
   );
 
   // Tears down everything this tab holds for the signed-in user. Idempotent, so

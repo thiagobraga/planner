@@ -1,23 +1,13 @@
 import { request } from './transport';
 import type { AuthUser } from '../types/api';
-import type { AccountExportData } from '../types/account';
+import type { AccountExportData, RegisterInput } from '../types/account';
 
 // Auth ---------------------------------------------------------------------
 
-export async function apiRegister(
-  email: string,
-  password: string,
-  displayName?: string,
-  timeZone?: string,
-): Promise<AuthUser> {
+export async function apiRegister(input: RegisterInput): Promise<AuthUser> {
   const data = await request<{ user: AuthUser }>('/auth/register', {
     method: 'POST',
-    body: JSON.stringify({
-      email,
-      password,
-      ...(displayName ? { displayName } : {}),
-      ...(timeZone ? { timeZone } : {}),
-    }),
+    body: JSON.stringify(input),
   });
   return data.user;
 }
