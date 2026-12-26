@@ -60,7 +60,6 @@ export function compareCollections(a: ApiCollection, b: ApiCollection): number {
   return a.orderValue - b.orderValue || a.name.localeCompare(b.name);
 }
 
-/** A collection preceded by the ones above it, outermost first; empty when it is not in the list. */
 export function collectionTrail(id: string, collections: ApiCollection[]): ApiCollection[] {
   const byId = new Map(collections.map((collection) => [collection.id, collection]));
   const trail: ApiCollection[] = [];

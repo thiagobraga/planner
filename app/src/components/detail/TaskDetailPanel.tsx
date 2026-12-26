@@ -31,7 +31,7 @@ function DetailBody({ taskId, layout, mode, onModeChange }: { taskId: string; la
     );
   }
 
-  const { detail, draft, rows, otherRows, progress, toggle } = item;
+  const { detail, draft, rows, rowsOutsideDescription, progress, toggle } = item;
   return (
     <>
       <DetailHeader
@@ -47,16 +47,16 @@ function DetailBody({ taskId, layout, mode, onModeChange }: { taskId: string; la
       <div className="detail-body">
         {mode === 'tasks' ? (
           <section className="detail-section" aria-label={t('detail.subtasks')}>
-            {rows.length === 0 ? <p className="detail-muted detail-empty">{t('detail.noSubtasks')}</p> : <DetailTaskRows rows={rows} onToggle={toggle} outsideText={new Set(otherRows.map((row) => row.item.id))} />}
+            {rows.length === 0 ? <p className="detail-muted detail-empty">{t('detail.noSubtasks')}</p> : <DetailTaskRows rows={rows} onToggle={toggle} outsideText={new Set(rowsOutsideDescription.map((row) => row.item.id))} />}
           </section>
         ) : (
           <>
             <DetailProperties task={detail.task} collection={detail.collection} section={detail.section} status={detail.status} progress={progress} claim={detail.claim} />
             <DetailDocument draft={draft} title={detail.task.title} references={item.references} onCreateTask={item.createSubtask} />
-            {otherRows.length > 0 && (
+            {rowsOutsideDescription.length > 0 && (
               <section className="detail-section detail-section--compact" aria-labelledby="detail-other-subtasks">
                 <h3 id="detail-other-subtasks" className="detail-section-label">{t('detail.otherSubtasks')}</h3>
-                <DetailTaskRows rows={otherRows} onToggle={toggle} />
+                <DetailTaskRows rows={rowsOutsideDescription} onToggle={toggle} />
               </section>
             )}
             <DetailActivity taskId={taskId} />

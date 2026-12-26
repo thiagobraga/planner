@@ -40,7 +40,6 @@ function useDetailRefresh() {
   }, [qc]);
 }
 
-/** One item's data, unsaved description and actions, shared by the panel and the task page. */
 export function useTaskDetail(taskId: string) {
   const { t } = useI18n();
   const qc = useQueryClient();
@@ -104,8 +103,7 @@ export function useTaskDetail(taskId: string) {
     draft,
     draftReady: draft.view.key > 0 || unsaved !== null,
     rows,
-    /** Subtasks with no block in the description. */
-    otherRows: rows.filter((row) => !covered.has(row.item.id)),
+    rowsOutsideDescription: rows.filter((row) => !covered.has(row.item.id)),
     progress: leafProgress(detail.task.id, detail.descendants),
     references: {
       items: new Map(detail.descendants.map((entry) => [entry.id, entry])),

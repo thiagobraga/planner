@@ -5,7 +5,6 @@ import { copyTaskId, copyTaskLink } from '../../utils/shareTask';
 import { MenuItem } from '../toolbar/MenuButton';
 import { DetailPopover } from './DetailPopover';
 
-/** Split button: the icon copies the link at once, the arrow lists every way to share. */
 export function ShareButton({ taskId }: { taskId: string }) {
   const { t } = useI18n();
   const arrowRef = useRef<HTMLButtonElement>(null);

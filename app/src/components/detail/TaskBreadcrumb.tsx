@@ -7,7 +7,6 @@ import { collectionTrail } from '../../utils/collectionTree';
 import { taskPagePath } from '../../utils/taskLinks';
 import type { TaskDetailDto } from '../../contracts/taskDetail';
 
-/** Where the item lives: its collection and the ones above it, its section, then its parent tasks. */
 export function TaskBreadcrumb({ detail }: { detail: TaskDetailDto }) {
   const { t } = useI18n();
   const { data: collections = [] } = useQuery({ queryKey: ['collections'], queryFn: fetchCollections });

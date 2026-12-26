@@ -6,13 +6,11 @@ import { useOutsidePress } from '../../hooks/useOutsidePress';
 import { focusableIn } from '../../utils/focusTrap';
 
 interface DetailPopoverProps {
-  /** Names both the button and what it opens. */
   label: string;
   triggerRef: RefObject<HTMLButtonElement | null>;
   triggerClassName: string;
   trigger: ReactNode;
   children: (close: () => void) => ReactNode;
-  /** A form by default; a menu moves between its items with the arrow keys. */
   kind?: 'dialog' | 'menu';
 }
 

@@ -3,7 +3,6 @@ import { useNoticeStore } from '../stores/noticeStore';
 
 const VISIBLE_MS = 6000;
 
-/** One short-lived message for the whole app; the next one replaces it. */
 export function Notice() {
   const notice = useNoticeStore((state) => state.notice);
   useEffect(() => {

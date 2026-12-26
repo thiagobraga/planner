@@ -166,7 +166,6 @@ export function useDocumentDraft(taskId: string) {
     };
   }, [clearTimer]);
 
-  // Declared after the cleanup above, so a surface that just closed has already sent its save.
   useEffect(() => {
     const { draft } = stateRef.current;
     if (!draft) return;
