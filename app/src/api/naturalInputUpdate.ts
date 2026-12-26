@@ -2,7 +2,7 @@ import type { ApiTask } from '../types/api';
 import type { NaturalInputSubmission } from '../types/naturalInput';
 import type { Task } from '../types/task';
 import { getDetectedTimeZone } from '../utils/date';
-import { fetchTaskDetail } from './details';
+import { currentLabels, inTaskTurn } from './taskEdits';
 import { apiMoveTaskToCollection, apiUpdateTask } from './tasks';
 import { typedCollectionId } from './typedCollection';
 import { createTypedLabels } from './typedLabels';
@@ -18,8 +18,7 @@ export function hasTypedFields(submission: NaturalInputSubmission): boolean {
 
 /** The whole set the task ends up with, because the API replaces it. */
 async function labelIdsWith(typed: TypedLabels, task: EditedTask): Promise<string[]> {
-  // Daily loads its rows without labels, and sending only the typed ones would delete the others.
-  const labels = task.labels ?? (await fetchTaskDetail(task.id)).task.labels;
+  const labels = await currentLabels(task.id, task.labels);
   return [...new Set([...labels.map(({ id }) => id), ...(await createTypedLabels(typed))])];
 }
 
@@ -48,24 +47,13 @@ async function saveDraft(
   return collectionId ? { ...saved, collectionId } : saved;
 }
 
-const savesOnTheirWay = new Map<string, { saved: Promise<ApiTask> }>();
-
 /**
- * Saves an edited title and the fields typed in it. Edits of one task go one
- * after the other: `task` can be older than the tags the last edit added, and
- * the API replaces the whole set.
+ * Saves an edited title and the fields typed in it, after the edits of the task
+ * already on their way: `task` can be older than what they changed.
  */
 export async function updateTaskFromDraft(task: EditedTask, submission: NaturalInputSubmission): Promise<ApiTask> {
-  const lastSave = savesOnTheirWay.get(task.id);
-  const save = (async () => {
-    const { labels, collectionId, dueDate } = { ...task, ...(await lastSave?.saved.catch(() => undefined)) };
+  return inTaskTurn(task.id, (last) => {
+    const { labels, collectionId, dueDate } = { ...task, ...last };
     return saveDraft({ id: task.id, labels, collectionId, dueDate }, submission);
-  })();
-  const entry = { saved: save };
-  savesOnTheirWay.set(task.id, entry);
-  try {
-    return await save;
-  } finally {
-    if (savesOnTheirWay.get(task.id) === entry) savesOnTheirWay.delete(task.id);
-  }
+  });
 }

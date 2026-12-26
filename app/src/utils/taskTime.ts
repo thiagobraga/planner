@@ -39,13 +39,18 @@ export function addMinutes(time: string, minutes: number): string {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
+/** The end of the time window, which the API derives from the duration. */
+export function scheduleEnd({ dueTime, durationMinutes }: Pick<TaskSchedule, 'dueTime' | 'durationMinutes'>): string | null {
+  return dueTime && durationMinutes ? addMinutes(dueTime, durationMinutes) : null;
+}
+
 /** The task as it will look once the server stores `schedule`; used to show a save before it lands. */
 export function applySchedule<T extends { dueDate?: string }>(task: T, schedule: TaskSchedule): T {
   return {
     ...task,
     ...schedule,
     dueDate: schedule.dueDate ?? undefined,
-    endTime: schedule.dueTime && schedule.durationMinutes ? addMinutes(schedule.dueTime, schedule.durationMinutes) : null,
+    endTime: scheduleEnd(schedule),
   };
 }
 
