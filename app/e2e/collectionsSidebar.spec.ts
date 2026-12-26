@@ -87,7 +87,6 @@ const SIDEBAR_WIDTH = 240;
 test('in Full width the sidebar pushes the board and gives the space back', async ({ page, api }) => {
   const collection = await api.createCollection({ name: 'Sidebar board', color: '#c9483b' });
   try {
-    await api.seedStatuses(collection.id);
     await api.createTask({ title: 'Pin the plan', collectionId: collection.id });
     await api.patch('/preferences', { fullWidth: true, boardViewModes: { [collection.id]: { layout: 'columns', style: 'cards' } } });
     await page.setViewportSize({ width: 1000, height: 700 });

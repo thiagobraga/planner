@@ -11,7 +11,7 @@ test('reordering inside a status column does not change list order', async ({ ap
   });
 
   try {
-    const [backlog] = await api.seedStatuses(collection.id);
+    const [backlog] = await api.fetchStatuses(collection.id);
     const first = await api.createTask({
       title: uniqueName('first'),
       collectionId: collection.id,

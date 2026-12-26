@@ -15,7 +15,7 @@ test('status columns can be renamed, recolored, reordered, and deleted with reas
   });
 
   try {
-    const statuses = await api.seedStatuses(collection.id);
+    const statuses = await api.fetchStatuses(collection.id);
     const extra = await api.createStatus(collection.id, {
       name: uniqueName('blocked'),
       color: '#adb9c1',

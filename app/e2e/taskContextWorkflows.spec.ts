@@ -53,7 +53,7 @@ test('column rules configure Next, Accept, and Reject and drive task menu moves'
   await api.patch('/preferences', { locale: 'en', timeZone: 'UTC' });
   const collection = await api.createCollection({ name: name('stage-flows'), color: '#adb9c1' });
   try {
-    const [backlog, inProgress, review, completed] = await api.seedStatuses(collection.id);
+    const [backlog, inProgress, review, completed] = await api.fetchStatuses(collection.id);
     const task = await api.createTask({ title: name('stage-task'), collectionId: collection.id });
     await api.moveTask(task.id, {
       parentTaskId: null, collectionId: collection.id, statusId: backlog.id,
@@ -121,7 +121,7 @@ test('task actions are available from Daily list, Kanban card, calendar, and Inb
   const collection = await api.createCollection({ name: name('cross-view'), color: '#adb9c1' });
   const inboxTask = await api.createTask({ title: name('inbox-task') });
   try {
-    const [backlog, next] = await api.seedStatuses(collection.id);
+    const [backlog, next] = await api.fetchStatuses(collection.id);
     const task = await api.createTask({ title: name('cross-view-task'), collectionId: collection.id, dueDate: today() });
     await api.moveTask(task.id, {
       parentTaskId: null, collectionId: collection.id, statusId: backlog.id,

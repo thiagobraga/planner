@@ -10,7 +10,7 @@ test('dragging a card between status columns persists after reload', async ({ ap
   });
 
   try {
-    const [backlog, , doing] = await api.seedStatuses(collection.id);
+    const [backlog, , doing] = await api.fetchStatuses(collection.id);
     const task = await api.createTask({
       title: uniqueName('drag-me'),
       collectionId: collection.id,
