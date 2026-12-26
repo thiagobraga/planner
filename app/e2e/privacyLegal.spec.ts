@@ -17,9 +17,13 @@ test.describe('Privacy, Terms & Account Data Management', () => {
     await expect(page.getByText('No cookie consent banner is required')).toBeVisible();
     await page.screenshot({ path: 'dist/screenshots/privacy-policy-desktop.png', fullPage: false });
 
-    // Switch language to Portuguese and back to English
+    // A logged-out language choice is cached and survives a reload
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await page.getByRole('button', { name: 'PT-BR', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Política de Privacidade' })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'Política de Privacidade' })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
     await page.getByRole('button', { name: 'EN', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeVisible();
 

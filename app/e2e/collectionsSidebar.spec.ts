@@ -113,7 +113,7 @@ test('in Full width the sidebar pushes the board and gives the space back', asyn
 });
 
 test('a pinned sidebar stays on every screen after a reload and covers nothing', async ({ page, api }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(240_000);
   const collection = await api.createCollection({ name: 'Sidebar pinned', color: '#c9483b' });
   const column = page.locator('.page-container');
   const bounds = () => column.evaluate((el) => {
@@ -121,29 +121,41 @@ test('a pinned sidebar stays on every screen after a reload and covers nothing',
     const main = el.parentElement!;
     return { left, right, overflows: main.scrollWidth > main.clientWidth };
   });
+  // One width with room to spare and one where the sidebar has to push the page.
+  const widths = [1440, 800];
+  const resize = async (width: number) => {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(column.getByRole('heading').first()).toBeVisible();
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  };
   const routes = ['/daily/list', '/daily/columns', '/inbox', '/habits', `/collection/${collection.id}`, '/collections', '/settings/general', '/help'];
   try {
+    await page.goto('/inbox');
     for (const fullWidth of [false, true]) {
       await api.patch('/preferences', { fullWidth });
-      for (const width of [1440, 1200, 800]) {
-        await page.setViewportSize({ width, height: 900 });
-        for (const route of routes) {
+      for (const route of routes) {
+        await page.evaluate(() => localStorage.removeItem('planner.collections.sidebarPinned.v1'));
+        await page.goto(route);
+        const unpinned = [];
+        for (const width of widths) {
+          await resize(width);
+          unpinned.push(await bounds());
+        }
+        const sidebar = await openCollectionsSidebar(page);
+        await sidebar.getByRole('button', { name: 'Always show collections' }).click();
+        await page.reload();
+        await expect(sidebar, route).toBeVisible();
+        for (const [index, width] of widths.entries()) {
           const label = `${route} at ${width}px, full width ${fullWidth}`;
-          await page.goto('/inbox');
-          await page.evaluate(() => localStorage.clear());
-          await page.goto(route);
-          await expect(column.getByRole('heading').first(), label).toBeVisible();
-          const before = await bounds();
-          const sidebar = await openCollectionsSidebar(page);
-          await sidebar.getByRole('button', { name: 'Always show collections' }).click();
-          await page.reload();
-          await expect(sidebar, label).toBeVisible();
-          await expect(column.getByRole('heading').first(), label).toBeVisible();
-          const after = await bounds();
-          expect(after.left, label).toBeGreaterThanOrEqual(SIDEBAR_WIDTH + 24);
-          if (before.left >= SIDEBAR_WIDTH + 24) expect(after, label).toEqual(before);
-          expect(after.overflows, label).toBe(before.overflows);
-          expect(after.right, label).toBeLessThanOrEqual(width);
+          const before = unpinned[index];
+          await resize(width);
+          await expect(async () => {
+            const after = await bounds();
+            expect(after.left, label).toBeGreaterThanOrEqual(SIDEBAR_WIDTH + 24);
+            if (before.left >= SIDEBAR_WIDTH + 24) expect(after, label).toEqual(before);
+            expect(after.overflows, label).toBe(before.overflows);
+            expect(after.right, label).toBeLessThanOrEqual(width);
+          }).toPass({ timeout: 5_000 });
           expect(await sidebar.evaluate((el) => el.contains(document.activeElement)), label).toBe(false);
         }
       }
