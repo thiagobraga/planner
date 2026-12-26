@@ -408,8 +408,8 @@ Only the behaviour a screen's code does not make obvious. Visual rules are in se
 - **Card priority:** P1, P2 and P3 cards color their own checkbox's 1px border (softened to 75%, no fill) red, orange or blue and tint the card 8% with the same color, plus the `!N` chip. A completed card keeps the ink checkbox. P4 cards stay neutral. Nothing moves or resizes.
 - **Card surface:** 3px radius, card tint, 1px hairline in a slightly darker shade of the fill (of the priority color on prioritized cards). The card whose details are open gets a 7% ink tint and a soft ink hairline, mixed over the priority tint when it has one.
 - **Card dates:** Due and completion dates use the user's numeric or text date preference. They use the task list's meta chips, filled with the page's paper color on cards; a calendar marks due dates and a check marks completion dates.
-- **Top-level:** One top bar with Daily, Inbox, Habits, Collections. The bar background and border span the window; its row aligns to the page column: `BulletPlanner` wordmark left, tabs centered, version, search and the Planner icon right.
-- **Collections toggle:** A panel icon opens the collections sidebar. On desktop it is a 32px button at the window's far left, outside the row; the row aligns to the page column when there is room and starts 48px from the edge, after the button, when there is not. On phones it sits before the title in the page header, as a 16px glyph with a 44px hit area, and the title starts one 24px cell further right.
+- **Top-level:** One top bar with Daily, Inbox and Habits, plus Collections on phones. Desktop reaches collections from the sidebar. The bar background and border span the window; its row aligns to the page column: `BulletPlanner` wordmark left, tabs centered, version, search and the Planner icon right.
+- **Collections tab (phones):** The fourth tab opens the collections drawer over the current screen instead of navigating. It shows as active on the landing and inside a collection.
 - **Planner menu:** The Planner icon opens the only menu: app name and version, account name and email, Show (completed tasks, completed tasks last, notes), Theme swatches, Settings, Help, keyboard shortcuts (desktop), admin destinations (admins), the update notice when a new version is ready, and Logout. The icon shows the active tint on Settings, Help, Admin and Styleguide.
 - **Active state:** See Navigation Link.
 - **Style:** Account preference offers Text only, Text right (icon left, default) or Text below (icon above). Settings > General and the bar's context menu change the same preference.
@@ -436,13 +436,14 @@ One route per section: `/settings/general` (navigation style, language, time zon
 
 ### Collections sidebar
 
-The collection tree opens on any signed-in screen from the panel icon or `g c`. It starts closed unless it is pinned.
+On desktop the sidebar is always there, on every signed-in screen, expanded or collapsed. It never floats over content. On phones it is a drawer.
 
-- **Desktop (641px and up):** A 240px panel on the window's left edge, below the top bar, in the page color with a 1px border and the overlay shadow. It is not modal. In Full width it pushes the content 240px to the right. In the normal view the page does not move: from about 1200px the sidebar sits in the empty left margin, and below that it covers the left 240px.
-- **Pinned (641px and up):** The pin button, Always show collections, keeps the sidebar on every signed-in screen. It is saved per browser. A pinned sidebar has no shadow, never covers content (the page column starts at least 24px to its right) and never takes focus on arrival. Picks, outside clicks, Esc and route changes leave it open, and Esc goes straight to task details. The panel icon or `g c` unpins and closes it. The pin button unpins it and leaves it open until the next outside click. The top bar does not move.
-- **Phone (640px and below):** A modal drawer over a scrim, always closed on arrival and without a pin, 280px wide (85vw at most), that also covers the bottom bar. Focus stays inside, and the close button is 44px.
-- **Closing (not pinned):** Picking a collection (the current one too), Split, a click outside, Esc or any route change. Collapse, color, rename, add and delete keep it open. A name being typed is saved when the sidebar closes.
-- **Esc and focus:** Esc closes one layer at a time: menu, dialog or name field, then the sidebar, then task details. Focus moves into the sidebar when it opens and returns to the toggle on Esc or the close button.
+- **Desktop (641px and up):** A panel on the window's left edge, below the top bar, in the page color with a 1px border and no shadow. It starts expanded, and the browser remembers the state. Both widths are whole dot-grid cells, so the content stays on the dots. The page column stays centered in the window, in line with the top bar, while there is room, and otherwise starts 24px to the right of the sidebar. In Full width it takes all the space that is left. The top bar does not move.
+- **Expanded (240px):** The folder, the Collections title, the add button and the tree.
+- **Collapsed (48px):** The folder and one color dot per collection, in tree order, nested ones and those inside a collapsed branch included. The name is in the tooltip. Clicking a dot opens the collection, and the open one has the active tint.
+- **Toggle:** The folder next to the title, open when expanded and closed when collapsed, or `g c`. The folder stays in the same place in both states and keeps focus. Nothing else changes the state: not a pick, a click outside, Esc or a route change. The sidebar never takes focus on its own.
+- **Phone (640px and below):** The Collections tab or `g c` opens a modal drawer over a scrim. It is closed on arrival, 280px wide (85vw at most), and also covers the bottom bar. Focus moves inside and stays there, and the close button is 44px. Picking a collection (the current one too), Split, a tap on the scrim, Esc or any route change closes it. Collapse, color, rename, add and delete keep it open. A name being typed is saved when it closes, and focus returns to the tab on Esc or the close button.
+- **Esc:** Closes one layer at a time: menu, dialog or name field, then the drawer on phones, then task details.
 - **Rows:** The selected link is semibold with the active tint. A collection with children has a chevron 24px to the left of its color dot (right when collapsed, down when expanded). It appears when hovering that collection or its children, on keyboard focus, and always on touch screens. Collapsed collections are remembered per browser. Clicking a color dot opens the color picker.
 - **Scrollbar:** Only the list scrolls. Its thumb stays hidden until the pointer is over the list or keyboard focus is inside it, and a stable gutter keeps rows from shifting.
 
@@ -452,7 +453,7 @@ The open collection fills the page column (720px, or 100% with Full width), like
 
 - **Split panes:** At 768px and wider, right-clicking a collection offers Split vertically and Split horizontally. Each pane scrolls on its own and has a close button. Other screens do not offer them. On the landing, both open the collection.
 - **Title menu:** Clicking the active collection title lists its child collections and Add sub-collection.
-- **Landing:** `/collections` shows the page title, "Select a collection" and two buttons, Open collections and New collection. The second opens the sidebar with the name field ready. With the sidebar pinned, only New collection shows.
+- **Landing:** `/collections` shows the page title, "Select a collection" and a New collection button, which shows the tree with the name field ready. Phones also have Open collections.
 
 ### Detail panel
 
