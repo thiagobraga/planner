@@ -20,37 +20,20 @@ describe('TaskBlockPreview', () => {
     expect(container.innerHTML).toBe('');
   });
 
-  it('renders a single task row', () => {
-    const task = makeTask({ id: '1', title: 'Buy groceries' });
-    const { container } = render(<TaskBlockPreview rows={[{ task, depth: 0 }]} />);
+  it('renders every row, striking completed ones and marking notes', () => {
+    render(
+      <TaskBlockPreview
+        rows={[
+          { task: makeTask({ id: '1', title: 'Parent task' }), depth: 0 },
+          { task: makeTask({ id: '2', title: 'Done task', isCompleted: true }), depth: 1 },
+          { task: makeTask({ id: '3', title: 'A note', type: 'note' }), depth: 1 },
+        ]}
+      />,
+    );
 
-    expect(screen.getByText('Buy groceries')).toBeInTheDocument();
-    expect(container.querySelector('.rounded-full')).toBeInTheDocument();
-  });
-
-  it('renders multiple task rows', () => {
-    const tasks = [
-      { task: makeTask({ id: '1', title: 'Parent task' }), depth: 0 },
-      { task: makeTask({ id: '2', title: 'Child task' }), depth: 1 },
-    ];
-    render(<TaskBlockPreview rows={tasks} />);
-
-    expect(screen.getByText('Parent task')).toBeInTheDocument();
-    expect(screen.getByText('Child task')).toBeInTheDocument();
-  });
-
-  it('applies strikethrough for completed tasks', () => {
-    const task = makeTask({ id: '1', title: 'Done task', isCompleted: true });
-    render(<TaskBlockPreview rows={[{ task, depth: 0 }]} />);
-
-    const titleEl = screen.getByText('Done task');
-    expect(titleEl.className).toContain('line-through');
-  });
-
-  it('shows note indicator for note type', () => {
-    const task = makeTask({ id: '1', title: 'A note', type: 'note' });
-    render(<TaskBlockPreview rows={[{ task, depth: 0 }]} />);
-
+    expect(screen.getByText('Parent task')).not.toHaveClass('line-through');
+    expect(screen.getByText('Done task')).toHaveClass('line-through');
+    expect(screen.getByText('A note')).toBeInTheDocument();
     expect(screen.getByText('-')).toBeInTheDocument();
   });
 });

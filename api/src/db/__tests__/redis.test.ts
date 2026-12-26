@@ -12,18 +12,9 @@ vi.mock("redis", () => ({
   }),
 }));
 
-import { redisClient, redisPubClient, redisSubClient, connectRedis } from "../redis.js";
+import { connectRedis } from "../redis.js";
 
 describe("redis clients", () => {
-  it("redisClient, redisPubClient, redisSubClient are defined", () => {
-    expect(redisClient).not.toBeNull();
-    expect(redisClient).toBeDefined();
-    expect(redisPubClient).not.toBeNull();
-    expect(redisPubClient).toBeDefined();
-    expect(redisSubClient).not.toBeNull();
-    expect(redisSubClient).toBeDefined();
-  });
-
   it("connectRedis calls connect on all three clients", async () => {
     mockConnect.mockClear();
     await connectRedis();

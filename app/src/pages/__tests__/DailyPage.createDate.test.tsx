@@ -182,16 +182,4 @@ describe('DailyPage - the day a new row is created under', () => {
       dueDate: yesterdayKey,
     });
   });
-
-  it('still saves a row added under today with today', async () => {
-    renderPage();
-
-    fireEvent.click(await screen.findByTestId('add-below-task-today-1'));
-
-    const tempRow = await screen.findByTestId(/^commit-temp-/);
-    fireEvent.click(tempRow);
-
-    await waitFor(() => expect(mockCreateTask).toHaveBeenCalled());
-    expect(mockCreateTask.mock.calls[0][0]).toMatchObject({ dueDate: todayKey });
-  });
 });

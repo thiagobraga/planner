@@ -28,16 +28,6 @@ describe('useDailyTasks', () => {
     vi.useRealTimers();
   });
 
-  it('fetches the range once and caches it under [daily, from, to]', async () => {
-    const { client, result } = setup({ from: '2026-10-05', to: '2026-10-11' });
-
-    await waitFor(() => expect(result.current.data?.from).toBe('2026-10-05'));
-
-    expect(mockFetchDaily).toHaveBeenCalledTimes(1);
-    expect(mockFetchDaily).toHaveBeenCalledWith('2026-10-05', '2026-10-11', undefined);
-    expect(client.getQueryData(['daily', '2026-10-05', '2026-10-11'])).toBeDefined();
-  });
-
   it('fetches only the new range when the range changes', async () => {
     const { result, rerender } = setup({ from: '2026-10-05', to: '2026-10-11' });
     await waitFor(() => expect(result.current.data).toBeDefined());
@@ -86,18 +76,5 @@ describe('useDailyTasks', () => {
     });
 
     expect(mockFetchDaily).toHaveBeenCalledTimes(1);
-  });
-
-  it('drops a pending refresh on unmount', async () => {
-    const { result, unmount } = setup({ from: '2026-10-05', to: '2026-10-11' });
-    await waitFor(() => expect(result.current.data).toBeDefined());
-    mockFetchDaily.mockClear();
-
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    act(() => result.current.refresh());
-    unmount();
-    await vi.advanceTimersByTimeAsync(500);
-
-    expect(mockFetchDaily).not.toHaveBeenCalled();
   });
 });

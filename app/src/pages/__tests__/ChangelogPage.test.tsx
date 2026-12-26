@@ -12,7 +12,7 @@ function renderChangelog(markdown?: string) {
 }
 
 describe('ChangelogPage', () => {
-  it('renders releases in order and uses external-link icons instead of underlines', () => {
+  it('renders releases in order and links each version to its comparison in a new tab', () => {
     renderChangelog([
       '# Changelog',
       '',
@@ -32,14 +32,9 @@ describe('ChangelogPage', () => {
     expect(compareLink).toHaveAttribute('href', 'https://github.com/thiagobraga/planner/compare/v0.19.0...v0.19.1');
     expect(compareLink).toHaveAttribute('rel', 'noopener noreferrer');
     expect(compareLink).toHaveAttribute('target', '_blank');
-    expect(compareLink).toHaveClass('no-underline');
-    expect(compareLink).not.toHaveClass('underline');
-    const externalIcon = compareLink.querySelector('svg');
-    expect(externalIcon).toBeInTheDocument();
-    expect(externalIcon).toHaveAttribute('aria-hidden', 'true');
   });
 
-  it('formats commit SHA links without parens in 10px monospace and preserves duplicate entries', () => {
+  it('shows commit links without parens and preserves duplicate entries', () => {
     renderChangelog([
       '# Changelog',
       '',
@@ -52,7 +47,6 @@ describe('ChangelogPage', () => {
     ].join('\n'));
 
     const commitLink = screen.getByRole('link', { name: '2671c1d' });
-    expect(commitLink).toHaveClass('font-mono', 'text-[10px]', 'ml-2');
     const commitRow = commitLink.closest('li')!;
     expect(commitRow.textContent).not.toContain('(2671c1d)');
 

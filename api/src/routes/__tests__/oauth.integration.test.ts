@@ -7,6 +7,7 @@ import { createSession, buildCookieName } from "../../services/sessionService.js
 import { createPersonalToken } from "../../services/apiTokenService.js";
 import { PUBLIC_BASE_URL } from "../../config.js";
 import app from "../../index.js";
+import { csrfHeaders } from "./testUtils.js";
 
 // CI sets CORS_ORIGIN=http://localhost:5173 while local compose uses https://<host>.local,
 // so read the base URL the server actually advertises instead of hardcoding one.
@@ -41,13 +42,7 @@ async function registerClient(redirectUris = [REDIRECT]) {
 }
 
 async function sessionWrite(path: string, body: object) {
-  const primer = await request(app).get(`/api/v1/oauth/grants`).set("Cookie", sessionCookie);
-  const csrf = (primer.headers["set-cookie"] as unknown as string[]).find((c) => c.startsWith("planner_csrf="))!.split(";")[0];
-  return request(app)
-    .post(path)
-    .set("Cookie", [sessionCookie, csrf])
-    .set("X-XSRF-TOKEN", decodeURIComponent(csrf.split("=")[1]).split(":")[0])
-    .send(body);
+  return request(app).post(path).set(await csrfHeaders(app, sessionCookie)).send(body);
 }
 
 /** Runs authorize -> consent -> code, returning what the client's callback would receive. */
@@ -247,12 +242,9 @@ describe("OAuth for hosted MCP clients (real PostgreSQL + Redis)", () => {
       expect.objectContaining({ clientName: "Claude", clientUri: "https://claude.ai", scopes: ["read", "write"] }),
     ]);
 
-    const primer = await request(app).get("/api/v1/oauth/grants").set("Cookie", sessionCookie);
-    const csrf = (primer.headers["set-cookie"] as unknown as string[]).find((c) => c.startsWith("planner_csrf="))!.split(";")[0];
     const disconnect = await request(app)
       .delete(`/api/v1/oauth/grants/${apps.body[0].id}`)
-      .set("Cookie", [sessionCookie, csrf])
-      .set("X-XSRF-TOKEN", decodeURIComponent(csrf.split("=")[1]).split(":")[0])
+      .set(await csrfHeaders(app, sessionCookie))
       .set("Content-Type", "application/json");
     expect(disconnect.status).toBe(200);
     expect((await mcp(tokens.access_token, "tools/list")).status).toBe(401);

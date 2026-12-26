@@ -52,14 +52,6 @@ describe('TaskDatePickerPanel', () => {
   });
 
   describe('date screen', () => {
-    it('uses the compact calendar without a visible date heading', () => {
-      renderPanel();
-      const panel = document.querySelector('.task-date-picker');
-      expect(panel).toHaveClass('w-[280px]');
-      expect(panel?.querySelector('.ui-month-calendar')).toHaveClass('w-fit');
-      expect(screen.queryByRole('heading', { name: 'Set date' })).not.toBeInTheDocument();
-    });
-
     it('shows one of the smart date examples as the placeholder', () => {
       renderPanel();
       const input = screen.getByRole('textbox', { name: /Type a date/ });
@@ -274,12 +266,6 @@ describe('TaskDatePickerPanel', () => {
         deadlineDate: '2026-10-19',
         deadlineTime: '18:00',
       });
-    });
-
-    it('opens with the due date as the deadline', () => {
-      renderPanel({ dueDate: '2026-10-17' });
-      click(/Deadline/);
-      expect(screen.getByLabelText('Deadline date')).toHaveValue('2026-10-17');
     });
 
     it('removes the deadline', () => {

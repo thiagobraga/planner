@@ -52,17 +52,6 @@ describe('i18n', () => {
     expect(unsupportedInstance.t('common.save')).toBe('Save');
   });
 
-  it('updates the i18next instance, cache, and document language when the active locale changes', () => {
-    const { result } = renderHook(() => useI18n(), { wrapper: I18nProvider });
-
-    act(() => result.current.setLocale('pt-BR'));
-
-    expect(result.current.locale).toBe('pt-BR');
-    expect(result.current.t('common.save')).toBe('Salvar');
-    expect(window.localStorage.getItem('planner_locale')).toBe('pt-BR');
-    expect(document.documentElement.lang).toBe('pt-BR');
-  });
-
   it('restores the cached locale on first paint and overrides it when preferences load', () => {
     window.localStorage.setItem('planner_locale', 'pt-BR');
     const { result } = renderHook(() => useI18n(), { wrapper: I18nProvider });

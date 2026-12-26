@@ -233,15 +233,17 @@ describe('DailyPage behavior visibility', () => {
     expect(await screen.findByRole('button', { name: 'Complete: Visible task' })).toBeInTheDocument();
   });
 
-  it('refetches daily tasks when a task-created window event fires', async () => {
+  it('shows a task created elsewhere in the app', async () => {
     renderPage();
 
     await screen.findByRole('button', { name: 'Complete: Visible task' });
-    const initialCalls = mockFetchDaily.mock.calls.length;
+    mockFetchDaily.mockResolvedValue(dailyView({
+      today: [{ id: 'task-2', title: 'Added elsewhere', priority: 4, collectionId: 'collection-1', isCompleted: false, orderValue: 2, depth: 0, type: 'task', dueDate: '2026-07-20' }],
+    }));
 
     fireEvent(window, new Event('task-created'));
 
-    await waitFor(() => expect(mockFetchDaily.mock.calls.length).toBeGreaterThan(initialCalls));
+    expect(await screen.findByRole('button', { name: 'Complete: Added elsewhere' })).toBeInTheDocument();
   });
 
   it('deletes a task via its context menu and refetches if deletion fails', async () => {

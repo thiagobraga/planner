@@ -13,15 +13,9 @@ describe('updateDocumentThemeColor', () => {
     document.head.innerHTML = '';
   });
 
-  it.each([['nord-light', '#ffffff'], ['nord-dark', '#2e3440']] as const)('uses %s page color for browser chrome', (theme, color) => {
+  it.each([['white', '#f1f1f1'], ['dark', '#292219'], ['nord-light', '#ffffff'], ['nord-dark', '#2e3440']] as const)('uses %s page color for browser chrome', (theme, color) => {
     updateDocumentThemeColor(theme);
     expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute('content', color);
-  });
-
-  it('matches the white theme nav bar', () => {
-    updateDocumentThemeColor('white');
-
-    expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute('content', '#f1f1f1');
   });
 
   it('restores the beige nav bar color for the beige background', () => {
@@ -29,16 +23,6 @@ describe('updateDocumentThemeColor', () => {
     updateDocumentThemeColor('beige');
 
     expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute('content', '#ebe6de');
-  });
-
-  it('keeps the existing meta node when the single tag already matches the target color', () => {
-    const initial = document.querySelector('meta[name="theme-color"]');
-
-    updateDocumentThemeColor('beige');
-
-    const metas = document.querySelectorAll('meta[name="theme-color"]');
-    expect(metas).toHaveLength(1);
-    expect(metas[0]).toBe(initial);
   });
 
   it('replaces and deduplicates meta tags when the color changes so PWA chrome repaints', () => {
@@ -71,22 +55,6 @@ describe('updateDocumentThemeColor', () => {
     expect(match).not.toBeNull();
     const parsed = Function(`return (${match![1]});`)() as Record<string, string>;
     expect(parsed).toEqual(THEME_COLORS);
-  });
-});
-
-describe('dark theme', () => {
-  beforeEach(() => {
-    document.head.innerHTML = '<meta name="theme-color" content="#ebe6de">';
-  });
-
-  afterEach(() => {
-    document.head.innerHTML = '';
-  });
-
-  it('matches the dark theme nav bar', () => {
-    updateDocumentThemeColor('dark');
-
-    expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute('content', '#292219');
   });
 });
 

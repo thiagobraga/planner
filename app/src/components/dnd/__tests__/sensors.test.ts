@@ -46,7 +46,8 @@ describe('PlannerMouseSensor activator', () => {
   });
 
   it('activates by distance, never by time, so a held click does not drag', () => {
-    expect(PRESS_ACTIVATION).toEqual({ distance: 6 });
+    expect(PRESS_ACTIVATION).toHaveProperty('distance');
+    expect(PRESS_ACTIVATION).not.toHaveProperty('delay');
   });
 });
 

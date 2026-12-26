@@ -1,15 +1,14 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { DndContext, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext } from '@dnd-kit/sortable';
 import type { ComponentProps, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FieldChips } from '../FieldChips';
 import { TaskItem } from '../TaskItem';
 import { BoardCard } from '../board/BoardCard';
-import { PlannerMouseSensor, PRESS_ACTIVATION } from '../dnd/sensors';
 import { PlannerDragProvider } from '../../contexts/PlannerDragContext';
 import { OPEN_DELAY_MS, useTaskDetailStore } from '../../stores/taskDetailStore';
 import { useTaskSelectionStore } from '../../stores/taskSelectionStore';
+import { renderDraggable } from '../../test/componentsDrag';
 import { fieldValue } from '../../test/customFields';
 import type { ApiTask } from '../../types/api';
 import type { Task } from '../../types/task';
@@ -115,20 +114,8 @@ describe('field chips in task rows and cards', () => {
   });
 
   it('dragging from a linked chip never picks up the card, dragging from its title does', () => {
-    const onDragStart = vi.fn();
-    function Board() {
-      const sensors = useSensors(useSensor(PlannerMouseSensor, { activationConstraint: PRESS_ACTIVATION }));
-      return <DndContext sensors={sensors} onDragStart={onDragStart}><BoardCard task={card} subtasks={[]} /></DndContext>;
-    }
-    render(<Board />);
-    const pressAndMove = (target: HTMLElement) => {
-      fireEvent.mouseDown(target, { button: 0, clientX: 0, clientY: 0 });
-      fireEvent.mouseMove(document, { clientX: 40, clientY: 0 });
-      fireEvent.mouseUp(document);
-    };
-    pressAndMove(prLink());
-    expect(onDragStart).not.toHaveBeenCalled();
-    pressAndMove(screen.getByText('Ship board'));
-    expect(onDragStart).toHaveBeenCalledTimes(1);
+    const drags = renderDraggable(<BoardCard task={card} subtasks={[]} />);
+    expect(drags(prLink())).toBe(false);
+    expect(drags(screen.getByText('Ship board'))).toBe(true);
   });
 });

@@ -100,7 +100,11 @@ jobs:
       - run: npm run typecheck
       - name: Typecheck gate rejects violations in tests
         run: bash ../infra/scripts/ci/typecheck-gate.test.sh app
+      # The coverage step sometimes sits silent for 300s after the last test;
+      # this log shows which phase it was in.
       - run: npm run coverage
+        env:
+          DEBUG: vitest:coverage
       - run: npm run build
       - name: Verify production edge headers and crawler responses
         working-directory: .

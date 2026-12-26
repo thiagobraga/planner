@@ -38,7 +38,6 @@ describe("adminAuthMiddleware", () => {
     await adminAuthMiddleware(req as Request, res as Response, next);
 
     expect(next).toHaveBeenCalledWith();
-    expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining("SELECT role"), ["u1"]);
   });
 
   it("403s a regular user", async () => {

@@ -36,6 +36,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// Hundreds of swatches that say nothing about the header, and slow enough to time out.
+vi.mock('../../components/styleguide/ThemePalettes', () => ({ ThemePalettes: () => null }));
+
 const screens: Array<[string, ReactElement]> = [
   ['Help', <HelpPage />],
   ['Settings', <SettingsPage />],

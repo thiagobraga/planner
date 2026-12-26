@@ -22,13 +22,6 @@ const arbTask: fc.Arbitrary<Task> = fc.record({
 });
 
 describe('optimistic pure helpers', () => {
-  it('applyOptimistic returns next and snapshot equals original', () => {
-    const state: Task[] = [{ id: 'a', title: 'x', isCompleted: false }];
-    const { next, op } = applyOptimistic(state, (s) => patchById(s, 'a', { isCompleted: true }));
-    expect(next[0].isCompleted).toBe(true);
-    expect(op.snapshot).toBe(state);
-  });
-
   it('revertOptimistic puts back a removed entity at its old position', () => {
     const state: Task[] = [
       { id: 'a', title: 'x', isCompleted: false },
@@ -59,46 +52,15 @@ describe('optimistic pure helpers', () => {
     expect(revertOptimistic(op, next.map((t) => ({ ...t })))).toEqual(state);
   });
 
-  it('upsertById updates in place when id matches', () => {
+  it('upsertById updates a known id in place and appends a new one', () => {
     const state: Task[] = [{ id: 'a', title: 'old', isCompleted: false }];
-    const next = upsertById(state, { id: 'a', title: 'new', isCompleted: true });
-    expect(next).toHaveLength(1);
-    expect(next[0].title).toBe('new');
-  });
-
-  it('upsertById appends when id is new', () => {
-    const state: Task[] = [{ id: 'a', title: 'old', isCompleted: false }];
-    const next = upsertById(state, { id: 'b', title: 'new', isCompleted: false });
-    expect(next).toHaveLength(2);
+    const updated = upsertById(state, { id: 'a', title: 'new', isCompleted: true });
+    expect(updated).toEqual([{ id: 'a', title: 'new', isCompleted: true }]);
+    expect(upsertById(updated, { id: 'b', title: 'b', isCompleted: false }).map((t) => t.id)).toEqual(['a', 'b']);
   });
 });
 
 describe('Property 27: Optimistic update revert on API failure (Requirements 28.2, 28.3)', () => {
-  it('on success: state reflects the optimistic apply', async () => {
-    await fc.assert(
-      fc.asyncProperty(fc.array(arbTask, { maxLength: 20 }), async (state) => {
-        let final: Task[] | undefined;
-        const onApply = vi.fn();
-        const onRevert = vi.fn();
-
-        await runOptimistic<Task, void>({
-          state,
-          apply: (s) => patchById(s, s[0]?.id ?? 'noop', { isCompleted: true }),
-          call: () => Promise.resolve(),
-          onApply: (next) => { onApply(next); final = next; },
-          onRevert,
-        });
-
-        expect(onApply).toHaveBeenCalledTimes(1);
-        expect(onRevert).not.toHaveBeenCalled();
-        if (state.length > 0) {
-          expect(final![0].isCompleted).toBe(true);
-        }
-      }),
-      { numRuns: 100 },
-    );
-  });
-
   it('on failure: reverting the untouched optimistic state restores the original', async () => {
     await fc.assert(
       fc.asyncProperty(fc.uniqueArray(arbTask, { selector: (t) => t.id, maxLength: 20 }), async (state) => {

@@ -7,6 +7,7 @@ import { createSession, buildCookieName } from "../../services/sessionService.js
 import { createPersonalToken } from "../../services/apiTokenService.js";
 import { PUBLIC_BASE_URL } from "../../config.js";
 import app from "../../index.js";
+import { csrfHeaders } from "./testUtils.js";
 
 const MCP = "/api/v1/mcp";
 // Streamable HTTP clients must accept both; the server answers with plain JSON.
@@ -267,16 +268,9 @@ describe("POST /api/v1/mcp (real PostgreSQL + Redis)", () => {
 
   it("refuses browser sessions even with a valid CSRF pair", async () => {
     const session = `${buildCookieName()}=${await createSession(userId)}`;
-    const primer = await request(app).get("/api/v1/views/inbox").set("Cookie", session);
-    const csrfCookie = (primer.headers["set-cookie"] as unknown as string[])
-      .find((c) => c.startsWith("planner_csrf="))!
-      .split(";")[0];
-    const csrfToken = decodeURIComponent(csrfCookie.split("=")[1]).split(":")[0];
-
     const res = await request(app)
       .post(MCP)
-      .set("Cookie", [session, csrfCookie])
-      .set("X-XSRF-TOKEN", csrfToken)
+      .set(await csrfHeaders(app, session))
       .set("Accept", ACCEPT)
       .send(INITIALIZE);
 

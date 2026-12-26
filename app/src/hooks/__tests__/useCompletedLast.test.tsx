@@ -28,23 +28,13 @@ async function render(prefs: Partial<Preferences>, layout: ViewLayout) {
 describe('useCompletedLast', () => {
   beforeEach(() => mockFetchPreferences.mockReset());
 
-  it('is on by default for the List layout when completed tasks are visible', async () => {
-    const { result } = await render({ moveCompletedToEnd: undefined }, 'list');
-    expect(result.current).toBe(true);
-  });
-
-  it('is off when the preference is off', async () => {
-    const { result } = await render({ moveCompletedToEnd: false }, 'list');
-    expect(result.current).toBe(false);
-  });
-
-  it('is off when completed tasks are hidden', async () => {
-    const { result } = await render({ moveCompletedToEnd: true, hideCompletedTasks: true }, 'list');
-    expect(result.current).toBe(false);
-  });
-
-  it('is off outside the List layout', async () => {
-    const { result } = await render({ moveCompletedToEnd: true }, 'columns');
-    expect(result.current).toBe(false);
+  it.each<[string, Partial<Preferences>, ViewLayout, boolean]>([
+    ['is on by default in the List layout', { moveCompletedToEnd: undefined }, 'list', true],
+    ['is off when the preference is off', { moveCompletedToEnd: false }, 'list', false],
+    ['is off when completed tasks are hidden', { moveCompletedToEnd: true, hideCompletedTasks: true }, 'list', false],
+    ['is off outside the List layout', { moveCompletedToEnd: true }, 'columns', false],
+  ])('%s', async (_name, prefs, layout, expected) => {
+    const { result } = await render(prefs, layout);
+    expect(result.current).toBe(expected);
   });
 });

@@ -26,7 +26,7 @@ createI18nInstance('en');
 // too (Element.js), so nothing is lost.
 const noopScrollIntoView = () => {};
 
-export function resetScrollIntoViewPrototypes(): void {
+function resetScrollIntoViewPrototypes(): void {
   Object.defineProperty(Element.prototype, 'scrollIntoView', {
     configurable: true,
     writable: true,

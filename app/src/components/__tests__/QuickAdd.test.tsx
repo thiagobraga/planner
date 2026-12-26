@@ -45,7 +45,6 @@ describe('QuickAdd', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(input()).toHaveFocus();
     expect(screen.getByText('Quick Add')).toBeInTheDocument();
-    expect(screen.getByText('Add Task')).toBeInTheDocument();
   });
 
   it('keeps the title out of browser autofill by not being a form field', async () => {
@@ -53,11 +52,14 @@ describe('QuickAdd', () => {
     expect(input()).toHaveAttribute('contenteditable', 'plaintext-only');
   });
 
-  it('enables the Add button once there is text', async () => {
+  it('submits nothing until there is text', async () => {
     await renderQuickAdd();
     expect(addButton()).toBeDisabled();
     typeText(input(), '   ');
     expect(addButton()).toBeDisabled();
+    fireEvent.click(addButton());
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    expect(onSubmit).not.toHaveBeenCalled();
     typeText(input(), 'buy groceries');
     expect(addButton()).toBeEnabled();
   });
@@ -162,23 +164,13 @@ describe('QuickAdd', () => {
     expect(addButton()).toBeDisabled();
   });
 
-  it('Escape key calls onClose', async () => {
+  it.each([
+    ['Escape', () => fireEvent.keyDown(input(), { key: 'Escape' })],
+    ['a click on the overlay', () => fireEvent.click(screen.getByRole('dialog'))],
+  ])('closes on %s', async (_, dismiss) => {
     await renderQuickAdd();
-    fireEvent.keyDown(input(), { key: 'Escape' });
+    dismiss();
     expect(onClose).toHaveBeenCalled();
-  });
-
-  it('clicking overlay background calls onClose', async () => {
-    await renderQuickAdd();
-    fireEvent.click(screen.getByRole('dialog'));
-    expect(onClose).toHaveBeenCalled();
-  });
-
-  it('does not submit empty input', async () => {
-    await renderQuickAdd();
-    fireEvent.click(addButton());
-    fireEvent.keyDown(input(), { key: 'Enter' });
-    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it.each([

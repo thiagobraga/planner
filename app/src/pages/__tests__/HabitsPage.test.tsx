@@ -116,42 +116,14 @@ beforeEach(() => {
 });
 
 describe('HabitsPage', () => {
-  it('renders header with "Habits" title and controls', () => {
-    renderPage();
-
-    const header = screen.getByText('Habits').closest('header');
-
-    expect(header).toBeInTheDocument();
-    expect(header).toContainElement(screen.getByLabelText('Timeline view'));
-    expect(header).toContainElement(screen.getByLabelText('Calendar view'));
-  });
-
-  it('renders view toggle buttons (Timeline/Calendar)', () => {
-    renderPage();
-
-    expect(screen.getByLabelText('Timeline view')).toBeInTheDocument();
-    expect(screen.getByLabelText('Calendar view')).toBeInTheDocument();
-  });
-
-  it('Timeline view is default', () => {
-    renderPage();
-
-    expect(screen.getByTestId('habit-timeline')).toBeInTheDocument();
-    expect(screen.queryByTestId('habit-calendar')).not.toBeInTheDocument();
-  });
-
-  it('puts week navigation in the header toolbar for the timeline', async () => {
+  it('has week navigation on the default timeline and drops it in the calendar', async () => {
     renderPage();
 
     const header = screen.getByText('Habits').closest('header')!;
+    expect(screen.getByTestId('habit-timeline')).toBeInTheDocument();
     expect(header).toContainElement(screen.getByRole('button', { name: 'Today' }));
     expect(header).toContainElement(screen.getByRole('button', { name: 'Previous' }));
     expect(header).toContainElement(screen.getByRole('button', { name: 'Next' }));
-    await screen.findByTestId('habit-timeline');
-  });
-
-  it('drops week navigation in the calendar, which keeps its month strip', async () => {
-    renderPage();
 
     fireEvent.click(screen.getByLabelText('Calendar view'));
 
@@ -186,12 +158,6 @@ describe('HabitsPage', () => {
       slot.remove();
       window.matchMedia = matchMedia;
     }
-  });
-
-  it('calls fetchHabits on mount', () => {
-    renderPage();
-
-    expect(mockFetchHabits).toHaveBeenCalled();
   });
 
   it('adds a temporary random icon to a group and persists it', async () => {

@@ -102,18 +102,13 @@ describe('TaskItem: opening details', () => {
     expect(open).not.toHaveBeenCalled();
   });
 
-  it('keeps Ctrl/Cmd-click as multi-select', () => {
-    renderRow();
+  it('keeps Ctrl/Cmd-click as multi-select, with no menu', () => {
+    const onRightClick = vi.fn();
+    renderRow({ onRightClick });
     fireEvent.click(row(), { ctrlKey: true });
     fireEvent.click(row(), { metaKey: true });
     settle();
-    expect(open).not.toHaveBeenCalled();
-  });
-
-  it('does not open from a right click', () => {
-    renderRow({ onRightClick: vi.fn() });
-    fireEvent.contextMenu(row());
-    settle();
+    expect(onRightClick).not.toHaveBeenCalled();
     expect(open).not.toHaveBeenCalled();
   });
 
@@ -162,14 +157,6 @@ describe('TaskItem: opening details', () => {
     row().dispatchEvent(event);
     settle();
     expect(event.defaultPrevented).toBe(true);
-    expect(onRightClick).not.toHaveBeenCalled();
-  });
-
-  it('modifier clicks only select, with no menu', () => {
-    const onRightClick = vi.fn();
-    renderRow({ onRightClick });
-    fireEvent.click(row(), { ctrlKey: true });
-    settle();
     expect(onRightClick).not.toHaveBeenCalled();
   });
 });

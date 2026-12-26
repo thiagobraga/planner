@@ -63,6 +63,7 @@ describe('useTaskDrag: projected-target announcements', () => {
     });
 
     expect(move?.preview).toBe('Drop to move to 2026-07-19.');
+    expect(move?.announcement).toMatch(/^Moved /);
   });
 
   it('speaks the parent title when the projection nests the row', () => {
@@ -89,31 +90,5 @@ describe('useTaskDrag: projected-target announcements', () => {
     });
 
     expect(move?.preview).toBe('Drop to place at top level.');
-  });
-
-  it('is present tense, so it never reads as an already-committed move', () => {
-    const move = resolveMove({
-      rows,
-      active,
-      over: { kind: 'day', date: '2026-07-19', containerId: 'day:2026-07-19' },
-      offsetX: 0,
-      scope,
-    });
-
-    expect(move?.preview.startsWith('Drop to ')).toBe(true);
-    expect(move?.announcement.startsWith('Moved ')).toBe(true);
-  });
-
-  it('retains the current position when released on its own row without indentation', () => {
-    const move = resolveMove({
-      rows,
-      active,
-      over: over('a'),
-      offsetX: 0,
-      scope,
-    });
-
-    expect(move?.parentTaskId).toBeNull();
-    expect(move?.depth).toBe(0);
   });
 });

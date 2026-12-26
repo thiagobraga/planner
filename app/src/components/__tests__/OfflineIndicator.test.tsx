@@ -1,77 +1,63 @@
-import { render, screen, waitFor, act } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-
-const mockUseOnlineStatus = vi.fn();
-const mockUseAuth = vi.fn();
-
-vi.mock('../../hooks/useOnlineStatus', () => ({
-  useOnlineStatus: (isAuthenticated: boolean) => mockUseOnlineStatus(isAuthenticated),
-}));
-
-vi.mock('../../contexts/AuthContext', () => ({
-  useAuth: () => mockUseAuth(),
-}));
-
+import { act, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OfflineIndicator } from '../OfflineIndicator';
 
-function setNavigatorOnLine(value: boolean) {
+const auth = vi.hoisted(() => ({ isAuthenticated: true }));
+const socket = vi.hoisted(() => ({ status: 'connected' }));
+
+vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => auth }));
+vi.mock('../../utils/socket', () => ({
+  getSocket: () => ({ on: () => {}, off: () => {} }),
+  getSyncStatus: () => socket.status,
+}));
+
+const setNavigatorOnLine = (value: boolean) =>
   Object.defineProperty(window.navigator, 'onLine', { configurable: true, value });
-}
+const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 describe('OfflineIndicator', () => {
   beforeEach(() => {
+    vi.useFakeTimers();
+    auth.isAuthenticated = true;
+    socket.status = 'connected';
+    setNavigatorOnLine(true);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
     setNavigatorOnLine(true);
   });
 
-  it('renders nothing when online', () => {
-    mockUseAuth.mockReturnValue({ isAuthenticated: true });
-    mockUseOnlineStatus.mockReturnValue(true);
+  it('renders nothing when online', async () => {
     const { container } = render(<OfflineIndicator />);
+    await wait(5000);
     expect(container.firstChild).toBeNull();
   });
 
-  it('renders the offline message when the browser reports no connection', async () => {
-    mockUseAuth.mockReturnValue({ isAuthenticated: true });
-    mockUseOnlineStatus.mockReturnValue(false);
+  it('says so shortly after the browser loses the connection', async () => {
     setNavigatorOnLine(false);
     render(<OfflineIndicator />);
-    // Debounce is 500ms for a browser-level outage, wait for the element.
-    await waitFor(() => {
-      expect(screen.getByRole('status')).toHaveTextContent(
-        "Offline. Changes sync automatically when you're back online.",
-      );
-    });
+    await wait(500);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      "Offline. Changes sync automatically when you're back online.",
+    );
   });
 
-  // A dropped socket on a live connection is usually a reconnect away (see
-  // utils/socket.ts). Announcing it at 500ms would flash a banner every deploy
-  // and every session revalidation sweep.
-  describe('socket-only outage', () => {
-    it('stays quiet while a reconnect is still plausible', async () => {
-      vi.useFakeTimers();
-      mockUseAuth.mockReturnValue({ isAuthenticated: true });
-      mockUseOnlineStatus.mockReturnValue(false);
-
-      render(<OfflineIndicator />);
-
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(1000);
-      });
-      expect(screen.queryByRole('status')).toBeNull();
-
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(2000);
-      });
-      expect(screen.getByRole('status')).toBeInTheDocument();
-
-      vi.useRealTimers();
-    });
-  });
-
-  it('passes isAuthenticated from useAuth through to useOnlineStatus', () => {
-    mockUseAuth.mockReturnValue({ isAuthenticated: false });
-    mockUseOnlineStatus.mockReturnValue(true);
+  // Announcing a dropped socket at 500ms would flash a banner on every deploy
+  // and session revalidation sweep, while a reconnect is still plausible.
+  it('waits longer when only the socket is down', async () => {
+    socket.status = 'disconnected';
     render(<OfflineIndicator />);
-    expect(mockUseOnlineStatus).toHaveBeenCalledWith(false);
+    await wait(1000);
+    expect(screen.queryByRole('status')).toBeNull();
+    await wait(2000);
+    expect(screen.getByRole('status')).toBeInTheDocument();
+  });
+
+  it('ignores the socket before sign-in', async () => {
+    auth.isAuthenticated = false;
+    socket.status = 'disconnected';
+    render(<OfflineIndicator />);
+    await wait(5000);
+    expect(screen.queryByRole('status')).toBeNull();
   });
 });

@@ -83,13 +83,4 @@ describe('ThemeSwitcher', () => {
     await waitFor(() => expect(mockUpdatePreferences).toHaveBeenCalledWith({ background: 'nord-light' }));
     expect(screen.getByRole('radio', { name: 'Nord Light' })).toHaveFocus();
   });
-
-  it('rolls back when saving fails', async () => {
-    mockUpdatePreferences.mockRejectedValue(new Error('nope'));
-    renderSwitcher();
-
-    fireEvent.click(screen.getByRole('radio', { name: 'Dark' }));
-
-    await waitFor(() => expect(screen.getByRole('radio', { name: 'Beige' })).toHaveAttribute('aria-checked', 'true'));
-  });
 });

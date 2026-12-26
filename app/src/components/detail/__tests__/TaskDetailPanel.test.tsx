@@ -281,20 +281,6 @@ describe('TaskDetailPanel', () => {
     expect(within(others).getByText('Loose subtask')).toBeInTheDocument();
   });
 
-  it('creates a real child task from the editor and inserts its block at the caret', async () => {
-    renderAt(EMBED);
-    const panel = await loadedPanel();
-    await screen.findByRole('textbox', { name: 'Description' });
-    fireEvent.click(within(panel).getByRole('button', { name: 'Add task to text' }));
-    const input = await within(panel).findByRole('textbox', { name: 'New task title' });
-    typeText(input, 'Brand new step');
-    fireEvent.keyDown(input, { key: 'Enter' });
-
-    await waitFor(() => expect(postCalls.find((call) => call.url === '/tasks')?.body).toMatchObject({ title: 'Brand new step', parentTaskId: EMBED, collectionId: 'col' }));
-    const editor = screen.getByRole('textbox', { name: 'Description' });
-    expect(await within(editor).findByRole('button', { name: 'Open Brand new step' })).toBeInTheDocument();
-  });
-
   describe('typing a new subtask', () => {
     beforeEach(() => {
       vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 22, 14, 5) });
@@ -437,35 +423,19 @@ describe('TaskDetailPanel', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('does not exist or you do not have access');
   });
 
-  it('shows the collection as a chip with its color and section, like the Daily list', async () => {
+  it('shows every field at once of the task', async () => {
     renderAt(ROOT);
     const properties = within(await loadedPanel()).getByRole('region', { name: 'Properties' });
-    const name = within(properties).getByText('Work');
-    const chip = name.closest('.ui-collection-chip') as HTMLElement;
-    expect(within(chip).getByText('Backlog')).toBeInTheDocument();
-    expect(chip.querySelector('.ui-collection-chip-dot')).toHaveStyle({ backgroundColor: '#7a9e7e' });
-  });
-
-  it('shows the collection chip without a section part when the task has none', async () => {
-    renderAt(EMPTY);
-    const properties = within(await loadedPanel()).getByRole('region', { name: 'Properties' });
-    const chip = within(properties).getByText('Work').closest('.ui-collection-chip') as HTMLElement;
-    expect(chip.querySelector('.ui-collection-chip-section')).toBeNull();
-  });
-
-  it('shows every field at once with the same chips as the task list', async () => {
-    renderAt(ROOT);
-    const properties = within(await loadedPanel()).getByRole('region', { name: 'Properties' });
-    expect(within(properties).queryByRole('button', { name: 'More properties' })).not.toBeInTheDocument();
     expect(propertyValue(properties, 'Type')).toHaveTextContent('Task');
     const date = propertyValue(properties, 'Date');
-    expect(date.querySelector('.task-item-due-date svg')).toBeInTheDocument();
-    expect(date.querySelector('.task-item-time')).toHaveTextContent('09:30-10:15');
+    expect(date).toHaveTextContent('09:30-10:15');
+    expect(within(properties).getByText('Work')).toBeInTheDocument();
+    expect(within(properties).getByText('Backlog')).toBeInTheDocument();
+    expect(within(properties).getByText('In progress')).toBeInTheDocument();
     expect(propertyValue(properties, 'Repeat')).toHaveTextContent('Tue');
     const deadline = propertyValue(properties, 'Deadline');
     expect(deadline).toHaveTextContent('17:00');
-    expect(deadline.querySelector('.ui-meta-chip')).toHaveClass('text-danger-text');
-    expect(within(propertyValue(properties, 'Priority')).getByText('!1').closest('.ui-meta-chip')).toHaveClass('text-danger-text');
+    expect(propertyValue(properties, 'Priority')).toHaveTextContent('!1');
     expect(propertyValue(properties, 'Tags')).toHaveTextContent('#urgent');
     expect(within(propertyValue(properties, 'Fields')).getByRole('link', { name: 'PR 649' })).toHaveAttribute('href', 'https://github.com/o/r/pull/649');
   });
@@ -473,7 +443,7 @@ describe('TaskDetailPanel', () => {
   it('shows the duration alone in Date when the task has no date or time', async () => {
     renderAt(CLAIMED);
     const properties = within(await loadedPanel()).getByRole('region', { name: 'Properties' });
-    expect(propertyValue(properties, 'Date').querySelector('.task-item-duration')).toHaveTextContent('1h 30m');
+    expect(propertyValue(properties, 'Date')).toHaveTextContent('1h 30m');
   });
 
   it('shows its own placeholder for every empty field', async () => {
@@ -483,29 +453,6 @@ describe('TaskDetailPanel', () => {
     for (const [term, placeholder] of Object.entries(placeholders)) {
       expect(propertyValue(properties, term)).toHaveTextContent(placeholder);
     }
-  });
-
-  it('does not fetch collections or statuses when opening or switching cards', async () => {
-    renderAt(ROOT);
-    const panel = await loadedPanel();
-    await screen.findByRole('textbox', { name: 'Description' });
-    expect(within(panel).getByText('Work')).toBeInTheDocument();
-    expect(within(panel).getByText('In progress').closest('.ui-meta-chip')).toBeInTheDocument();
-
-    fireEvent.click(within(panel).getByRole('button', { name: 'Open Write tests' }));
-    await waitFor(() => expect(within(panel).getByRole('textbox', { name: 'Title' })).toHaveTextContent('Write tests'));
-    await screen.findByRole('textbox', { name: 'Description' });
-
-    const requestedUrls = vi.mocked(fetch).mock.calls.map(([url]) => String(url));
-    expect(requestedUrls.filter((url) => url.includes('/collections') || url.includes('/statuses'))).toEqual([]);
-  });
-
-  it('opens as a docked pane on desktop separated from the page by a rule', async () => {
-    setPhone(false);
-    renderAt(EMPTY);
-    const panel = await loadedPanel();
-    expect(panel).toHaveClass('detail-panel--dock');
-    expect(panel).not.toHaveClass('detail-panel--sheet');
   });
   it('is a modal sheet on phones that wraps Tab and Shift+Tab between first and last focusable controls', async () => {
     setPhone(true);

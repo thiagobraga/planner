@@ -41,7 +41,7 @@ describe('createTaskFromDraft', () => {
   afterEach(() => queryClient.clear());
 
   it('sends the place defaults when nothing was typed over them', async () => {
-    await createTaskFromDraft(draft(), {
+    const created = await createTaskFromDraft(draft(), {
       collectionId: 'work',
       sectionId: 'today',
       dueDate: '2026-12-22',
@@ -58,10 +58,7 @@ describe('createTaskFromDraft', () => {
       orderValue: 3000,
     });
     expect(apiCreateLabel).not.toHaveBeenCalled();
-  });
-
-  it('returns the created task', async () => {
-    expect(await createTaskFromDraft(draft())).toMatchObject({ id: 'task-1', title: 'call anna' });
+    expect(created).toMatchObject({ id: 'task-1', title: 'call anna' });
   });
 
   it('sends every typed field, with the time zone its times are in', async () => {

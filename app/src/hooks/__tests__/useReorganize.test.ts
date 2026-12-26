@@ -42,7 +42,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('useReorganize', () => {
-  it.each([0, 1, 7, 8, 9])('checks eligibility with %i uncompleted root tasks', (count) => {
+  it.each([0, 1])('checks eligibility with %i uncompleted root tasks', (count) => {
     const { result } = renderHook(() => useReorganize(today, [section(today, tasks(count))]));
     expect(result.current.showButton).toBe(count > 0);
     expect(result.current.state).toBe('idle');

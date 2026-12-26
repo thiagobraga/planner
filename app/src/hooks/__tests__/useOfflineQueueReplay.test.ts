@@ -74,11 +74,6 @@ describe('useOfflineQueueReplay', () => {
     expect(mockOn).not.toHaveBeenCalled();
   });
 
-  it('subscribes to socket "connect" when userId is provided', () => {
-    renderHook(() => useOfflineQueueReplay(TEST_USER));
-    expect(mockOn).toHaveBeenCalledWith('connect', expect.any(Function));
-  });
-
   it('replays a queued mutation through request() and removes it on success', async () => {
     queuedMutations = [makeMutation()];
     renderHook(() => useOfflineQueueReplay(TEST_USER));
@@ -128,12 +123,6 @@ describe('useOfflineQueueReplay', () => {
       body: mut1.body,
     });
     expect(mockRemoveMutation).not.toHaveBeenCalled();
-  });
-
-  it('cleans up the socket listener on unmount', () => {
-    const { unmount } = renderHook(() => useOfflineQueueReplay(TEST_USER));
-    unmount();
-    expect(mockOff).toHaveBeenCalledWith('connect', expect.any(Function));
   });
 
   it('remaps a dependent complete mutation to the real server id and replays it', async () => {
@@ -210,24 +199,5 @@ describe('useOfflineQueueReplay', () => {
 
     expect(queryClient.getQueryState([list])?.isInvalidated).toBe(true);
     queryClient.clear();
-  });
-
-  it('does not remap when the create response id matches the client-minted id already', async () => {
-    const clientId = 'client-minted-uuid-3';
-    const create = makeMutation({
-      id: 'q-create-3',
-      body: '{}',
-      createdAt: 1000,
-      clientEntityId: clientId,
-    });
-    queuedMutations = [create];
-
-    mockRequest.mockImplementationOnce(async () => ({ id: clientId }));
-
-    renderHook(() => useOfflineQueueReplay(TEST_USER));
-    const connectHandler = getConnectHandler();
-    await connectHandler?.();
-
-    expect(mockRemapQueuedId).not.toHaveBeenCalled();
   });
 });

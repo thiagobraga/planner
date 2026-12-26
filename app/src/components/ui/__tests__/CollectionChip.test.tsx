@@ -11,6 +11,6 @@ describe('CollectionChip', () => {
 
   it('omits the section part when there is none', () => {
     const { container } = render(<CollectionChip name="finance" />);
-    expect(container.querySelector('.ui-collection-chip-section')).toBeNull();
+    expect(container.textContent).toBe('finance');
   });
 });

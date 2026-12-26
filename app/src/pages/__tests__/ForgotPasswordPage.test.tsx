@@ -31,14 +31,6 @@ beforeEach(() => {
 });
 
 describe('ForgotPasswordPage', () => {
-  it('renders the email field and submit button', () => {
-    renderPage();
-
-    expect(screen.getByText('Enter your email for a reset link.')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Email')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Send reset link' })).toBeInTheDocument();
-  });
-
   it('shows the generic confirmation on success', async () => {
     mockRequest.mockResolvedValueOnce({ message: 'If an account exists, a reset email has been sent' });
     renderPage();

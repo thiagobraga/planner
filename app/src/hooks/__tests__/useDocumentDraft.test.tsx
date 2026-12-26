@@ -59,15 +59,9 @@ function mount() {
 }
 
 describe('useDocumentDraft', () => {
-  it('loads the server document into the editor view', async () => {
-    const { result } = mount();
-    await waitFor(() => expect(result.current.view.content).toEqual(doc('Server text')));
-    expect(result.current.state.status).toBe('saved');
-  });
-
   it('autosaves after the debounce on the last known revision', async () => {
     const { result } = mount();
-    await waitFor(() => expect(result.current.state.base?.revision).toBe(3));
+    await waitFor(() => expect(result.current.view.content).toEqual(doc('Server text')));
     vi.useFakeTimers({ shouldAdvanceTime: true });
     act(() => result.current.edit(doc('Mine')));
     expect(result.current.state.status).toBe('dirty');

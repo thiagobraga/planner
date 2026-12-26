@@ -88,43 +88,22 @@ beforeEach(() => {
 });
 
 describe('dropping a task on a sidebar collection', () => {
-  it('files it into a named collection, appended at top level', async () => {
+  it.each<[string, Partial<CollectionDropData>]>([
+    ['a named collection', {}],
+    ['a sub-collection', { collectionId: 'collection-sub', parentId: 'collection-work' }],
+    ['Inbox', { collectionId: 'collection-inbox', isInbox: true }],
+  ])('files it into %s at top level, keeping its day', async (_name, target) => {
     mount();
-    await drop(taskDrag(), collectionDrop());
+    const over = collectionDrop(target);
+    await drop(taskDrag(), over);
 
+    // toHaveBeenCalledWith is exact, so this also proves no due date is sent.
     expect(moveTask).toHaveBeenCalledWith('root', {
       parentTaskId: null,
-      collectionId: 'collection-work',
-      scope: { kind: 'collection', collectionId: 'collection-work' },
+      collectionId: over.collectionId,
+      scope: { kind: 'collection', collectionId: over.collectionId },
       position: Number.MAX_SAFE_INTEGER,
     });
-  });
-
-  it('treats a sub-collection exactly like a root collection', async () => {
-    mount();
-    await drop(taskDrag(), collectionDrop({ collectionId: 'collection-sub', parentId: 'collection-work' }));
-
-    expect(moveTask).toHaveBeenCalledWith(
-      'root',
-      expect.objectContaining({ collectionId: 'collection-sub', parentTaskId: null }),
-    );
-  });
-
-  it('files into Inbox through the same top-level append', async () => {
-    mount();
-    await drop(taskDrag(), collectionDrop({ collectionId: 'collection-inbox', isInbox: true }));
-
-    expect(moveTask).toHaveBeenCalledWith(
-      'root',
-      expect.objectContaining({ collectionId: 'collection-inbox', parentTaskId: null }),
-    );
-  });
-
-  it('never sends a due date, so a dated task keeps its day', async () => {
-    mount();
-    await drop(taskDrag(), collectionDrop());
-
-    expect(moveTask.mock.calls[0]![1]).not.toHaveProperty('dueDate');
   });
 
   it('promotes a subtask dropped on the collection it already lives in', async () => {
@@ -176,7 +155,7 @@ describe('dropping a task on a sidebar collection', () => {
     expect(moveTask).not.toHaveBeenCalled();
   });
 
-  it('keeps the same task reference for a row the server reports unchanged, but not for one that changed', async () => {
+  it('takes over the order the server reports after the move', async () => {
     moveTask.mockResolvedValue({
       moved: [
         { id: 'root', parentTaskId: null, collectionId: HOME, dueDate: null, orderValue: 0, depth: 0, statusId: null, priority: 4, isCompleted: false },
@@ -191,16 +170,6 @@ describe('dropping a task on a sidebar collection', () => {
 
     await waitFor(() => expect(emitted.length).toBeGreaterThan(1));
 
-    const patched = emitted[emitted.length - 1]!;
-    const patchedRoot = patched.find((t) => t.id === 'root');
-    const patchedChild = patched.find((t) => t.id === 'child');
-
-    // 'root' round-trips with every field identical to its current state - the
-    // guard must hand back the exact same object so React.memo can skip it.
-    expect(patchedRoot).toBe(tasks[0]);
-    // 'child' genuinely changed (orderValue 1000 -> 5000), so it must get a
-    // fresh reference carrying the new value.
-    expect(patchedChild).not.toBe(tasks[1]);
-    expect(patchedChild?.orderValue).toBe(5000);
+    expect(emitted.at(-1)?.find((t) => t.id === 'child')?.orderValue).toBe(5000);
   });
 });

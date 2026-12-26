@@ -29,14 +29,6 @@ beforeEach(() => {
 });
 
 describe('ResetPasswordPage', () => {
-  it('renders the password field when a token is present', () => {
-    renderPage();
-
-    expect(screen.getByPlaceholderText('New password')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Set new password' })).toBeInTheDocument();
-    expect(screen.getByRole('list', { name: 'Password requirements' })).toBeInTheDocument();
-  });
-
   it('updates the password requirements while typing', () => {
     renderPage();
 

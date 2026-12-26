@@ -101,7 +101,10 @@ describe("authMiddleware", () => {
     expect(next).not.toHaveBeenCalled();
   });
 
-  it("touches session when needsTouch returns true", async () => {
+  // The cookie carries its own fixed expiry. Sliding the server-side session
+  // without re-issuing it leaves the browser dropping a cookie whose session is
+  // still perfectly valid.
+  it("slides a due session and re-issues its cookie", async () => {
     req.cookies = { planner_session: "valid-token" };
     mockValidateSession.mockResolvedValue({ userId: "u1", sessionId: 42, lastSeenAt: null });
     mockNeedsTouch.mockReturnValue(true);
@@ -110,10 +113,11 @@ describe("authMiddleware", () => {
     await authMiddleware(req as Request, res as Response, next);
 
     expect(mockTouchSession).toHaveBeenCalledWith(42);
+    expect(cookie).toHaveBeenCalledWith("planner_session", "valid-token", COOKIE_OPTS);
     expect(next).toHaveBeenCalled();
   });
 
-  it("does not touch session when needsTouch returns false", async () => {
+  it("leaves a recently used session and its cookie alone", async () => {
     req.cookies = { planner_session: "valid-token" };
     mockValidateSession.mockResolvedValue({ userId: "u1", sessionId: 42, lastSeenAt: new Date() });
     mockNeedsTouch.mockReturnValue(false);
@@ -121,31 +125,8 @@ describe("authMiddleware", () => {
     await authMiddleware(req as Request, res as Response, next);
 
     expect(mockTouchSession).not.toHaveBeenCalled();
-    expect(next).toHaveBeenCalled();
-  });
-
-  // The cookie carries its own fixed expiry. Sliding the server-side session
-  // without re-issuing it leaves the browser dropping a cookie whose session is
-  // still perfectly valid.
-  it("re-issues the session cookie whenever it slides the session", async () => {
-    req.cookies = { planner_session: "valid-token" };
-    mockValidateSession.mockResolvedValue({ userId: "u1", sessionId: 42, lastSeenAt: null });
-    mockNeedsTouch.mockReturnValue(true);
-    mockTouchSession.mockResolvedValue(undefined);
-
-    await authMiddleware(req as Request, res as Response, next);
-
-    expect(cookie).toHaveBeenCalledWith("planner_session", "valid-token", COOKIE_OPTS);
-  });
-
-  it("leaves the cookie alone when the session was not slid", async () => {
-    req.cookies = { planner_session: "valid-token" };
-    mockValidateSession.mockResolvedValue({ userId: "u1", sessionId: 42, lastSeenAt: new Date() });
-    mockNeedsTouch.mockReturnValue(false);
-
-    await authMiddleware(req as Request, res as Response, next);
-
     expect(cookie).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalled();
   });
 
   // A touch failure must not take the request down with it - the session is

@@ -124,111 +124,69 @@ describe('TaskItem - inline editing', () => {
 });
 
 describe('TaskItem - task/note conversion', () => {
-  it('pressing "-" on an empty task input converts to note without committing', () => {
+  it.each([
+    ['task', '-', 'note'],
+    ['task', '(', 'event'],
+    ['note', '[', 'task'],
+    ['note', ']', 'task'],
+    ['note', '*', 'task'],
+    ['event', ']', 'task'],
+  ] as const)('turns an empty %s row on "%s" into a %s without committing', (type, key, to) => {
     const onConvertType = vi.fn();
     const onEditCommit = vi.fn();
-    renderTaskItem(baseTask, { onConvertType, onEditCommit });
+    renderTaskItem({ ...baseTask, type }, { onConvertType, onEditCommit });
 
-    const input = screen.getByRole('textbox');
-    fireEvent.keyDown(input, { key: '-' });
+    fireEvent.keyDown(screen.getByRole('textbox'), { key });
 
-    expect(onConvertType).toHaveBeenCalledWith('t1', 'note');
+    expect(onConvertType).toHaveBeenCalledWith('t1', to);
     expect(onEditCommit).not.toHaveBeenCalled();
   });
 
-  it('does not convert when the task input already has text', () => {
+  it.each([
+    ['task', 'Buy milk', '-'],
+    ['note', '', '-'],
+    ['event', '', '('],
+  ] as const)('does not convert a %s row titled "%s" on "%s"', (type, title, key) => {
     const onConvertType = vi.fn();
-    renderTaskItem({ ...baseTask, title: 'Buy milk' }, { onConvertType });
+    renderTaskItem({ ...baseTask, type, title }, { onConvertType });
 
-    const input = screen.getByRole('textbox');
-    fireEvent.keyDown(input, { key: '-' });
+    fireEvent.keyDown(screen.getByRole('textbox'), { key });
 
     expect(onConvertType).not.toHaveBeenCalled();
   });
 
-  it.each(['[', ']', '*'])('pressing "%s" on an empty note input converts back to task', (key) => {
+  it.each([
+    ['task', '-Buy milk', 'note', 'Buy milk'],
+    ['note', '[Buy milk', 'task', 'Buy milk'],
+    ['note', ']Buy milk', 'task', 'Buy milk'],
+    ['note', '*Buy milk', 'task', 'Buy milk'],
+    ['task', '(Team standup', 'event', 'Team standup'],
+  ] as const)('converts a %s row when space follows the marker of "%s"', (type, title, to, rest) => {
     const onConvertType = vi.fn();
-    const onEditCommit = vi.fn();
-    renderTaskItem({ ...baseTask, type: 'note' }, { onConvertType, onEditCommit });
-
-    const input = screen.getByRole('textbox');
-    fireEvent.keyDown(input, { key });
-
-    expect(onConvertType).toHaveBeenCalledWith('t1', 'task');
-    expect(onEditCommit).not.toHaveBeenCalled();
-  });
-
-  it('does not fire task->note conversion on an already-note row', () => {
-    const onConvertType = vi.fn();
-    renderTaskItem({ ...baseTask, type: 'note' }, { onConvertType });
-
-    const input = screen.getByRole('textbox');
-    fireEvent.keyDown(input, { key: '-' });
-
-    expect(onConvertType).not.toHaveBeenCalled();
-  });
-
-  it('converts a task with existing text when space follows a leading "-"', () => {
-    const onConvertType = vi.fn();
-    renderTaskItem({ ...baseTask, title: '-Buy milk' }, { onConvertType });
+    renderTaskItem({ ...baseTask, type, title }, { onConvertType });
 
     const input = screen.getByRole('textbox');
     setCaret(input, 1, 1);
     fireEvent.keyDown(input, { key: ' ' });
 
-    expect(onConvertType).toHaveBeenCalledWith('t1', 'note');
-    expect(input).toHaveTextContent('Buy milk');
+    expect(onConvertType).toHaveBeenCalledWith('t1', to);
+    expect(input).toHaveTextContent(rest);
   });
 
-  it.each(['[', ']', '*'])(
-    'converts a note with existing text when space follows a leading "%s"',
-    (marker) => {
-      const onConvertType = vi.fn();
-      renderTaskItem({ ...baseTask, type: 'note', title: `${marker}Buy milk` }, { onConvertType });
-
-      const input = screen.getByRole('textbox');
-      setCaret(input, 1, 1);
-      fireEvent.keyDown(input, { key: ' ' });
-
-      expect(onConvertType).toHaveBeenCalledWith('t1', 'task');
-      expect(input).toHaveTextContent('Buy milk');
-    },
-  );
-
-  it('leaves the marker alone when it is not the start of the line', () => {
+  it.each([
+    ['the marker is not at the start', 'task', 'Buy - milk', 5, 5],
+    ['the row already has that type', 'note', '-Buy milk', 1, 1],
+    ['part of the line is selected', 'task', '-Buy milk', 1, 4],
+  ] as const)('leaves the text alone on space when %s', (_, type, title, start, end) => {
     const onConvertType = vi.fn();
-    renderTaskItem({ ...baseTask, title: 'Buy - milk' }, { onConvertType });
+    renderTaskItem({ ...baseTask, type, title }, { onConvertType });
 
     const input = screen.getByRole('textbox');
-    setCaret(input, 5, 5);
+    setCaret(input, start, end);
     fireEvent.keyDown(input, { key: ' ' });
 
     expect(onConvertType).not.toHaveBeenCalled();
-    expect(input).toHaveTextContent('Buy - milk');
-  });
-
-  it('does not strip a leading "-" that would convert a note into itself', () => {
-    const onConvertType = vi.fn();
-    renderTaskItem({ ...baseTask, type: 'note', title: '-Buy milk' }, { onConvertType });
-
-    const input = screen.getByRole('textbox');
-    setCaret(input, 1, 1);
-    fireEvent.keyDown(input, { key: ' ' });
-
-    expect(onConvertType).not.toHaveBeenCalled();
-    expect(input).toHaveTextContent('-Buy milk');
-  });
-
-  it('ignores the prefix while part of the line is selected', () => {
-    const onConvertType = vi.fn();
-    renderTaskItem({ ...baseTask, title: '-Buy milk' }, { onConvertType });
-
-    const input = screen.getByRole('textbox');
-    setCaret(input, 1, 4);
-    fireEvent.keyDown(input, { key: ' ' });
-
-    expect(onConvertType).not.toHaveBeenCalled();
-    expect(input).toHaveTextContent('-Buy milk');
+    expect(input).toHaveTextContent(title);
   });
 
   it('renders a plain non-interactive dash bullet for notes, no checkbox', () => {
@@ -242,56 +200,6 @@ describe('TaskItem - task/note conversion', () => {
     renderTaskItem({ ...baseTask, type: 'note', title: 'Old note' }, { isEditing: false, dimmed: true });
 
     expect(screen.getByRole('button', { name: 'Old note' })).toHaveClass('opacity-[0.35]');
-  });
-
-  it('renders a checkbox toggle button for tasks', () => {
-    renderTaskItem({ ...baseTask, title: 'A task' }, { isEditing: false });
-
-    expect(screen.getByRole('button', { name: /complete|reopen/i })).toBeInTheDocument();
-  });
-
-  it('pressing "(" on an empty task input converts to event without committing', () => {
-    const onConvertType = vi.fn();
-    const onEditCommit = vi.fn();
-    renderTaskItem(baseTask, { onConvertType, onEditCommit });
-
-    const input = screen.getByRole('textbox');
-    fireEvent.keyDown(input, { key: '(' });
-
-    expect(onConvertType).toHaveBeenCalledWith('t1', 'event');
-    expect(onEditCommit).not.toHaveBeenCalled();
-  });
-
-  it('does not fire task->event conversion on an already-event row', () => {
-    const onConvertType = vi.fn();
-    renderTaskItem({ ...baseTask, type: 'event' }, { onConvertType });
-
-    const input = screen.getByRole('textbox');
-    fireEvent.keyDown(input, { key: '(' });
-
-    expect(onConvertType).not.toHaveBeenCalled();
-  });
-
-  it.each(['[', ']', '*'])('pressing "%s" on an empty event input converts back to task', (key) => {
-    const onConvertType = vi.fn();
-    renderTaskItem({ ...baseTask, type: 'event' }, { onConvertType });
-
-    const input = screen.getByRole('textbox');
-    fireEvent.keyDown(input, { key });
-
-    expect(onConvertType).toHaveBeenCalledWith('t1', 'task');
-  });
-
-  it('converts a task with existing text when space follows a leading "("', () => {
-    const onConvertType = vi.fn();
-    renderTaskItem({ ...baseTask, title: '(Team standup' }, { onConvertType });
-
-    const input = screen.getByRole('textbox');
-    setCaret(input, 1, 1);
-    fireEvent.keyDown(input, { key: ' ' });
-
-    expect(onConvertType).toHaveBeenCalledWith('t1', 'event');
-    expect(input).toHaveTextContent('Team standup');
   });
 
   it('renders a plain non-interactive circle bullet for events, no checkbox', () => {
@@ -346,57 +254,20 @@ describe('TaskItem - task/note conversion', () => {
       expect(input).toHaveTextContent('( still an event');
     });
   });
-
-  it('renders structured label chips using the shared task-row chip style', () => {
-    renderTaskItem(
-      {
-        ...baseTask,
-        labels: [
-          { id: 'label-1', name: 'feature', color: '#7dbfb2' },
-          { id: 'label-2', name: 'bug', color: '#c9483b' },
-        ],
-      },
-      { isEditing: false },
-    );
-
-    const featureChip = screen.getByText('feature').closest('.task-item-label-chip');
-    expect(featureChip).toBeInTheDocument();
-    expect(featureChip).toHaveClass('ui-meta-chip');
-    expect(screen.getByText('bug').closest('.task-item-label-chip')).toHaveClass('ui-meta-chip');
-    expect(screen.queryByText('@feature')).not.toBeInTheDocument();
-    expect(screen.queryByText('@bug')).not.toBeInTheDocument();
-  });
 });
 
 describe('TaskItem - time, deadline, priority, order and uniform chips', () => {
   const timed: Task = { ...baseTask, title: 'Write report', dueDate: '2026-08-14' };
-
-  it.each([undefined, '14:30'])('marks visible dates with a decorative calendar (time: %s)', (dueTime) => {
-    const { container } = renderTaskItem({ ...timed, dueTime }, { isEditing: false });
-    const icon = container.querySelector('.task-item-due-date svg');
-    expect(icon).toHaveClass('lucide-calendar');
-    expect(icon).toHaveAttribute('aria-hidden', 'true');
-  });
-
-  it('pairs due date and due time in one split meta chip', () => {
-    const { container } = renderTaskItem({ ...timed, dueTime: '14:30' }, { isEditing: false });
-    const schedule = container.querySelector('.task-item-schedule .ui-meta-chip');
-    expect(schedule).toBeInTheDocument();
-    expect(schedule?.querySelector('.task-item-due-date')).toBeInTheDocument();
-    expect(schedule?.querySelector('.task-item-time')).toHaveTextContent('14:30');
-  });
 
   it('shows the time window when start and end are known', () => {
     renderTaskItem({ ...timed, dueTime: '14:30', endTime: '16:00', durationMinutes: 90 }, { isEditing: false });
     expect(screen.getByText('14:30-16:00')).toBeInTheDocument();
   });
 
-  it('keeps the time visible as a single meta chip when the date is hidden', () => {
+  it('keeps the time visible when the date is hidden', () => {
     const { container } = renderTaskItem({ ...timed, dueTime: '09:00' }, { isEditing: false, hideDueDate: true });
     expect(container.querySelector('.task-item-due-date')).toBeNull();
-    expect(container.querySelector('.task-item-schedule svg')).toBeNull();
-    expect(container.querySelector('.task-item-time')).toHaveTextContent('09:00');
-    expect(container.querySelector('.task-item-schedule .ui-meta-chip')).toBeInTheDocument();
+    expect(screen.getByText('09:00')).toBeInTheDocument();
   });
 
   it('shows a duration segment when no start time is set', () => {
@@ -404,23 +275,18 @@ describe('TaskItem - time, deadline, priority, order and uniform chips', () => {
     expect(container.querySelector('.task-item-duration')).toHaveTextContent('1h 30m');
   });
 
-  it('shows a deadline chip with an alarm icon using the shared meta chip style', () => {
+  it('shows the deadline with its time', () => {
     const { container } = renderTaskItem(
       { ...timed, deadlineDate: '2026-08-20', deadlineTime: '18:00' },
       { isEditing: false },
     );
-    const chip = container.querySelector('.task-item-deadline');
-    expect(chip).toBeInTheDocument();
-    expect(chip?.querySelector('.ui-meta-chip')).toBeInTheDocument();
-    expect(chip?.querySelector('svg')).toBeInTheDocument();
-    expect(chip).toHaveTextContent('18:00');
+    expect(container.querySelector('.task-item-deadline')).toHaveTextContent('18:00');
   });
 
   it('shows a priority chip for priorities 1 to 3 and omits it for priority 4', () => {
     const { container, rerender } = renderTaskItem({ ...timed, priority: 1 }, { isEditing: false });
     const priority = container.querySelector('.task-item-priority');
     expect(priority).toHaveTextContent('!1');
-    expect(priority?.querySelector('.ui-meta-chip')).toHaveClass('text-danger-text');
 
     rerender(
       <PlannerDragProvider>
@@ -449,21 +315,7 @@ describe('TaskItem - time, deadline, priority, order and uniform chips', () => {
       },
     );
 
-    const area = container.querySelector('.task-item-title-area')!;
-    expect([...area.children].map((el) => el.className.split(' ')[0])).toEqual([
-      'task-item-title-text',
-      'task-item-meta',
-    ]);
-    const meta = area.querySelector('.task-item-meta')!;
-    const classes = [...meta.children].map((el) => el.className.split(' ')[0]);
-    expect(classes).toEqual([
-      'task-item-schedule',
-      'task-item-repeat',
-      'task-item-deadline',
-      'task-item-priority',
-      'task-item-collection',
-      'task-item-labels',
-    ]);
+    expect(container).toHaveTextContent(/Write report.*8\/14.*17:30.*every day.*8\/23 23:59.*!1.*pets.*urgent/);
   });
 
   it('renders no time chips for a plain task', () => {
@@ -484,29 +336,14 @@ describe('TaskItem - debug mode', () => {
     expect(screen.queryByTestId('debug-card')).not.toBeInTheDocument();
   });
 
-  it('shows id, order and created date when debug mode is on', () => {
-    useDebugStore.setState({ enabled: true });
-    renderTaskItem(task, { isEditing: false });
-    const card = screen.getByTestId('debug-card');
-    expect(card).toHaveTextContent('ID: abcdef12');
-    expect(card).toHaveTextContent('Order: 5');
-    expect(card).toHaveTextContent(/Created: 2026-10-0[12]-\d\d-\d\d-\d\d/);
-  });
-
-  it('shows level and parent of a subtask', () => {
+  it('shows the task data when debug mode is on', () => {
     useDebugStore.setState({ enabled: true });
     renderTaskItem({ ...task, parentTaskId: 'parent99-0000', indent: 1 }, { isEditing: false });
     const card = screen.getByTestId('debug-card');
+    expect(card).toHaveTextContent('ID: abcdef12');
+    expect(card).toHaveTextContent('Order: 5');
     expect(card).toHaveTextContent('Level: 1');
     expect(card).toHaveTextContent('Parent: parent99');
-  });
-
-  it('shows level 0 and no parent for a root task', () => {
-    useDebugStore.setState({ enabled: true });
-    renderTaskItem(task, { isEditing: false });
-    const card = screen.getByTestId('debug-card');
-    expect(card).toHaveTextContent('Level: 0');
-    expect(card).toHaveTextContent('Parent: -');
   });
 });
 

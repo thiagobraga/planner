@@ -81,7 +81,7 @@ describe('AuthContext', () => {
     setUnauthorizedHandler(null);
   });
 
-  it('shows loading state initially before /me resolves', async () => {
+  it('shows a loading state until /me resolves, then signs the session in', async () => {
     let resolveFetch!: (value: Response) => void;
     fetchMock.mockReturnValue(
       new Promise<Response>((resolve) => {
@@ -108,7 +108,10 @@ describe('AuthContext', () => {
     });
 
     expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
-    expect(screen.getByTestId('auth-state')).toBeInTheDocument();
+    expect(screen.getByTestId('auth-state')).toHaveTextContent('"user":"user-1"');
+    expect(screen.getByTestId('auth-state')).toHaveTextContent('"isAuthenticated":true');
+    await waitFor(() => expect(mockConnectSocket).toHaveBeenCalled());
+    expect(mockSetCurrentUserId).toHaveBeenCalledWith('user-1');
   });
 
   it('waits out a 429 on /me instead of treating it as logged out', async () => {
@@ -128,32 +131,6 @@ describe('AuthContext', () => {
       expect(screen.getByTestId('auth-state')).toHaveTextContent('"isAuthenticated":true');
     }, { timeout: 4000 });
     expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
-
-  it('sets user and isAuthenticated on successful /me', async () => {
-    fetchMock.mockResolvedValue(
-      new Response(mockUserJson, {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      }),
-    );
-
-    render(
-      <TestWrapper>
-        <TestConsumer />
-      </TestWrapper>,
-    );
-
-    await waitFor(() => {
-      expect(screen.getByTestId('auth-state')).toHaveTextContent('"user":"user-1"');
-      expect(screen.getByTestId('auth-state')).toHaveTextContent('"isAuthenticated":true');
-      // connectSocket() runs in a passive effect keyed on isAuthenticated -
-      // it can commit a tick after the DOM text above, so it has to be
-      // inside the same retrying waitFor, not asserted right after it.
-      expect(mockConnectSocket).toHaveBeenCalled();
-    });
-
-    expect(mockSetCurrentUserId).toHaveBeenCalledWith('user-1');
   });
 
   it('sets user to null and isAuthenticated to false when /me rejects', async () => {
@@ -413,19 +390,6 @@ describe('AuthContext', () => {
     expect(mockConnectSocket).toHaveBeenCalled();
     expect(screen.getByTestId('auth-state')).toHaveTextContent('"user":"user-1"');
     expect(screen.getByTestId('auth-state')).toHaveTextContent('"isAuthenticated":true');
-  });
-
-  it('register() passes undefined displayName and the browser-detected time zone through when omitted', async () => {
-    mockApiRegister.mockResolvedValue(mockUser);
-    mockApiLogin.mockResolvedValue(mockUser);
-
-    const auth = await renderLoggedOut();
-
-    await act(async () => {
-      await auth().register('new@example.com', 'password');
-    });
-
-    expect(mockApiRegister).toHaveBeenCalledWith('new@example.com', 'password', undefined, expect.any(String));
   });
 
   it('register() leaves the user logged out when registration fails', async () => {

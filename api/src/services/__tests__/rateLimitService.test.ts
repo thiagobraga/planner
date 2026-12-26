@@ -1,62 +1,59 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-const mockGet = vi.fn();
-const mockIncr = vi.fn();
-const mockExpire = vi.fn();
-const mockDel = vi.fn();
-
-const state = vi.hoisted(() => ({
-  isReady: true,
-  isProduction: false,
-  disableInDev: false,
-}));
-
-vi.mock("../../db/redis.js", () => ({
-  redisClient: {
-    get: (...args: unknown[]) => mockGet(...args),
-    incr: (...args: unknown[]) => mockIncr(...args),
-    expire: (...args: unknown[]) => mockExpire(...args),
-    del: (...args: unknown[]) => mockDel(...args),
+const redis = vi.hoisted(() => {
+  const entries = new Map<string, { count: number; expiresAt: number }>();
+  const state = { isReady: true, failing: false, isProduction: false, disableInDev: false };
+  const live = (key: string) => {
+    const entry = entries.get(key);
+    return entry && entry.expiresAt > Date.now() ? entry : undefined;
+  };
+  const guard = () => {
+    if (state.failing) throw new Error("Redis connection lost");
+  };
+  const client = {
     get isReady() {
       return state.isReady;
     },
-  },
-  redisPubClient: {
-    publish: vi.fn(),
-  },
-}));
+    get: async (key: string) => (guard(), live(key)?.count.toString() ?? null),
+    incr: async (key: string) => {
+      guard();
+      const entry = live(key) ?? { count: 0, expiresAt: Infinity };
+      entry.count++;
+      entries.set(key, entry);
+      return entry.count;
+    },
+    expire: async (key: string, seconds: number) => {
+      guard();
+      const entry = live(key);
+      if (entry) entry.expiresAt = Date.now() + seconds * 1000;
+      return true;
+    },
+    del: async (key: string) => (guard(), entries.delete(key) ? 1 : 0),
+  };
+  return { entries, state, client };
+});
+
+vi.mock("../../db/redis.js", () => ({ redisClient: redis.client }));
 
 vi.mock("../../config.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../config.js")>()),
   get IS_PRODUCTION() {
-    return state.isProduction;
+    return redis.state.isProduction;
   },
   get DISABLE_RATE_LIMITS_IN_DEV() {
-    return state.disableInDev;
+    return redis.state.disableInDev;
   },
 }));
 
-import {
-  checkLoginRate,
-  incrementLoginAttempts,
-  clearLoginRate,
-  checkRegistrationRate,
-  incrementRegistrationAttempts,
-  checkPasswordResetRate,
-  incrementPasswordResetAttempts,
-  resetMemFallbackFlag,
-} from "../rateLimitService.js";
+type Service = typeof import("../rateLimitService.js");
+let service: Service;
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  resetMemFallbackFlag();
-  state.isReady = true;
-  state.isProduction = false;
-  state.disableInDev = false;
-  mockGet.mockResolvedValue(null);
-  mockIncr.mockResolvedValue(1);
-  mockExpire.mockResolvedValue(true);
-  mockDel.mockResolvedValue(1);
+beforeEach(async () => {
+  vi.useFakeTimers();
+  vi.resetModules();
+  redis.entries.clear();
+  Object.assign(redis.state, { isReady: true, failing: false, isProduction: false, disableInDev: false });
+  service = await import("../rateLimitService.js");
 });
 
 afterEach(() => {
@@ -64,323 +61,96 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("checkLoginRate", () => {
-  it("allows when no prior attempts exist", async () => {
-    const result = await checkLoginRate("user@example.com", "1.2.3.4");
-    expect(result.allowed).toBe(true);
-    expect(result.remaining).toBe(10);
-  });
-
-  it("denies when account attempts exceed max", async () => {
-    mockGet.mockResolvedValue("15");
-
-    const result = await checkLoginRate("user@example.com", "1.2.3.4");
-    expect(result.allowed).toBe(false);
-    expect(result.remaining).toBe(0);
-  });
-
-  it("denies when IP attempts exceed max", async () => {
-    mockGet
-      .mockResolvedValueOnce("3")
-      .mockResolvedValueOnce("25");
-
-    const result = await checkLoginRate("user@example.com", "1.2.3.4");
-    expect(result.allowed).toBe(false);
-  });
-
-  it("uses different Redis keys for different emails", async () => {
-    await checkLoginRate("user1@example.com", "1.2.3.4");
-    await checkLoginRate("user2@example.com", "1.2.3.4");
-
-    const keysUsed = mockGet.mock.calls.map((c: string[]) => c[0]);
-    const accountKeys = keysUsed.filter((k: string) => k.startsWith("rl:acct:"));
-    expect(new Set(accountKeys).size).toBe(2);
-  });
-
-  it("uses hashed email in Redis key, never raw email", async () => {
-    await checkLoginRate("user@example.com", "1.2.3.4");
-
-    const keysUsed = mockGet.mock.calls.map((c: string[]) => c[0]);
-    const accountKeys = keysUsed.filter((k: string) => k.startsWith("rl:acct:"));
-    expect(accountKeys.length).toBe(1);
-
-    const key = accountKeys[0];
-    expect(key).not.toContain("user@example.com");
-    expect(key).toMatch(/^rl:acct:[a-f0-9]{64}$/);
-  });
-
-  it("falls back to in-memory store when Redis is down", async () => {
-    mockGet.mockRejectedValue(new Error("Redis connection lost"));
-
-    const result = await checkLoginRate("user@example.com", "1.2.3.4");
-    expect(result.allowed).toBe(true);
-  });
-
-  it("counts in-memory attempts when Redis is not ready", async () => {
-    state.isReady = false;
-    await incrementLoginAttempts("mem@example.com", "5.6.7.8");
-
-    const result = await checkLoginRate("mem@example.com", "5.6.7.8");
-    expect(result.allowed).toBe(true);
-    expect(result.remaining).toBe(9);
-  });
-});
-
-describe("incrementLoginAttempts", () => {
-  it("increments both account and IP keys", async () => {
-    mockIncr.mockResolvedValue(1);
-
-    await incrementLoginAttempts("user@example.com", "1.2.3.4");
-
-    const incrCalls = mockIncr.mock.calls.map((c: string[]) => c[0]);
-    expect(incrCalls.some((k: string) => k.startsWith("rl:acct:"))).toBe(true);
-    expect(incrCalls.some((k: string) => k.startsWith("rl:login:ip:"))).toBe(true);
-
-    expect(mockExpire).toHaveBeenCalledTimes(2);
-  });
-
-  it("skips the expire when the key already existed", async () => {
-    mockIncr.mockResolvedValue(3);
-
-    await incrementLoginAttempts("user@example.com", "1.2.3.4");
-
-    expect(mockExpire).not.toHaveBeenCalled();
-  });
-
-  it("counts in memory when Redis is not ready", async () => {
-    state.isReady = false;
-
-    await incrementLoginAttempts("mem@example.com", "5.6.7.8");
-
-    expect(mockIncr).not.toHaveBeenCalled();
-  });
-});
-
-describe("clearLoginRate", () => {
-  it("deletes both account and IP keys", async () => {
-    await clearLoginRate("user@example.com", "1.2.3.4");
-
-    const delCalls = mockDel.mock.calls.map((c: string[]) => c[0]);
-    expect(delCalls.some((k: string) => k.startsWith("rl:acct:"))).toBe(true);
-    expect(delCalls.some((k: string) => k.startsWith("rl:login:ip:"))).toBe(true);
-  });
-
-  it("clears in-memory entries when Redis is not ready", async () => {
-    state.isReady = false;
-    await incrementLoginAttempts("mem@example.com", "5.6.7.8");
-
-    await clearLoginRate("mem@example.com", "5.6.7.8");
-
-    expect(mockDel).not.toHaveBeenCalled();
-    const result = await checkLoginRate("mem@example.com", "5.6.7.8");
-    expect(result.remaining).toBe(10);
-  });
-
-  it("swallows Redis failures while clearing", async () => {
-    mockDel.mockRejectedValue(new Error("Redis connection lost"));
-
-    await expect(clearLoginRate("user@example.com", "1.2.3.4")).resolves.toBeUndefined();
-  });
-});
-
-describe("checkRegistrationRate", () => {
-  it("allows registration with no prior attempts", async () => {
-    const result = await checkRegistrationRate("1.2.3.4");
-    expect(result).toEqual({ allowed: true, remaining: 3, retryAfterSeconds: 0 });
-  });
-
-  it("allows registration within limit", async () => {
-    mockGet.mockResolvedValue("2");
-
-    const result = await checkRegistrationRate("1.2.3.4");
-    expect(result.allowed).toBe(true);
-    expect(result.remaining).toBe(1);
-  });
-
-  it("denies registration when limit exceeded", async () => {
-    mockGet.mockResolvedValue("5");
-
-    const result = await checkRegistrationRate("1.2.3.4");
-    expect(result.allowed).toBe(false);
-    expect(result.remaining).toBe(0);
-  });
-
-  it("counts in memory when Redis is not ready", async () => {
-    state.isReady = false;
-    await incrementRegistrationAttempts("5.6.7.8");
-
-    const result = await checkRegistrationRate("5.6.7.8");
-    expect(result.allowed).toBe(true);
-    expect(result.remaining).toBe(2);
-  });
-
-  it("counts in memory when Redis errors", async () => {
-    mockGet.mockRejectedValue(new Error("Redis connection lost"));
-
-    const result = await checkRegistrationRate("1.2.3.4");
-    expect(result.allowed).toBe(true);
-  });
-
-  it("increments the registration key", async () => {
-    await incrementRegistrationAttempts("1.2.3.4");
-
-    const keysUsed = mockIncr.mock.calls.map((c: string[]) => c[0]);
-    expect(keysUsed).toEqual(["rl:reg:ip:1.2.3.4"]);
-    expect(mockExpire).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("checkPasswordResetRate", () => {
-  it("allows reset with no prior attempts", async () => {
-    const result = await checkPasswordResetRate("1.2.3.4");
-    expect(result).toEqual({ allowed: true, remaining: 5, retryAfterSeconds: 0 });
-  });
-
-  it("allows reset within limit", async () => {
-    mockGet.mockResolvedValue("3");
-
-    const result = await checkPasswordResetRate("1.2.3.4");
-    expect(result.allowed).toBe(true);
-  });
-
-  it("denies reset when limit exceeded", async () => {
-    mockGet.mockResolvedValue("6");
-
-    const result = await checkPasswordResetRate("1.2.3.4");
-    expect(result.allowed).toBe(false);
-  });
-
-  it("counts in memory when Redis is not ready", async () => {
-    state.isReady = false;
-    await incrementPasswordResetAttempts("5.6.7.8");
-
-    const result = await checkPasswordResetRate("5.6.7.8");
-    expect(result.allowed).toBe(true);
-    expect(result.remaining).toBe(4);
-  });
-
-  it("counts in memory when Redis errors", async () => {
-    mockGet.mockRejectedValue(new Error("Redis connection lost"));
-
-    const result = await checkPasswordResetRate("1.2.3.4");
-    expect(result.allowed).toBe(true);
-  });
-
-  it("increments the reset key", async () => {
-    await incrementPasswordResetAttempts("1.2.3.4");
-
-    const keysUsed = mockIncr.mock.calls.map((c: string[]) => c[0]);
-    expect(keysUsed).toEqual(["rl:reset:ip:1.2.3.4"]);
-    expect(mockExpire).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("rate limits disabled in dev", () => {
-  beforeEach(() => {
-    state.disableInDev = true;
-  });
-
-  it("allows every login check without touching Redis", async () => {
-    const result = await checkLoginRate("user@example.com", "1.2.3.4");
-    expect(result).toEqual({ allowed: true, remaining: 10, retryAfterSeconds: 0 });
-    expect(mockGet).not.toHaveBeenCalled();
-  });
-
-  it("skips incrementing login attempts", async () => {
-    await incrementLoginAttempts("user@example.com", "1.2.3.4");
-    expect(mockIncr).not.toHaveBeenCalled();
-  });
-
-  it("skips clearing login rate", async () => {
-    await clearLoginRate("user@example.com", "1.2.3.4");
-    expect(mockDel).not.toHaveBeenCalled();
-  });
-
-  it("allows every registration check without touching Redis", async () => {
-    const result = await checkRegistrationRate("1.2.3.4");
-    expect(result).toEqual({ allowed: true, remaining: 3, retryAfterSeconds: 0 });
-    expect(mockGet).not.toHaveBeenCalled();
-  });
-
-  it("skips incrementing registration attempts", async () => {
-    await incrementRegistrationAttempts("1.2.3.4");
-    expect(mockIncr).not.toHaveBeenCalled();
-  });
-
-  it("allows every password reset check without touching Redis", async () => {
-    const result = await checkPasswordResetRate("1.2.3.4");
-    expect(result).toEqual({ allowed: true, remaining: 5, retryAfterSeconds: 0 });
-    expect(mockGet).not.toHaveBeenCalled();
-  });
-
-  it("skips incrementing password reset attempts", async () => {
-    await incrementPasswordResetAttempts("1.2.3.4");
-    expect(mockIncr).not.toHaveBeenCalled();
-  });
-});
-
-describe("production fallback", () => {
-  beforeEach(() => {
-    state.isProduction = true;
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.spyOn(console, "log").mockImplementation(() => {});
-  });
-
-  it("activates the memory fallback and reports when Redis errors", async () => {
-    mockGet.mockRejectedValue(new Error("Redis connection lost"));
-
-    const result = await checkLoginRate("user@example.com", "1.2.3.4");
-    expect(result.allowed).toBe(true);
-    expect(console.warn).toHaveBeenCalled();
-  });
-
-  it("falls back to memory and warns once while Redis is not ready", async () => {
-    state.isReady = false;
-
-    const result = await checkLoginRate("user@example.com", "1.2.3.4");
-    expect(result.allowed).toBe(true);
-
-    await checkLoginRate("user@example.com", "1.2.3.4");
-    expect(console.warn).toHaveBeenCalledTimes(1);
-  });
-
-  it("counts in memory when incrementing fails on Redis", async () => {
-    mockIncr.mockRejectedValue(new Error("Redis connection lost"));
-    mockGet.mockRejectedValue(new Error("Redis connection lost"));
-
-    await incrementLoginAttempts("mem@example.com", "5.6.7.8");
-
-    const result = await checkLoginRate("mem@example.com", "5.6.7.8");
-    expect(result.remaining).toBe(9);
-  });
-
-  it("counts in memory in dev when incrementing fails on Redis", async () => {
-    state.isProduction = false;
-    mockIncr.mockRejectedValue(new Error("Redis connection lost"));
-    mockGet.mockRejectedValue(new Error("Redis connection lost"));
-
-    await incrementLoginAttempts("devmem@example.com", "9.9.9.9");
-
-    const result = await checkLoginRate("devmem@example.com", "9.9.9.9");
-    expect(result.remaining).toBe(9);
-  });
-});
-
-describe("memory store cleanup", () => {
-  it("drops expired entries", async () => {
-    vi.useFakeTimers();
-    vi.resetModules();
-    const fresh = await import("../rateLimitService.js");
-    fresh.resetMemFallbackFlag();
-    state.isReady = false;
-
-    await fresh.incrementLoginAttempts("mem@example.com", "5.6.7.8");
-    let result = await fresh.checkLoginRate("mem@example.com", "5.6.7.8");
-    expect(result.remaining).toBe(9);
-
+const times = async (count: number, action: () => Promise<unknown>) => {
+  for (let i = 0; i < count; i++) await action();
+};
+const attempt = (email = "user@example.com", ip = "1.2.3.4") => service.incrementLoginAttempts(email, ip);
+const check = (email = "user@example.com", ip = "1.2.3.4") => service.checkLoginRate(email, ip);
+
+const redisModes = [
+  ["Redis up", () => {}],
+  ["Redis not ready", () => { redis.state.isReady = false; }],
+  ["Redis erroring", () => { redis.state.failing = true; }],
+] as const;
+
+describe.each(redisModes)("with %s", (_mode, arrange) => {
+  beforeEach(arrange);
+
+  it("locks an account after 10 failures from any address, for 15 minutes", async () => {
+    for (let i = 0; i < 10; i++) await attempt("user@example.com", `10.0.0.${i}`);
+
+    await expect(check()).resolves.toMatchObject({ allowed: false, remaining: 0 });
+    await expect(check("other@example.com")).resolves.toMatchObject({ allowed: true, remaining: 10 });
     vi.advanceTimersByTime(901_000);
+    await expect(check()).resolves.toMatchObject({ allowed: true, remaining: 10 });
+  });
 
-    result = await fresh.checkLoginRate("mem@example.com", "5.6.7.8");
-    expect(result.remaining).toBe(10);
+  it("locks an address after 20 failures across accounts", async () => {
+    for (let i = 0; i < 20; i++) await attempt(`user${i}@example.com`);
+
+    await expect(check("fresh@example.com")).resolves.toMatchObject({ allowed: false });
+  });
+
+  it("does not extend the window on later attempts", async () => {
+    await attempt();
+    vi.advanceTimersByTime(600_000);
+    await attempt();
+    vi.advanceTimersByTime(301_000);
+
+    await expect(check()).resolves.toMatchObject({ remaining: 10 });
+  });
+
+  it("clears the count after a successful login", async () => {
+    await times(10, () => attempt());
+
+    await service.clearLoginRate("user@example.com", "1.2.3.4");
+
+    if (!redis.state.failing) await expect(check()).resolves.toMatchObject({ allowed: true, remaining: 10 });
+  });
+
+  it.each([
+    ["registration", 3, "checkRegistrationRate", "incrementRegistrationAttempts"],
+    ["password reset", 5, "checkPasswordResetRate", "incrementPasswordResetAttempts"],
+  ] as const)("limits %s to %i per address", async (_name, max, checkName, incrementName) => {
+    await expect(service[checkName]("1.2.3.4")).resolves.toEqual({ allowed: true, remaining: max, retryAfterSeconds: 0 });
+
+    await times(max - 1, () => service[incrementName]("1.2.3.4"));
+    await expect(service[checkName]("1.2.3.4")).resolves.toMatchObject({ allowed: true, remaining: 1 });
+    await service[incrementName]("1.2.3.4");
+
+    await expect(service[checkName]("1.2.3.4")).resolves.toMatchObject({ allowed: false, remaining: 0 });
+    await expect(service[checkName]("5.6.7.8")).resolves.toMatchObject({ allowed: true });
+  });
+});
+
+describe("rate limit storage", () => {
+  it("never puts the raw email in a key", async () => {
+    await attempt();
+
+    expect([...redis.entries.keys()].join()).not.toContain("user@example.com");
+  });
+
+  it("warns once in production while Redis is not ready", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    redis.state.isProduction = true;
+    redis.state.isReady = false;
+
+    await check();
+    await check();
+
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("never limits when disabled in development", async () => {
+    redis.state.disableInDev = true;
+
+    await times(30, () => attempt());
+    await times(10, () => service.incrementRegistrationAttempts("1.2.3.4"));
+    await times(10, () => service.incrementPasswordResetAttempts("1.2.3.4"));
+
+    await expect(check()).resolves.toMatchObject({ allowed: true, remaining: 10 });
+    await expect(service.checkRegistrationRate("1.2.3.4")).resolves.toMatchObject({ allowed: true, remaining: 3 });
+    await expect(service.checkPasswordResetRate("1.2.3.4")).resolves.toMatchObject({ allowed: true, remaining: 5 });
   });
 });

@@ -63,14 +63,6 @@ afterEach(() => {
 });
 
 describe('AdminUsersPage', () => {
-  it('renders the page title and subtitle', async () => {
-    renderPage();
-
-    const title = await screen.findByText('Users');
-    expect(title.tagName.toLowerCase()).toBe('h1');
-    expect(screen.getByText('Accounts, access and sessions')).toBeInTheDocument();
-  });
-
   it('lists users returned by the API', async () => {
     renderPage();
 

@@ -1,39 +1,14 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-
-const mockQuery = vi.fn();
-const mockClientQuery = vi.fn();
-const mockRelease = vi.fn();
-const mockConnect = vi.fn().mockResolvedValue({
-  query: mockClientQuery,
-  release: mockRelease,
-});
-
-vi.mock("../../db/pool.js", () => ({
-  default: {
-    query: (...args: unknown[]) => mockQuery(...args),
-    connect: () => mockConnect(),
-  },
-}));
+import { describe, it, expect, afterEach } from "vitest";
 
 import {
   generateRawToken,
   hashToken,
-  createSession,
-  validateSession,
-  touchSession,
-  revokeSession,
-  revokeAllUserSessions,
-  deleteExpiredSessions,
   buildCookieName,
   buildCookieOptions,
   buildClearCookieOptions,
   needsTouch,
 } from "../sessionService.js";
 import { SESSION_IDLE_TTL_MINUTES } from "../../config.js";
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
 
 describe("generateRawToken", () => {
   it("generates a base64url string of 43 characters", () => {
@@ -60,71 +35,6 @@ describe("hashToken", () => {
   it("returns deterministic results", () => {
     expect(hashToken("hello")).toBe(hashToken("hello"));
     expect(hashToken("hello")).not.toBe(hashToken("world"));
-  });
-});
-
-describe("createSession", () => {
-  it("inserts a session and returns the raw token", async () => {
-    mockQuery.mockResolvedValueOnce({ rows: [] });
-
-    const rawToken = await createSession("user-1");
-
-    expect(rawToken).toHaveLength(43);
-    expect(mockQuery).toHaveBeenCalledTimes(1);
-    const insertCall = mockQuery.mock.calls[0];
-    expect(insertCall[0]).toContain("INSERT INTO sessions");
-    expect(insertCall[1][0]).toBe("user-1");
-    expect(insertCall[1][1]).toBe(hashToken(rawToken));
-  });
-});
-
-describe("validateSession", () => {
-  it("returns session context for a valid session", async () => {
-    const rawToken = generateRawToken();
-    const tokenHash = hashToken(rawToken);
-    const lastSeen = new Date("2026-01-01T00:00:00.000Z");
-    mockQuery.mockResolvedValueOnce({
-      rows: [{ id: 1, user_id: "user-1", last_seen_at: lastSeen }],
-    });
-
-    const ctx = await validateSession(rawToken);
-
-    expect(ctx).toEqual({ userId: "user-1", sessionId: 1, lastSeenAt: lastSeen });
-    expect(mockQuery.mock.calls[0][1][0]).toBe(tokenHash);
-  });
-
-  it("selects last_seen_at so callers can decide about touching without a second query", async () => {
-    mockQuery.mockResolvedValueOnce({ rows: [] });
-    await validateSession("any-token");
-    expect(mockQuery.mock.calls[0][0]).toContain("last_seen_at");
-  });
-
-  it("returns a null lastSeenAt for pre-027 rows that never had one", async () => {
-    mockQuery.mockResolvedValueOnce({
-      rows: [{ id: 1, user_id: "user-1", last_seen_at: null }],
-    });
-
-    const ctx = await validateSession("any-token");
-    expect(ctx?.lastSeenAt).toBeNull();
-  });
-
-  it("returns null when session is revoked", async () => {
-    mockQuery.mockResolvedValueOnce({ rows: [] });
-
-    const ctx = await validateSession("invalid-token");
-    expect(ctx).toBeNull();
-  });
-});
-
-describe("touchSession", () => {
-  it("updates last_seen_at and idle_expires_at", async () => {
-    mockQuery.mockResolvedValueOnce({ rows: [] });
-
-    await touchSession(1);
-
-    expect(mockQuery).toHaveBeenCalledTimes(1);
-    expect(mockQuery.mock.calls[0][0]).toContain("UPDATE sessions");
-    expect(mockQuery.mock.calls[0][1][2]).toBe(1);
   });
 });
 
@@ -160,38 +70,6 @@ describe("needsTouch", () => {
       expect(needsTouch(fresh, now)).toBe(false);
     }
     expect(needsTouch(stale, now)).toBe(true);
-  });
-});
-
-describe("revokeSession", () => {
-  it("marks the session as revoked", async () => {
-    mockQuery.mockResolvedValueOnce({ rows: [] });
-
-    await revokeSession(1);
-
-    expect(mockQuery.mock.calls[0][0]).toContain("UPDATE sessions");
-    expect(mockQuery.mock.calls[0][0]).toContain("revoked_at");
-    expect(mockQuery.mock.calls[0][1][0]).toBe(1);
-  });
-});
-
-describe("revokeAllUserSessions", () => {
-  it("revokes all sessions for a user", async () => {
-    mockQuery.mockResolvedValueOnce({ rows: [] });
-
-    await revokeAllUserSessions("user-1", "password-change");
-
-    expect(mockQuery.mock.calls[0][1][0]).toBe("password-change");
-    expect(mockQuery.mock.calls[0][1][1]).toBe("user-1");
-  });
-});
-
-describe("deleteExpiredSessions", () => {
-  it("deletes expired and revoked sessions", async () => {
-    mockQuery.mockResolvedValueOnce({ rowCount: 5 });
-
-    const count = await deleteExpiredSessions();
-    expect(count).toBe(5);
   });
 });
 

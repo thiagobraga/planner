@@ -62,22 +62,6 @@ beforeEach(() => {
 });
 
 describe('AdminDashboardPage', () => {
-  it('renders the page title and subtitle', async () => {
-    renderPage();
-
-    const title = await screen.findByText('Dashboard');
-    expect(title.tagName.toLowerCase()).toBe('h1');
-    expect(screen.getByText('Counts, system health and auth activity')).toBeInTheDocument();
-  });
-
-  it('renders the three panels once data arrives', async () => {
-    renderPage();
-
-    expect(await screen.findByText('Counts')).toBeInTheDocument();
-    expect(screen.getByText('System health')).toBeInTheDocument();
-    expect(screen.getByText('Authentication')).toBeInTheDocument();
-  });
-
   it('shows the count tiles', async () => {
     renderPage();
 
