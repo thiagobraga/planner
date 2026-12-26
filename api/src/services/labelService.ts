@@ -88,11 +88,18 @@ export async function verifyLabelOwnership(labelIds: string[], userId: string): 
   }
 }
 
-const SEED_LABELS = [
+const DEFAULT_LABELS = [
   { name: "feature", color: "#7dbfb2" },
   { name: "bug", color: "#c98079" },
   { name: "chore", color: "#adb9c1" },
 ];
+
+/** Creates the labels a new account starts with. */
+export async function createDefaultLabels(client: PoolClient, userId: string): Promise<void> {
+  for (const { name, color } of DEFAULT_LABELS) {
+    await client.query(`INSERT INTO labels (id, user_id, name, color) VALUES ($1, $2, $3, $4)`, [uuidv4(), userId, name, color]);
+  }
+}
 
 // Only for a user with no labels at all - never runs again once any label exists.
 export async function ensureSeedLabels(userId: string): Promise<Label[]> {
@@ -104,7 +111,7 @@ export async function ensureSeedLabels(userId: string): Promise<Label[]> {
 
     const existing = await client.query(`SELECT id FROM labels WHERE user_id = $1 LIMIT 1`, [userId]);
     if (existing.rows.length === 0) {
-      for (const seed of SEED_LABELS) {
+      for (const seed of DEFAULT_LABELS) {
         const result = await client.query(
           `INSERT INTO labels (id, user_id, name, color) VALUES ($1, $2, $3, $4) RETURNING *`,
           [uuidv4(), userId, seed.name, seed.color],
