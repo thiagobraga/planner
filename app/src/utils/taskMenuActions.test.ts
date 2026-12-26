@@ -23,7 +23,7 @@ describe('task menu stage actions', () => {
     const statuses = [status('a', 1), status('b', 2)];
     expect(resolveStageActions({ ...task, statusId: 'b' }, statuses, 'b')).toEqual({ next: null, accept: null, reject: null });
     const noteItems = buildTaskMenuActions({ task: { ...task, type: 'note' }, statuses, completionStatusId: 'b', t: translate, onToggle: vi.fn(), onMove: vi.fn() });
-    expect(noteItems.map((item) => item.type === 'item' ? item.label : item.type)).toEqual(['detail.open', 'separator']);
+    expect(noteItems.map((item) => item.type === 'item' ? item.label : item.type)).toEqual(['detail.open', 'detail.openPage', 'separator', 'detail.copyLink', 'detail.copyId', 'separator']);
   });
 
   it('uses the board default for tasks without an assigned status', () => {
@@ -36,11 +36,11 @@ describe('task menu stage actions', () => {
     const onMove = vi.fn();
     const items = buildTaskMenuActions({ task, statuses: [status('a', 1), status('b', 2)], completionStatusId: 'b', t: translate, onToggle, onMove });
     expect(items[0]?.label).toBe('detail.open');
-    expect(items[1]?.label).toBe('contextMenu.complete');
-    items[1]?.onClick?.();
-    expect(onToggle).toHaveBeenCalledOnce();
-    expect(items[2]?.label).toBe('contextMenu.moveToStageb');
+    expect(items[2]?.label).toBe('contextMenu.complete');
     items[2]?.onClick?.();
+    expect(onToggle).toHaveBeenCalledOnce();
+    expect(items[3]?.label).toBe('contextMenu.moveToStageb');
+    items[3]?.onClick?.();
     expect(onMove).toHaveBeenCalledWith('b');
   });
 });

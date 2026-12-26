@@ -466,12 +466,12 @@ describe('TaskDetailPanel', () => {
     const commentBtn = within(sheet).getByRole('button', { name: 'Comment' });
     expect(commentBtn).not.toBeDisabled();
 
-    const close = within(sheet).getByRole('button', { name: 'Close details' });
-    close.focus();
+    const first = within(sheet).getByRole('button', { name: 'Copy link' });
+    first.focus();
     fireEvent.keyDown(sheet, { key: 'Tab', shiftKey: true });
     expect(document.activeElement).toBe(commentBtn);
 
     fireEvent.keyDown(sheet, { key: 'Tab', shiftKey: false });
-    expect(document.activeElement).toBe(close);
+    expect(document.activeElement).toBe(first);
   });
 });

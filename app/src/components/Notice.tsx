@@ -1,16 +1,17 @@
 import { useEffect } from 'react';
+import { useNoticeStore } from '../stores/noticeStore';
 
 const VISIBLE_MS = 6000;
 
-/** Short-lived notice that an AI agent changed something; replaced by the next one. */
-export function AgentNotice({ message, onDone }: { message: string | null; onDone: () => void }) {
+export function Notice() {
+  const notice = useNoticeStore((state) => state.notice);
   useEffect(() => {
-    if (!message) return;
-    const timer = window.setTimeout(onDone, VISIBLE_MS);
+    if (!notice) return;
+    const timer = window.setTimeout(() => useNoticeStore.setState({ notice: null }), VISIBLE_MS);
     return () => window.clearTimeout(timer);
-  }, [message, onDone]);
+  }, [notice]);
 
-  if (!message) return null;
+  if (!notice) return null;
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-6 z-[110] flex justify-center px-4 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:px-0">
@@ -20,7 +21,7 @@ export function AgentNotice({ message, onDone }: { message: string | null; onDon
         className="pointer-events-auto max-w-[360px] rounded-md border border-border px-3 py-2 text-[13px] leading-6 text-ink shadow-overlay"
         style={{ backgroundColor: 'var(--planner-overlay-bg)' }}
       >
-        {message}
+        {notice.text}
       </div>
     </div>
   );

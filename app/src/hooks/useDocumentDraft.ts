@@ -13,6 +13,10 @@ export const AUTOSAVE_MS = 800;
 // localStorage. Cleared on logout / session teardown.
 const draftMemory = new Map<string, { draft: DocumentNode; base: TaskDocumentDto }>();
 
+// Shared across surfaces: expanding the panel mounts the page while the panel's
+// last save is still on its way, and only that response has the new revision.
+const savesInFlight = new Map<string, Promise<TaskDocumentDto>>();
+
 export function clearDocumentDrafts(): void {
   draftMemory.clear();
 }
@@ -44,7 +48,6 @@ export function useDocumentDraft(taskId: string) {
   const stateRef = useRef(state);
   const mountedRef = useRef(true);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const saving = useRef(false);
   const saveRef = useRef<() => Promise<void>>(async () => undefined);
 
   const clearTimer = useCallback(() => {
@@ -63,34 +66,39 @@ export function useDocumentDraft(taskId: string) {
     if (mountedRef.current) setState(stateRef.current);
   }, []);
 
+  const settle = useCallback((sent: DocumentNode, saved: TaskDocumentDto) => {
+    const latestMemory = draftMemory.get(taskId);
+    if (stateRef.current.draft === sent && (!latestMemory || latestMemory.draft === sent)) {
+      draftMemory.delete(taskId);
+      update({ base: saved, draft: null, status: 'saved' });
+      return;
+    }
+    const nextDraft = latestMemory?.draft ?? stateRef.current.draft;
+    if (nextDraft) draftMemory.set(taskId, { draft: nextDraft, base: saved });
+    update({ base: saved, status: 'dirty' });
+    schedule();
+  }, [schedule, taskId, update]);
+
   const save = useCallback(async () => {
     clearTimer();
     const { draft, base } = stateRef.current;
-    if (!draft || !base || saving.current) return;
-    saving.current = true;
+    if (!draft || !base || savesInFlight.has(taskId)) return;
     update({ status: 'saving', error: null });
     try {
-      const saved = await apiSaveTaskDocument(taskId, toServerContent(draft), base.revision);
+      const request = apiSaveTaskDocument(taskId, toServerContent(draft), base.revision);
+      savesInFlight.set(taskId, request);
+      const saved = await request;
       qc.setQueryData(documentQueryKey(taskId), saved);
-      const latestMemory = draftMemory.get(taskId);
-      if (stateRef.current.draft === draft && (!latestMemory || latestMemory.draft === draft)) {
-        draftMemory.delete(taskId);
-        update({ base: saved, draft: null, status: 'saved' });
-      } else {
-        const nextDraft = stateRef.current.draft ?? latestMemory?.draft;
-        if (nextDraft) draftMemory.set(taskId, { draft: nextDraft, base: saved });
-        update({ base: saved, status: 'dirty' });
-        schedule();
-      }
+      settle(draft, saved);
     } catch (err) {
       clearTimer();
       const current = conflictCurrent(err);
       if (current) update({ status: 'conflict', conflict: current });
       else update({ status: 'error', error: err instanceof Error ? err.message : String(err) });
     } finally {
-      saving.current = false;
+      savesInFlight.delete(taskId);
     }
-  }, [clearTimer, qc, schedule, taskId, update]);
+  }, [clearTimer, qc, settle, taskId, update]);
 
   useEffect(() => {
     saveRef.current = save;
@@ -122,7 +130,7 @@ export function useDocumentDraft(taskId: string) {
       update({ draft: content });
       return;
     }
-    update({ draft: content, status: saving.current ? 'saving' : 'dirty' });
+    update({ draft: content, status: savesInFlight.has(taskId) ? 'saving' : 'dirty' });
     schedule();
   }, [schedule, taskId, update]);
 
@@ -157,6 +165,18 @@ export function useDocumentDraft(taskId: string) {
       if (draft && (status === 'dirty' || status === 'saving')) void saveRef.current();
     };
   }, [clearTimer]);
+
+  useEffect(() => {
+    const { draft } = stateRef.current;
+    if (!draft) return;
+    const leaving = savesInFlight.get(taskId);
+    if (!leaving) {
+      schedule();
+      return;
+    }
+    update({ status: 'saving' });
+    leaving.then((saved) => settle(draft, saved), () => void saveRef.current());
+  }, [schedule, settle, taskId, update]);
 
   return { state, view, query, edit, save, reload, keepMine };
 }

@@ -2,16 +2,17 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { cancelPendingOpen, useTaskDetailStore } from '../stores/taskDetailStore';
 import { useMediaQuery, PHONE_QUERY } from './useMediaQuery';
+import { isTaskId, isTaskPage, taskPagePath } from '../utils/taskLinks';
 import type { DetailLayout } from '../types/detail';
 
 export const DETAIL_PARAM = 'task';
-const TASK_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PUSHED = 'detailPushed';
 
 /**
  * The one detail controller: `?task=<id>` is the open item, so a reload or a
  * shared link reopens it and Back closes it. Opening from a closed panel
  * pushes a history entry, switching items replaces it, and closing pops it.
+ * The task page never has a panel over it, so opening an item there goes to its page.
  */
 export function useTaskDetailController(): string | null {
   const [params] = useSearchParams();
@@ -20,7 +21,7 @@ export function useTaskDetailController(): string | null {
   const locationRef = useRef(location);
   const prevTaskIdRef = useRef<string | null>(null);
   const raw = params.get(DETAIL_PARAM);
-  const taskId = raw && TASK_ID.test(raw) ? raw : null;
+  const taskId = isTaskId(raw) && !isTaskPage(location.pathname) ? raw : null;
 
   useEffect(() => {
     cancelPendingOpen();
@@ -57,13 +58,19 @@ export function useTaskDetailController(): string | null {
     };
     useTaskDetailStore.setState({
       navigator: {
-        open: (id, replace) =>
+        open: (id, replace) => {
+          if (isTaskPage(locationRef.current.pathname)) {
+            void navigate(taskPagePath(id));
+            return;
+          }
           void navigate(
             target(id),
             replace
               ? { replace: true, state: { ...currentState(), [PUSHED]: historyFlag() } }
               : { state: { ...currentState(), [PUSHED]: true } },
-          ),
+          );
+        },
+        openPage: (id) => void navigate(taskPagePath(id)),
         close: () => {
           if (historyFlag()) navigate(-1);
           else navigate(target(null), { replace: true });

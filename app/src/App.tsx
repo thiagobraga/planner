@@ -13,6 +13,7 @@ import { InboxPage } from './pages/InboxPage';
 import { DailyIndexRedirect, DailyRoute } from './pages/DailyRoutes';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { getAppTitle } from './utils/environment';
+import { TASK_PAGE_ROUTE } from './utils/taskLinks';
 import { safeNextPath } from './utils/safeNext';
 import { OAuthConsentPage } from './pages/OAuthConsentPage';
 import { PrivacyPage } from './pages/PrivacyPage';
@@ -21,6 +22,7 @@ import { TermsPage } from './pages/TermsPage';
 const HabitsPage = lazy(() => import('./pages/HabitsPage').then((module) => ({ default: module.HabitsPage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((module) => ({ default: module.SettingsPage })));
 const StyleguidePage = lazy(() => import('./pages/StyleguidePage').then((module) => ({ default: module.StyleguidePage })));
+const TaskPage = lazy(() => import('./pages/TaskPage').then((module) => ({ default: module.TaskPage })));
 const HelpPage = lazy(() => import('./pages/HelpPage').then((module) => ({ default: module.HelpPage })));
 const ChangelogPage = lazy(() => import('./pages/ChangelogPage').then((module) => ({ default: module.ChangelogPage })));
 const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage').then((module) => ({ default: module.AdminUsersPage })));
@@ -65,6 +67,7 @@ function AppRoutes() {
         <Route path="/register" element={isAuthenticated ? <Navigate to="/daily" replace /> : <RegisterPage />} />
         <Route path="/forgot-password" element={isAuthenticated ? <Navigate to="/daily" replace /> : <ForgotPasswordPage />} />
         <Route path="/reset-password" element={isAuthenticated ? <Navigate to="/daily" replace /> : <ResetPasswordPage />} />
+        {!isAuthenticated && <Route path={TASK_PAGE_ROUTE} element={<LoginFirst />} />}
         <Route element={isAuthenticated ? <AppShell /> : <Navigate to="/login" replace />}>
           <Route element={<RouteContent />}>
             <Route path="/" element={<Navigate to="/daily" replace />} />
@@ -72,6 +75,7 @@ function AppRoutes() {
             <Route path="/daily" element={<DailyIndexRedirect />} />
             <Route path="/daily/:view" element={<DailyRoute />} />
             <Route path="/inbox" element={<InboxPage />} />
+            <Route path={TASK_PAGE_ROUTE} element={<TaskPage />} />
             <Route path="/habits" element={<HabitsPage />} />
             <Route path="/settings" element={<Navigate to="/settings/general" replace />} />
             <Route path="/settings/:section" element={<SettingsPage />} />

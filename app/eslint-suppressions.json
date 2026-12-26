@@ -270,20 +270,6 @@
       "count": 1
     }
   },
-  "src/components/detail/TaskDetailPanel.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 2
-    }
-  },
   "src/components/dnd/collision.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1

@@ -49,6 +49,7 @@ export interface OpenDetailsOptions {
 
 export interface DetailNavigator {
   open: (taskId: string, replace: boolean) => void;
+  openPage: (taskId: string) => void;
   close: () => void;
 }
 

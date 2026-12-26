@@ -1,5 +1,13 @@
 export const detailsEnglish = {
   'detail.open': 'Open details',
+  'detail.openPage': 'Open full page',
+  'detail.copyLink': 'Copy link',
+  'detail.copyId': 'Copy ID',
+  'detail.shareMore': 'More ways to share',
+  'detail.linkCopied': 'Link copied',
+  'detail.idCopied': 'ID copied',
+  'detail.copyFailed': 'Could not copy',
+  'detail.location': 'Where this item is',
   'detail.panel': 'Task details',
   'detail.close': 'Close details',
   'detail.back': 'Back to {{title}}',
@@ -78,6 +86,14 @@ export const detailsEnglish = {
 
 export const detailsPortuguese = {
   'detail.open': 'Abrir detalhes',
+  'detail.openPage': 'Abrir em tela inteira',
+  'detail.copyLink': 'Copiar link',
+  'detail.copyId': 'Copiar ID',
+  'detail.shareMore': 'Mais formas de compartilhar',
+  'detail.linkCopied': 'Link copiado',
+  'detail.idCopied': 'ID copiado',
+  'detail.copyFailed': 'Não foi possível copiar',
+  'detail.location': 'Onde este item está',
   'detail.panel': 'Detalhes da tarefa',
   'detail.close': 'Fechar detalhes',
   'detail.back': 'Voltar para {{title}}',

@@ -38,7 +38,8 @@ import {
   useCollectionsSidebarView,
 } from '../stores/collectionsSidebarStore';
 import { useDebugStore } from '../stores/debugStore';
-import { AgentNotice } from './AgentNotice';
+import { Notice } from './Notice';
+import { showNotice } from '../stores/noticeStore';
 import { BackExitToast } from './BackExitToast';
 import { describeAgentChange } from '../utils/agentNotice';
 import { CollectionsSidebar } from './collections/CollectionsSidebar';
@@ -77,8 +78,6 @@ export function AppShell() {
     retry: 2,
   });
 
-  const [agentNotice, setAgentNotice] = useState<string | null>(null);
-  const clearAgentNotice = useCallback(() => setAgentNotice(null), []);
   const agentNoticesOn = preferences?.agentChangeNotices ?? false;
   const showCheckboxes = preferences?.showCheckboxes ?? false;
   const dateDisplayFormat = preferences?.dateDisplayFormat ?? 'numeric';
@@ -91,7 +90,7 @@ export function AppShell() {
       qc.invalidateQueries({ queryKey: ['activity'] });
       qc.invalidateQueries({ queryKey: ['api-tokens'] });
       const message = agentNoticesOn ? describeAgentChange(event, t) : null;
-      if (message) setAgentNotice(message);
+      if (message) showNotice(message);
     }
     if (event.entityType === 'collection') {
       qc.invalidateQueries({ queryKey: ['collections'] });
@@ -363,7 +362,7 @@ export function AppShell() {
         onClose={() => setSearchOpen(false)}
       />
 
-      <AgentNotice message={agentNotice} onDone={clearAgentNotice} />
+      <Notice />
       <BackExitToast />
 
       {helpOpen && <ShortcutsDialog onClose={() => setHelpOpen(false)} />}

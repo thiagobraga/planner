@@ -60,6 +60,17 @@ export function compareCollections(a: ApiCollection, b: ApiCollection): number {
   return a.orderValue - b.orderValue || a.name.localeCompare(b.name);
 }
 
+export function collectionTrail(id: string, collections: ApiCollection[]): ApiCollection[] {
+  const byId = new Map(collections.map((collection) => [collection.id, collection]));
+  const trail: ApiCollection[] = [];
+  let current = byId.get(id);
+  while (current && !trail.includes(current)) {
+    trail.unshift(current);
+    current = current.parentId ? byId.get(current.parentId) : undefined;
+  }
+  return trail;
+}
+
 /** Visible children of one collection, in the same order as the sidebar tree. */
 export function childCollectionsOf(collections: ApiCollection[], parentId: string): ApiCollection[] {
   return collections.filter((c) => c.parentId === parentId && !c.isArchived && !c.isInbox).sort(compareCollections);

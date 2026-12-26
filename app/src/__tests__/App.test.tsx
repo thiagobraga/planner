@@ -153,6 +153,12 @@ describe('App', () => {
     expect(screen.getByText('redirect:/login')).toBeInTheDocument();
   });
 
+  it('keeps a shared task link through the login', () => {
+    testRoute.current = '/task/11111111-1111-4111-8111-111111111111';
+    render(<App />);
+    expect(screen.getByText('redirect:/login?next=%2Ftask%2F11111111-1111-4111-8111-111111111111')).toBeInTheDocument();
+  });
+
   it('renders login page without auth guard', () => {
     authState.isAuthenticated = false;
     testRoute.current = '/login';

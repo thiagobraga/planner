@@ -423,7 +423,7 @@ describe('collections sidebar keyboard', () => {
     await openSidebar();
     const closeDetails = vi.fn();
     act(() => {
-      useTaskDetailStore.setState({ taskId: 'task-1', navigator: { open: vi.fn(), close: closeDetails } });
+      useTaskDetailStore.setState({ taskId: 'task-1', navigator: { open: vi.fn(), openPage: vi.fn(), close: closeDetails } });
       useTaskSelectionStore.getState().selectTask('task-1', false);
     });
 

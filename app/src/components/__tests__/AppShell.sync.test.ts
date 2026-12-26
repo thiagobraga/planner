@@ -24,7 +24,7 @@ vi.mock('../nav/TopBar', () => ({ TopBar: () => null }));
 vi.mock('../QuickAdd', () => ({ QuickAdd: () => null }));
 vi.mock('../SearchOverlay', () => ({ SearchOverlay: () => null }));
 vi.mock('../detail/TaskDetailHost', () => ({ TaskDetailHost: () => null }));
-vi.mock('../AgentNotice', () => ({ AgentNotice: () => null }));
+vi.mock('../Notice', () => ({ Notice: () => null }));
 vi.mock('../../contexts/PlannerDragContext', () => ({
   PlannerDragProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
