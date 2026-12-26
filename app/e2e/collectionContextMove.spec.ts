@@ -28,7 +28,7 @@ test('moves a task with a collection status and its subtask to another collectio
     await page.screenshot({ path: 'dist/screenshots/ui-move-source-desktop.png' });
     const moved = page.waitForResponse((response) =>
       response.url().endsWith(`/tasks/${task.id}/move`) && response.request().method() === 'PATCH');
-    await page.getByRole('menuitem', { name: destination.name }).click();
+    await page.getByRole('menuitemradio', { name: destination.name }).click();
     expect((await moved).status()).toBe(200);
 
     await expect.poll(async () => {
@@ -59,7 +59,7 @@ test('files a task from Inbox into a collection through the same move endpoint',
     await page.getByRole('menuitem', { name: 'Collection', exact: true }).hover();
     const moved = page.waitForResponse((response) =>
       response.url().endsWith(`/tasks/${task.id}/move`) && response.request().method() === 'PATCH');
-    await page.getByRole('menuitem', { name: destination.name }).click();
+    await page.getByRole('menuitemradio', { name: destination.name }).click();
     expect((await moved).status()).toBe(200);
     await expect.poll(async () =>
       (await api.fetchCollectionView(destination.id)).tasks.find((item) => item.id === task.id)?.collectionId,

@@ -169,13 +169,13 @@ test('a nested Collection submenu shows a scrollbar at its height cap', async ({
       await page.goto('/inbox');
       await page.getByText(task.title, { exact: true }).click({ button: 'right' });
       await page.getByRole('menuitem', { name: 'Collection', exact: true }).hover();
-      const submenu = page.getByRole('menu').filter({ has: page.getByRole('menuitem', { name: 'No collection' }) });
+      const submenu = page.getByRole('menu').filter({ has: page.getByRole('menuitemradio', { name: 'No collection' }) });
       await expect(submenu).toBeVisible();
-      await expect(submenu.getByRole('menuitem')).toHaveCount(31);
-      await expect(submenu.getByRole('menuitem').first()).toHaveText('Destination 01');
-      await expect(submenu.getByRole('menuitem').nth(1)).toHaveText('Destination 01 child');
-      await expect(submenu.getByRole('menuitem').nth(2)).toHaveText('Destination 01 grandchild');
-      await expect(submenu.getByRole('menuitem').nth(2).locator('.ui-context-menu-item-content'))
+      await expect(submenu.getByRole('menuitemradio')).toHaveCount(31);
+      await expect(submenu.getByRole('menuitemradio').first()).toHaveText('Destination 01');
+      await expect(submenu.getByRole('menuitemradio').nth(1)).toHaveText('Destination 01 child');
+      await expect(submenu.getByRole('menuitemradio').nth(2)).toHaveText('Destination 01 grandchild');
+      await expect(submenu.getByRole('menuitemradio').nth(2).locator('.ui-context-menu-item-content'))
         .toHaveCSS('padding-left', '24px');
       const scroller = submenu.locator('.ui-context-menu-scroll');
       const bounds = (await submenu.boundingBox())!;
@@ -194,12 +194,12 @@ test('a nested Collection submenu shows a scrollbar at its height cap', async ({
       await page.screenshot({ path: `dist/screenshots/ui-collections-scroll-${name}.png` });
       for (let index = 0; index < 30; index++) await page.keyboard.press('ArrowDown');
       await expect.poll(() => scroller.evaluate((panel) => panel.scrollTop)).toBeGreaterThan(0);
-      await expect(submenu.getByRole('menuitem', { name: 'Destination 10 grandchild' })).toBeVisible();
+      await expect(submenu.getByRole('menuitemradio', { name: 'Destination 10 grandchild' })).toBeVisible();
       await page.screenshot({ path: `dist/screenshots/ui-collections-scroll-${name}-end.png` });
       if (name === 'mobile') {
         const moved = page.waitForResponse((response) =>
           response.url().endsWith(`/tasks/${task.id}/move`) && response.request().method() === 'PATCH');
-        await submenu.getByRole('menuitem', { name: 'Destination 10 grandchild' }).click();
+        await submenu.getByRole('menuitemradio', { name: 'Destination 10 grandchild' }).click();
         expect((await moved).status()).toBe(200);
         await expect.poll(async () =>
           (await api.fetchCollectionView(deepestId)).tasks.some((item) => item.id === task.id),

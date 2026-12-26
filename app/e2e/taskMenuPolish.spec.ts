@@ -68,8 +68,8 @@ test('collection submenu stays short and indents nested collections', async ({ p
     await expect(submenu).toBeVisible();
     expect((await submenu.boundingBox())!.height).toBeLessThanOrEqual((500 - 16) * 0.8 + 1);
 
-    const parentItem = submenu.getByRole('menuitem', { name: `Dest ${suffix} 0`, exact: true });
-    const grandchild = submenu.getByRole('menuitem', { name: 'Dest grandchild 0', exact: true });
+    const parentItem = submenu.getByRole('menuitemradio', { name: `Dest ${suffix} 0`, exact: true });
+    const grandchild = submenu.getByRole('menuitemradio', { name: 'Dest grandchild 0', exact: true });
     await parentItem.scrollIntoViewIfNeeded();
     const parentLabel = (await parentItem.locator('.ui-context-menu-item-label').boundingBox())!.x;
     const grandLabel = (await grandchild.locator('.ui-context-menu-item-label').boundingBox())!.x;

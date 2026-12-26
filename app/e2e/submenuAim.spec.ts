@@ -33,8 +33,8 @@ test('moving diagonally from Set date to Postpone keeps the date picker and its 
     await page.mouse.move(setDate.x + setDate.width * 0.6, setDate.y + setDate.height / 2);
     const postpone = picker.getByRole('button', { name: /^Postpone/ });
     const target = (await postpone.boundingBox())!;
-    const collection = (await page.getByRole('menuitem', { name: 'Collection', exact: true }).boundingBox())!;
-    expect(target.y).toBeGreaterThan(collection.y);
+    const priority = (await page.getByRole('menuitem', { name: 'Priority', exact: true }).boundingBox())!;
+    expect(target.y).toBeGreaterThan(priority.y);
     await page.mouse.move(target.x + 20, target.y + target.height / 2, { steps: 25 });
 
     await expect(input).toHaveValue('next fri');
@@ -63,7 +63,7 @@ test('moving straight down to the next item switches at once', async ({ page, ap
   try {
     await page.setViewportSize({ width: 1280, height: 1400 });
     const { picker, setDate } = await openSetDate(page, title);
-    const next = (await page.getByRole('menuitem', { name: 'Collection', exact: true }).boundingBox())!;
+    const next = (await page.getByRole('menuitem', { name: 'Priority', exact: true }).boundingBox())!;
     const x = setDate.x + setDate.width * 0.6;
     await page.mouse.move(x, setDate.y + setDate.height / 2);
     await page.mouse.move(x, next.y + next.height / 2, { steps: 24 });
