@@ -37,11 +37,12 @@ const task = (): TaskDetailTask => ({
 
 function resolved(field: CustomField, value: string, url: string | null): TaskFieldValue {
   const href = url ?? field.linkTemplate?.replace('{value}', value) ?? null;
-  return { fieldId: field.id, userId: field.userId, collectionId: field.collectionId, name: field.name, icon: field.icon, value, url, href, display: value };
+  return { fieldId: field.id, userId: field.userId, collectionId: field.collectionId, name: field.name, icon: field.icon, color: field.color, value, url, href, display: value };
 }
 
 function route(method: string, path: string, body: Record<string, unknown>): unknown {
   const [, collection, id, , fieldId] = path.split(/[/?]/);
+  if (path === '/saved-colors') return [];
   if (collection === 'custom-fields') {
     if (method === 'GET') {
       const asked = new URLSearchParams(path.split('?')[1]).get('collectionId');
@@ -311,10 +312,28 @@ describe('creating a field', () => {
 
     expect(await screen.findByRole('link', { name: 'PR 649' })).toHaveAttribute('href', `${PR_URL}649`);
     expect(writes()).toEqual([
-      { method: 'POST', path: '/custom-fields', body: { name: 'PR', icon: 'pull-request', linkTemplate: `${PR_URL}{value}` } },
+      { method: 'POST', path: '/custom-fields', body: { name: 'PR', icon: 'pull-request', color: null, linkTemplate: `${PR_URL}{value}` } },
       { method: 'PUT', path: `/tasks/${TASK}/fields/field-new`, body: { value: '649', url: null } },
     ]);
     await waitFor(() => expect(add).toHaveFocus());
+  });
+
+  it('creates a field with a color, keeping the form open while it is picked', async () => {
+    await openCreateForm();
+    type('Name', 'PR');
+    press('Color No color');
+    const picker = await screen.findByRole('dialog', { name: 'Change color' });
+    const swatch = within(picker).getByRole('button', { name: 'Apply #7dbfb2' });
+    fireEvent.pointerDown(swatch);
+    fireEvent.click(swatch);
+    fireEvent.keyDown(swatch, { key: 'Escape' });
+
+    expect(screen.queryByRole('dialog', { name: 'Change color' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Color #7dbfb2' })).toHaveFocus();
+    expect(screen.getByLabelText('Name')).toHaveValue('PR');
+    press('Save');
+    await screen.findByLabelText('Value');
+    expect(server.definitions).toMatchObject([{ name: 'PR', color: '#7dbfb2' }]);
   });
 
   it('creates a field for this collection only', async () => {
@@ -323,7 +342,7 @@ describe('creating a field', () => {
     type('Available in', 'collection');
     press('Save');
     await screen.findByLabelText('Value');
-    expect(writes()[0].body).toEqual({ name: 'Branch', icon: 'link', linkTemplate: null, collectionId: 'col' });
+    expect(writes()[0].body).toEqual({ name: 'Branch', icon: 'link', color: null, linkTemplate: null, collectionId: 'col' });
   });
 
   it('says next to the name that it is already taken', async () => {
@@ -367,9 +386,23 @@ describe('changing or deleting the field itself', () => {
 
     expect(await screen.findByRole('link', { name: 'Issue 649' })).toHaveAttribute('href', 'https://example.org/issues/649');
     expect(writes()).toEqual([
-      { method: 'PATCH', path: '/custom-fields/field-pr', body: { name: 'Issue', icon: 'issue', linkTemplate: 'https://example.org/issues/{value}' } },
+      { method: 'PATCH', path: '/custom-fields/field-pr', body: { name: 'Issue', icon: 'issue', color: null, linkTemplate: 'https://example.org/issues/{value}' } },
     ]);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Edit Issue' })).toHaveFocus());
+  });
+
+  it('removes the color of a field', async () => {
+    server.definitions = [customField({ color: '#7dbfb2' })];
+    server.values = [fieldValue({ color: '#7dbfb2' })];
+    await renderPanel();
+    press('Edit PR');
+    press('Edit field');
+    await screen.findByRole('button', { name: 'Color #7dbfb2' });
+    press('Remove color');
+    expect(screen.getByRole('button', { name: 'Color No color' })).toHaveFocus();
+    press('Save');
+
+    await waitFor(() => expect(server.definitions).toMatchObject([{ name: 'PR', color: null }]));
   });
 
   it('deletes a field only after confirming, then moves focus to Add field', async () => {

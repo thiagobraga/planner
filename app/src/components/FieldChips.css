@@ -24,6 +24,11 @@
   max-width: min(192px, 40vw);
 }
 
+.field-chip--tinted .ui-meta-chip > span:first-child {
+  border-color: color-mix(in srgb, var(--field-color) 60%, var(--planner-page-bg));
+  background: color-mix(in srgb, var(--field-color) 24%, var(--planner-page-bg));
+}
+
 .field-chip--link .field-chip-value {
   text-decoration: underline;
   text-decoration-color: var(--color-ink-lighter);

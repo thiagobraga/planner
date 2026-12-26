@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { TaskDetailField } from '../contracts/taskDetail';
 import { httpHref } from '../utils/customFields';
 import { NO_DRAG_ATTR } from './dnd/sensors';
@@ -5,11 +6,13 @@ import { FieldIcon } from './FieldIcon';
 import { TaskMetaChip } from './ui/Chip';
 import './FieldChips.css';
 
-export type FieldChipValue = Pick<TaskDetailField, 'fieldId' | 'name' | 'icon' | 'value' | 'href' | 'display'>;
+export type FieldChipValue = Pick<TaskDetailField, 'fieldId' | 'name' | 'icon' | 'color' | 'value' | 'href' | 'display'>;
 
 /** A custom field as name | value. With a link the whole chip opens it in a new tab and never acts on the task. */
 export function FieldChip({ field }: { field: FieldChipValue }) {
   const href = httpHref(field.href);
+  const className = `field-chip ${field.color ? 'field-chip--tinted' : ''} ${href ? 'field-chip--link' : ''}`;
+  const style = field.color ? { '--field-color': field.color } as CSSProperties : undefined;
   const title = `${field.name}: ${field.value}`;
   const chip = (
     <TaskMetaChip
@@ -23,10 +26,11 @@ export function FieldChip({ field }: { field: FieldChipValue }) {
       <span className="field-chip-name">{field.name}</span>
     </TaskMetaChip>
   );
-  if (!href) return <span className="field-chip" title={title}>{chip}</span>;
+  if (!href) return <span className={className} style={style} title={title}>{chip}</span>;
   return (
     <a
-      className="field-chip field-chip--link"
+      className={className}
+      style={style}
       href={href}
       target="_blank"
       rel="noopener noreferrer"
