@@ -26,7 +26,7 @@ describe('Checkbox', () => {
     const mark = container.querySelector('.ui-checkbox-mark');
     const control = container.querySelector('.ui-checkbox-control');
     expect(mark).toHaveClass('w-3', 'h-3');
-    expect(control).toHaveClass('w-3', 'h-3', 'rounded-[2px]');
+    expect(control).toHaveClass('w-3', 'h-3', 'rounded-[3px]');
   });
 
   it('renders disabled state', () => {

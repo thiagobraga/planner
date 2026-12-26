@@ -8,7 +8,7 @@ export function CheckboxMark({ checked, mixed = false }: { checked: boolean; mix
   return (
     <span className="ui-checkbox-mark relative inline-flex items-center justify-center w-3 h-3 shrink-0">
       <span
-        className={`ui-checkbox-control w-3 h-3 rounded-[2px] border transition-colors duration-(--motion-fast) ${
+        className={`ui-checkbox-control w-3 h-3 rounded-[3px] border transition-colors duration-(--motion-fast) ${
           filled ? 'bg-ink border-ink' : 'bg-(--planner-control-bg) border-ink-light/55'
         }`}
       />
