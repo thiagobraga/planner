@@ -28,6 +28,8 @@ For each subtask, in order:
 
 Keep the open-PR subtask last: add new subtasks above it.
 
+When you open the PR, set its number on the main card: `update_task` with `fields: {"PR": "690"}`. The field links to the PR. If the collection has no `PR` field, create it with `create_custom_field` (icon `pull-request`, link template `https://github.com/<owner>/<repo>/pull/{value}`).
+
 ## 4. Status
 
 - `A fazer`: planned, not started.
