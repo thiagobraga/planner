@@ -6,6 +6,7 @@ import type {
   TaskRow,
 } from '../../types/task.js';
 import { getAccessibleTask, requireCollectionRow } from './access.js';
+import { initialStatusId } from '../status/initial.js';
 import { MAX_DEPTH, validationError } from './validation.js';
 
 export async function loadAndLockSubtree(
@@ -92,11 +93,9 @@ export async function resolveMoveDestination(
   const crossesCollection = destCollectionId !== task.collection_id;
   const crossesDate = destDueDate !== task.due_date;
   const destStatusId =
-    input.statusId !== undefined
-      ? input.statusId
-      : crossesCollection
-        ? null
-        : task.status_id;
+    input.statusId === null || (input.statusId === undefined && crossesCollection)
+      ? await initialStatusId(client, destCollectionId, task.is_completed)
+      : (input.statusId ?? task.status_id);
   const destPriority = input.priority ?? task.priority;
   const statusChanged = destStatusId !== task.status_id;
 
@@ -104,7 +103,8 @@ export async function resolveMoveDestination(
     if (input.scope.collectionId !== destCollectionId) {
       throw validationError('scope.collectionId', 'Status scope must match the destination collection');
     }
-    if (input.scope.statusId !== destStatusId) {
+    const asksForNoStatus = input.scope.statusId === null && !input.statusId;
+    if (!asksForNoStatus && input.scope.statusId !== destStatusId) {
       throw validationError('scope.statusId', 'Status scope must match the destination status');
     }
   }

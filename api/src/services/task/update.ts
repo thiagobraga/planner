@@ -5,6 +5,7 @@ import { recordActivity } from '../activityService.js';
 import { verifyLabelOwnership } from '../labelService.js';
 import { attachLabelsAndFields } from './attach.js';
 import { assertDescriptionWritable } from '../document/store.js';
+import { initialStatusSql } from '../status/initial.js';
 import { getAccessibleTask } from './access.js';
 import { publishSourceCollectionChange, publishTaskEvent } from './events.js';
 import { formatTask } from './format.js';
@@ -40,6 +41,15 @@ export async function updateTask(taskId: string, userId: string, input: UpdateTa
   let paramIndex = 1;
   // Depth shift applied to the whole descendant subtree when the task is reparented.
   let reparentDelta: number | undefined;
+
+  const setCollection = (collectionId: string) => {
+    const param = `$${paramIndex++}`;
+    values.push(collectionId);
+    setClauses.push(`collection_id = ${param}`);
+    if (collectionId !== task.collection_id) {
+      setClauses.push(`status_id = ${initialStatusSql(param, 'is_completed')}`, `previous_status_id = NULL`);
+    }
+  };
 
   // Handle parentTaskId changes (depth enforcement + cycle detection)
   if (input.parentTaskId !== undefined) {
@@ -93,8 +103,7 @@ export async function updateTask(taskId: string, userId: string, input: UpdateTa
       values.push(newDepth);
 
       // Inherit parent's collection_id and section_id
-      setClauses.push(`collection_id = $${paramIndex++}`);
-      values.push(parentTask.collection_id);
+      setCollection(parentTask.collection_id);
       setClauses.push(`section_id = $${paramIndex++}`);
       values.push(parentTask.section_id);
     }
@@ -131,8 +140,7 @@ export async function updateTask(taskId: string, userId: string, input: UpdateTa
       throw validationError('collectionId', 'Collection not accessible');
     }
 
-    setClauses.push(`collection_id = $${paramIndex++}`);
-    values.push(input.collectionId);
+    setCollection(input.collectionId);
 
     // Moving to different collection clears section_id
     if (input.collectionId !== task.collection_id) {

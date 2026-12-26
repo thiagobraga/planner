@@ -105,7 +105,7 @@ export function registerTaskTools(server: McpServer, ctx: McpAuthContext): void 
       description: "Change a task's title, notes, due date, deadline, priority, labels or custom fields. Pass null to clear due, deadline or notes. labels replaces the whole set. To change status, send it in a separate call with only id and status.",
       inputSchema: {
         id: taskId,
-        status: z.string().nullable().optional().describe("Status name or id in the task’s collection. A completion status completes the task and its subtasks. Null clears only the status."),
+        status: z.string().nullable().optional().describe("Status name or id in the task’s collection. A completion status completes the task and its subtasks. Null puts it back in the first open status, or the completion status if it is completed."),
         title: z.string().min(1).max(500).optional(),
         notes: z.string().max(10_000).nullable().optional(),
         due: z.string().nullable().optional().describe(`${DATE_HINT} null clears it.`),

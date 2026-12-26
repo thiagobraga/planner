@@ -4,6 +4,7 @@ import { AppError } from '../utils/AppError.js';
 import { verifyLabelOwnership } from './labelService.js';
 import { lockFieldsToSet, writeTaskFields } from './customField/values.js';
 import { runMutation } from './mutationRunner.js';
+import { initialStatusSql } from './status/initial.js';
 import type {
   CreateTaskInput,
   TaskRow,
@@ -96,7 +97,7 @@ export async function createTask(userId: string, input: CreateTaskInput, fieldCh
   const priority = input.priority ?? 4;
   const type = input.type ?? 'task';
 
-  const insertQuery = `INSERT INTO tasks (id, user_id, collection_id, section_id, parent_task_id, title, description, priority, due_date, recurrence_rule, depth, type, order_value, due_time, due_timezone, deadline_date, deadline_time, deadline_timezone, duration_minutes)
+  const insertQuery = `INSERT INTO tasks (id, user_id, collection_id, section_id, parent_task_id, title, description, priority, due_date, recurrence_rule, depth, type, order_value, due_time, due_timezone, deadline_date, deadline_time, deadline_timezone, duration_minutes, status_id)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
        COALESCE($13::int, (
          SELECT COALESCE(MAX(order_value) + 1000, 0) FROM tasks
@@ -104,7 +105,7 @@ export async function createTask(userId: string, input: CreateTaskInput, fieldCh
            AND section_id IS NOT DISTINCT FROM $4::uuid
            AND parent_task_id IS NOT DISTINCT FROM $5::uuid
        )),
-       $14, $15, $16, $17, $18, $19)
+       $14, $15, $16, $17, $18, $19, ${initialStatusSql('$3')})
      RETURNING *`;
   const insertValues = [
     id,
