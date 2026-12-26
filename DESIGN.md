@@ -451,7 +451,7 @@ On desktop the sidebar is always there, on every signed-in screen, expanded or c
 
 The open collection fills the page column (720px, or 100% with Full width), like every other screen. The tree lives in the collections sidebar.
 
-- **Split panes:** At 768px and wider, right-clicking a collection offers Split vertically and Split horizontally. Each pane scrolls on its own and has a close button. Other screens do not offer them. On the landing, both open the collection.
+- **Split panes:** At 768px and wider, right-clicking a collection offers Split vertically and Split horizontally. Each pane scrolls on its own and has a close button. In a narrow pane the header controls drop to a second 24px row, so the title keeps its room. Other screens do not offer them. On the landing, both open the collection.
 - **Title menu:** Clicking the active collection title lists its child collections and Add sub-collection.
 - **Landing:** `/collections` shows the page title, "Select a collection" and a New collection button, which shows the tree with the name field ready. Phones also have Open collections.
 

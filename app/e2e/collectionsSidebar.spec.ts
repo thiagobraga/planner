@@ -168,6 +168,9 @@ test('the board, split panes and task details fit beside it at 768px and 1280px'
           expect(first.x, label).toBeGreaterThanOrEqual(sidebarWidth);
           expect(second.x, label).toBeGreaterThanOrEqual(first.x + first.width);
           expect(second.x + second.width, label).toBeLessThanOrEqual(width);
+          for (const pane of [0, 1]) {
+            expect((await box(panes.nth(pane).locator('.page-header-title'))).width, `${label}, title ${pane}`).toBeGreaterThanOrEqual(96);
+          }
           await page.screenshot({ path: `${SHOTS}/split-${state}-${width}${fullWidth ? '-full' : ''}.png` });
         }
         await setSidebar(page, 'expanded');
