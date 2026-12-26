@@ -31,15 +31,15 @@ function AddFieldSteps({ task, onDone }: { task: TaskDetailTask; onDone: () => v
     case 'create':
       return <FieldDefinitionForm collectionId={task.collectionId} onSaved={setValueOf} onCancel={() => setStep({ kind: 'pick' })} />;
     case 'pick':
-      return <FieldPicker task={task} onChoose={setValueOf} onCreate={() => setStep({ kind: 'create' })} />;
+      return <FieldPicker collectionId={task.collectionId} onChoose={setValueOf} onCreate={() => setStep({ kind: 'create' })} />;
   }
 }
 
-function FieldPicker({ task, onChoose, onCreate }: { task: TaskDetailTask; onChoose: (field: CustomField) => void; onCreate: () => void }) {
+function FieldPicker({ collectionId, onChoose, onCreate }: { collectionId: string; onChoose: (field: CustomField) => void; onCreate: () => void }) {
   const { t } = useI18n();
-  const query = useCustomFields(task.collectionId);
+  const query = useCustomFields(collectionId);
   if (query.isPending) return <p role="status" className="detail-field-message">{t('common.loading')}</p>;
-  const offered = offeredFields(query.data ?? [], task.fields);
+  const offered = offeredFields(query.data ?? []);
   return (
     <>
       {query.isError && <p role="alert" className="detail-field-message detail-error-text">{t('customFields.loadFailed')}</p>}

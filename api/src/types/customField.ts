@@ -19,6 +19,7 @@ export interface CustomFieldScope {
 }
 
 export interface TaskFieldValueRow {
+  id: string;
   task_id: string;
   field_id: string;
   user_id: string | null;
@@ -31,9 +32,16 @@ export interface TaskFieldValueRow {
   url: string | null;
 }
 
-/** What to do with one field of a task: replace its value and link, or clear them with a null value. */
-export interface TaskFieldChange {
-  fieldId: string;
-  value: string | null;
+export interface FieldValueInput {
+  value: string;
   url: string | null;
 }
+
+/** What to do with one field of a task. */
+export type TaskFieldChange =
+  /** A value the task already has is left out. With an `id`, sending it again adds nothing. */
+  | { kind: "add"; fieldId: string; values: (FieldValueInput & { id?: string })[] }
+  /** No values clears the field. `onlyIfSingle` refuses when that would erase several values. */
+  | { kind: "replace"; fieldId: string; values: FieldValueInput[]; onlyIfSingle?: boolean }
+  /** Null removes the value. */
+  | { kind: "edit"; fieldId: string; valueId: string; to: FieldValueInput | null };

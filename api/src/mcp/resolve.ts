@@ -129,16 +129,18 @@ export async function resolveFieldChanges(
   const offered = (await listCustomFields(userId))
     .filter((field) => field.userId !== null || field.collectionId === task.collectionId || set.has(field.id));
 
-  const changes = Object.entries(args).map(([ref, input]) => {
+  const changes = Object.entries(args).map(([ref, input]): TaskFieldChange => {
     const wanted = ref.trim().toLowerCase();
     const matches = offered.filter((field) => field.id === ref || field.name.toLowerCase() === wanted);
     const rank = (field: (typeof offered)[number]) =>
       (input === null && !set.has(field.id) ? 4 : 0) + (field.userId === null ? 0 : 2) + (set.has(field.id) ? 0 : 1);
     const best = Math.min(...matches.map(rank));
     const field = pickByName(matches.length > 0 ? matches.filter((match) => rank(match) === best) : offered, ref, "custom field");
-    if (input === null) return { fieldId: field.id, value: null, url: null };
+    if (input === null) return { kind: "replace", fieldId: field.id, values: [] };
+    const adding = typeof input === "object" && "add" in input;
     try {
-      return validateFieldValue(field.id, typeof input === "string" ? { value: input } : input);
+      const values = [adding ? input.add : input].flat().map((entry) => validateFieldValue(typeof entry === "string" ? { value: entry } : entry));
+      return { kind: adding ? "add" : "replace", fieldId: field.id, values };
     } catch (err) {
       if (!(err instanceof AppError)) throw err;
       const [detail] = err.details as { field: string; message: string }[];

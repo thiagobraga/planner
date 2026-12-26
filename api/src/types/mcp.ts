@@ -44,7 +44,10 @@ export interface McpTaskGroup {
 }
 
 /** Custom field name (or id) to its value; null clears it. */
-export type McpCustomFieldArgs = Record<string, string | { value: string; url?: string | null } | null>;
+type McpFieldValue = string | { value: string; url?: string | null };
+type McpFieldValues = McpFieldValue | McpFieldValue[];
+/** A value or a list replaces what the field has, `add` keeps it, and null clears it. */
+export type McpCustomFieldArgs = Record<string, McpFieldValues | { add: McpFieldValues } | null>;
 
 /** The task fields an agent can edit, as tool arguments. */
 export interface McpTaskFields {

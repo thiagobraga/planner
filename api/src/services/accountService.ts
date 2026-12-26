@@ -176,7 +176,7 @@ export async function exportUserData(userId: string): Promise<AccountExportData>
             SELECT id FROM collections WHERE user_id = $1
             UNION
             SELECT collection_id FROM collaborators WHERE user_id = $1))
-       ORDER BY t.created_at ASC, t.id, LOWER(f.name), f.id`,
+       ORDER BY t.created_at ASC, t.id, LOWER(f.name), f.id, v.created_at, v.id`,
       [userId],
     ),
   ]);

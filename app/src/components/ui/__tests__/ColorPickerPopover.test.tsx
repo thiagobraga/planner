@@ -80,6 +80,20 @@ describe('ColorPickerPopover', () => {
     expect(screen.getByLabelText('Color value')).toHaveValue('#d56b64');
   });
 
+  it('keeps focus on a saved color that moves to the front once applied, so Escape still closes the picker', async () => {
+    mockFetchSavedColors.mockResolvedValue(['#111111', '#222222']);
+    mockApiAddSavedColor.mockResolvedValue(['#222222', '#111111']);
+    const { onClose } = renderPicker();
+    const swatch = await screen.findByLabelText('Apply #222222');
+    swatch.focus();
+    fireEvent.click(swatch);
+    await waitFor(() => expect(screen.getAllByLabelText(/^Apply/)[0]).toHaveAccessibleName('Apply #222222'));
+
+    expect(screen.getByLabelText('Apply #222222')).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalled();
+  });
+
   it('refreshes saved colors when saving a committed color fails', async () => {
     mockApiAddSavedColor.mockRejectedValueOnce(new Error('offline'));
     const { onCommit } = renderPicker({ value: '#c9483b' });

@@ -1,32 +1,32 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { useSetTaskField } from '../../hooks/useCustomFields';
+import type { TaskDetailField } from '../../contracts/taskDetail';
+import { useSaveFieldValue } from '../../hooks/useCustomFields';
 import { useI18n } from '../../i18n/I18nContext';
 import { formErrors } from '../../utils/customFields';
 import type { TaskFieldRef } from '../../types/customField';
 import { Button } from '../ui/Button';
 import { LabeledInput } from './LabeledInput';
 
-/** Sets the value of one field on one task. It stays open until the server answers, so an error shows next to what was typed. */
-export function FieldValueForm({ taskId, field, value: savedValue = '', url: savedUrl = null, onSaved, children }: {
+/** Changes the `saved` value of a field on a task, or without one adds a value. It stays open until the server answers, so an error shows next to what was typed. */
+export function FieldValueForm({ taskId, field, saved, onSaved, children }: {
   taskId: string;
   field: TaskFieldRef;
-  value?: string;
-  url?: string | null;
+  saved?: Pick<TaskDetailField, 'id' | 'value' | 'url'>;
   onSaved: () => void;
   /** Other actions on the value, shown beside Save. */
   children?: ReactNode;
 }) {
   const { t } = useI18n();
-  const [value, setValue] = useState(savedValue);
-  const [url, setUrl] = useState(savedUrl ?? '');
-  const save = useSetTaskField(taskId);
+  const [value, setValue] = useState(saved?.value ?? '');
+  const [url, setUrl] = useState(saved?.url ?? '');
+  const save = useSaveFieldValue(taskId);
   const errors = formErrors(save.error, ['value', 'url'], t('customFields.saveFailed'));
   const ready = value.trim() !== '';
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!ready || save.isPending) return;
-    save.mutate({ field, value: value.trim(), url: url.trim() || null }, { onSuccess: onSaved });
+    save.mutate({ field, valueId: saved?.id, value: value.trim(), url: url.trim() || null }, { onSuccess: onSaved });
   };
 
   return (

@@ -5,15 +5,14 @@ import { deleteUserAccount } from "../accountService.js";
 import { deleteCollection, updateCollection } from "../collectionService.js";
 import { createCustomField, listCustomFields } from "../customFieldService.js";
 import { lockFieldsToSet, setTaskFields, writeTaskFields } from "../customField/values.js";
-import { validateFieldValue } from "../customField/validate.js";
 import { updateTask } from "../taskService.js";
-import { customFieldHarness } from "./customFieldHarness.js";
+import { customFieldHarness, onlyValue } from "./customFieldHarness.js";
 
 const h = customFieldHarness();
 const { state } = h;
 
 const set = (taskId: string, userId: string, fieldId: string, value: string) =>
-  setTaskFields(taskId, userId, [validateFieldValue(fieldId, { value })]);
+  setTaskFields(taskId, userId, [onlyValue(fieldId, { value })]);
 
 async function valuesOf(taskId: string) {
   const { rows } = await pool.query(
@@ -100,7 +99,7 @@ describe("deleting a collection with custom fields", () => {
     const { fieldId, taskId } = await movedValue(doomed, owner.collectionId, "PR", "649");
 
     await deleteDuring(doomed, "FROM custom_fields WHERE collection_id", async (client) => {
-      const changes = [validateFieldValue(fieldId, { value: "650" })];
+      const changes = [onlyValue(fieldId, { value: "650" })];
       const fields = await lockFieldsToSet(client, owner.userId, changes);
       await writeTaskFields(client, { id: taskId, collection_id: owner.collectionId }, fields, changes);
     });

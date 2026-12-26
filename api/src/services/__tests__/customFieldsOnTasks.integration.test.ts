@@ -9,14 +9,13 @@ import { editTaskDocumentBlocks } from "../document/editBlocks.js";
 import { evaluateTaskFilter } from "../filterService.js";
 import { createCustomField } from "../customFieldService.js";
 import { setTaskFields } from "../customField/values.js";
-import { validateFieldValue } from "../customField/validate.js";
 import { batchCreateTasks } from "../task/batch.js";
 import { claimTask, releaseTaskClaim } from "../task/claim.js";
 import { getTaskDetail } from "../task/detail.js";
 import { postponeRecurringTask } from "../task/postpone.js";
 import { completeTask, reopenTask, reorganizeTasks, updateTask } from "../taskService.js";
 import { getCollectionView, getInboxView } from "../viewService.js";
-import { customFieldHarness } from "./customFieldHarness.js";
+import { customFieldHarness, onlyValue } from "./customFieldHarness.js";
 
 const h = customFieldHarness();
 const { state } = h;
@@ -43,7 +42,7 @@ async function addValues(id: string) {
     (await createCustomField(userId, { name: "Branch", collectionId })).id,
     (await createCustomField(userId, { name: "PR", collectionId, linkTemplate: "https://github.com/a/b/pull/{value}" })).id,
   ];
-  await setTaskFields(id, userId, [validateFieldValue(ids[1], { value: "649" }), validateFieldValue(ids[0], { value: "feat/x" })]);
+  await setTaskFields(id, userId, [onlyValue(ids[1], { value: "649" }), onlyValue(ids[0], { value: "feat/x" })]);
   state.events = [];
 }
 

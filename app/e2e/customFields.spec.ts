@@ -82,6 +82,8 @@ test('a value changed, cleared or deleted in one tab updates the other', async (
     const watcher = await context.newPage();
     await watcher.goto(`/collection/${collection.id}`);
     await expect(watcher.getByText(TASK, { exact: true })).toBeVisible();
+    // Clicks in a page behind another one take about two seconds each.
+    await page.bringToFront();
     await page.goto(`/collection/${collection.id}?task=${task.id}`);
 
     const panel = page.getByRole('complementary', { name: 'Task details' });
@@ -103,6 +105,53 @@ test('a value changed, cleared or deleted in one tab updates the other', async (
     await panel.getByRole('button', { name: 'Edit Pull request' }).click();
     await page.getByRole('button', { name: 'Clear value' }).click();
     await expect(watched).toHaveCount(0);
+  } finally {
+    await api.deleteCollection(collection.id);
+  }
+});
+
+test('several values of one field are added, changed and cleared one by one, and the other tab follows', async ({ api, page, context }) => {
+  const collection = await api.createCollection({ name: `Custom field values ${Date.now()}`, color: '#c9483b' });
+  try {
+    const task = await api.createTask({ title: TASK, collectionId: collection.id });
+    await api.post<CustomField>('/custom-fields', { name: 'PR', icon: 'pull-request', color: '#7dbfb2', collectionId: collection.id, linkTemplate: 'https://github.com/org/repo/pull/{value}' });
+    const watcher = await context.newPage();
+    await watcher.goto(`/collection/${collection.id}`);
+    await expect(watcher.getByText(TASK, { exact: true })).toBeVisible();
+    const watched = watcher.getByRole('main').locator('.field-chip');
+    await page.bringToFront();
+    await page.goto(`/collection/${collection.id}?task=${task.id}`);
+
+    const panel = page.getByRole('complementary', { name: 'Task details' });
+    for (const value of ['690', '688', '701']) {
+      await panel.getByRole('button', { name: 'Add field' }).click();
+      await page.getByRole('list', { name: 'Fields' }).getByRole('button', { name: 'PR' }).click();
+      await page.getByRole('textbox', { name: 'Value' }).fill(value);
+      await page.getByRole('button', { name: 'Save' }).click();
+      await expect(panel.getByRole('link', { name: `PR ${value}` })).toHaveAttribute('href', `https://github.com/org/repo/pull/${value}`);
+    }
+    await expect(watched).toHaveText([/690/, /688/, /701/]);
+    await page.screenshot({ path: `${SHOTS}/several-desktop.png` });
+
+    await panel.getByRole('button', { name: 'Edit PR 688' }).click();
+    await page.getByRole('textbox', { name: 'Value' }).fill('689');
+    await page.screenshot({ path: `${SHOTS}/several-edit-desktop.png` });
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(watched).toHaveText([/690/, /689/, /701/]);
+    await panel.getByRole('button', { name: 'Edit PR 701' }).click();
+    await page.getByRole('button', { name: 'Clear value' }).click();
+    await expect(watched).toHaveText([/690/, /689/]);
+    await expect(panel.locator('.field-chip')).toHaveText([/690/, /689/]);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload();
+    const sheet = page.getByRole('dialog', { name: 'Task details' });
+    await expect(sheet.locator('.field-chip')).toHaveText([/690/, /689/]);
+    await page.screenshot({ path: `${SHOTS}/several-panel-390.png` });
+    await page.goto(`/collection/${collection.id}`);
+    await expect(page.getByRole('main').locator('.field-chip')).toHaveText([/690/, /689/]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await page.screenshot({ path: `${SHOTS}/several-list-390.png` });
   } finally {
     await api.deleteCollection(collection.id);
   }

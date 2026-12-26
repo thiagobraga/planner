@@ -12,7 +12,7 @@ Non-obvious routes:
 - `GET /tasks/:id`: the task with its times, recurrence, labels and custom field values; its collection (name, color) and section; its ancestors (root first) and all descendants, completed included.
 - `GET/PUT /tasks/:id/document`: `PUT { content, baseRevision }`.
 - `GET /custom-fields`: every field you can use; `?collectionId=` returns what that collection offers (its own fields plus your personal ones, minus those with the same name). `POST /custom-fields`, `PATCH` and `DELETE /custom-fields/:id`.
-- `PUT /tasks/:id/fields/:fieldId` with `{ value, url? }` and `DELETE` on the same path change one value and return the full task. `PUT` replaces the link too: without `url`, the old one is cleared. Every task carries its values in `fields`.
+- `POST /tasks/:id/fields` with `{ fieldId, value, url?, id? }` adds a value to a field; `PATCH` with `{ value, url? }` and `DELETE /tasks/:id/fields/values/:valueId` change one value. `PUT` and `DELETE /tasks/:id/fields/:fieldId` set or clear a field that has at most one value. All return the full task, and changing a value replaces its link too: without `url`, the old one is cleared. Every task carries its values in `fields`.
 - `POST /imports/markdown/preview` and `/imports/markdown`; `DELETE /imports/:manifestId` undoes an import.
 - `GET /daily/:from/:to`: `YYYY-MM-DD`, max 42 days; overdue plus one entry per day.
 - `GET /views/inbox` and `/views/collection/:id`.
@@ -37,8 +37,9 @@ Shapes are in `contracts/customField.ts`.
 - **Scope:** a field belongs to a user or to a collection, and that never changes through the API. Anyone in the collection manages its fields. Others see a personal field on shared tasks, but only its owner changes it.
 - **Links:** the server resolves `href`, so clients never build one. The value's own `url` wins, then the field's `linkTemplate`, then the value itself when it is a web address (`display` is then only the host). Only `http` and `https`, without credentials. `{value}` is allowed only after the host and is URL-encoded except for `/`. A resolved link over 8192 characters is dropped.
 - **Color:** an optional hex, rgb(a) or hsl(a) `color` tints the field's chips; `null` removes it. Every value in a task's `fields` carries its field's color.
-- **Limits:** 50 fields per scope, name 60, value 500, links 2048 characters. Names and values are one line.
-- **Errors:** 404 for a field or task you cannot reach, 409 `CONFLICT` for a name already used in the scope, 400 `VALIDATION_ERROR` for a bad link or for a new value from another collection's field.
+- **Several values:** each value in `fields` has its own `id`. They come by field name, then in the order they were added. Adding a value and link the field already has changes nothing. Send your own UUID as `id` when adding, and repeating the request adds nothing.
+- **Limits:** 50 fields per scope, 20 values of one field per task, name 60, value 500, links 2048 characters. Names and values are one line.
+- **Errors:** 404 for a field or task you cannot reach, 409 `CONFLICT` for a name already used in the scope or for changing a field that has several values by its field id, 400 `VALIDATION_ERROR` for a bad link or for a new value from another collection's field.
 - **Moves and deletes:** a moved task keeps its values and their field. Deleting a collection turns its fields still used by tasks elsewhere into personal fields of its owner. Deleting an account copies such fields into the collections where other people's tasks now are; the user's personal fields go with the account, as labels do. Removing a collaborator splits shared fields: their personal fields on the collection's tasks become the collection's, and the collection's fields on tasks they moved to their own collections become theirs.
 - **Export:** `GET /account/export` has `customFields` and `taskFieldValues`.
 

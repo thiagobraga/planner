@@ -37,6 +37,7 @@ export interface TaskDetailLabel {
 
 /** Same shape as `TaskFieldValue` in customField.ts, repeated because contracts import nothing. */
 export interface TaskDetailField {
+  id: string;
   fieldId: string;
   userId: string | null;
   collectionId: string | null;

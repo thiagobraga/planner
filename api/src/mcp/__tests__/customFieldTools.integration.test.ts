@@ -169,6 +169,34 @@ describe("custom fields on MCP tasks", () => {
     expect((await pool.query("SELECT title FROM tasks WHERE id = $1", [id])).rows[0].title).toBe("Ship");
   });
 
+  it("adds a value beside the others, replaces them with a list and clears them all", async () => {
+    await create({ name: "PR", collection: "Work", link_template: "https://github.com/a/b/pull/{value}" });
+    const id = h.idIn(await h.ok(agent, "create_task", { title: "Ship", collection: "Work", fields: { PR: ["688", "690"] } }));
+    const update = (PR: unknown) => h.ok(agent, "update_task", { id, fields: { PR } });
+
+    expect(await update({ add: "701" })).toContain("PR:688 · PR:690 · PR:701");
+    expect(await update({ add: ["701", { value: "Spec", url: "https://x.example/spec" }] })).toContain("PR:688 · PR:690 · PR:701 · PR:Spec");
+    const details = await h.ok(agent, "get_task", { id });
+    for (const link of ["https://github.com/a/b/pull/688", "https://github.com/a/b/pull/701", "https://x.example/spec"]) expect(details).toContain(`- PR: ${link}`);
+
+    await update(["690", "702"]);
+    expect((await values(id)).map((row) => row.value).sort()).toEqual(["690", "702"]);
+    await update("703");
+    expect(await values(id)).toMatchObject([{ value: "703" }]);
+    await update({ add: "704" });
+    expect(await update(null)).not.toContain("PR:");
+  });
+
+  it("refuses an empty list and a value mixed with add, and names the field of a bad value in a list", async () => {
+    await create({ name: "PR", collection: "Work" });
+    const id = h.idIn(await h.ok(agent, "create_task", { title: "Ship", collection: "Work", fields: { PR: "688" } }));
+    for (const PR of [[], { add: [] }, { value: "1", add: "2" }, ["1", ""]]) {
+      expect((await h.call(agent, "update_task", { id, fields: { PR } })).isError, JSON.stringify(PR)).toBe(true);
+    }
+    expect((await h.call(agent, "update_task", { id, fields: { PR: { add: ["1", ""] } } })).text).toContain("PR:");
+    expect(await values(id)).toMatchObject([{ value: "688" }]);
+  });
+
   it("keeps another member's personal field out of reach", async () => {
     const friendId = await h.addUser();
     await pool.query("INSERT INTO collaborators (collection_id, user_id) VALUES ($1, $2)", [work, friendId]);

@@ -1,6 +1,7 @@
 import { request } from './transport';
 import { PANEL_SOURCE } from './details';
 import type {
+  AddTaskFieldRequest,
   CreateCustomFieldRequest,
   CustomField,
   SetTaskFieldRequest,
@@ -13,19 +14,19 @@ export async function fetchCustomFields(collectionId?: string): Promise<CustomFi
   return request<CustomField[]>(collectionId ? `/custom-fields?collectionId=${encodeURIComponent(collectionId)}` : '/custom-fields');
 }
 
-const taskFieldPath = (taskId: string, fieldId: string) =>
-  `/tasks/${encodeURIComponent(taskId)}/fields/${encodeURIComponent(fieldId)}`;
+const taskFieldsPath = (taskId: string) => `/tasks/${encodeURIComponent(taskId)}/fields`;
+const fieldValuePath = (taskId: string, valueId: string) => `${taskFieldsPath(taskId)}/values/${encodeURIComponent(valueId)}`;
 
-export async function apiSetTaskField(taskId: string, fieldId: string, input: SetTaskFieldRequest): Promise<ApiTask> {
-  return request<ApiTask>(taskFieldPath(taskId, fieldId), {
-    method: 'PUT',
-    headers: PANEL_SOURCE,
-    body: JSON.stringify(input),
-  });
+export async function apiAddFieldValue(taskId: string, input: AddTaskFieldRequest): Promise<ApiTask> {
+  return request<ApiTask>(taskFieldsPath(taskId), { method: 'POST', headers: PANEL_SOURCE, body: JSON.stringify(input) });
 }
 
-export async function apiClearTaskField(taskId: string, fieldId: string): Promise<void> {
-  await request<unknown>(taskFieldPath(taskId, fieldId), { method: 'DELETE', headers: PANEL_SOURCE });
+export async function apiChangeFieldValue(taskId: string, valueId: string, input: SetTaskFieldRequest): Promise<ApiTask> {
+  return request<ApiTask>(fieldValuePath(taskId, valueId), { method: 'PATCH', headers: PANEL_SOURCE, body: JSON.stringify(input) });
+}
+
+export async function apiClearFieldValue(taskId: string, valueId: string): Promise<void> {
+  await request<unknown>(fieldValuePath(taskId, valueId), { method: 'DELETE', headers: PANEL_SOURCE });
 }
 
 export async function apiCreateCustomField(input: CreateCustomFieldRequest): Promise<CustomField> {
