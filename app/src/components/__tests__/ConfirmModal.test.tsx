@@ -35,6 +35,18 @@ describe('ConfirmModal', () => {
     expect(screen.getByRole('button', { name: 'Cancel Action' })).toBeInTheDocument();
   });
 
+  it('shows extra choices between the message and the buttons', () => {
+    render(
+      <ConfirmModal isOpen={true} title="Confirm" message="Proceed?" onConfirm={vi.fn()} onCancel={vi.fn()}>
+        <input type="checkbox" aria-label="Also this" />
+      </ConfirmModal>
+    );
+
+    const choice = screen.getByRole('checkbox', { name: 'Also this' });
+    expect(screen.getByText('Proceed?').compareDocumentPosition(choice)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(choice.compareDocumentPosition(screen.getByRole('button', { name: 'Confirm' }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it('calls onConfirm when confirm button is clicked', () => {
     const onConfirm = vi.fn();
     const onCancel = vi.fn();
