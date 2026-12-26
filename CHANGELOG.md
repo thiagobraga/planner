@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.57.0](https://github.com/thiagobraga/planner/compare/v0.56.1...v0.57.0) (2026-12-26)
+
+
+### Added
+
+* **theme:** modernize the Nord palettes ([0ceac05](https://github.com/thiagobraga/planner/commit/0ceac05257c8c6ee60213fed9f3ab9def97f904f))
+* **theme:** modernize the Nord themes ([912177f](https://github.com/thiagobraga/planner/commit/912177fb693baa894e5ea123321e53f18ce4c6dd))
+
+
+### Fixed
+
+* **app:** hide the pull indicator until a pull starts ([3468b5a](https://github.com/thiagobraga/planner/commit/3468b5ad9d01b8ca8f4f6c72db1a11251ea18e10))
+* **nav:** show the light notebook icon in Nord Dark ([f44d3e5](https://github.com/thiagobraga/planner/commit/f44d3e5e7b57f94645109210ff503e07bcde6f48))
+
 ## [0.56.1](https://github.com/thiagobraga/planner/compare/v0.56.0...v0.56.1) (2026-12-25)
 
 
