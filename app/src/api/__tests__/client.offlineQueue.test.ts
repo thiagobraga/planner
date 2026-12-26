@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { drainOfflineQueue, setNavigatorOnLine } from '../../test/offlineQueue';
 
 let mockConnected: boolean;
 
@@ -7,13 +8,6 @@ vi.mock('../../utils/socket', () => ({
   getSyncStatus: () => (mockConnected ? 'connected' : 'disconnected'),
   getSocketId: () => 'socket-test',
 }));
-
-function setNavigatorOnLine(value: boolean) {
-  Object.defineProperty(window.navigator, 'onLine', {
-    configurable: true,
-    value,
-  });
-}
 
 describe('client offline integration', () => {
   const originalFetch = global.fetch;
@@ -31,12 +25,7 @@ describe('client offline integration', () => {
     const { setCurrentUserId } = await import('../client');
     setCurrentUserId('test-user');
 
-    // Drain the queue between tests (shared fake-indexeddb instance).
-    const { getQueuedMutations, removeMutation } = await import('../../utils/offlineQueue');
-    const existing = await getQueuedMutations();
-    for (const m of existing) {
-      await removeMutation(m.id);
-    }
+    await drainOfflineQueue();
   });
 
   afterEach(() => {

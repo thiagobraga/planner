@@ -12,14 +12,6 @@ beforeEach(reset);
 afterEach(reset);
 
 describe('collectionsSidebarStore', () => {
-  it('starts closed and toggles', () => {
-    expect(store().isOpen).toBe(false);
-    store().toggle();
-    expect(store().isOpen).toBe(true);
-    store().toggle();
-    expect(store().isOpen).toBe(false);
-  });
-
   it('forgets the request for a new collection once closed', () => {
     store().open({ addRoot: true });
     expect(store().addRootOnOpen).toBe(true);

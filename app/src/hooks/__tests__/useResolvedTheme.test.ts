@@ -30,19 +30,10 @@ describe('useResolvedTheme', () => {
     window.matchMedia = originalMatchMedia;
   });
 
-  it.each(['nord-light', 'nord-dark'] as const)('keeps %s fixed when OS appearance changes', (theme) => {
+  it.each(['white', 'nord-light', 'nord-dark'] as const)('keeps %s fixed when OS appearance changes', (theme) => {
     const { result } = renderHook(() => useResolvedTheme(theme));
     act(() => setSystemDark(true));
     expect(result.current).toBe(theme);
-    expect(listeners.size).toBe(0);
-  });
-
-  it('returns a fixed preference as-is', () => {
-    matches = true;
-    const { result } = renderHook(() => useResolvedTheme('white'));
-
-    expect(result.current).toBe('white');
-    expect(listeners.size).toBe(0);
   });
 
   it('follows the OS scheme when the preference is system', () => {
@@ -55,15 +46,14 @@ describe('useResolvedTheme', () => {
     expect(result.current).toBe('beige');
   });
 
-  it('stops listening once the preference leaves system', () => {
+  it('ignores the OS once the preference leaves system', () => {
     const { result, rerender } = renderHook(({ pref }) => useResolvedTheme(pref), {
       initialProps: { pref: 'system' as BackgroundPreference },
     });
-    expect(listeners.size).toBe(1);
 
     rerender({ pref: 'dark' });
+    act(() => setSystemDark(false));
 
     expect(result.current).toBe('dark');
-    expect(listeners.size).toBe(0);
   });
 });

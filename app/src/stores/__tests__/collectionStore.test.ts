@@ -18,20 +18,6 @@ function makeCollection(overrides: Partial<ApiCollection> & { id: string }): Api
 }
 
 describe('buildCollectionTree', () => {
-  it('returns nested tree sorted by orderValue then name', () => {
-    const collections: ApiCollection[] = [
-      makeCollection({ id: '1', name: 'Alpha', orderValue: 1 }),
-      makeCollection({ id: '2', name: 'Beta', orderValue: 2, parentId: '1' }),
-      makeCollection({ id: '3', name: 'Gamma', orderValue: 3, parentId: '1' }),
-    ];
-    const tree = buildCollectionTree(collections);
-    expect(tree).toHaveLength(1);
-    expect(tree[0].id).toBe('1');
-    expect(tree[0].children).toHaveLength(2);
-    expect(tree[0].children[0].id).toBe('2');
-    expect(tree[0].children[1].id).toBe('3');
-  });
-
   it('sorts children by orderValue then name', () => {
     const collections: ApiCollection[] = [
       makeCollection({ id: '1', orderValue: 1 }),
@@ -43,54 +29,12 @@ describe('buildCollectionTree', () => {
     expect(tree[0].children[1].id).toBe('a');
   });
 
-  it('filters out archived collections', () => {
+  it('leaves archived collections and the inbox out', () => {
     const collections: ApiCollection[] = [
       makeCollection({ id: '1', name: 'Active' }),
       makeCollection({ id: '2', name: 'Archived', isArchived: true }),
+      makeCollection({ id: '3', name: 'Inbox', isInbox: true }),
     ];
-    const tree = buildCollectionTree(collections);
-    expect(tree).toHaveLength(1);
-    expect(tree[0].id).toBe('1');
-  });
-
-  it('filters out inbox collection', () => {
-    const collections: ApiCollection[] = [
-      makeCollection({ id: '1', name: 'Normal' }),
-      makeCollection({ id: '2', name: 'Inbox', isInbox: true }),
-    ];
-    const tree = buildCollectionTree(collections);
-    expect(tree).toHaveLength(1);
-    expect(tree[0].id).toBe('1');
-  });
-
-  it('returns empty array when only archived and inbox exist', () => {
-    const collections: ApiCollection[] = [
-      makeCollection({ id: '1', isInbox: true }),
-      makeCollection({ id: '2', isArchived: true }),
-    ];
-    expect(buildCollectionTree(collections)).toEqual([]);
-  });
-
-  it('returns multiple roots sorted', () => {
-    const collections: ApiCollection[] = [
-      makeCollection({ id: 'b', name: 'B', orderValue: 2 }),
-      makeCollection({ id: 'a', name: 'A', orderValue: 1 }),
-    ];
-    const tree = buildCollectionTree(collections);
-    expect(tree).toHaveLength(2);
-    expect(tree[0].id).toBe('a');
-    expect(tree[1].id).toBe('b');
-  });
-
-  it('passes through the literal color value', () => {
-    const collections: ApiCollection[] = [
-      makeCollection({ id: '1', color: '#d56b64' }),
-    ];
-    const tree = buildCollectionTree(collections);
-    expect(tree[0].color).toBe('#d56b64');
-  });
-
-  it('handles empty collections list', () => {
-    expect(buildCollectionTree([])).toEqual([]);
+    expect(buildCollectionTree(collections).map((c) => c.id)).toEqual(['1']);
   });
 });

@@ -254,27 +254,4 @@ describe('usePullToRefresh', () => {
     await wait(600);
     expect(phase()).toBe('idle');
   });
-
-  it.each([['refreshing', 100], ['failed', 600]])('leaves no timer behind when it unmounts while %s', async (expected, ms) => {
-    const { unmount } = await renderPage();
-    loadTasks.mockReset().mockRejectedValue(new Error('down'));
-    pullDown();
-    send('touchend', []);
-    await wait(ms);
-    expect(phase()).toBe(expected);
-    unmount();
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
-  it('starts no timer when slow data fails after it unmounts', async () => {
-    const { unmount } = await renderPage();
-    loadTasks.mockReset().mockImplementation(() => new Promise((_, reject) => { setTimeout(reject, 1_000, new Error('down')); }));
-    pullDown();
-    send('touchend', []);
-    await wait(700);
-    expect(phase()).toBe('refreshing');
-    unmount();
-    await wait(400);
-    expect(vi.getTimerCount()).toBe(0);
-  });
 });

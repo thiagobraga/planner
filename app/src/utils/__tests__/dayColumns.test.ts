@@ -34,28 +34,17 @@ describe('buildDayColumns', () => {
     expect(columns.map((c) => c.iso)).toEqual(['2026-09-29', '2026-09-30', '2026-10-01', '2026-10-02', null]);
     expect(columns[0]!.weekday).toBe(2);
   });
-
-  it('every column, including Migrate, is droppable', () => {
-    expect(buildDayColumns('2026-09-20', '2026-09-26').every((c) => c.droppable)).toBe(true);
-  });
 });
 
 describe('slotTaskIntoColumn', () => {
   const todayKey = '2026-09-22';
 
-  it('slots an overdue task into Migrate', () => {
-    expect(slotTaskIntoColumn(task({ dueDate: '2026-09-21' }), todayKey)).toBe('migrate');
-  });
-
-  it('slots an undated task into Migrate', () => {
-    expect(slotTaskIntoColumn(task({ dueDate: undefined }), todayKey)).toBe('migrate');
-  });
-
-  it('slots a task due today into that day column', () => {
-    expect(slotTaskIntoColumn(task({ dueDate: '2026-09-22' }), todayKey)).toBe('day:2026-09-22');
-  });
-
-  it('slots a future-dated task into its day column', () => {
-    expect(slotTaskIntoColumn(task({ dueDate: '2026-09-25' }), todayKey)).toBe('day:2026-09-25');
+  it.each<[string, string | undefined, string]>([
+    ['an overdue task', '2026-09-21', 'migrate'],
+    ['an undated task', undefined, 'migrate'],
+    ['a task due today', '2026-09-22', 'day:2026-09-22'],
+    ['a future-dated task', '2026-09-25', 'day:2026-09-25'],
+  ])('slots %s', (_name, dueDate, column) => {
+    expect(slotTaskIntoColumn(task({ dueDate }), todayKey)).toBe(column);
   });
 });

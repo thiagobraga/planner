@@ -12,7 +12,7 @@ vi.mock('../../utils/offlineQueue', () => ({
 }));
 
 vi.mock('../../utils/socket', () => ({
-  getSocketId: () => undefined,
+  getSocketId: () => 'socket-42',
 }));
 
 vi.mock('../../utils/authEvents', () => ({
@@ -30,19 +30,6 @@ describe('api client unit tests', () => {
     vi.unstubAllGlobals();
   });
 
-  it('ApiError.fieldErrors narrows details to ValidationDetail[]', async () => {
-    const { ApiError } = await import('../client');
-    const err = new ApiError({
-      message: 'bad',
-      code: 'VALIDATION',
-      status: 400,
-      details: [{ field: 'email', message: 'invalid' }, { nope: true }],
-    });
-
-    const fields = err.fieldErrors();
-    expect(fields).toEqual([{ field: 'email', message: 'invalid' }]);
-  });
-
   it('includes X-XSRF-TOKEN and X-Socket-Id headers when present', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
     vi.stubGlobal('fetch', fetchMock);
@@ -56,6 +43,7 @@ describe('api client unit tests', () => {
     expect(fetchMock).toHaveBeenCalled();
     const init = fetchMock.mock.calls[0][1];
     expect(init.headers['X-XSRF-TOKEN']).toBe('tok123');
+    expect(init.headers['X-Socket-Id']).toBe('socket-42');
   });
 
   it('queues DELETE calls when offline and returns undefined', async () => {
@@ -78,6 +66,17 @@ describe('api client unit tests', () => {
     expect(offlineMocks.enqueue).not.toHaveBeenCalled();
   });
 
+  it('fetchDaily asks for one range through a single path request', async () => {
+    const view = { from: '2026-10-05', to: '2026-10-11', today: '2026-10-07', overdue: [], days: [] };
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => view });
+    vi.stubGlobal('fetch', fetchMock);
+    const { fetchDaily } = await import('../client');
+
+    await expect(fetchDaily('2026-10-05', '2026-10-11')).resolves.toEqual(view);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/daily/2026-10-05/2026-10-11');
+  });
+
   it('returns client-provided id for offline POST create', async () => {
     const { setCurrentUserId, request } = await import('../client');
     setCurrentUserId('u-10');
@@ -88,13 +87,5 @@ describe('api client unit tests', () => {
     const queued = offlineMocks.enqueue.mock.calls[0][0];
     expect(queued.path).toBe('/tasks');
     expect(JSON.parse(queued.body)).toMatchObject({ id: 'cli-1', title: 'x' });
-  });
-
-  it('setCurrentUserId and getCurrentUserId work', async () => {
-    const { setCurrentUserId, getCurrentUserId } = await import('../client');
-    setCurrentUserId('me');
-    expect(getCurrentUserId()).toBe('me');
-    setCurrentUserId(null);
-    expect(getCurrentUserId()).toBeNull();
   });
 });

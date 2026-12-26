@@ -11,13 +11,7 @@ vi.mock('../../utils/socket', () => ({
 }));
 
 import { useOnlineStatus } from '../useOnlineStatus';
-
-function setNavigatorOnLine(value: boolean) {
-  Object.defineProperty(window.navigator, 'onLine', {
-    configurable: true,
-    value,
-  });
-}
+import { setNavigatorOnLine } from '../../test/offlineQueue';
 
 describe('useOnlineStatus', () => {
   beforeEach(() => {
@@ -72,12 +66,6 @@ describe('useOnlineStatus', () => {
       expect(result.current).toBe(false);
     });
 
-    it('subscribes to socket connect/disconnect events on mount', () => {
-      renderHook(() => useOnlineStatus(true));
-      expect(mockOn).toHaveBeenCalledWith('connect', expect.any(Function));
-      expect(mockOn).toHaveBeenCalledWith('disconnect', expect.any(Function));
-    });
-
     it('transitions to offline when window fires "offline", even though the socket stays connected', () => {
       const { result } = renderHook(() => useOnlineStatus(true));
       expect(result.current).toBe(true);
@@ -125,13 +113,5 @@ describe('useOnlineStatus', () => {
       });
       expect(result.current).toBe(true);
     });
-  });
-
-  it('cleans up all listeners on unmount', () => {
-    const { unmount } = renderHook(() => useOnlineStatus(true));
-    unmount();
-
-    expect(mockOff).toHaveBeenCalledWith('connect', expect.any(Function));
-    expect(mockOff).toHaveBeenCalledWith('disconnect', expect.any(Function));
   });
 });

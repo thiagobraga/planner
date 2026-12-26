@@ -73,12 +73,8 @@ describe('updateTaskFromDraft', () => {
   afterEach(() => queryClient.clear());
 
   it('sends one title update when nothing was recognised', async () => {
-    await updateTaskFromDraft(task(), draft());
+    expect(await updateTaskFromDraft(task(), draft())).toEqual({ id: 'task-1', title: 'call anna' });
     expect(writes).toEqual([[TASK, { title: 'call anna' }]]);
-  });
-
-  it('returns the updated task', async () => {
-    expect(await updateTaskFromDraft(task(), draft({ priority: 1 }))).toEqual({ id: 'task-1', title: 'call anna', priority: 1 });
   });
 
   it('sends every typed field with the title, in one update, with the time zone its times are in', async () => {

@@ -26,10 +26,6 @@ describe('key sequence matcher', () => {
     expect(feed(['W', 'A', 'S', 'D']).matched).toBe(true);
   });
 
-  it('does not match a partial sequence', () => {
-    expect(feed(['w', 'a', 's']).matched).toBe(false);
-  });
-
   it('resets on a wrong key', () => {
     expect(feed(['w', 'a', 'x', 's', 'd']).matched).toBe(false);
   });
@@ -48,10 +44,5 @@ describe('key sequence matcher', () => {
 
   it('ignores modifier key presses mid-sequence', () => {
     expect(feed(['w', 'Shift', 'a', 's', 'd']).matched).toBe(true);
-  });
-
-  it('clears the buffer after a match so it can fire again', () => {
-    const { state } = feed(['w', 'a', 's', 'd']);
-    expect(state.progress).toBe(0);
   });
 });

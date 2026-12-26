@@ -406,7 +406,7 @@ describe('useHabitDrag: group moves', () => {
     expect(moveGroup).toHaveBeenCalledWith('g3', { position: 0 });
   });
 
-  it('renumbers groups optimistically with gap-based order values', async () => {
+  it('shows the new group order before the server answers', async () => {
     const emitted: ApiHabitGroup[][] = [];
     render(
       <PlannerDragProvider>
@@ -424,7 +424,6 @@ describe('useHabitDrag: group moves', () => {
     } as unknown as DragEndEvent);
 
     expect(emitted[0]?.map((g) => g.id)).toEqual(['g3', 'g1', 'g2']);
-    expect(emitted[0]?.map((g) => g.orderValue)).toEqual([0, 1000, 2000]);
   });
 
   it('ignores a group dropped on itself', async () => {

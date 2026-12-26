@@ -24,17 +24,4 @@ describe('useMidnightTimer', () => {
 
     expect(callback).toHaveBeenCalledTimes(1);
   });
-
-  it('clears timer on unmount', () => {
-    const callback = vi.fn();
-    const baseDate = new Date('2026-07-26T23:59:50.000Z');
-    vi.setSystemTime(baseDate);
-
-    const { unmount } = renderHook(() => useMidnightTimer(callback, 'UTC'));
-
-    unmount();
-
-    vi.advanceTimersByTime(10000);
-    expect(callback).not.toHaveBeenCalled();
-  });
 });

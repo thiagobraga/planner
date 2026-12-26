@@ -70,18 +70,12 @@ beforeEach(() => {
 });
 
 describe('useSectionDrag: reordering sections', () => {
-  it('sends the target index among the other sections', async () => {
-    mount(sections);
-    await drop(headerDrag('a'), headerDrag('c'));
-
-    expect(updateSection).toHaveBeenCalledWith('a', { position: 2 });
-  });
-
-  it('applies the reorder optimistically before the request resolves', async () => {
+  it('reorders at once and sends the target index among the other sections', async () => {
     const emitted = mount(sections);
     await drop(headerDrag('a'), headerDrag('c'));
 
     expect(emitted[0].map((s) => s.id)).toEqual(['b', 'c', 'a']);
+    expect(updateSection).toHaveBeenCalledWith('a', { position: 2 });
   });
 
   it('moving a section upward lands it just before the target', async () => {

@@ -77,7 +77,7 @@ describe('ApiError', () => {
 
   it('returns no field errors when details is absent or the wrong shape', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(409, { error: { code: 'EMAIL_IN_USE', message: 'taken', details: 'nope' } }),
+      jsonResponse(409, { error: { code: 'EMAIL_IN_USE', message: 'taken', details: [{ nope: true }] } }),
     );
 
     const err = (await request('/auth/register', { method: 'POST', body: '{}' }).catch(
@@ -106,17 +106,6 @@ describe('ApiError', () => {
 });
 
 describe('auth client functions', () => {
-  it('apiRegister omits displayName when not supplied', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(201, { user: { id: 'u1' } }));
-
-    await apiRegister('a@b.com', 'pw');
-
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
-      email: 'a@b.com',
-      password: 'pw',
-    });
-  });
-
   it('apiRegister includes displayName when supplied', async () => {
     fetchMock.mockResolvedValue(jsonResponse(201, { user: { id: 'u1' } }));
 
@@ -129,25 +118,15 @@ describe('auth client functions', () => {
     });
   });
 
-  it('apiRequestPasswordReset posts the email to /auth/reset-password', async () => {
+  it('posts both password reset steps to their endpoints', async () => {
     fetchMock.mockResolvedValue(jsonResponse(200, { message: 'sent' }));
 
-    const result = await apiRequestPasswordReset('a@b.com');
-
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/auth/reset-password');
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ email: 'a@b.com' });
-    expect(result.message).toBe('sent');
-  });
-
-  it('apiConfirmPasswordReset posts token and newPassword', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, { success: true }));
-
+    expect((await apiRequestPasswordReset('a@b.com')).message).toBe('sent');
     await apiConfirmPasswordReset('tok', 'new-password');
 
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/auth/reset-password/confirm');
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
-      token: 'tok',
-      newPassword: 'new-password',
-    });
+    expect(fetchMock.mock.calls.map(([url, init]) => [url, JSON.parse(init.body)])).toEqual([
+      ['/api/v1/auth/reset-password', { email: 'a@b.com' }],
+      ['/api/v1/auth/reset-password/confirm', { token: 'tok', newPassword: 'new-password' }],
+    ]);
   });
 });

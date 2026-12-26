@@ -1,112 +1,28 @@
 import { describe, it, expect } from 'vitest';
 import { matchKey, createMatcherState, DEFAULT_BINDINGS, CHORD_WINDOW_MS } from '../shortcuts.js';
 
-function ev(key: string, opts: { isTextInputFocused?: boolean; timestamp?: number } = {}) {
-  return {
-    key,
-    isTextInputFocused: opts.isTextInputFocused ?? false,
-    timestamp: opts.timestamp ?? 0,
-  };
+/** Presses the keys one after another and returns what the last one does. */
+function press(keys: string[], { isTextInputFocused = false, gap = 100 } = {}) {
+  let state = createMatcherState();
+  let action: string | null = null;
+  keys.forEach((key, i) => {
+    ({ action, nextState: state } = matchKey(DEFAULT_BINDINGS, state, { key, isTextInputFocused, timestamp: i * gap }));
+  });
+  return action;
 }
 
 describe('shortcuts matcher', () => {
-  it('q opens quick-add when no text input focused', () => {
-    const { action } = matchKey(DEFAULT_BINDINGS, createMatcherState(), ev('q'));
-    expect(action).toBe('quickAdd:open');
-  });
-
-  it('q is suppressed while a text input is focused', () => {
-    const { action } = matchKey(DEFAULT_BINDINGS, createMatcherState(), ev('q', { isTextInputFocused: true }));
-    expect(action).toBeNull();
-  });
-
-  it('/ focuses search', () => {
-    const { action } = matchKey(DEFAULT_BINDINGS, createMatcherState(), ev('/'));
-    expect(action).toBe('search:focus');
-  });
-
-  it('? opens help', () => {
-    const { action } = matchKey(DEFAULT_BINDINGS, createMatcherState(), ev('?'));
-    expect(action).toBe('help:open');
-  });
-
-  it('Enter and Delete fire when no text input focused (context=global)', () => {
-    expect(matchKey(DEFAULT_BINDINGS, createMatcherState(), ev('Enter')).action).toBe('task:editSelected');
-    expect(matchKey(DEFAULT_BINDINGS, createMatcherState(), ev('Delete')).action).toBe('task:confirmDelete');
-  });
-
-  it('Enter and Delete are suppressed while text input is focused', () => {
-    expect(matchKey(DEFAULT_BINDINGS, createMatcherState(), ev('Enter', { isTextInputFocused: true })).action).toBeNull();
-    expect(matchKey(DEFAULT_BINDINGS, createMatcherState(), ev('Delete', { isTextInputFocused: true })).action).toBeNull();
-  });
-
-  it('Escape closes dialogs', () => {
-    expect(matchKey(DEFAULT_BINDINGS, createMatcherState(), ev('Escape')).action).toBe('dialog:close');
-  });
-
-  it('g+i navigates to inbox within chord window', () => {
-    const s0 = createMatcherState();
-    const { action: a1, nextState: s1 } = matchKey(DEFAULT_BINDINGS, s0, ev('g', { timestamp: 0 }));
-    expect(a1).toBeNull();
-    const { action: a2 } = matchKey(DEFAULT_BINDINGS, s1, ev('i', { timestamp: 500 }));
-    expect(a2).toBe('navigate:inbox');
-  });
-
-  it('g+d navigates to daily', () => {
-    const s0 = createMatcherState();
-    const { nextState: s1 } = matchKey(DEFAULT_BINDINGS, s0, ev('g', { timestamp: 0 }));
-    const { action } = matchKey(DEFAULT_BINDINGS, s1, ev('d', { timestamp: 100 }));
-    expect(action).toBe('navigate:daily');
-  });
-
-
-  it('g+h navigates to habits', () => {
-    const s0 = createMatcherState();
-    const { nextState: s1 } = matchKey(DEFAULT_BINDINGS, s0, ev('g', { timestamp: 0 }));
-    const { action } = matchKey(DEFAULT_BINDINGS, s1, ev('h', { timestamp: 100 }));
-    expect(action).toBe('navigate:habits');
-  });
-
-  it('g+s navigates to settings', () => {
-    const s0 = createMatcherState();
-    const { nextState: s1 } = matchKey(DEFAULT_BINDINGS, s0, ev('g', { timestamp: 0 }));
-    const { action } = matchKey(DEFAULT_BINDINGS, s1, ev('s', { timestamp: 100 }));
-    expect(action).toBe('navigate:settings');
-  });
-
-  it('chord expires after CHORD_WINDOW_MS', () => {
-    const s0 = createMatcherState();
-    const { nextState: s1 } = matchKey(DEFAULT_BINDINGS, s0, ev('g', { timestamp: 0 }));
-    const { action } = matchKey(DEFAULT_BINDINGS, s1, ev('i', { timestamp: CHORD_WINDOW_MS + 1 }));
-    expect(action).toBeNull();
-  });
-
-  it('chord does not start while text input is focused', () => {
-    const s0 = createMatcherState();
-    const { nextState: s1 } = matchKey(DEFAULT_BINDINGS, s0, ev('g', { isTextInputFocused: true, timestamp: 0 }));
-    expect(s1.pendingChord).toBeNull();
-  });
-
-  it('failed chord completion (g then x) drops pending state', () => {
-    const s0 = createMatcherState();
-    const { nextState: s1 } = matchKey(DEFAULT_BINDINGS, s0, ev('g', { timestamp: 0 }));
-    const { action, nextState: s2 } = matchKey(DEFAULT_BINDINGS, s1, ev('x', { timestamp: 100 }));
-    expect(action).toBeNull();
-    expect(s2.pendingChord).toBeNull();
-  });
-});
-
-describe('view shortcuts', () => {
-  const press = (keys: string[]) => {
-    let state = createMatcherState();
-    let action: string | null = null;
-    for (const key of keys) {
-      ({ action, nextState: state } = matchKey(DEFAULT_BINDINGS, state, { key, isTextInputFocused: false, timestamp: 0 }));
-    }
-    return action;
-  };
-
   it.each([
+    [['q'], 'quickAdd:open'],
+    [['/'], 'search:focus'],
+    [['?'], 'help:open'],
+    [['Enter'], 'task:editSelected'],
+    [['Delete'], 'task:confirmDelete'],
+    [['Escape'], 'dialog:close'],
+    [['g', 'i'], 'navigate:inbox'],
+    [['g', 'd'], 'navigate:daily'],
+    [['g', 'h'], 'navigate:habits'],
+    [['g', 's'], 'navigate:settings'],
     [['v', 'l'], 'view:layout:list'],
     [['v', 'k'], 'view:layout:columns'],
     [['v', 't'], 'view:layout:table'],
@@ -123,8 +39,12 @@ describe('view shortcuts', () => {
     expect(press(keys)).toBe(action);
   });
 
-  it('ignores view keys while typing', () => {
-    const { action } = matchKey(DEFAULT_BINDINGS, createMatcherState(), { key: 't', isTextInputFocused: true, timestamp: 0 });
-    expect(action).toBeNull();
+  it.each([['q'], ['Enter'], ['Delete'], ['t'], ['g', 'i']])('ignores %s while typing', (...keys) => {
+    expect(press(keys, { isTextInputFocused: true })).toBeNull();
+  });
+
+  it('drops a chord that is too slow or ends in an unknown key', () => {
+    expect(press(['g', 'i'], { gap: CHORD_WINDOW_MS + 1 })).toBeNull();
+    expect(press(['g', 'x', 'i'])).toBeNull();
   });
 });
