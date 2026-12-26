@@ -141,37 +141,6 @@ The system explicitly rejects the visual idioms of its category: Todoist's satur
 - Flat by default; depth from tint, stroke, and the dot grid itself
 - 24px vertical rhythm; row heights, line heights, and label heights all snap to it
 
-## Collections split view
-
-The open collection fills the page column (720px, or 100% with Full width), like every other screen. The tree lives in the collections sidebar.
-
-- **Split panes:** At 768px and wider, right-clicking a collection offers Split vertically and Split horizontally. Each pane scrolls on its own and has a close button. Other screens do not offer them. On the landing, both open the collection.
-- **Title menu:** Clicking the active collection title lists its child collections and Add sub-collection.
-- **Landing:** `/collections` shows the page title, "Select a collection" and two buttons, Open collections and New collection. The second opens the sidebar with the name field ready. With the sidebar pinned, only New collection shows.
-
-## Collections sidebar
-
-The collection tree opens on any signed-in screen from the panel icon or `g c`. It starts closed unless it is pinned.
-
-- **Desktop (641px and up):** A 240px panel on the window's left edge, below the top bar, in the page color with a 1px border and the overlay shadow. It is not modal. In Full width it pushes the content 240px to the right. In the normal view the page does not move: from about 1200px the sidebar sits in the empty left margin, and below that it covers the left 240px.
-- **Pinned (641px and up):** The pin button, Always show collections, keeps the sidebar on every signed-in screen. It is saved per browser. A pinned sidebar has no shadow, never covers content (the page column starts at least 24px to its right) and never takes focus on arrival. Picks, outside clicks, Esc and route changes leave it open, and Esc goes straight to task details. The panel icon or `g c` unpins and closes it. The pin button unpins it and leaves it open until the next outside click. The top bar does not move.
-- **Phone (640px and below):** A modal drawer over a scrim, always closed on arrival and without a pin, 280px wide (85vw at most), that also covers the bottom bar. Focus stays inside, and the close button is 44px.
-- **Closing (not pinned):** Picking a collection (the current one too), Split, a click outside, Esc or any route change. Collapse, color, rename, add and delete keep it open. A name being typed is saved when the sidebar closes.
-- **Esc and focus:** Esc closes one layer at a time: menu, dialog or name field, then the sidebar, then task details. Focus moves into the sidebar when it opens and returns to the toggle on Esc or the close button.
-- **Rows:** The selected link is semibold with the active tint. A collection with children has a chevron 24px to the left of its color dot (right when collapsed, down when expanded). It appears when hovering that collection or its children, on keyboard focus, and always on touch screens. Collapsed collections are remembered per browser. Clicking a color dot opens the color picker.
-- **Scrollbar:** Only the list scrolls. Its thumb stays hidden until the pointer is over the list or keyboard focus is inside it, and a stable gutter keeps rows from shifting.
-
-## Detail panel
-
-One panel opens any task, note or event from Daily, Inbox, Collections and board cards (plain click on a noninteractive part of the row or card, the `o` key on a focused row or card, or Open details in its menu). The URL carries it as `?task=<id>`.
-
-- **Layout:** non-modal overlay at the right edge above 640px, 320px to 460px wide, with a 1px left border, page background and overlay shadow. Opening it never changes the underlying page width, position or board scroll. At 640px and below it is a modal bottom sheet: 56px top gap, 12px top radius, overlay shadow, 40x4 grab handle, `--planner-backdrop` scrim, focus kept inside.
-- **Header (sticky, bottom border):** parent breadcrumb in 12px ink-light (a Back link on phones), italic save state (Saved, Saving..., Unsaved changes, Not saved, Updated elsewhere), 24px close button (44px on phones). Then the square checkbox (12px, 3px radius, same as task rows) centered on the first line of the 20px/600/1.35 title, which edits inline. Then the Full content / Only tasks segmented radiogroup (11px, 20px tall, active = ink fill with cream text; full-width 2 columns, 36px tall on phones).
-- **Full content:** properties as a read-only 96px-label definition list with 24px rows, phones included: Status pill, Collection chip with its section, Progress as the board card's thin moss bar with an "N of M" label (or "No subtasks"), then Type, Date (with time or duration), Repeat, Deadline (with time), Priority and Tags (each prefixed with # in the tag's color) in the task list's chips, a short friendly placeholder per field when empty ("Someday", "Just once", "No rush", "When you can", "No tags yet"). Fields comes last and is the one editable row: each custom field chip with a pencil beside it, then an "Add field" text button. Both open the same popover. Then the description (14px, line height 1.6, headings 15px/600), subtasks not embedded in it under an uppercase 12px "Other subtasks" label, and Activity with comments.
-- **Only tasks:** "N of M done" with a 96x4px moss bar next to the toggle, and the whole descendant tree indented 24px per level.
-- **Task rows in the panel:** 28px min height (44px on phones), 8px gap, 12px square checkbox with 3px radius and an invisible 24px (44px touch) hit area; done = ink fill, cream check, line-through ink-light title. The checkbox only completes; the title opens that subtask.
-- **Editor:** formatting through a bubble menu on selection (overlay surface) plus markdown input rules and keyboard shortcuts. Conflicts and failed saves show a bordered notice with explicit choices; nothing is lost silently.
-
 ## 2. Colors
 
 A short palette of warm, slightly aged neutrals with one brick-red anchor; everything tilts toward yellow-red hue. No greys, no blue-grey, no pure black or white.
@@ -389,14 +358,6 @@ Kinds differ by icon only, because the palette forbids a colour per kind.
 - **Shadow:** The single overlay drop (see Elevation).
 - **Dismissal:** Click backdrop or Escape. No close X by default; if needed, it's a serif "Close" button, not an icon.
 
-### Pull to Refresh
-
-- **What:** on touch screens, pulling down at the top of a signed-in page reloads its data. The page itself never moves; only the indicator does.
-- **Indicator:** a small round disc on `--planner-overlay-bg` with a 1px Border and no shadow, centered under the top bar, above the sticky page header. Its icon turns with the finger, in Ink Light until letting go would refresh and in Ink from then on, never the accent. It spins until the data is on screen.
-- **Failure:** a short text replaces the icon for a moment. The data already on screen stays.
-- **Motion:** 120-200ms ease-out, no bounce. With reduced motion the icon does not spin and the disc does not slide.
-- **Gesture limits:** a sideways swipe, a hold (which picks up a task), a scrolled pane, a focused text field and offline never start a pull.
-
 ### Habit Day Dot (signature)
 
 One 24×24px cell holds one 8px dot. The same dot renders in both habit views — the
@@ -416,29 +377,6 @@ month timeline and the calendar grid — so a habit reads identically in each.
 
 Implemented once in `HabitDot` and `HabitMonthGrid`; the styleguide specimen drives
 those same components rather than copying them.
-
-### Navigation
-
-- **Page column:** Every page sits in one centered column, `--container-page` (720px), fluid below that. Boards scroll sideways inside it. No page sets its own max width. Planner menu > Full width (`v f`) sets `--container-page: 100%` on the shell, widening the column and the top bar row together.
-- **Board card width:** Daily, Inbox and Collections share 272px columns in every board presentation, including full-width pages. Columns shrink only when the containing pane is narrower; additional columns scroll inside the board instead of stretching cards.
-- **Column paging:** A board column shows 10 top-level cards, each with its subtasks. A small secondary Load more button below the last card adds 10 and disappears when nothing is held back. Header counts always show the column's full total. A card added or dragged into a column lands after the shown cards and stays visible. The limit resets on reload and when the collection, grouping or date range changes. List and calendar views show everything.
-- **Card subtasks:** A card starts closed: title, a two-line description, the progress bar, then a footer with the priority chip, then the list rows' date/time chip, `#tag` chips and custom field chips. A caret at the end of the progress row, the list rows' chevron with a 24px hit area (44px on touch), shows and hides the subtask rows. Open cards stay open through drags and sync until a reload.
-- **Inbox focus:** Opening Inbox does not focus the new-task field. Clicking the field or the page background still starts typing.
-- **Date chips:** Visible task dates carry a small calendar icon so numeric dates cannot be mistaken for subtask progress. Time-only chips omit it.
-- **Card priority:** P1, P2 and P3 cards color their own checkbox's 1px border (softened to 75%, no fill) red, orange or blue and tint the card 8% with the same color, plus the `!N` chip. A completed card keeps the ink checkbox. P4 cards stay neutral. Nothing moves or resizes.
-- **Card surface:** 3px radius, card tint, 1px hairline in a slightly darker shade of the fill (of the priority color on prioritized cards). The card whose details are open gets a 7% ink tint and a soft ink hairline, mixed over the priority tint when it has one.
-- **Card dates:** Due and completion dates use the user's numeric or text date preference. They use the task list's meta chips, filled with the page's paper color on cards; a calendar marks due dates and a check marks completion dates.
-- **Top-level:** One top bar with Daily, Inbox, Habits, Collections. The bar background and border span the window; its row aligns to the page column: `BulletPlanner` wordmark left, tabs centered, version, search and the Planner icon right.
-- **Collections toggle:** A panel icon opens the collections sidebar. On desktop it is a 32px button at the window's far left, outside the row; the row aligns to the page column when there is room and starts 48px from the edge, after the button, when there is not. On phones it sits before the title in the page header, as a 16px glyph with a 44px hit area, and the title starts one 24px cell further right.
-- **Planner menu:** The Planner icon opens the only menu: app name and version, account name and email, Show (completed tasks, completed tasks last, notes), Theme swatches, Settings, Help, keyboard shortcuts (desktop), admin destinations (admins), the update notice when a new version is ready, and Logout. The icon shows the active tint on Settings, Help, Admin and Styleguide.
-- **Active state:** See Navigation Link.
-- **Style:** Account preference offers text only, icon left (default), or icon above. Settings > General and the bar's context menu change the same preference.
-- **Desktop:** 48px bar for text and icon-left, 64px for icon-above. The version shows only while the row has its full 720px.
-- **Mobile:** At 640px and below the bar moves to the bottom as one 64px row: four primary destinations and the Planner icon. The bar mirrors the desktop top bar: folder tabs hang from the bar's top edge, square top, 6px bottom corners, the active tab filled with the page color and overlapping the bar border so it opens upward into the page. Icons sit above labels; tab icons share one line through CSS subgrid rows, each icon + label group is centered vertically, and the 36px Planner button is centered on those groups. Search joins the Planner menu; the wordmark hides.
-- **Page toolbar:** Always on the title row, right-aligned; the title truncates first. Order: navigation (Today, previous, range picker, next on Daily; `Group: X` on Collections and Inbox when showing Columns), a 1px divider, then `View ▾`. Every toolbar control, including `View ▾` and `Group: X ▾`, is the same small secondary button as Today (20px high, 11px text, 1px border); range labels use regular weight. On touch screens each button keeps a 44px hit area without growing. Menus show each shortcut on the right in ink-light (`v l`). View holds Layout (List, Columns; Table and Calendar in phase 2), Style (segmented Notebook | Cards with icons), Range (named presets on List, `DAYS 1-6`, `WEEKS 1-3`, `MONTH` pills on Columns, the active pill filled with ink, unavailable ones disabled) and Actions. When the row tightens it sheds, in order: compact date (`13-15/11`), then the Today button (moves into the picker). Overlay drop-shadow only on the open panel.
-- **Phone toolbar:** At 640px and below the toolbar leaves the title row for a 48px bar between the page and the bottom navbar; View opens a bottom sheet with the same sections and no shortcut hints. Full width is desktop only, since phones already use the whole width.
-- **Icons:** Daily is a plain square with a filled top band and the bold day number. Inbox is the inbox tray.
-- **Rhythm:** Navigation dimensions use the 4px sub-grid. Page spacing retains the 24px baseline.
 
 ## 6. Do's and Don'ts
 
@@ -467,3 +405,67 @@ those same components rather than copying them.
 - **Don't** invent custom form controls "for flavor" beyond the sanctioned set (Button, Input, Select, Checkbox, Radio, Toggle, Chip, Status Pill). The system already departs from category convention through type and surface; controls should be quiet.
 - **Don't** add bounce, elastic, or spring motion. Transitions are 120–200ms, ease-out, no overshoot.
 - **Don't** swap the dotted-paper body background for a flat fill. The grid is the page; without it, the metaphor breaks.
+
+## 7. Screens
+
+### Layout and navigation
+
+- **Page column:** Every page sits in one centered column, `--container-page` (720px), fluid below that. Boards scroll sideways inside it. No page sets its own max width. Planner menu > Full width (`v f`) sets `--container-page: 100%` on the shell, widening the column and the top bar row together.
+- **Board card width:** Daily, Inbox and Collections share 272px columns in every board presentation, including full-width pages. Columns shrink only when the containing pane is narrower; additional columns scroll inside the board instead of stretching cards.
+- **Column paging:** A board column shows 10 top-level cards, each with its subtasks. A small secondary Load more button below the last card adds 10 and disappears when nothing is held back. Header counts always show the column's full total. A card added or dragged into a column lands after the shown cards and stays visible. The limit resets on reload and when the collection, grouping or date range changes. List and calendar views show everything.
+- **Card subtasks:** A card starts closed: title, a two-line description, the progress bar, then a footer with the priority chip, then the list rows' date/time chip, `#tag` chips and custom field chips. A caret at the end of the progress row, the list rows' chevron with a 24px hit area (44px on touch), shows and hides the subtask rows. Open cards stay open through drags and sync until a reload.
+- **Inbox focus:** Opening Inbox does not focus the new-task field. Clicking the field or the page background still starts typing.
+- **Date chips:** Visible task dates carry a small calendar icon so numeric dates cannot be mistaken for subtask progress. Time-only chips omit it.
+- **Card priority:** P1, P2 and P3 cards color their own checkbox's 1px border (softened to 75%, no fill) red, orange or blue and tint the card 8% with the same color, plus the `!N` chip. A completed card keeps the ink checkbox. P4 cards stay neutral. Nothing moves or resizes.
+- **Card surface:** 3px radius, card tint, 1px hairline in a slightly darker shade of the fill (of the priority color on prioritized cards). The card whose details are open gets a 7% ink tint and a soft ink hairline, mixed over the priority tint when it has one.
+- **Card dates:** Due and completion dates use the user's numeric or text date preference. They use the task list's meta chips, filled with the page's paper color on cards; a calendar marks due dates and a check marks completion dates.
+- **Top-level:** One top bar with Daily, Inbox, Habits, Collections. The bar background and border span the window; its row aligns to the page column: `BulletPlanner` wordmark left, tabs centered, version, search and the Planner icon right.
+- **Collections toggle:** A panel icon opens the collections sidebar. On desktop it is a 32px button at the window's far left, outside the row; the row aligns to the page column when there is room and starts 48px from the edge, after the button, when there is not. On phones it sits before the title in the page header, as a 16px glyph with a 44px hit area, and the title starts one 24px cell further right.
+- **Planner menu:** The Planner icon opens the only menu: app name and version, account name and email, Show (completed tasks, completed tasks last, notes), Theme swatches, Settings, Help, keyboard shortcuts (desktop), admin destinations (admins), the update notice when a new version is ready, and Logout. The icon shows the active tint on Settings, Help, Admin and Styleguide.
+- **Active state:** See Navigation Link.
+- **Style:** Account preference offers text only, icon left (default), or icon above. Settings > General and the bar's context menu change the same preference.
+- **Desktop:** 48px bar for text and icon-left, 64px for icon-above. The version shows only while the row has its full 720px.
+- **Mobile:** At 640px and below the bar moves to the bottom as one 64px row: four primary destinations and the Planner icon. The bar mirrors the desktop top bar: folder tabs hang from the bar's top edge, square top, 6px bottom corners, the active tab filled with the page color and overlapping the bar border so it opens upward into the page. Icons sit above labels; tab icons share one line through CSS subgrid rows, each icon + label group is centered vertically, and the 36px Planner button is centered on those groups. Search joins the Planner menu; the wordmark hides.
+- **Page toolbar:** Always on the title row, right-aligned; the title truncates first. Order: navigation (Today, previous, range picker, next on Daily; `Group: X` on Collections and Inbox when showing Columns), a 1px divider, then `View ▾`. Every toolbar control, including `View ▾` and `Group: X ▾`, is the same small secondary button as Today (20px high, 11px text, 1px border); range labels use regular weight. On touch screens each button keeps a 44px hit area without growing. Menus show each shortcut on the right in ink-light (`v l`). View holds Layout (List, Columns; Table and Calendar in phase 2), Style (segmented Notebook | Cards with icons), Range (named presets on List, `DAYS 1-6`, `WEEKS 1-3`, `MONTH` pills on Columns, the active pill filled with ink, unavailable ones disabled) and Actions. When the row tightens it sheds, in order: compact date (`13-15/11`), then the Today button (moves into the picker). Overlay drop-shadow only on the open panel.
+- **Phone toolbar:** At 640px and below the toolbar leaves the title row for a 48px bar between the page and the bottom navbar; View opens a bottom sheet with the same sections and no shortcut hints. Full width is desktop only, since phones already use the whole width.
+- **Icons:** Daily is a plain square with a filled top band and the bold day number. Inbox is the inbox tray.
+- **Rhythm:** Navigation dimensions use the 4px sub-grid. Page spacing retains the 24px baseline.
+
+### Collections sidebar
+
+The collection tree opens on any signed-in screen from the panel icon or `g c`. It starts closed unless it is pinned.
+
+- **Desktop (641px and up):** A 240px panel on the window's left edge, below the top bar, in the page color with a 1px border and the overlay shadow. It is not modal. In Full width it pushes the content 240px to the right. In the normal view the page does not move: from about 1200px the sidebar sits in the empty left margin, and below that it covers the left 240px.
+- **Pinned (641px and up):** The pin button, Always show collections, keeps the sidebar on every signed-in screen. It is saved per browser. A pinned sidebar has no shadow, never covers content (the page column starts at least 24px to its right) and never takes focus on arrival. Picks, outside clicks, Esc and route changes leave it open, and Esc goes straight to task details. The panel icon or `g c` unpins and closes it. The pin button unpins it and leaves it open until the next outside click. The top bar does not move.
+- **Phone (640px and below):** A modal drawer over a scrim, always closed on arrival and without a pin, 280px wide (85vw at most), that also covers the bottom bar. Focus stays inside, and the close button is 44px.
+- **Closing (not pinned):** Picking a collection (the current one too), Split, a click outside, Esc or any route change. Collapse, color, rename, add and delete keep it open. A name being typed is saved when the sidebar closes.
+- **Esc and focus:** Esc closes one layer at a time: menu, dialog or name field, then the sidebar, then task details. Focus moves into the sidebar when it opens and returns to the toggle on Esc or the close button.
+- **Rows:** The selected link is semibold with the active tint. A collection with children has a chevron 24px to the left of its color dot (right when collapsed, down when expanded). It appears when hovering that collection or its children, on keyboard focus, and always on touch screens. Collapsed collections are remembered per browser. Clicking a color dot opens the color picker.
+- **Scrollbar:** Only the list scrolls. Its thumb stays hidden until the pointer is over the list or keyboard focus is inside it, and a stable gutter keeps rows from shifting.
+
+### Collections split view
+
+The open collection fills the page column (720px, or 100% with Full width), like every other screen. The tree lives in the collections sidebar.
+
+- **Split panes:** At 768px and wider, right-clicking a collection offers Split vertically and Split horizontally. Each pane scrolls on its own and has a close button. Other screens do not offer them. On the landing, both open the collection.
+- **Title menu:** Clicking the active collection title lists its child collections and Add sub-collection.
+- **Landing:** `/collections` shows the page title, "Select a collection" and two buttons, Open collections and New collection. The second opens the sidebar with the name field ready. With the sidebar pinned, only New collection shows.
+
+### Detail panel
+
+One panel opens any task, note or event from Daily, Inbox, Collections and board cards (plain click on a noninteractive part of the row or card, the `o` key on a focused row or card, or Open details in its menu). The URL carries it as `?task=<id>`.
+
+- **Layout:** non-modal overlay at the right edge above 640px, 320px to 460px wide, with a 1px left border, page background and overlay shadow. Opening it never changes the underlying page width, position or board scroll. At 640px and below it is a modal bottom sheet: 56px top gap, 12px top radius, overlay shadow, 40x4 grab handle, `--planner-backdrop` scrim, focus kept inside.
+- **Header (sticky, bottom border):** parent breadcrumb in 12px ink-light (a Back link on phones), italic save state (Saved, Saving..., Unsaved changes, Not saved, Updated elsewhere), 24px close button (44px on phones). Then the square checkbox (12px, 3px radius, same as task rows) centered on the first line of the 20px/600/1.35 title, which edits inline. Then the Full content / Only tasks segmented radiogroup (11px, 20px tall, active = ink fill with cream text; full-width 2 columns, 36px tall on phones).
+- **Full content:** properties as a read-only 96px-label definition list with 24px rows, phones included: Status pill, Collection chip with its section, Progress as the board card's thin moss bar with an "N of M" label (or "No subtasks"), then Type, Date (with time or duration), Repeat, Deadline (with time), Priority and Tags (each prefixed with # in the tag's color) in the task list's chips, a short friendly placeholder per field when empty ("Someday", "Just once", "No rush", "When you can", "No tags yet"). Fields comes last and is the one editable row: each custom field chip with a pencil beside it, then an "Add field" text button. Both open the same popover. Then the description (14px, line height 1.6, headings 15px/600), subtasks not embedded in it under an uppercase 12px "Other subtasks" label, and Activity with comments.
+- **Only tasks:** "N of M done" with a 96x4px moss bar next to the toggle, and the whole descendant tree indented 24px per level.
+- **Task rows in the panel:** 28px min height (44px on phones), 8px gap, 12px square checkbox with 3px radius and an invisible 24px (44px touch) hit area; done = ink fill, cream check, line-through ink-light title. The checkbox only completes; the title opens that subtask.
+- **Editor:** formatting through a bubble menu on selection (overlay surface) plus markdown input rules and keyboard shortcuts. Conflicts and failed saves show a bordered notice with explicit choices; nothing is lost silently.
+
+### Pull to Refresh
+
+- **What:** on touch screens, pulling down at the top of a signed-in page reloads its data. The page itself never moves; only the indicator does.
+- **Indicator:** a small round disc on `--planner-overlay-bg` with a 1px Border and no shadow, centered under the top bar, above the sticky page header. Its icon turns with the finger, in Ink Light until letting go would refresh and in Ink from then on, never the accent. It spins until the data is on screen.
+- **Failure:** a short text replaces the icon for a moment. The data already on screen stays.
+- **Motion:** 120-200ms ease-out, no bounce. With reduced motion the icon does not spin and the disc does not slide.
+- **Gesture limits:** a sideways swipe, a hold (which picks up a task), a scrolled pane, a focused text field and offline never start a pull.
