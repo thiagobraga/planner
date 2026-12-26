@@ -211,9 +211,9 @@ export function ColorPickerPopover({ position, value, onCommit, onClose, portalC
   };
 
   const swatchRow = (colors: readonly string[], keyPrefix: string) =>
-    colors.map((color, index) => (
+    colors.map((color) => (
       <button
-        key={`${keyPrefix}-${color}-${index}`}
+        key={`${keyPrefix}-${color}`}
         type="button"
         aria-label={t('colorPicker.applySwatch', { color })}
         title={color}
