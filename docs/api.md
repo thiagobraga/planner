@@ -47,9 +47,13 @@ Shapes are in `contracts/calendar.ts`. Settings and the redirect URI are in [dep
 
 - `GET /calendar`: `available` is false when the server has no Google settings.
 - `POST /calendar/connect` returns `{ url }`: open it in the same tab. Google sends the browser to `GET /calendar/google/callback`, which goes on to `/settings/integrations?calendar=<result>`, or to `/login` without a session.
-- `POST /calendar/start` `{ calendarName, syncEvents, syncTasks, syncNotes }` creates the calendar and queues the dated items, back to 30 days ago. `PATCH /calendar` changes the three choices. `POST /calendar/retry` ends every wait.
+- `GET /calendar/counts`: how many items each choice sends, also before syncing starts.
+- `POST /calendar/start` `{ calendarName, syncEvents, syncTasks, syncNotes }` creates the calendar and queues the dated items, back to 30 days ago. `PATCH /calendar` changes the three choices.
+- `POST /calendar/recreate`: only in status `calendar_missing`. Makes a new calendar with the same name and sends everything to it.
+- `POST /calendar/retry` ends every wait and tries the items in `failedItems` again.
+- These writes return the new `CalendarState`. Other tabs get it as a `calendar_connection` sync event, which the sync also sends while it works, at most once a second.
 - `POST /calendar/disconnect` `{ deleteCalendar? }` always removes the connection. `revoked: false` means that Google did not confirm, so the user should also remove Planner in their Google account.
-- **Errors:** 503 `CALENDAR_NOT_CONFIGURED`, 404 without a connection, 409 `CALENDAR_ALREADY_STARTED`, 409 `CALENDAR_NEEDS_RECONNECT`, 502 `GOOGLE_UNAVAILABLE`.
+- **Errors:** 503 `CALENDAR_NOT_CONFIGURED`, 404 without a connection, 409 `CALENDAR_ALREADY_STARTED` (`start` after the setup, `recreate` when no calendar is missing), 409 `CALENDAR_NEEDS_RECONNECT`, 502 `GOOGLE_UNAVAILABLE`.
 
 ## Conflicts
 

@@ -28,7 +28,9 @@ GOOGLE_TOKEN_ENCRYPTION_KEY_FILE=./secrets/google_token_encryption_key
 EOF
 ```
 
-The next deploy turns the feature on. The key encrypts the Google refresh tokens in the database, so keep a copy of it outside the server. If it is lost or replaced, connections show "needs reconnect" until the user connects again or the old key returns.
+The next deploy turns the feature on. Both colors may send during a deploy: a lease in the database lets only one work for a user at a time. A color that is killed instead of stopped delays the sync by up to 2 minutes. To see problems, search the API log for `[google-calendar]`; it holds task ids and Google's reasons, never titles.
+
+The key encrypts the Google refresh tokens in the database, so keep a copy of it outside the server. If it is lost or replaced, connections show "needs reconnect" until the user connects again or the old key returns.
 
 ## PostgreSQL, Redis and router images
 
