@@ -18,6 +18,7 @@ const fieldRef = z.string().min(1).describe("Custom field name or id");
 const fieldCollection = z.string().min(1).optional().describe("Collection name or id the field belongs to, to tell apart fields with the same name");
 const fieldName = z.string().trim().min(1).max(60);
 const icon = z.enum(CUSTOM_FIELD_ICONS).optional();
+const COLOR_HINT = "Tint of the field's chips: a hex, rgb(a) or hsl(a) color such as #7dbfb2";
 const TEMPLATE_HINT = "http(s) address that values link to, with {value} after the host, e.g. https://github.com/acme/app/pull/{value}";
 
 async function describeFields(ctx: McpAuthContext, fields: CustomField[]): Promise<string[]> {
@@ -26,6 +27,7 @@ async function describeFields(ctx: McpAuthContext, fields: CustomField[]): Promi
     field.name,
     field.collectionId === null ? "personal" : `#${collections.get(field.collectionId)}`,
     `icon:${field.icon}`,
+    ...(field.color === null ? [] : [`color:${field.color}`]),
     ...(field.linkTemplate === null ? [] : [field.linkTemplate]),
     `id:${field.id}`,
   ].join(" · "));
@@ -62,6 +64,7 @@ export function registerCustomFieldWriteTools(server: McpServer, ctx: McpAuthCon
         name: fieldName,
         collection: z.string().min(1).optional().describe("Collection name or id. Omit for a personal field."),
         icon,
+        color: z.string().optional().describe(COLOR_HINT),
         link_template: z.string().optional().describe(TEMPLATE_HINT),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
@@ -69,7 +72,7 @@ export function registerCustomFieldWriteTools(server: McpServer, ctx: McpAuthCon
     (args) =>
       runTool(async () => {
         const collectionId = args.collection === undefined ? undefined : (await resolveCollection(ctx.userId, args.collection)).id;
-        const field = await createCustomField(ctx.userId, { name: args.name, icon: args.icon, collectionId, linkTemplate: args.link_template });
+        const field = await createCustomField(ctx.userId, { name: args.name, icon: args.icon, color: args.color, collectionId, linkTemplate: args.link_template });
         return `Created custom field ${(await describeFields(ctx, [field]))[0]}`;
       }),
   );
@@ -78,23 +81,24 @@ export function registerCustomFieldWriteTools(server: McpServer, ctx: McpAuthCon
     "update_custom_field",
     {
       title: "Update custom field",
-      description: "Rename a custom field, or change its icon or link template. Every task that carries it follows.",
+      description: "Rename a custom field, or change its icon, color or link template. Every task that carries it follows.",
       inputSchema: {
         field: fieldRef,
         collection: fieldCollection,
         name: fieldName.optional(),
         icon,
+        color: z.string().nullable().optional().describe(`${COLOR_HINT}. null removes it.`),
         link_template: z.string().nullable().optional().describe(`${TEMPLATE_HINT}. null removes it.`),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     (args) =>
       runTool(async () => {
-        if (args.name === undefined && args.icon === undefined && args.link_template === undefined) {
-          throw new ToolInputError("Pass a name, icon or link_template.");
+        if (args.name === undefined && args.icon === undefined && args.color === undefined && args.link_template === undefined) {
+          throw new ToolInputError("Pass a name, icon, color or link_template.");
         }
         const { id } = await find(args.field, args.collection);
-        const field = await updateCustomField(id, ctx.userId, { name: args.name, icon: args.icon, linkTemplate: args.link_template });
+        const field = await updateCustomField(id, ctx.userId, { name: args.name, icon: args.icon, color: args.color, linkTemplate: args.link_template });
         return `Updated custom field ${(await describeFields(ctx, [field]))[0]}`;
       }),
   );

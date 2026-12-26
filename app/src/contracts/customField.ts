@@ -20,6 +20,8 @@ export interface CustomField {
   collectionId: string | null;
   name: string;
   icon: CustomFieldIcon;
+  /** Tints the field's chips. Null leaves them neutral. */
+  color: string | null;
   /** An http(s) address with `{value}` after the host. */
   linkTemplate: string | null;
   createdAt: string;
@@ -34,6 +36,7 @@ export interface TaskFieldValue {
   collectionId: string | null;
   name: string;
   icon: CustomFieldIcon;
+  color: string | null;
   value: string;
   /** The value's own link, which wins over the field's template. */
   url: string | null;
@@ -46,6 +49,7 @@ export interface TaskFieldValue {
 export interface CreateCustomFieldRequest {
   name: string;
   icon?: CustomFieldIcon;
+  color?: string | null;
   /** Omit for a personal field. */
   collectionId?: string;
   linkTemplate?: string | null;
@@ -55,6 +59,7 @@ export interface CreateCustomFieldRequest {
 export interface UpdateCustomFieldRequest {
   name?: string;
   icon?: CustomFieldIcon;
+  color?: string | null;
   linkTemplate?: string | null;
 }
 

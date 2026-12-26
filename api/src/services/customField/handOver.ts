@@ -15,8 +15,8 @@ async function copyToHeirs(tx: Mutation, actingUserId: string, handed: HandedFie
     await lockScope(tx.client, heir);
     const name = await freeName(tx.client, heir, row.name, row.origin_name);
     const copy = await tx.client.query<CustomFieldRow>(
-      "INSERT INTO custom_fields (id, collection_id, name, icon, link_template) VALUES ($1, $2, $3, $4, $5) RETURNING *",
-      [uuidv4(), row.heir_id, name, row.icon, row.link_template],
+      "INSERT INTO custom_fields (id, collection_id, name, icon, color, link_template) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *",
+      [uuidv4(), row.heir_id, name, row.icon, row.color, row.link_template],
     );
     const field = formatCustomField(copy.rows[0]);
     await tx.client.query(

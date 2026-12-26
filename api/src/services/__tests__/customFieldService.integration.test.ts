@@ -23,7 +23,7 @@ describe("custom field scopes", () => {
     const { owner, member } = state;
     const field = await createCustomField(owner.userId, { name: "  Estimate " });
 
-    expect(field).toMatchObject({ userId: owner.userId, collectionId: null, name: "Estimate", icon: "link", linkTemplate: null });
+    expect(field).toMatchObject({ userId: owner.userId, collectionId: null, name: "Estimate", icon: "link", color: null, linkTemplate: null });
     expect(names(await listCustomFields(owner.userId))).toEqual(["Estimate"]);
     expect(await listCustomFields(member.userId)).toEqual([]);
     expect(await listCustomFields(member.userId, owner.collectionId)).toEqual([]);
@@ -74,12 +74,27 @@ describe("custom field scopes", () => {
   });
 });
 
+describe("custom field color", () => {
+  it("is optional, follows an update and can be removed without touching the rest", async () => {
+    const { owner } = state;
+    const field = await createCustomField(owner.userId, { name: "PR", color: "#7dbfb2" });
+    expect(field).toMatchObject({ name: "PR", color: "#7dbfb2" });
+
+    expect(await updateCustomField(field.id, owner.userId, { name: "Pull request" })).toMatchObject({ color: "#7dbfb2" });
+    expect(await updateCustomField(field.id, owner.userId, { color: "hsl(120, 50%, 50%)" })).toMatchObject({ name: "Pull request", color: "hsl(120, 50%, 50%)" });
+    expect(await updateCustomField(field.id, owner.userId, { color: null })).toMatchObject({ name: "Pull request", color: null });
+    expect(await listCustomFields(owner.userId)).toMatchObject([{ id: field.id, color: null }]);
+  });
+});
+
 describe("custom field limits", () => {
   it.each([
     ["an empty name", { name: "   " }],
     ["a long name", { name: "x".repeat(61) }],
     ["a name with a line break", { name: "a\nb" }],
     ["an unknown icon", { name: "PR", icon: "rocket" }],
+    ["a color that is not one", { name: "PR", color: "red; background: url(//x.example)" }],
+    ["an empty color", { name: "PR", color: "" }],
     ["a template without {value}", { name: "PR", linkTemplate: "https://x.example/" }],
     ["a template that picks the host", { name: "PR", linkTemplate: "https://{value}.example/" }],
     ["a template with credentials", { name: "PR", linkTemplate: "https://me:pw@x.example/{value}" }],
@@ -95,7 +110,7 @@ describe("custom field limits", () => {
     const { owner } = state;
     const field = await createCustomField(owner.userId, { name: "x".repeat(60), linkTemplate: "https://x.example/{value}" });
 
-    for (const input of [{ name: "" }, { icon: "rocket" }, { linkTemplate: "https://{value}/" }]) {
+    for (const input of [{ name: "" }, { icon: "rocket" }, { color: "reddish" }, { linkTemplate: "https://{value}/" }]) {
       await expect(updateCustomField(field.id, owner.userId, input as never)).rejects.toMatchObject(INVALID);
     }
     expect(await listCustomFields(owner.userId)).toEqual([field]);

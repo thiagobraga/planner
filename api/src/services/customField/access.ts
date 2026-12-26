@@ -24,6 +24,7 @@ export function formatCustomField(row: CustomFieldRow): CustomField {
     collectionId: row.collection_id,
     name: row.name,
     icon: row.icon,
+    color: row.color,
     linkTemplate: row.link_template,
     createdAt: row.created_at,
     updatedAt: row.updated_at,

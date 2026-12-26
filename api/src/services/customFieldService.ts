@@ -12,7 +12,7 @@ import {
   USABLE_FIELD,
 } from "./customField/access.js";
 import { customFieldActivity, customFieldEvent, emitFieldChange } from "./customField/events.js";
-import { validateFieldName, validateIcon, validateLinkTemplate } from "./customField/validate.js";
+import { validateFieldColor, validateFieldName, validateIcon, validateLinkTemplate } from "./customField/validate.js";
 import { UUID_RE } from "./document/schema.js";
 import { runMutation } from "./mutationRunner.js";
 import { requireCollectionRow } from "./task/access.js";
@@ -61,6 +61,7 @@ export async function countFieldValues(fieldId: string, userId: string): Promise
 export async function createCustomField(userId: string, input: CreateCustomFieldRequest): Promise<CustomField> {
   const name = validateFieldName(input.name);
   const icon = validateIcon(input.icon ?? "link");
+  const color = validateFieldColor(input.color);
   const linkTemplate = validateLinkTemplate(input.linkTemplate);
   const collectionId = input.collectionId ?? null;
   if (collectionId !== null) await requireCollection(collectionId, userId);
@@ -78,9 +79,9 @@ export async function createCustomField(userId: string, input: CreateCustomField
     }
 
     const { rows } = await tx.client.query<CustomFieldRow>(
-      `INSERT INTO custom_fields (id, ${scope.column}, name, icon, link_template)
-       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
-      [uuidv4(), scope.id, name, icon, linkTemplate],
+      `INSERT INTO custom_fields (id, ${scope.column}, name, icon, color, link_template)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+      [uuidv4(), scope.id, name, icon, color, linkTemplate],
     );
     const field = formatCustomField(rows[0]);
     await tx.recordActivity(customFieldActivity(userId, field, "custom_field_created"));
@@ -93,6 +94,7 @@ export async function updateCustomField(fieldId: string, userId: string, input: 
   const changes = {
     ...(input.name !== undefined && { name: validateFieldName(input.name) }),
     ...(input.icon !== undefined && { icon: validateIcon(input.icon) }),
+    ...(input.color !== undefined && { color: validateFieldColor(input.color) }),
     ...(input.linkTemplate !== undefined && { link_template: validateLinkTemplate(input.linkTemplate) }),
   };
   const columns = Object.keys(changes);

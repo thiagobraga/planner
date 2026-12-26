@@ -46,7 +46,7 @@ describe("/custom-fields", () => {
   it("creates, lists, changes and deletes fields as bare objects", async () => {
     const pr = await createField({ name: "PR", icon: "pull-request", collectionId: owner.collectionId, linkTemplate: "https://github.com/a/b/pull/{value}" });
     expect(pr).toEqual({
-      id: expect.any(String), userId: null, collectionId: owner.collectionId, name: "PR", icon: "pull-request",
+      id: expect.any(String), userId: null, collectionId: owner.collectionId, name: "PR", icon: "pull-request", color: null,
       linkTemplate: "https://github.com/a/b/pull/{value}", createdAt: expect.any(String), updatedAt: expect.any(String),
     });
     const mine = await createField({ name: "pr" });

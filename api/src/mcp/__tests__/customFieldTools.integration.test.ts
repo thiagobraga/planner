@@ -41,6 +41,14 @@ describe("MCP custom field tools", () => {
     expect(await h.ok(agent, "list_custom_fields")).not.toContain("Pull request");
   });
 
+  it("sets, shows and removes a field's color", async () => {
+    const pr = await create({ name: "PR", collection: "Work", color: "#7dbfb2" });
+    expect(await h.ok(agent, "list_custom_fields")).toBe(`- PR · #Work · icon:link · color:#7dbfb2 · id:${pr}`);
+    expect(await h.ok(agent, "update_custom_field", { field: "PR", color: "#c98079" })).toContain("color:#c98079");
+    expect(await h.ok(agent, "update_custom_field", { field: "PR", color: null })).not.toContain("color:");
+    expect((await h.call(agent, "update_custom_field", { field: "PR", color: "reddish" })).text).toContain("Color must be a valid hex");
+  });
+
   it("asks for the id when a name is used in two scopes, unless the collection is given", async () => {
     const shared = await create({ name: "PR", collection: "Work" });
     const personal = await create({ name: "PR" });
