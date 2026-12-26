@@ -48,6 +48,10 @@
     min-height: 44px;
   }
 
+  .task-page .detail-value {
+    min-width: 44px;
+  }
+
   .task-page .detail-close {
     width: 44px;
     height: 44px;
