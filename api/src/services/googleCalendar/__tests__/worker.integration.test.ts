@@ -427,6 +427,20 @@ describe("Google Calendar worker (fake Google, real PostgreSQL and Redis)", () =
       expect(await connection()).toMatchObject({ failures: 0, retry_at: null });
     });
 
+    it("counts as waiting only what will reach Google", async () => {
+      const task = await add("Dentist");
+      await start();
+      await syncDue();
+      google.fail("events", "down");
+      await add("Doctor");
+      await syncDue();
+
+      await add("undated", { dueDate: null });
+      await add("note", { type: "note" });
+      await deleteTask(task.id, user.userId);
+      expect((await state()).waiting).toBe(2);
+    });
+
     it.each([401, 403, 429, 500] as const)("waits, without blaming the item, after a %i", async (status) => {
       await add("Dentist");
       await start();
