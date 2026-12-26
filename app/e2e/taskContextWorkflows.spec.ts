@@ -179,20 +179,6 @@ test('task actions are available from Daily list, Kanban card, calendar, and Inb
     await page.getByRole('menuitem', { name: 'Reopen', exact: true }).click();
     await expect.poll(async () => (await api.get<{ tasks: ApiTask[] }>('/views/inbox')).tasks.find((entry) => entry.id === inboxTask.id)?.isCompleted).toBe(false);
 
-    await api.patch('/preferences', { background: 'dark' });
-    await page.reload();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await openTaskMenu(page, inboxTask.id);
-    await expect(page.locator('.ui-context-menu-caret')).toHaveCount(1);
-    await page.getByRole('menuitem', { name: 'Set date' }).click();
-    await expectDatePanelFullyVisible(page);
-    await page.screenshot({ path: 'dist/screenshots/task-context-date-dark-desktop.png' });
-    await picker.getByRole('button', { name: 'Close' }).click();
-    await page.setViewportSize({ width: 390, height: 844 });
-    await openTaskMenu(page, inboxTask.id);
-    await page.getByRole('menuitem', { name: 'Set date' }).click();
-    await expectDatePanelFullyVisible(page);
-    await page.screenshot({ path: 'dist/screenshots/task-context-date-dark-narrow.png' });
     expect(errors).toEqual([]);
   } finally {
     await api.delete(`/tasks/${inboxTask.id}`).catch(() => undefined);

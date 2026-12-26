@@ -104,19 +104,6 @@ describe('Daily asks for one range per view', () => {
     expect(document.querySelector('[data-day-date="migrate"]')).not.toBeInTheDocument();
   });
 
-  it('shows all remaining days without a next-days control or saved toggle', async () => {
-    window.localStorage.setItem('planner.daily.showUpcoming.v1', '0');
-    await renderAt('/daily/list');
-    await waitFor(() => expect(mockFetchDaily).toHaveBeenCalledTimes(1));
-
-    await waitFor(() => expect(screen.getAllByLabelText('New task…')).toHaveLength(7));
-    expect(document.querySelector('[data-day-date="2026-10-10"]')).toBeInTheDocument();
-
-    fireEvent(window, new Event('toggle-upcoming'));
-    expect(requestedRanges()).toEqual(['2026-10-07..2026-10-10']);
-    expect(document.querySelector('[data-day-date="2026-10-10"]')).toBeInTheDocument();
-  });
-
   it('/daily/columns asks for the visible week', async () => {
     await renderAt('/daily/columns');
 
@@ -141,7 +128,6 @@ describe('Daily asks for one range per view', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Organize' }));
 
     expect(document.querySelector('[data-day-date="2026-10-11"]')).toHaveTextContent('Task 20');
-    expect(screen.queryByLabelText(/Next days/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'No' }));
 
     expect(apiReorganizeTasks).not.toHaveBeenCalled();

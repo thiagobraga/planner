@@ -7,6 +7,7 @@ import { createPersonalToken } from "../../services/apiTokenService.js";
 import { buildCookieName, createSession } from "../../services/sessionService.js";
 import type { ApiTokenScope } from "../../types/apiToken.js";
 import app from "../../index.js";
+import { createUser } from "./testUtils.js";
 
 const API = "/api/v1";
 
@@ -15,13 +16,6 @@ let strangerId: string;
 let taskId: string;
 
 const doc = (text: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] });
-
-async function createUser(): Promise<string> {
-  const id = crypto.randomUUID();
-  await pool.query("INSERT INTO users (id, email, password_hash) VALUES ($1, $2, 'x')", [id, `documents-${id}@example.com`]);
-  await pool.query("INSERT INTO collections (user_id, name, color, is_inbox) VALUES ($1, 'Inbox', '#bababa', true)", [id]);
-  return id;
-}
 
 async function bearer(userId: string, scopes: ApiTokenScope[] = ["read", "write"]): Promise<string> {
   const { rawToken } = await createPersonalToken(userId, { name: "Agent", scopes, expiresInDays: 30 });
@@ -40,8 +34,8 @@ describe("task document routes through the real app (real PostgreSQL + Redis)", 
   });
 
   beforeEach(async () => {
-    ownerId = await createUser();
-    strangerId = await createUser();
+    ownerId = (await createUser("documents")).id;
+    strangerId = (await createUser("documents")).id;
     const res = await request(app).post(`${API}/tasks`).set("Authorization", await bearer(ownerId)).send({ title: "Plan", description: "Old notes" });
     expect(res.status).toBe(201);
     taskId = res.body.id;

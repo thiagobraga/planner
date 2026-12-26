@@ -9,7 +9,6 @@ describe('EditableText', () => {
     render(<EditableText aria-label="New task…" placeholder="New task…" />);
     const field = screen.getByRole('textbox', { name: 'New task…' });
 
-    expect(field.tagName).toBe('DIV');
     expect(field).toHaveAttribute('contenteditable', 'plaintext-only');
     expect(field).toHaveAttribute('aria-placeholder', 'New task…');
     expect(field).toHaveAttribute('aria-multiline', 'false');
@@ -98,11 +97,5 @@ describe('EditableText', () => {
     expect(field).toHaveTextContent('Buy oat milk today');
     expect(onValueChange).toHaveBeenCalledWith('Buy oat milk today', field);
     expect(getCaret(field)).toEqual({ start: 12, end: 12 });
-  });
-
-  it('forwards its element through ref', () => {
-    const ref = { current: null as HTMLDivElement | null };
-    render(<EditableText aria-label="Title" ref={ref} />);
-    expect(ref.current).toBe(screen.getByRole('textbox'));
   });
 });

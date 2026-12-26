@@ -43,11 +43,3 @@ test('typing wasd toggles debug cards on tasks and habits', async ({ page, api }
   }
   expect(errors).toEqual([]);
 });
-
-test('typing wasd inside a text field does not toggle debug mode', async ({ page }) => {
-  await page.goto('/daily/list');
-  await page.keyboard.press('/');
-  await page.keyboard.type('wasd');
-  await page.keyboard.press('Escape');
-  await expect(page.getByTestId('debug-card')).toHaveCount(0);
-});

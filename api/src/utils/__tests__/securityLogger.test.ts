@@ -1,11 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Request } from "express";
 
-const mockUUID = "00000000-0000-0000-0000-000000000001";
-vi.mock("node:crypto", () => ({
-  default: { randomUUID: () => mockUUID },
-}));
-
 import { securityLog } from "../securityLogger.js";
 
 function mockReq(overrides?: Partial<Request>): Request {
@@ -93,19 +88,26 @@ describe("securityLog", () => {
       fn: () => securityLog.migrationFailed("connection lost"),
       expectedType: "migration:failed",
     },
+    { name: "backupCreated", fn: () => securityLog.backupCreated("/backups/db.sql", 1024), expectedType: "backup:created" },
+    { name: "backupRestored", fn: () => securityLog.backupRestored("/backups/db.sql"), expectedType: "backup:restored" },
+    {
+      name: "backupRestoreVerified",
+      fn: () => securityLog.backupRestoreVerified({ users: 1, tasks: 10 }),
+      expectedType: "backup:restore:verified",
+    },
+    { name: "backupFailed", fn: () => securityLog.backupFailed("disk full"), expectedType: "backup:failed" },
   ];
 
-  for (const { name, fn, expectedType } of cases) {
-    it(`logs ${name} with correct type`, () => {
-      const spy = vi.spyOn(console, "log").mockImplementation(() => {});
-      fn();
-      expect(spy).toHaveBeenCalledTimes(1);
-      const event = JSON.parse(spy.mock.calls[0][0]);
-      expect(event.id).toBe(mockUUID);
-      expect(event.type).toBe(expectedType);
-      expect(event.timestamp).toBeDefined();
+  it.each(cases)("logs $name with an id, a timestamp and its type", ({ fn, expectedType }) => {
+    const spy = vi.spyOn(console, "log").mockImplementation(() => {});
+    fn();
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(spy.mock.calls[0][0])).toMatchObject({
+      id: expect.any(String),
+      timestamp: expect.any(String),
+      type: expectedType,
     });
-  }
+  });
 
   it("includes request context when req is provided", () => {
     const spy = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -122,19 +124,6 @@ describe("securityLog", () => {
     const event = JSON.parse(spy.mock.calls[0][0]);
     expect(event.requestId).toBeUndefined();
     expect(event.ip).toBeUndefined();
-  });
-
-  it("backup methods log correct events", () => {
-    const spy = vi.spyOn(console, "log").mockImplementation(() => {});
-    securityLog.backupCreated("/backups/db.sql", 1024);
-    securityLog.backupRestored("/backups/db.sql");
-    securityLog.backupRestoreVerified({ users: 1, tasks: 10 });
-    securityLog.backupFailed("disk full");
-
-    expect(JSON.parse(spy.mock.calls[0][0]).type).toBe("backup:created");
-    expect(JSON.parse(spy.mock.calls[1][0]).type).toBe("backup:restored");
-    expect(JSON.parse(spy.mock.calls[2][0]).type).toBe("backup:restore:verified");
-    expect(JSON.parse(spy.mock.calls[3][0]).type).toBe("backup:failed");
   });
 
   it("authLoginFailure includes reason in metadata", () => {

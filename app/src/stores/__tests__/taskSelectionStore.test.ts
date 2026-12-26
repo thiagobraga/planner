@@ -6,13 +6,6 @@ describe('useTaskSelectionStore', () => {
     useTaskSelectionStore.getState().clearSelection();
   });
 
-  it('selects a single task when isMulti is false and no tasks are selected', () => {
-    const store = useTaskSelectionStore.getState();
-    store.selectTask('task-1', false);
-    expect(useTaskSelectionStore.getState().isSelected('task-1')).toBe(true);
-    expect(useTaskSelectionStore.getState().selectedTaskIds.size).toBe(1);
-  });
-
   it('replaces selection with a single task when isMulti is false and single task was selected', () => {
     const store = useTaskSelectionStore.getState();
     store.selectTask('task-1', false);

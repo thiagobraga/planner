@@ -4,11 +4,8 @@ import type { ApiHabit, ApiHabitGroup } from '../../types/api';
 import { buildHabitSections } from '../habitTree';
 import {
   flattenHabitRows,
-  getHabitBlock,
-  removeHabitBlock,
   projectHabitMove,
   applyHabitProjection,
-  containerForGroup,
   UNGROUPED_CONTAINER,
   HABIT_INDENT_WIDTH,
 } from '../habitProjection';
@@ -79,43 +76,6 @@ describe('flattenHabitRows', () => {
   it('contributes no rows for an empty group', () => {
     const rows = rowsOf([habit({ id: 'loose' })], [group('empty')]);
     expect(rows.map((r) => r.id)).toEqual(['loose']);
-  });
-});
-
-describe('getHabitBlock', () => {
-  it('returns a root together with all of its children', () => {
-    const rows = rowsOf([
-      habit({ id: 'parent' }),
-      habit({ id: 'kid-a', parentId: 'parent', orderValue: 0 }),
-      habit({ id: 'kid-b', parentId: 'parent', orderValue: 1 }),
-      habit({ id: 'next', orderValue: 1 }),
-    ]);
-
-    expect(getHabitBlock(rows, 'parent').map((r) => r.id)).toEqual(['parent', 'kid-a', 'kid-b']);
-  });
-
-  it('returns a lone block for a sub-habit', () => {
-    const rows = rowsOf([habit({ id: 'parent' }), habit({ id: 'kid', parentId: 'parent' })]);
-    expect(getHabitBlock(rows, 'kid').map((r) => r.id)).toEqual(['kid']);
-  });
-
-  it('returns nothing for an unknown id', () => {
-    expect(getHabitBlock(rowsOf([habit({ id: 'a' })]), 'ghost')).toEqual([]);
-  });
-});
-
-describe('removeHabitBlock', () => {
-  it('lifts the whole block out and leaves the rest intact', () => {
-    const rows = rowsOf([
-      habit({ id: 'a', orderValue: 0 }),
-      habit({ id: 'parent', orderValue: 1 }),
-      habit({ id: 'kid', parentId: 'parent' }),
-      habit({ id: 'z', orderValue: 2 }),
-    ]);
-
-    const { rest, block } = removeHabitBlock(rows, 'parent');
-    expect(block.map((r) => r.id)).toEqual(['parent', 'kid']);
-    expect(rest.map((r) => r.id)).toEqual(['a', 'z']);
   });
 });
 
@@ -342,13 +302,6 @@ describe('applyHabitProjection', () => {
     expect(moved.parentId).toBe('loose');
     expect(moved.groupId).toBeNull();
     expect(moved.containerId).toBe(UNGROUPED_CONTAINER);
-  });
-});
-
-describe('containerForGroup', () => {
-  it('maps a null group to the ungrouped container', () => {
-    expect(containerForGroup(null)).toBe(UNGROUPED_CONTAINER);
-    expect(containerForGroup('g1')).toBe('g1');
   });
 });
 

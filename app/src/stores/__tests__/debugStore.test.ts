@@ -7,19 +7,10 @@ describe('debugStore', () => {
     useDebugStore.setState({ enabled: false });
   });
 
-  it('starts disabled', () => {
+  it('toggles and remembers the choice in this browser', () => {
     expect(loadDebug()).toBe(false);
-  });
-
-  it('toggles on and off', () => {
     useDebugStore.getState().toggle();
     expect(useDebugStore.getState().enabled).toBe(true);
-    useDebugStore.getState().toggle();
-    expect(useDebugStore.getState().enabled).toBe(false);
-  });
-
-  it('persists the flag to localStorage', () => {
-    useDebugStore.getState().toggle();
     expect(localStorage.getItem(DEBUG_STORAGE_KEY)).toBe('1');
     expect(loadDebug()).toBe(true);
     useDebugStore.getState().toggle();

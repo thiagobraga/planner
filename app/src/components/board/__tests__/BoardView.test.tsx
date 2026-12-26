@@ -25,7 +25,7 @@ describe('BoardView', () => {
     expect(screen.getByRole('button', { name: 'Add column' })).toBeInTheDocument();
   });
 
-  it('shows each column\'s card count beside its name and sizes the grid to the columns', () => {
+  it('shows each column\'s card count beside its name ', () => {
     const task = { id: 't1', title: 'Card', collectionId: 'collection-1', isCompleted: false, orderValue: 0, type: 'task' } as never;
     render(
       <PlannerDragProvider>
@@ -43,8 +43,6 @@ describe('BoardView', () => {
 
     const todo = screen.getByRole('heading', { name: 'Todo' }).closest('header')!;
     expect(todo).toHaveTextContent(/^Todo1/);
-    expect(screen.getByRole('heading', { name: 'Done' }).closest('header')).toHaveTextContent(/^Done/);
-    expect(screen.getByRole('heading', { name: 'Done' }).closest('header')!.querySelector('.board-column-count')).toBeNull();
-    expect(screen.getByTestId('board-view').firstElementChild).toHaveStyle({ '--board-columns': '2' });
+    expect(screen.getByRole('heading', { name: 'Done' }).closest('header')).toHaveTextContent(/^Done(?!\d)/);
   });
 });

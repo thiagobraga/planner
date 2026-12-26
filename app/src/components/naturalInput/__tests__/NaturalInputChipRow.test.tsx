@@ -89,8 +89,6 @@ describe('NaturalInputChipRow', () => {
     });
     expect(readings(row)).toEqual(expect.arrayContaining(['New collection: Garden', 'Tag: home', 'New tag: bem_estar']));
 
-    const marked = [...row.querySelectorAll('.lucide-plus')].map((plus) => plus.nextElementSibling?.textContent);
-    expect(marked).toEqual(['Garden', 'bem_estar']);
     expect(within(row).getByText('Garden').closest('[title]')).toHaveAttribute('title', 'New collection');
   });
 

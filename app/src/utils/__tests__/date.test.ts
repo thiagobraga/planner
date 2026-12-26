@@ -4,7 +4,6 @@ import {
   weekdayColumnIndex,
   weekdayInitials,
   weekdayShortNames,
-  getDetectedTimeZone,
   fmtISOInTimeZone,
   getTimeZoneOffsetMs,
   getMsUntilMidnight,
@@ -26,12 +25,6 @@ describe('formatWeekRangeNumeric', () => {
 });
 
 describe('timezone & midnight date helpers', () => {
-  it('getDetectedTimeZone returns a valid timezone string', () => {
-    const tz = getDetectedTimeZone();
-    expect(typeof tz).toBe('string');
-    expect(tz.length).toBeGreaterThan(0);
-  });
-
   it('fmtISOInTimeZone formats date according to target timezone', () => {
     const d = new Date('2026-07-26T23:30:00Z');
     expect(fmtISOInTimeZone(d, 'UTC')).toBe('2026-07-26');

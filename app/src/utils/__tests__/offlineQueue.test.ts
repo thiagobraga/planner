@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { drainOfflineQueue, setNavigatorOnLine } from '../../test/offlineQueue';
 
 let mockConnected: boolean;
 
@@ -7,26 +8,12 @@ vi.mock('../socket', () => ({
   getSyncStatus: () => (mockConnected ? 'connected' : 'disconnected'),
 }));
 
-function setNavigatorOnLine(value: boolean) {
-  Object.defineProperty(window.navigator, 'onLine', {
-    configurable: true,
-    value,
-  });
-}
-
 describe('offlineQueue', () => {
   beforeEach(async () => {
     mockConnected = true;
     setNavigatorOnLine(true);
     vi.resetModules();
-    // Wipe fake-indexeddb state between tests so records don't leak across
-    // test cases (each test re-imports the module against a fresh DB name
-    // is overkill; instead just drain any existing store).
-    const { getQueuedMutations, removeMutation } = await import('../offlineQueue');
-    const existing = await getQueuedMutations();
-    for (const m of existing) {
-      await removeMutation(m.id);
-    }
+    await drainOfflineQueue();
   });
 
   describe('enqueueMutation', () => {
@@ -234,25 +221,15 @@ describe('offlineQueue', () => {
   });
 
   describe('isOnline', () => {
-    it('is true when navigator.onLine is true and the socket is connected', async () => {
+    it.each([
+      [true, true, true],
+      [false, true, false],
+      [true, false, false],
+    ])('navigator.onLine=%s with socket connected=%s is %s', async (browser, socket, expected) => {
       const { isOnline } = await import('../offlineQueue');
-      mockConnected = true;
-      setNavigatorOnLine(true);
-      expect(isOnline()).toBe(true);
-    });
-
-    it('is false when navigator.onLine is false, even if the socket is connected', async () => {
-      const { isOnline } = await import('../offlineQueue');
-      mockConnected = true;
-      setNavigatorOnLine(false);
-      expect(isOnline()).toBe(false);
-    });
-
-    it('is false when the socket is disconnected, even if navigator.onLine is true', async () => {
-      const { isOnline } = await import('../offlineQueue');
-      mockConnected = false;
-      setNavigatorOnLine(true);
-      expect(isOnline()).toBe(false);
+      mockConnected = socket;
+      setNavigatorOnLine(browser);
+      expect(isOnline()).toBe(expected);
     });
   });
 });

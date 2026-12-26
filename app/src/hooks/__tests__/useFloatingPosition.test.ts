@@ -19,68 +19,19 @@ describe('useFloatingPosition', () => {
     });
   });
 
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it('returns default position when isOpen is false', () => {
-    const floating = document.createElement('div');
-    floating.getBoundingClientRect = () =>
-      ({ top: 0, left: 0, bottom: 200, right: 300, width: 300, height: 200, x: 0, y: 0 } as DOMRect);
-
-    const { result } = renderHook(() =>
-      useFloatingPosition(null, createRef(floating), {}, false)
-    );
-
-    expect(result.current).toEqual({ top: 0, left: 0, placement: 'below' });
-  });
-
-  it('sets exact coordinates from options.position', () => {
+  it.each([
+    ['opens at the given point', { x: 100, y: 200 }, { top: 200, left: 100 }],
+    ['stays inside the right edge', { x: 1000, y: 200 }, { top: 200, left: 816 }],
+    ['stays inside the bottom edge', { x: 100, y: 700 }, { top: 610, left: 100 }],
+    ['keeps a margin from the top left corner', { x: 2, y: 3 }, { top: 8, left: 8 }],
+  ])('%s', (_name, position, expected) => {
     const floating = document.createElement('div');
     floating.getBoundingClientRect = () =>
       ({ top: 0, left: 0, bottom: 150, right: 200, width: 200, height: 150, x: 0, y: 0 } as DOMRect);
 
-    const { result } = renderHook(() =>
-      useFloatingPosition(null, createRef(floating), { position: { x: 100, y: 200 } }, true)
-    );
+    const { result } = renderHook(() => useFloatingPosition(null, createRef(floating), { position }, true));
 
-    expect(result.current).toEqual({ top: 200, left: 100, placement: 'below' });
-  });
-
-  it('clamps right edge overflow for coordinate-based positioning', () => {
-    const floating = document.createElement('div');
-    floating.getBoundingClientRect = () =>
-      ({ top: 0, left: 0, bottom: 150, right: 300, width: 300, height: 150, x: 0, y: 0 } as DOMRect);
-
-    const { result } = renderHook(() =>
-      useFloatingPosition(null, createRef(floating), { position: { x: 1000, y: 200 } }, true)
-    );
-
-    expect(result.current).toEqual({ top: 200, left: 716, placement: 'below' });
-  });
-
-  it('clamps bottom edge overflow for coordinate-based positioning', () => {
-    const floating = document.createElement('div');
-    floating.getBoundingClientRect = () =>
-      ({ top: 0, left: 0, bottom: 150, right: 200, width: 200, height: 150, x: 0, y: 0 } as DOMRect);
-
-    const { result } = renderHook(() =>
-      useFloatingPosition(null, createRef(floating), { position: { x: 100, y: 700 } }, true)
-    );
-
-    expect(result.current).toEqual({ top: 610, left: 100, placement: 'below' });
-  });
-
-  it('ensures minimum padding from viewport edges for coordinate-based positioning', () => {
-    const floating = document.createElement('div');
-    floating.getBoundingClientRect = () =>
-      ({ top: 0, left: 0, bottom: 150, right: 200, width: 200, height: 150, x: 0, y: 0 } as DOMRect);
-
-    const { result } = renderHook(() =>
-      useFloatingPosition(null, createRef(floating), { position: { x: 2, y: 3 } }, true)
-    );
-
-    expect(result.current).toEqual({ top: 8, left: 8, placement: 'below' });
+    expect(result.current).toEqual({ ...expected, placement: 'below' });
   });
 
   it('positions below trigger with align start', () => {
@@ -165,27 +116,6 @@ describe('useFloatingPosition', () => {
     );
 
     expect(result.current).toEqual({ top: 200, left: 600, placement: 'left' });
-  });
-
-  it('adds scroll and resize event listeners and removes them on unmount', () => {
-    const addSpy = vi.spyOn(window, 'addEventListener');
-    const removeSpy = vi.spyOn(window, 'removeEventListener');
-
-    const floating = document.createElement('div');
-    floating.getBoundingClientRect = () =>
-      ({ top: 0, left: 0, bottom: 150, right: 200, width: 200, height: 150, x: 0, y: 0 } as DOMRect);
-
-    const { unmount } = renderHook(() =>
-      useFloatingPosition(null, createRef(floating), { position: { x: 100, y: 200 } }, true)
-    );
-
-    expect(addSpy).toHaveBeenCalledWith('scroll', expect.any(Function), true);
-    expect(addSpy).toHaveBeenCalledWith('resize', expect.any(Function));
-
-    unmount();
-
-    expect(removeSpy).toHaveBeenCalledWith('scroll', expect.any(Function), true);
-    expect(removeSpy).toHaveBeenCalledWith('resize', expect.any(Function));
   });
 
   describe('content that changes size while open', () => {

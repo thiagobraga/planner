@@ -181,22 +181,6 @@ beforeEach(() => {
 });
 
 describe('CollectionsPage', () => {
-  it('renders the collection name with the page toolbar on its row', async () => {
-    renderPage();
-
-    const title = await screen.findByText('Test Collection');
-    const row = title.closest('.page-header-row');
-    expect(row).toContainElement(screen.getByRole('button', { name: 'View' }));
-  });
-
-  it('renders add task input', async () => {
-    renderPage();
-
-    await screen.findByText('Test Collection');
-    const input = await screen.findByRole('textbox', { name: 'New task…' });
-    expect(input).toBeInTheDocument();
-  });
-
   it('creates the typed task in the collection when the field loses focus', async () => {
     mockApiCreateTask.mockResolvedValue({ id: 'created-1', title: 'Draft spec', collectionId: 'test-collection-id' } as Awaited<ReturnType<typeof apiCreateTask>>);
     renderPage();
@@ -212,66 +196,11 @@ describe('CollectionsPage', () => {
     expect(input).toBeEmptyDOMElement();
   });
 
-  it('renders add-task fields as contenteditable text, not form inputs', async () => {
+  it('loads the collection named in the URL', async () => {
     renderPage();
 
-    await screen.findByText('Test Collection');
-    const inputs = await screen.findAllByRole('textbox', { name: 'New task…' });
-    for (const input of inputs) expect(input).toHaveAttribute('contenteditable', 'plaintext-only');
-  });
-
-  it('asks what to do with tasks when a populated section name is blanked', async () => {
-    mockFetchCollectionView.mockResolvedValue({
-      ...collectionViewData,
-      tasks: [{ ...collectionViewData.tasks[0], sectionId: 'section-1', depth: 0 }],
-      sections: [{
-        id: 'section-1',
-        name: 'Work',
-        collectionId: 'test-collection-id',
-        orderValue: 0,
-      }],
-    });
-    renderPage();
-
-    fireEvent.doubleClick(await screen.findByText('Work'));
-    const input = screen.getByDisplayValue('Work');
-    fireEvent.change(input, { target: { value: '' } });
-    fireEvent.keyDown(input, { key: 'Enter' });
-
-    expect(await screen.findByRole('dialog', { name: 'Delete "Work"?' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Delete section and tasks' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Move tasks to top-level' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
-    expect(mockApiDeleteTask).not.toHaveBeenCalled();
-    expect(mockApiDeleteSection).not.toHaveBeenCalled();
-  });
-
-  it('uses the collection id from URL params', async () => {
-    renderPage();
-
-    await screen.findByText('Test Collection');
+    expect(await screen.findByText('Test Collection')).toBeInTheDocument();
     expect(mockFetchCollectionView).toHaveBeenCalledWith('test-collection-id', { includeCompleted: false });
-  });
-
-  it('preserves structured labels in the task mapper', async () => {
-    mockFetchCollectionView.mockResolvedValue({
-      ...collectionViewData,
-      tasks: [
-        {
-          ...collectionViewData.tasks[0],
-          labels: [{ id: 'label-1', name: 'feature', color: '#7dbfb2' }],
-          depth: 0,
-        },
-      ],
-    });
-
-    renderPage();
-
-    await screen.findByText('Task 1');
-    expect(taskListMock).toHaveBeenCalled();
-    expect(taskListMock.mock.calls.at(-1)?.[0].tasks[0].labels).toEqual([
-      { id: 'label-1', name: 'feature', color: '#7dbfb2' },
-    ]);
   });
 
   it('deletes both tasks and section when confirmed in section delete modal', async () => {
@@ -301,23 +230,15 @@ describe('CollectionsPage', () => {
   });
 
   it('restores a completed task when toggle fails under hideCompletedTasks', async () => {
-    mockFetchPreferences.mockResolvedValue({ ...defaultPreferences, hideCompletedTasks: true, locale: 'en', collapsedCollectionIds: [], boardViewModes: {} });
-    mockApiToggleTask.mockRejectedValueOnce(new Error('network error'));
+    mockFetchPreferences.mockResolvedValue({ ...defaultPreferences, hideCompletedTasks: true });
+    let fail!: (reason: Error) => void;
+    mockApiToggleTask.mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
     renderPage();
 
-    const toggleBtn = await screen.findByRole('button', { name: 'Toggle Task 1' });
-    fireEvent.click(toggleBtn);
+    fireEvent.click(await screen.findByRole('button', { name: 'Toggle Task 1' }));
+    await waitFor(() => expect(screen.queryByText('Task 1')).not.toBeInTheDocument());
 
-    await waitFor(() => expect(mockApiToggleTask).toHaveBeenCalledWith('task-1', true));
+    fail(new Error('network error'));
     expect(await screen.findByText('Task 1')).toBeInTheDocument();
-  });
-
-  it('renders the "+ New section" button with opacity-0 and hover:opacity-100 classes', async () => {
-    renderPage();
-    await screen.findByText('Test Collection');
-    const button = await screen.findByRole('button', { name: /New section/i });
-    expect(button).toBeInTheDocument();
-    expect(button).toHaveClass('opacity-0');
-    expect(button).toHaveClass('hover:opacity-100');
   });
 });

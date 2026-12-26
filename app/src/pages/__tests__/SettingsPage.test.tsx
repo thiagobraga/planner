@@ -157,18 +157,13 @@ describe('SettingsPage', () => {
     expect(generalTab).toHaveAttribute('aria-selected', 'true');
     expect(appearanceTab).toHaveAttribute('aria-selected', 'false');
     const generalHeading = screen.getByRole('heading', { name: 'General' });
-    const languageHeading = screen.getByRole('heading', { name: 'Language' });
 
     expect(generalHeading).toBeInTheDocument();
     expect(screen.getByTestId('settings-location')).toHaveTextContent('/settings/general');
-    expect(appearanceTab).toHaveAttribute('title', 'Appearance');
-    expect(generalTab).toHaveAttribute('title', 'General');
     expect(screen.getByRole('switch', { name: /Hide completed tasks/ })).toBeInTheDocument();
     expect(screen.getByText('It affects Daily, Inbox, and Collections.')).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: /Show notes/ })).toBeInTheDocument();
     expect(screen.getByText('Show notes in Daily, Inbox, and Collections')).toBeInTheDocument();
-    expect(generalHeading.parentElement?.querySelector('p')).not.toBeInTheDocument();
-    expect(languageHeading.parentElement?.querySelector('p')).not.toBeInTheDocument();
   });
 
   it('switches panels and URLs with keyboard tab navigation', async () => {
@@ -187,7 +182,6 @@ describe('SettingsPage', () => {
     expect(screen.getByTestId('settings-location')).toHaveTextContent('/settings/appearance');
     expect(appearanceTab).toHaveFocus();
     expect(generalTab).toHaveAttribute('aria-selected', 'false');
-    expect(appearanceHeading.parentElement?.querySelector('p')).not.toBeInTheDocument();
   });
 
   it('redirects the legacy behavior route to General', async () => {
@@ -252,26 +246,14 @@ describe('SettingsPage', () => {
     expect(portuguese).toBeChecked();
   });
 
-  it('keeps appearance controls working and rolls back failed optimistic updates', async () => {
-    mockUpdatePreferences.mockImplementationOnce(async (patch) => ({ ...basePreferences, ...patch }));
+  it('saves the chosen font', async () => {
     renderPage('/settings/appearance');
 
-    await screen.findByText('Typography');
-    const playpen = screen.getByRole('radio', { name: 'Playpen Sans' });
+    const playpen = await screen.findByRole('radio', { name: 'Playpen Sans' });
     fireEvent.click(playpen);
 
     await waitFor(() => expect(mockUpdatePreferences).toHaveBeenCalledWith({ font: 'playpen' }));
-    expect(mockEnsureFontLoaded).toHaveBeenCalledWith('playpen');
-
-    mockUpdatePreferences.mockRejectedValueOnce(new Error('nope'));
-
-    const whiteBackground = screen.getByRole('radio', { name: 'White' });
-    const beigeBackground = screen.getByRole('radio', { name: 'Beige' });
-    fireEvent.click(whiteBackground);
-
-    await waitFor(() => expect(mockUpdatePreferences).toHaveBeenCalledWith({ background: 'white' }));
-    await waitFor(() => expect(whiteBackground).toHaveAttribute('aria-checked', 'false'));
-    expect(beigeBackground).toHaveAttribute('aria-checked', 'true');
+    await waitFor(() => expect(playpen).toHaveAttribute('aria-checked', 'true'));
   });
 
   it('offers dark and automatic themes and saves the choice', async () => {

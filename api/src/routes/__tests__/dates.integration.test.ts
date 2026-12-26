@@ -6,6 +6,7 @@ import { connectRedis, redisClient, redisPubClient, redisSubClient } from "../..
 import { createSession, buildCookieName } from "../../services/sessionService.js";
 import { localDateInTimezone } from "../../services/viewService.js";
 import app from "../../index.js";
+import { csrfHeaders } from "./testUtils.js";
 
 const API = "/api/v1";
 
@@ -77,15 +78,9 @@ describe("GET /dates/parse (real app)", () => {
   });
 
   it("works with a read-only API token", async () => {
-    const primer = await request(app).get(`${API}/api-tokens`).set("Cookie", sessionCookie);
-    const csrfCookie = (primer.headers["set-cookie"] as unknown as string[])
-      .find((c) => c.startsWith("planner_csrf="))!
-      .split(";")[0];
-    const csrfToken = decodeURIComponent(csrfCookie.split("=")[1]).split(":")[0];
     const minted = await request(app)
       .post(`${API}/api-tokens`)
-      .set("Cookie", [sessionCookie, csrfCookie])
-      .set("X-XSRF-TOKEN", csrfToken)
+      .set(await csrfHeaders(app, sessionCookie))
       .send({ name: "agent", scopes: ["read"], expiresInDays: 30 });
 
     const res = await request(app)

@@ -14,13 +14,13 @@ describe('BoardColumn', () => {
     const onLoadMore = vi.fn();
     const task = { id: 't1', title: 'First', priority: 4, collectionId: 'c', isCompleted: false, orderValue: 0, depth: 0, type: 'task' as const };
     const column = { id: 'status:todo' as const, value: 'todo', title: 'Todo', tasks: [task], hidden: 12 };
-    const { container } = renderWithProviders(
+    renderWithProviders(
       <PlannerDragProvider>
         <BoardColumn collectionId="collection-1" groupBy="status" column={column} allTasks={[task]} onLoadMore={onLoadMore} />
       </PlannerDragProvider>,
     );
 
-    expect(container.querySelector('.board-column-count')).toHaveTextContent('13');
+    expect(screen.getByRole('heading', { name: 'Todo' }).closest('header')).toHaveTextContent('Todo13');
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
     expect(onLoadMore).toHaveBeenCalledWith('status:todo');
   });
@@ -75,10 +75,10 @@ describe('BoardColumn', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('replaces the empty drop target with a bottom inline task editor', async () => {
+  it('adds a task from the inline editor of an empty column', async () => {
     const column = { id: 'status:todo' as const, value: 'todo', title: 'Todo', color: '#adb9c1', tasks: [] };
     const onCreate = vi.fn().mockResolvedValue(undefined);
-    const { container } = renderWithProviders(
+    renderWithProviders(
       <PlannerDragProvider>
         <BoardColumn
           collectionId="collection-1"
@@ -90,9 +90,7 @@ describe('BoardColumn', () => {
       </PlannerDragProvider>,
     );
 
-    expect(container.querySelector('[data-column-id="status:todo"]')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Todo' })).toBeInTheDocument();
-    expect(screen.queryByText('Drop work here')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'New task…' }));
     typeText(screen.getByRole('textbox', { name: 'Task title' }), 'Plan review');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -117,7 +115,7 @@ describe('BoardColumn', () => {
         type: 'task' as const,
       }],
     };
-    const { container } = renderWithProviders(
+    renderWithProviders(
       <PlannerDragProvider>
         <BoardColumn
           collectionId="collection-1"
@@ -129,8 +127,7 @@ describe('BoardColumn', () => {
       </PlannerDragProvider>,
     );
 
-    expect(container.querySelector('.board-column-lists')).toBeInTheDocument();
     expect(screen.getByText('Journal row')).toBeInTheDocument();
-    expect(container.querySelector('.board-card')).not.toBeInTheDocument();
+    expect(screen.queryByRole('article')).not.toBeInTheDocument();
   });
 });

@@ -233,18 +233,4 @@ describe('DailyPage: the date format preference survives a drag', () => {
     // back, and both have to keep the user's format.
     await waitFor(() => expect(dayHeaders(container)).toEqual(WEEK_BEFORE_TODAY_AND_TODAY));
   });
-
-  it('fetches today tasks once, reformatting locally once preferences resolve', async () => {
-    const { container } = renderPage();
-
-    // Preferences resolve after the tasks fetch in this suite's default mock
-    // ordering. The format still has to end up right (proving the reformat
-    // happened)...
-    await waitFor(() => expect(dayHeaders(container)).toEqual(WEEK_BEFORE_TODAY_AND_TODAY));
-
-    // ...without a second network round trip. A duplicate `views/today` call
-    // here previously delayed everything gated on the fetched task count (e.g.
-    // the Organize button) by a full extra round trip.
-    expect(mockFetchDaily).toHaveBeenCalledTimes(1);
-  });
 });

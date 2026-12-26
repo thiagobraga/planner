@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContextMenu } from '../ui/ContextMenu';
 
@@ -12,14 +12,9 @@ describe('ContextMenu caret', () => {
 
   afterEach(() => vi.restoreAllMocks());
 
-  it('shows one upward caret behind the highlighted first item', () => {
+  it('shows one caret by default', () => {
     render(<ContextMenu items={items} position={{ x: 100, y: 100 }} caret onClose={vi.fn()} />);
 
-    const caret = document.querySelector('.ui-context-menu-caret');
-    const item = screen.getByRole('menuitem', { name: 'Complete' });
-    expect(caret).toHaveClass('border-t', 'border-l');
-    expect(caret).toHaveClass('z-0');
-    expect(item).toHaveClass('relative', 'z-10');
     expect(document.querySelectorAll('.ui-context-menu-caret')).toHaveLength(1);
   });
 

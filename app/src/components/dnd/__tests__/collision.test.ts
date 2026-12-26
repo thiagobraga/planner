@@ -304,12 +304,7 @@ describe('plannerCollisionDetection: habit rows inside a section', () => {
 });
 
 describe('plannerCollisionDetection: the dragged row is its own target', () => {
-  it('offers the dragged row itself, so a resting drag moves nothing', () => {
-    // Pointer still on the row it picked up.
-    expect(candidates('parent', ['parent'], 0)).toContain('parent');
-  });
-
-  it('prefers the dragged row while the pointer has not left it', () => {
+  it('prefers the dragged row while the pointer is on it, so a resting drag moves nothing', () => {
     expect(candidates('parent', ['parent'], 0)[0]).toBe('parent');
   });
 
@@ -364,7 +359,6 @@ describe('plannerCollisionDetection: nested board containers', () => {
     } as any);
 
     expect(collisions[0]?.id).toBe('subtasks');
-    expect(collisions[0]?.id).not.toBe('column');
   });
 });
 
@@ -546,7 +540,6 @@ describe('plannerCollisionDetection: foreign drop below the only row in a day', 
   // The row spans y 0-24. With the trailing slot reserved, the container spans
   // y 0-48: the row plus the 24px seam below it.
   const WITH_SLOT = 48;
-  const WITHOUT_SLOT = 24;
 
   it('appends when the pointer is on the row', () => {
     // A foreign drag reads anywhere on the last row as "add at the end", so it
@@ -554,13 +547,7 @@ describe('plannerCollisionDetection: foreign drop below the only row in a day', 
     expect(singleRowDayCandidates(10, WITH_SLOT)).toContain('day:today');
   });
 
-  it('appends when the pointer is in the seam below the row', () => {
-    // y=36 is past the row entirely, inside the reserved slot. This is the
-    // position the user aims at to drop "after" the only task.
-    expect(singleRowDayCandidates(36, WITH_SLOT)).toContain('day:today');
-  });
-
-  it('does not resolve to inserting before the only row', () => {
+  it('appends, not inserts before, when the pointer is in the seam below the row', () => {
     expect(singleRowDayCandidates(36, WITH_SLOT)[0]).toBe('day:today');
   });
 
@@ -573,7 +560,4 @@ describe('plannerCollisionDetection: foreign drop below the only row in a day', 
    * precisely the reported bug. Pinning it here says why the padding has to be
    * in the measured rect rather than merely in the stylesheet.
    */
-  it('falls back to the row when the slot is missing from the measured rect', () => {
-    expect(singleRowDayCandidates(36, WITHOUT_SLOT)).toEqual(['only']);
-  });
 });

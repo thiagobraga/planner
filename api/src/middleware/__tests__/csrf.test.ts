@@ -66,16 +66,8 @@ describe("csrfProtection middleware", () => {
       expect(nextFn).toHaveBeenCalled();
     });
 
-    it("sets cookie for HEAD request", () => {
-      req.method = "HEAD";
-      csrfProtection(req as Request, res as Response, nextFn);
-
-      expect((res.cookie as ReturnType<typeof vi.fn>)).toHaveBeenCalled();
-      expect(nextFn).toHaveBeenCalled();
-    });
-
-    it("sets cookie for OPTIONS request", () => {
-      req.method = "OPTIONS";
+    it.each(["HEAD", "OPTIONS"])("sets cookie for %s request", (method) => {
+      req.method = method;
       csrfProtection(req as Request, res as Response, nextFn);
 
       expect((res.cookie as ReturnType<typeof vi.fn>)).toHaveBeenCalled();
@@ -109,56 +101,22 @@ describe("csrfProtection middleware", () => {
     });
   });
 
-  describe("exempt paths", () => {
-    it("skips CSRF for /auth/* paths", () => {
-      req.method = "POST";
-      Object.defineProperty(req, "path", { value: "/auth/login", writable: true });
+  it.each(["/auth/login", "/health"])("skips CSRF for %s", (path) => {
+    req.method = "POST";
+    Object.defineProperty(req, "path", { value: path, writable: true });
 
-      csrfProtection(req as Request, res as Response, nextFn);
+    csrfProtection(req as Request, res as Response, nextFn);
 
-      expect(nextFn).toHaveBeenCalled();
-      expect(statusFn).not.toHaveBeenCalled();
-    });
-
-    it("skips CSRF for /health path", () => {
-      req.method = "POST";
-      Object.defineProperty(req, "path", { value: "/health", writable: true });
-
-      csrfProtection(req as Request, res as Response, nextFn);
-
-      expect(nextFn).toHaveBeenCalled();
-      expect(statusFn).not.toHaveBeenCalled();
-    });
+    expect(nextFn).toHaveBeenCalled();
+    expect(statusFn).not.toHaveBeenCalled();
   });
 
   describe("mutation methods", () => {
-    it("calls next when x-xsrf-token matches cookie with valid HMAC", () => {
-      req.method = "POST";
+    it.each(["POST", "PATCH", "DELETE"])("lets %s through when the header matches the signed cookie", (method) => {
+      req.method = method;
       req.sessionId = 1;
       req.cookies = { [COOKIE_NAME]: buildCookie("valid-token", 1) };
       req.headers = { "x-xsrf-token": "valid-token" };
-
-      csrfProtection(req as Request, res as Response, nextFn);
-
-      expect(nextFn).toHaveBeenCalled();
-    });
-
-    it("calls next for PATCH with matching token", () => {
-      req.method = "PATCH";
-      req.sessionId = 1;
-      req.cookies = { [COOKIE_NAME]: buildCookie("patch-token", 1) };
-      req.headers = { "x-xsrf-token": "patch-token" };
-
-      csrfProtection(req as Request, res as Response, nextFn);
-
-      expect(nextFn).toHaveBeenCalled();
-    });
-
-    it("calls next for DELETE with matching token", () => {
-      req.method = "DELETE";
-      req.sessionId = 1;
-      req.cookies = { [COOKIE_NAME]: buildCookie("delete-token", 1) };
-      req.headers = { "x-xsrf-token": "delete-token" };
 
       csrfProtection(req as Request, res as Response, nextFn);
 

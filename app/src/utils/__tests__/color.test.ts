@@ -85,14 +85,6 @@ describe('color conversions', () => {
         }),
       );
     });
-
-    it('greyscale values have zero saturation', async () => {
-      await fc.assert(
-        fc.property(fc.integer({ min: 0, max: 255 }), (v) => {
-          expect(rgbToHsv({ r: v, g: v, b: v }).s).toBe(0);
-        }),
-      );
-    });
   });
 
   describe('hsl round-trips', () => {

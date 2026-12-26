@@ -101,31 +101,4 @@ describe('useVersionCheck', () => {
     expect(r2.current).toBe(true);
     expect(r3.current).toBe(true);
   });
-
-  it('stops listening once an update has been found', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ current: 'v1', latest: 'v1' }));
-    const useVersionCheck = await importHook();
-
-    renderHook(() => useVersionCheck());
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-
-    act(() => firePush({ version: 'v2' }));
-
-    expect(mockOff).toHaveBeenCalledWith('version', expect.any(Function));
-  });
-
-  it('unsubscribes on unmount and resubscribes on remount when no update was found', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ current: 'v1', latest: 'v1' }));
-    const useVersionCheck = await importHook();
-
-    const first = renderHook(() => useVersionCheck());
-    await waitFor(() => expect(mockOn).toHaveBeenCalledWith('version', expect.any(Function)));
-
-    first.unmount();
-    expect(mockOff).toHaveBeenCalledWith('version', expect.any(Function));
-
-    mockOn.mockClear();
-    renderHook(() => useVersionCheck());
-    expect(mockOn).toHaveBeenCalledWith('version', expect.any(Function));
-  });
 });

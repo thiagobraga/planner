@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
 import { typeText } from '../../test/editableText';
 import { describe, it, expect, vi } from 'vitest';
@@ -9,7 +9,7 @@ import {
   taskListMock,
   collectionBoardMock,
 } from './helpers/inboxFixtures';
-import { sampleTasks, createdTask } from '../../test/render';
+import { sampleTasks, createdTask, createTestQueryClient, queriesSettled } from '../../test/render';
 import type { Preferences } from '../../types/api';
 import { renderPage, inboxList, inboxBeforeEach } from './helpers/inboxHarness';
 import {
@@ -117,25 +117,6 @@ describe('InboxPage', () => {
     expect(inboxList().querySelectorAll('[role="listitem"]')).toHaveLength(0);
   });
 
-  it('renders the header with the Inbox title and the page toolbar on its row', async () => {
-    renderPage();
-
-    const row = (await screen.findByText('Inbox')).closest('.page-header-row');
-    expect(row).toContainElement(screen.getByRole('button', { name: 'View' }));
-    expect(screen.queryByRole('checkbox', { name: 'Notes' })).not.toBeInTheDocument();
-  });
-
-  it('renders tasks when inbox data arrives', async () => {
-    mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
-    renderPage();
-
-    await waitFor(() => {
-      expect(screen.getByText('Buy groceries')).toBeInTheDocument();
-    });
-    expect(screen.getByText('Write tests')).toBeInTheDocument();
-    expect(screen.getAllByTestId(/^task-item-/)).toHaveLength(2);
-  });
-
   it('hydrates the task list when mounting with fresh inbox cache data', () => {
     const client = new QueryClient({
       defaultOptions: {
@@ -155,70 +136,7 @@ describe('InboxPage', () => {
     expect(screen.getByText('Write tests')).toBeInTheDocument();
   });
 
-  it('preserves structured labels in the inbox task mapper', async () => {
-    mockFetchInboxTasks.mockResolvedValue({
-      ...baseInboxData,
-      tasks: [
-        {
-          ...sampleTasks[0],
-          labels: [{ id: 'label-1', name: 'feature', color: '#7dbfb2' }],
-        },
-      ],
-      collectionId: 'col-1',
-    });
-    renderPage();
-
-    await waitFor(() => {
-      expect(screen.getByText('Buy groceries')).toBeInTheDocument();
-    });
-    expect(mockTaskList).toHaveBeenCalled();
-    expect(mockTaskList.mock.calls.at(-1)?.[0].tasks[0].labels).toEqual([
-      { id: 'label-1', name: 'feature', color: '#7dbfb2' },
-    ]);
-  });
-
-  it('renders the add-task input', async () => {
-    renderPage();
-
-    expect(await screen.findByRole('textbox', { name: 'New task…' })).toBeInTheDocument();
-  });
-
-  it('renders add-task fields as contenteditable text, not form inputs', async () => {
-    renderPage();
-
-    const inputs = await screen.findAllByRole('textbox', { name: 'New task…' });
-    for (const input of inputs) expect(input).toHaveAttribute('contenteditable', 'plaintext-only');
-  });
-
   describe('task creation', () => {
-    it('creates a task optimistically and replaces it with the server row', async () => {
-      mockApiCreateTask.mockResolvedValue(createdTask({ title: 'Buy groceries' }));
-      renderPage();
-
-      const input = await screen.findByRole('textbox', { name: 'New task…' });
-      typeText(input, 'Buy groceries');
-      fireEvent.keyDown(input, { key: 'Enter' });
-
-      await waitFor(() => expect(mockApiCreateTask).toHaveBeenCalledWith({ title: 'Buy groceries', priority: 4 }));
-      expect(await screen.findByTestId('task-item-created-1')).toBeInTheDocument();
-      expect(input).toBeEmptyDOMElement();
-    });
-
-    it('strips a natural date from the title and sends it as the due date', async () => {
-      mockApiCreateTask.mockResolvedValue(createdTask({ title: 'Buy milk', dueDate: '2026-08-13' }));
-      renderPage();
-
-      const input = await screen.findByRole('textbox', { name: 'New task…' });
-      typeText(input, 'Buy milk tomorrow');
-      fireEvent.keyDown(input, { key: 'Enter' });
-
-      await waitFor(() =>
-        expect(mockApiCreateTask).toHaveBeenCalledWith(
-          expect.objectContaining({ title: 'Buy milk', dueDate: expect.any(String) }),
-        ),
-      );
-    });
-
     it('passes a parsed recurrence rule to the API', async () => {
       mockApiCreateTask.mockResolvedValue(createdTask({ title: 'Walk' }));
       renderPage();
@@ -234,30 +152,23 @@ describe('InboxPage', () => {
       );
     });
 
-    it('removes the optimistic row and refetches when creation fails', async () => {
-      mockApiCreateTask.mockRejectedValueOnce(new Error('boom'));
+    it('creates nothing from a field left empty or blank', async () => {
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, inboxCollectionId: 'col-1', sections: [section()] });
       renderPage();
+      await screen.findByLabelText('Work');
 
-      const input = await screen.findByRole('textbox', { name: 'New task…' });
-      typeText(input, 'Doomed task');
-      fireEvent.keyDown(input, { key: 'Enter' });
+      for (const input of screen.getAllByRole('textbox', { name: 'New task…' })) {
+        fireEvent.blur(input);
+        fireEvent.keyDown(input, { key: 'Enter' });
+        typeText(input, '   ');
+        fireEvent.keyDown(input, { key: 'Enter' });
+      }
 
-      await waitFor(() => expect(input).toHaveTextContent('Doomed task'));
-      expect(within(screen.getByTestId('task-list-collection:inbox')).queryByText('Doomed task')).not.toBeInTheDocument();
-      expect(mockFetchInboxTasks.mock.calls.length).toBeGreaterThanOrEqual(2);
+      expect(mockApiCreateTask).not.toHaveBeenCalled();
+      expect(screen.queryByTestId(/^task-item-temp-/)).not.toBeInTheDocument();
     });
 
-    it('does nothing when the input only contains whitespace', async () => {
-      renderPage();
-
-      const input = await screen.findByRole('textbox', { name: 'New task…' });
-      typeText(input, '   ');
-      fireEvent.keyDown(input, { key: 'Enter' });
-
-      await waitFor(() => expect(mockApiCreateTask).not.toHaveBeenCalled());
-    });
-
-    it('creates the typed task when the field loses focus', async () => {
+    it('creates the typed task once when the field loses focus after Enter or without it', async () => {
       mockApiCreateTask.mockResolvedValue(createdTask({ title: 'Call mom' }));
       renderPage();
 
@@ -265,175 +176,25 @@ describe('InboxPage', () => {
       typeText(input, 'Call mom');
       fireEvent.blur(input);
 
-      await waitFor(() => expect(mockApiCreateTask).toHaveBeenCalledWith(expect.objectContaining({ title: 'Call mom' })));
       expect(await screen.findByTestId('task-item-created-1')).toBeInTheDocument();
       expect(input).toBeEmptyDOMElement();
-    });
 
-    it('creates nothing when an empty field loses focus', async () => {
-      renderPage();
-
-      fireEvent.blur(await screen.findByRole('textbox', { name: 'New task…' }));
-
-      expect(mockApiCreateTask).not.toHaveBeenCalled();
-    });
-
-    it('creates only one task when Enter is followed by losing focus', async () => {
-      mockApiCreateTask.mockResolvedValue(createdTask({ title: 'Once' }));
-      renderPage();
-
-      const input = await screen.findByRole('textbox', { name: 'New task…' });
       typeText(input, 'Once');
       fireEvent.keyDown(input, { key: 'Enter' });
       fireEvent.blur(input);
 
-      expect(await screen.findByTestId('task-item-created-1')).toBeInTheDocument();
-      expect(mockApiCreateTask).toHaveBeenCalledTimes(1);
-    });
-
-    it('creates a section task when the section field loses focus', async () => {
-      mockFetchInboxTasks.mockResolvedValue({
-        ...baseInboxData,
-        inboxCollectionId: 'col-1',
-        sections: [section()],
-      });
-      mockApiCreateTask.mockResolvedValue(createdTask({ title: 'Section task', sectionId: 'section-1' }));
-      renderPage();
-      await screen.findByLabelText('Work');
-
-      const sectionInput = screen.getAllByRole('textbox', { name: 'New task…' })[1];
-      typeText(sectionInput, 'Section task');
-      fireEvent.blur(sectionInput);
-
-      expect(await screen.findByTestId('task-item-created-1')).toBeInTheDocument();
-      expect(mockApiCreateTask).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Section task', sectionId: 'section-1' }),
-      );
-    });
-
-    it('starts a note when the leading key is "-"', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
-      renderPage();
-      await screen.findByText('Buy groceries');
-
-      const input = screen.getByRole('textbox', { name: 'New task…' });
-      fireEvent.keyDown(input, { key: '-' });
-
-      const note = await screen.findByTestId(/^task-item-temp-/);
-      expect(screen.getByTestId(`task-type-${note.dataset.taskId}`)).toHaveTextContent('note');
-      expect(screen.getByTestId('editing-id')).toHaveTextContent(note.dataset.taskId!);
-    });
-
-    it('ignores non-dash keys in the add input', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
-      renderPage();
-      await screen.findByText('Buy groceries');
-
-      const input = screen.getByRole('textbox', { name: 'New task…' });
-      fireEvent.keyDown(input, { key: 'a' });
-
-      expect(screen.queryByTestId(/^task-item-temp-/)).not.toBeInTheDocument();
-      expect(mockApiCreateTask).not.toHaveBeenCalled();
-    });
-
-    it('committing the temp note creates it with type note', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
-      mockApiCreateTask.mockResolvedValue(createdTask({ title: 'My note', type: 'note' }));
-      renderPage();
-      await screen.findByText('Buy groceries');
-
-      const input = screen.getByRole('textbox', { name: 'New task…' });
-      fireEvent.keyDown(input, { key: '-' });
-      const note = await screen.findByTestId(/^task-item-temp-/);
-      const tempId = note.dataset.taskId!;
-
-      fireEvent.click(screen.getByTestId(`commit-${tempId}`));
-
-      await waitFor(() =>
-        expect(mockApiCreateTask).toHaveBeenCalledWith(
-          expect.objectContaining({ title: 'Edited title', type: 'note' }),
-        ),
-      );
-      expect(await screen.findByTestId('task-item-created-1')).toBeInTheDocument();
-    });
-
-    it('adds a task to a section from the section input, and rolls it back on failure', async () => {
-      mockFetchInboxTasks.mockResolvedValue({
-        ...baseInboxData,
-        inboxCollectionId: 'col-1',
-        sections: [section()],
-        tasks: sampleTasks,
-      });
-      mockApiCreateTask.mockResolvedValueOnce(createdTask({ title: 'Section task', sectionId: 'section-1' }));
-      mockApiCreateTask.mockRejectedValueOnce(new Error('boom'));
-      renderPage();
-      await screen.findByLabelText('Work');
-
-      const sectionInput = screen.getAllByRole('textbox', { name: 'New task…' })[1];
-      typeText(sectionInput, 'Section task');
-      fireEvent.keyDown(sectionInput, { key: 'Enter' });
-
-      await waitFor(() =>
-        expect(mockApiCreateTask).toHaveBeenCalledWith(
-          expect.objectContaining({ title: 'Section task', sectionId: 'section-1' }),
-        ),
-      );
-
-      typeText(sectionInput, 'Another');
-      fireEvent.keyDown(sectionInput, { key: 'Enter' });
-      await waitFor(() => expect(sectionInput).toHaveTextContent('Another'));
-      expect(within(screen.getByTestId('task-list-section:section-1')).queryByText('Another')).not.toBeInTheDocument();
-    });
-
-    it('does nothing when submitting an empty section input', async () => {
-      mockFetchInboxTasks.mockResolvedValue({
-        ...baseInboxData,
-        inboxCollectionId: 'col-1',
-        sections: [section()],
-      });
-      renderPage();
-      await screen.findByLabelText('Work');
-
-      fireEvent.keyDown(screen.getAllByRole('textbox', { name: 'New task…' })[1], { key: 'Enter' });
-
-      expect(mockApiCreateTask).not.toHaveBeenCalled();
-      expect(screen.queryByTestId(/^task-item-temp-/)).not.toBeInTheDocument();
-    });
-
-    it('does nothing when the section input only contains whitespace', async () => {
-      mockFetchInboxTasks.mockResolvedValue({
-        ...baseInboxData,
-        inboxCollectionId: 'col-1',
-        sections: [section()],
-      });
-      renderPage();
-      await screen.findByLabelText('Work');
-
-      const sectionInput = screen.getAllByRole('textbox', { name: 'New task…' })[1];
-      typeText(sectionInput, '   ');
-      fireEvent.keyDown(sectionInput, { key: 'Enter' });
-
-      expect(screen.queryByTestId(/^task-item-temp-/)).not.toBeInTheDocument();
-      expect(mockApiCreateTask).not.toHaveBeenCalled();
+      await waitFor(() => expect(mockApiCreateTask).toHaveBeenCalledTimes(2));
     });
   });
 
   describe('editing', () => {
-    it('commits an edited title through the API', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
-      mockApiUpdateTask.mockResolvedValue(sampleTasks[0]);
-      renderPage();
-
-      await screen.findByText('Buy groceries');
-      fireEvent.click(screen.getByTestId('edit-task-1'));
-      expect(screen.getByTestId('editing-id')).toHaveTextContent('task-1');
-
-      fireEvent.click(screen.getByTestId('commit-task-1'));
-      await waitFor(() =>
-        expect(mockApiUpdateTask).toHaveBeenCalledWith('task-1', { title: 'Edited title' }),
-      );
-      expect(screen.getByTestId('editing-id')).toHaveTextContent('');
-    });
+    function serverMovedOn() {
+      mockFetchInboxTasks.mockResolvedValue({
+        ...baseInboxData,
+        tasks: [sampleTasks[0], { ...sampleTasks[1], title: 'Write more tests' }],
+        collectionId: 'col-1',
+      });
+    }
 
     it('deletes the task when the edited title is blanked', async () => {
       mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
@@ -447,40 +208,17 @@ describe('InboxPage', () => {
       expect(screen.queryByTestId('task-item-task-1')).not.toBeInTheDocument();
     });
 
-    it('refetches when the blanked-title delete fails', async () => {
+    it.each(['commit-blank-task-1', 'delete-task-1'])('reloads the server rows when the delete from %s fails', async (control) => {
       mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       mockApiDeleteTask.mockRejectedValue(new Error('boom'));
       renderPage();
 
       await screen.findByText('Buy groceries');
-      fireEvent.click(screen.getByTestId('commit-blank-task-1'));
+      serverMovedOn();
+      fireEvent.click(screen.getByTestId(control));
 
-      await waitFor(() => expect(mockFetchInboxTasks).toHaveBeenCalledTimes(2));
-    });
-
-    it('refetches when committing an edited title fails', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
-      mockApiUpdateTask.mockRejectedValue(new Error('boom'));
-      renderPage();
-
-      await screen.findByText('Buy groceries');
-      fireEvent.click(screen.getByTestId('edit-task-1'));
-      fireEvent.click(screen.getByTestId('commit-task-1'));
-
-      await waitFor(() => expect(mockFetchInboxTasks).toHaveBeenCalledTimes(2));
-    });
-
-    it('cancelling an edit clears the editing state', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
-      renderPage();
-
-      await screen.findByText('Buy groceries');
-      fireEvent.click(screen.getByTestId('edit-task-1'));
-      expect(screen.getByTestId('editing-id')).toHaveTextContent('task-1');
-
-      fireEvent.click(screen.getByTestId('cancel-edit-task-1'));
-      expect(screen.getByTestId('editing-id')).toHaveTextContent('');
-      expect(mockApiDeleteTask).not.toHaveBeenCalled();
+      expect(await screen.findByText('Write more tests')).toBeInTheDocument();
+      expect(screen.getByTestId('task-item-task-1')).toBeInTheDocument();
     });
 
     it('committing a temp task creates it with its projected position', async () => {
@@ -534,65 +272,65 @@ describe('InboxPage', () => {
       expect(screen.getByTestId('task-item-task-1')).toBeInTheDocument();
     });
 
-    it('cancelling an edit on a temp task removes the row', async () => {
+    it.each([
+      ['convert-task-1', 'note'],
+      ['convert-event-task-1', 'event'],
+    ])('saves the type chosen with %s', async (control, type) => {
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
+      renderPage();
+
+      await screen.findByText('Buy groceries');
+      fireEvent.click(screen.getByTestId(control));
+
+      await waitFor(() => expect(mockApiUpdateTask).toHaveBeenCalledWith('task-1', { type }));
+      expect(screen.getByTestId('task-type-task-1')).toHaveTextContent(type);
+    });
+
+    it('keeps a blank row local while it is converted, indented, completed and deleted', async () => {
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
+      renderPage();
+
+      await screen.findByText('Buy groceries');
+      fireEvent.click(screen.getByTestId('add-below-task-2'));
+      const tempId = (await screen.findByTestId(/^task-item-temp-/)).dataset.taskId!;
+
+      fireEvent.click(screen.getByTestId(`convert-${tempId}`));
+      expect(screen.getByTestId(`task-type-${tempId}`)).toHaveTextContent('note');
+      fireEvent.click(screen.getByTestId(`indent-${tempId}`));
+      fireEvent.click(screen.getByTestId(`toggle-${tempId}`));
+      expect(screen.getByTestId(`task-item-${tempId}`)).toBeInTheDocument();
+      fireEvent.click(screen.getByTestId(`delete-${tempId}`));
+
+      expect(screen.queryByTestId(`task-item-${tempId}`)).not.toBeInTheDocument();
+      expect(mockApiUpdateTask).not.toHaveBeenCalled();
+      expect(mockApiMoveTask).not.toHaveBeenCalled();
+      expect(mockApiToggleTask).not.toHaveBeenCalled();
+      expect(mockApiDeleteTask).not.toHaveBeenCalled();
+    });
+
+    it('cancelling a blank row removes it', async () => {
       mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       renderPage();
 
       await screen.findByText('Buy groceries');
       fireEvent.click(screen.getByTestId('add-below-task-1'));
-      const temp = await screen.findByTestId(/^task-item-temp-/);
-      const tempId = temp.dataset.taskId!;
+      const tempId = (await screen.findByTestId(/^task-item-temp-/)).dataset.taskId!;
 
       fireEvent.click(screen.getByTestId(`cancel-edit-${tempId}`));
       expect(screen.queryByTestId(`task-item-${tempId}`)).not.toBeInTheDocument();
     });
 
-    it('converts a task to a note via the API', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
-      mockApiUpdateTask.mockResolvedValue(sampleTasks[0]);
-      renderPage();
-
-      await screen.findByText('Buy groceries');
-      fireEvent.click(screen.getByTestId('convert-task-1'));
-
-      await waitFor(() => expect(mockApiUpdateTask).toHaveBeenCalledWith('task-1', { type: 'note' }));
-      expect(screen.getByTestId('task-type-task-1')).toHaveTextContent('note');
-    });
-
-    it('converts a task to an event via the API', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
-      renderPage();
-
-      await screen.findByText('Buy groceries');
-      fireEvent.click(screen.getByTestId('convert-event-task-1'));
-
-      await waitFor(() => expect(mockApiUpdateTask).toHaveBeenCalledWith('task-1', { type: 'event' }));
-      expect(screen.getByTestId('task-type-task-1')).toHaveTextContent('event');
-    });
-
-    it('converts a temp row locally without an API call', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
-      renderPage();
-
-      await screen.findByText('Buy groceries');
-      fireEvent.click(screen.getByTestId('add-below-task-1'));
-      const temp = await screen.findByTestId(/^task-item-temp-/);
-      const tempId = temp.dataset.taskId!;
-
-      fireEvent.click(screen.getByTestId(`convert-${tempId}`));
-      expect(screen.getByTestId(`task-type-${tempId}`)).toHaveTextContent('note');
-      expect(mockApiUpdateTask).not.toHaveBeenCalled();
-    });
-
-    it('refetches when converting a task type fails', async () => {
+    it('reloads the server rows when converting fails', async () => {
       mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       mockApiUpdateTask.mockRejectedValue(new Error('boom'));
       renderPage();
 
       await screen.findByText('Buy groceries');
+      serverMovedOn();
       fireEvent.click(screen.getByTestId('convert-task-1'));
 
-      await waitFor(() => expect(mockFetchInboxTasks).toHaveBeenCalledTimes(2));
+      expect(await screen.findByText('Write more tests')).toBeInTheDocument();
+      expect(screen.getByTestId('task-type-task-1')).not.toHaveTextContent('note');
     });
 
     it('deletes a task through the API and focuses the previous row', async () => {
@@ -621,20 +359,6 @@ describe('InboxPage', () => {
       );
     });
 
-    it('deleting a temp row is local-only', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
-      renderPage();
-
-      await screen.findByText('Buy groceries');
-      fireEvent.click(screen.getByTestId('add-below-task-1'));
-      const temp = await screen.findByTestId(/^task-item-temp-/);
-      const tempId = temp.dataset.taskId!;
-
-      fireEvent.click(screen.getByTestId(`delete-${tempId}`));
-      expect(screen.queryByTestId(`task-item-${tempId}`)).not.toBeInTheDocument();
-      expect(mockApiDeleteTask).not.toHaveBeenCalled();
-    });
-
     it('indents a task under its previous sibling and unindents it again', async () => {
       mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       mockApiMoveTask.mockResolvedValueOnce({ moved: [{ id: 'task-2', parentTaskId: 'task-1', collectionId: 'col-1', dueDate: null, orderValue: 0, depth: 1, statusId: null, priority: 4, isCompleted: true }], reordered: [] });
@@ -642,6 +366,9 @@ describe('InboxPage', () => {
       renderPage();
 
       await screen.findByText('Buy groceries');
+      fireEvent.click(screen.getByTestId('unindent-task-1'));
+      expect(mockApiMoveTask).not.toHaveBeenCalled();
+
       fireEvent.click(screen.getByTestId('indent-task-2'));
       await waitFor(() =>
         expect(mockApiMoveTask).toHaveBeenCalledWith('task-2', expect.objectContaining({ parentTaskId: 'task-1', position: 0, scope: { kind: 'collection', collectionId: 'col-1' } })),
@@ -677,54 +404,19 @@ describe('InboxPage', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent('Could not move task');
       expect(screen.getByTestId('task-item-task-2')).toBeInTheDocument();
     });
-
-    it('does nothing when unindenting a top-level task', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
-      renderPage();
-
-      await screen.findByText('Buy groceries');
-      fireEvent.click(screen.getByTestId('unindent-task-1'));
-
-      expect(mockApiMoveTask).not.toHaveBeenCalled();
-      expect(screen.getByTestId('task-item-task-1')).toBeInTheDocument();
-    });
-
-    it('indents a temp row locally without an API call', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
-      renderPage();
-
-      await screen.findByText('Buy groceries');
-      fireEvent.click(screen.getByTestId('add-below-task-2'));
-      const temp = await screen.findByTestId(/^task-item-temp-/);
-
-      fireEvent.click(screen.getByTestId(`indent-${temp.dataset.taskId}`));
-
-      expect(mockApiMoveTask).not.toHaveBeenCalled();
-      expect(screen.getByTestId(`task-item-${temp.dataset.taskId}`)).toBeInTheDocument();
-    });
-
-    it('refetches when deleting a task fails', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
-      mockApiDeleteTask.mockRejectedValue(new Error('boom'));
-      renderPage();
-
-      await screen.findByText('Buy groceries');
-      fireEvent.click(screen.getByTestId('delete-task-1'));
-
-      await waitFor(() => expect(mockFetchInboxTasks).toHaveBeenCalledTimes(2));
-    });
   });
 
   describe('completion', () => {
-    it('toggles a task to completed', async () => {
+    it('completes an open task and reopens a completed one', async () => {
       mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
-      mockApiToggleTask.mockResolvedValue({ ...sampleTasks[0], isCompleted: true });
       renderPage();
 
       await screen.findByText('Buy groceries');
       fireEvent.click(screen.getByTestId('toggle-task-1'));
+      fireEvent.click(screen.getByTestId('toggle-task-2'));
 
       await waitFor(() => expect(mockApiToggleTask).toHaveBeenCalledWith('task-1', true));
+      expect(mockApiToggleTask).toHaveBeenCalledWith('task-2', false);
     });
 
     it('toggles before the preferences query resolves', async () => {
@@ -745,41 +437,21 @@ describe('InboxPage', () => {
       resolvePrefs(basePreferences);
     });
 
-    it('toggles a temp row locally without an API call', async () => {
+    it('brings a hidden completed task back when the request fails', async () => {
       mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
-      renderPage();
+      mockFetchPreferences.mockResolvedValue({ ...basePreferences, hideCompletedTasks: true });
+      let fail!: (reason: Error) => void;
+      mockApiToggleTask.mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
+      const client = createTestQueryClient();
+      renderPage(client);
 
       await screen.findByText('Buy groceries');
-      fireEvent.click(screen.getByTestId('add-below-task-1'));
-      const temp = await screen.findByTestId(/^task-item-temp-/);
-
-      fireEvent.click(screen.getByTestId(`toggle-${temp.dataset.taskId}`));
-
-      expect(mockApiToggleTask).not.toHaveBeenCalled();
-      expect(screen.getByTestId(`task-item-${temp.dataset.taskId}`)).toBeInTheDocument();
-    });
-
-    it('reopens a completed task', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
-      mockApiToggleTask.mockResolvedValue({ ...sampleTasks[1], isCompleted: false });
-      renderPage();
-
-      await screen.findByText('Write tests');
-      fireEvent.click(screen.getByTestId('toggle-task-2'));
-
-      await waitFor(() => expect(mockApiToggleTask).toHaveBeenCalledWith('task-2', false));
-    });
-
-    it('reverts the optimistic toggle and refetches when the request fails', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
-      mockApiToggleTask.mockRejectedValueOnce(new Error('boom'));
-      renderPage();
-
-      await screen.findByText('Buy groceries');
+      await queriesSettled(client);
       fireEvent.click(screen.getByTestId('toggle-task-1'));
+      await waitFor(() => expect(screen.queryByTestId('task-item-task-1')).not.toBeInTheDocument());
 
-      await waitFor(() => expect(mockFetchInboxTasks.mock.calls.length).toBeGreaterThanOrEqual(2));
-      expect(screen.getByTestId('task-item-task-1')).toBeInTheDocument();
+      fail(new Error('boom'));
+      expect(await screen.findByTestId('task-item-task-1')).toBeInTheDocument();
     });
 
     it('removes the row when hideCompletedTasks is on and a task is completed', async () => {

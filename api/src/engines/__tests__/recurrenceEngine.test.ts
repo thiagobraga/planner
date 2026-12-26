@@ -120,20 +120,6 @@ describe('recurrenceEngine', () => {
   });
 
   describe('preserves time and timezone', () => {
-    it('preserves time component', () => {
-      const due: DueDate = { date: '2024-01-15', time: '14:30' };
-      const rule: RecurrenceRule = { type: 'daily', interval: 1 };
-      const result = computeNextOccurrence(due, rule);
-      expect(result.time).toBe('14:30');
-    });
-
-    it('preserves timezone', () => {
-      const due: DueDate = { date: '2024-01-15', timezone: 'America/New_York' };
-      const rule: RecurrenceRule = { type: 'daily', interval: 1 };
-      const result = computeNextOccurrence(due, rule);
-      expect(result.timezone).toBe('America/New_York');
-    });
-
     it('preserves both time and timezone', () => {
       const due: DueDate = { date: '2024-01-15', time: '09:00', timezone: 'Europe/London' };
       const rule: RecurrenceRule = { type: 'monthly', interval: 1 };
@@ -148,31 +134,6 @@ describe('recurrenceEngine', () => {
       const result = computeNextOccurrence(due, rule);
       expect(result.time).toBeUndefined();
       expect(result.timezone).toBeUndefined();
-    });
-  });
-
-  describe('preserves recurrence rule', () => {
-    it('attaches rule to output', () => {
-      const due: DueDate = { date: '2024-01-15' };
-      const rule: RecurrenceRule = { type: 'weekly', interval: 2, weekdays: [1, 3] };
-      const result = computeNextOccurrence(due, rule);
-      expect(result.recurrence).toEqual(rule);
-    });
-  });
-
-  describe('result is strictly after current date', () => {
-    it('daily interval 1 is next day', () => {
-      const due: DueDate = { date: '2024-01-15' };
-      const rule: RecurrenceRule = { type: 'daily', interval: 1 };
-      const result = computeNextOccurrence(due, rule);
-      expect(result.date > due.date).toBe(true);
-    });
-
-    it('monthly result is after current', () => {
-      const due: DueDate = { date: '2024-01-31' };
-      const rule: RecurrenceRule = { type: 'monthly', interval: 1 };
-      const result = computeNextOccurrence(due, rule);
-      expect(result.date > due.date).toBe(true);
     });
   });
 

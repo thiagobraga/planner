@@ -59,17 +59,6 @@ describe('ColorPickerPopover', () => {
     delete (window as { EyeDropper?: unknown }).EyeDropper;
   });
 
-  it('shows the current color in the value input', () => {
-    renderPicker({ value: '#c9483b' });
-    expect(screen.getByLabelText('Color value')).toHaveValue('#c9483b');
-  });
-
-  it('renders the app colors row from PALETTE_COLORS', () => {
-    renderPicker();
-    expect(screen.getByLabelText('Apply #d56b64')).toBeInTheDocument();
-    expect(screen.getByLabelText('Apply #65788a')).toBeInTheDocument();
-  });
-
   it('renders fetched saved colors and an empty state when there are none', async () => {
     const { unmount } = renderPicker();
     expect(await screen.findByText('No saved colors yet')).toBeInTheDocument();

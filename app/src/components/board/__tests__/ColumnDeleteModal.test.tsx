@@ -1,13 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { ColumnDeleteModal } from '../ColumnDeleteModal';
-import { useI18n } from '../../../i18n/I18nContext';
-
-vi.mock('../../../i18n/I18nContext', () => ({
-  useI18n: vi.fn(() => ({ t: (key: string) => key })),
-}));
-
-const mockUseI18n = vi.mocked(useI18n);
 
 function renderModal(props: Partial<React.ComponentProps<typeof ColumnDeleteModal>> = {}) {
   const onDelete = props.onDelete ?? vi.fn();
@@ -29,20 +22,15 @@ function renderModal(props: Partial<React.ComponentProps<typeof ColumnDeleteModa
 }
 
 describe('ColumnDeleteModal', () => {
-  it('renders the title, message and action buttons', () => {
-    renderModal();
+  it('shows the column name, message and reassignment choice, and deletes on confirm', () => {
+    const onDelete = vi.fn();
+    renderModal({ onDelete });
 
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'board.deleteColumnTitle' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Delete "Doing"?' })).toBeInTheDocument();
     expect(screen.getByText('This column has 3 task(s). Choose a status to move them to before deleting it.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'common.delete' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'common.cancel' })).toBeInTheDocument();
-  });
-
-  it('shows the reassignment select when options are provided', () => {
-    renderModal();
-
-    expect(screen.getByLabelText('board.reassignTasksTo')).toHaveValue('done');
+    expect(screen.getByLabelText('Reassign tasks to')).toHaveValue('done');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(onDelete).toHaveBeenCalledOnce();
   });
 
   it('renders the API error message when present', () => {
@@ -65,6 +53,5 @@ describe('ColumnDeleteModal', () => {
     renderModal({ isOpen: false });
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(mockUseI18n).toHaveBeenCalled();
   });
 });

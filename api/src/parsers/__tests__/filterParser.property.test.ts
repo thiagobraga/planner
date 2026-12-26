@@ -19,6 +19,7 @@ const arbText = fc.string({ minLength: 1, maxLength: 30 })
 const arbLeaf: fc.Arbitrary<FilterExpr> = fc.oneof(
   arbIdent.map(name => ({ type: 'collection' as const, name })),
   arbIdent.map(name => ({ type: 'label' as const, name })),
+  arbText.map(name => ({ type: 'status' as const, name })),
   arbPriorityLevel.map(level => ({ type: 'priority' as const, level })),
   fc.constant({ type: 'today' as const }),
   fc.constant({ type: 'overdue' as const }),

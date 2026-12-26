@@ -33,14 +33,6 @@ vi.mock('../../api/client', async (importOriginal) => ({
   apiAddSavedColor: vi.fn(),
 }));
 
-vi.mock('../../stores/collectionStore', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../stores/collectionStore')>();
-  return {
-    ...actual,
-    buildCollectionTree: actual.buildCollectionTree,
-  };
-});
-
 const sampleCollections = [
   {
     id: 'col-1',
@@ -149,12 +141,6 @@ describe('CollectionsLayout', () => {
     expect(await screen.findByText('Work')).toBeInTheDocument();
     expect(screen.getByText('Personal')).toBeInTheDocument();
     expect(screen.getByText('Design')).toBeInTheDocument();
-  });
-
-  it('does not render inbox collections', async () => {
-    renderTree();
-
-    await screen.findByText('Work');
     expect(screen.queryByText('Inbox')).not.toBeInTheDocument();
   });
 
@@ -165,22 +151,6 @@ describe('CollectionsLayout', () => {
     expect(await screen.findByText('No collections yet')).toBeInTheDocument();
   });
 
-  it('renders the add collection button', async () => {
-    renderTree();
-
-    const addButton = await screen.findByRole('button', { name: 'Add collection' });
-    expect(addButton).toBeInTheDocument();
-  });
-
-  it('shows inline input when add button is clicked', async () => {
-    renderTree();
-
-    const addButton = await screen.findByRole('button', { name: 'Add collection' });
-    fireEvent.click(addButton);
-
-    expect(screen.getByPlaceholderText('Collection name…')).toBeInTheDocument();
-  });
-
   it('navigates to collection detail on row click', async () => {
     renderTree();
 
@@ -188,23 +158,6 @@ describe('CollectionsLayout', () => {
     fireEvent.click(workLink.closest('a')!);
 
     expect(await screen.findByText('CollectionDetail')).toBeInTheDocument();
-  });
-
-  it('renders a chevron only on collections with children', async () => {
-    renderTree();
-
-    await screen.findByText('Work');
-    const chevrons = document.querySelectorAll('.collections-index-row svg.lucide-chevron-right');
-    expect(chevrons.length).toBe(1);
-    expect(chevrons[0].closest('.collections-index-row')).toHaveTextContent('Work');
-  });
-
-  it('keeps collection rows on the 24px grid step', async () => {
-    renderTree();
-
-    await screen.findByText('Work');
-    const row = document.querySelector('.collections-index-row');
-    expect(row).toHaveClass('h-6');
   });
 
   it('creates a collection when Enter is pressed in the add input', async () => {

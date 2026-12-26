@@ -138,6 +138,9 @@ for (const [device, viewport] of Object.entries(SIZES)) {
       }
     });
 
+    // Gesture rules depend on touch, not on size, so the tablet only checks its own layout above.
+    if (device !== 'phone') return;
+
     test('a pull that starts on a task neither selects nor moves it', async ({ page, api }) => {
       const { collection, tasks } = await seedCollection(api);
       try {

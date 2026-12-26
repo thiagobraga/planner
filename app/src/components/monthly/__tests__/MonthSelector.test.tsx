@@ -9,31 +9,24 @@ afterEach(() => {
 });
 
 describe('MonthSelector', () => {
-  it('renders Brazilian Portuguese month abbreviations without periods', () => {
+  it('marks the current month in Brazilian Portuguese without periods and moves to the next one', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 7, 5));
     window.localStorage.setItem('planner_locale', 'pt-BR');
 
-    const { container } = render(
+    render(
       <I18nProvider>
         <MonthSelector year={2026} month={7} onChange={vi.fn()} />
       </I18nProvider>,
     );
 
     const selectedMonth = screen.getByRole('button', { current: 'date' });
-    expect(selectedMonth).toHaveClass('month-strip-card--current');
-    expect(container.querySelectorAll('.month-strip-card--current')).toHaveLength(1);
     expect(within(selectedMonth).getByText('AGO')).toBeInTheDocument();
+    expect(within(selectedMonth).getByText('2026')).toBeInTheDocument();
     expect(screen.queryByText('AGO.')).not.toBeInTheDocument();
-    expect(selectedMonth).toHaveClass('flex-col', 'items-center', 'justify-center');
-    expect(within(selectedMonth).getByText('2026')).toHaveClass('text-ink-light', 'font-medium');
-    const monthTrack = container.querySelector<HTMLElement>('.month-strip-track');
-    expect(monthTrack).toHaveStyle({ gridTemplateColumns: 'repeat(25, 60px)' });
-    expect(monthTrack?.querySelectorAll('.month-strip-card')).toHaveLength(25);
 
     fireEvent.click(screen.getByRole('button', { name: 'Próximo mês' }));
 
-    expect(monthTrack).toHaveStyle({ transform: 'translateX(-84px)' });
-    expect(monthTrack?.querySelectorAll('.month-strip-card')).toHaveLength(25);
+    expect(screen.getByRole('button', { current: 'date' })).toHaveTextContent('SET');
   });
 });

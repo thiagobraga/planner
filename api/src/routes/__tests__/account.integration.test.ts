@@ -6,6 +6,7 @@ import { connectRedis, redisClient, redisPubClient, redisSubClient } from "../..
 import { createSession, buildCookieName } from "../../services/sessionService.js";
 import { createPersonalToken } from "../../services/apiTokenService.js";
 import app from "../../index.js";
+import { csrfHeaders } from "./testUtils.js";
 
 const API = "/api/v1";
 const SESSION_COOKIE = buildCookieName();
@@ -76,15 +77,9 @@ async function createSeededUser(label: string): Promise<string> {
 }
 
 async function sessionDelete(path: string) {
-  const primer = await request(app).get(`${API}/account/export`).set("Cookie", sessionCookie);
-  const csrfCookie = (primer.headers["set-cookie"] as unknown as string[])
-    .find((c) => c.startsWith("planner_csrf="))!
-    .split(";")[0];
-  const csrfToken = decodeURIComponent(csrfCookie.split("=")[1]).split(":")[0];
   return request(app)
     .delete(`${API}${path}`)
-    .set("Cookie", [sessionCookie, csrfCookie])
-    .set("X-XSRF-TOKEN", csrfToken)
+    .set(await csrfHeaders(app, sessionCookie))
     .send({});
 }
 

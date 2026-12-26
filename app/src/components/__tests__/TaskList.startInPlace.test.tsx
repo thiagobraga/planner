@@ -43,13 +43,6 @@ const renderList = (activeDragId: string | null) =>
   );
 
 describe('TaskList: a drag starts in place', () => {
-  it('renders every row when nothing is being dragged', () => {
-    renderList(null);
-
-    expect(screen.getByText('Parent')).toBeTruthy();
-    expect(screen.getByText('Child A')).toBeTruthy();
-    expect(screen.getByText('Child B')).toBeTruthy();
-  });
 
   it('collapses and expands only the selected task subtree', () => {
     renderList(null);
@@ -70,24 +63,12 @@ describe('TaskList: a drag starts in place', () => {
   it('keeps descendants in place while the pointer has not moved', () => {
     // A drag is active, but no movement has been reported, so the list must
     // look exactly as it did a moment ago.
-    renderList('parent');
+    const { container } = renderList('parent');
 
     expect(screen.getByText('Parent')).toBeTruthy();
     expect(screen.getByText('Child A')).toBeTruthy();
     expect(screen.getByText('Child B')).toBeTruthy();
-  });
-
-  it('shows no landing slot before the drag has moved', () => {
-    const { container } = renderList('parent');
-
-    expect(container.querySelectorAll('.task-list-slot').length).toBe(0);
-  });
-
-  it('does not tint the list as a drop target', () => {
-    // The destination wash was removed: the slot alone marks where a drop goes.
-    const { container } = renderList('parent');
-
-    expect(container.querySelectorAll('.task-list--drop-target').length).toBe(0);
+    expect(container.querySelector('.task-list-slot')).toBeNull();
   });
 });
 

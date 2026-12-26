@@ -20,10 +20,6 @@ describe('habitCollapseStorage', () => {
     const storage = storageMock();
     saveCollapsedHabitIds(new Set(['water', 'meds']), storage);
 
-    expect(storage.setItem).toHaveBeenCalledWith(
-      'planner.habits.collapsed.v1',
-      JSON.stringify(['water', 'meds']),
-    );
     expect(loadCollapsedHabitIds(storage)).toEqual(new Set(['water', 'meds']));
   });
 

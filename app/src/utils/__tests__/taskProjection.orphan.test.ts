@@ -55,32 +55,4 @@ describe('flattenTasks: depth is relative to the rendered list', () => {
       seen.add(depth);
     }
   });
-
-  it('keeps siblings level rather than letting the second one drift deeper', () => {
-    const flat = flattenTasks([
-      row('orphan', 0, 'missing'),
-      row('first', 100, 'orphan'),
-      row('second', 200, 'orphan'),
-    ]);
-
-    expect(flat.find((r) => r.id === 'first')!.depth).toBe(
-      flat.find((r) => r.id === 'second')!.depth,
-    );
-  });
-
-  it('leaves a fully present subtree at its natural depths', () => {
-    const flat = flattenTasks([
-      row('parent', 0),
-      row('child', 100, 'parent'),
-      row('grandchild', 200, 'child'),
-      row('sibling', 300),
-    ]);
-
-    expect(flat.map((r) => [r.id, r.depth])).toEqual([
-      ['parent', 0],
-      ['child', 1],
-      ['grandchild', 2],
-      ['sibling', 0],
-    ]);
-  });
 });

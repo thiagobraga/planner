@@ -1,5 +1,4 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { typeText } from '../../test/editableText';
 import { describe, it, expect, vi } from 'vitest';
 import {
   baseInboxData,
@@ -9,7 +8,7 @@ import {
 } from './helpers/inboxFixtures';
 import { sampleTasks, createdTask } from '../../test/render';
 import { basePreferences } from './helpers/inboxFixtures';
-import { renderPage, createInboxHarness, inboxBeforeEach } from './helpers/inboxHarness';
+import { renderPage, inboxList, createInboxHarness, inboxBeforeEach } from './helpers/inboxHarness';
 import { trackMove, resetTrackedMoves } from '../../utils/moveEcho';
 import {
   fetchInboxTasks,
@@ -94,8 +93,7 @@ function syncEvent(target: Pick<SyncEvent, 'entityType' | 'entityId'>): SyncEven
   return { id: 'evt-1', eventType: 'updated', userId: 'user-1', payload: {}, emittedAt: '2026-01-01T00:00:00Z', ...target };
 }
 
-const { taskListCalls, latestDragOptions, latestSectionDragOptions } = createInboxHarness({
-  mockTaskList,
+const { latestDragOptions, latestSectionDragOptions } = createInboxHarness({
   mockUseTaskDrag,
   mockUseSectionDrag,
 });
@@ -104,6 +102,10 @@ inboxBeforeEach({ mockFetchInboxTasks, mockApiCreateTask, mockApiUpdateTask, moc
     mockApiDeleteTask, mockApiCreateSection, mockApiUpdateSection, mockApiDeleteSection,
     mockApiUpdatePreferences, mockFetchPreferences, mockFetchCollections, mockTaskList,
     mockUseSync, mockUseTaskDrag, mockUseSectionDrag });
+
+  function renamed() {
+    return { ...baseInboxData, tasks: [{ ...sampleTasks[0], title: 'Renamed elsewhere' }], collectionId: 'col-1' };
+  }
 
   function withBoardMode(mode: Record<string, string>) {
     mockFetchPreferences.mockResolvedValue({ ...basePreferences, boardViewModes: { 'col-1': mode } });
@@ -184,64 +186,52 @@ inboxBeforeEach({ mockFetchInboxTasks, mockApiCreateTask, mockApiUpdateTask, moc
           { ...createdTask({ id: 'task-3', title: 'Shipped', statusId: 'st-2' }) },
         ],
       });
-      mockApiCreateTask.mockResolvedValue(createdTask({ title: 'Ship it' }));
       renderPage();
 
       await screen.findByText('Buy groceries');
       expect(screen.queryByRole('heading', { name: 'Backlog' })).not.toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: 'Done' })).not.toBeInTheDocument();
 
-      const inboxTasks = taskListCalls('collection:inbox').at(-1)![0].tasks.map((t) => t.id);
-      expect(inboxTasks).toEqual(expect.arrayContaining(['task-1', 'task-2', 'task-3']));
-
-      const input = screen.getByRole('textbox', { name: 'New task…' });
-      typeText(input, 'Ship it');
-      fireEvent.keyDown(input, { key: 'Enter' });
-      await waitFor(() =>
-        expect(mockApiCreateTask).toHaveBeenCalledWith(
-          expect.objectContaining({ title: 'Ship it' }),
-        ),
-      );
+      for (const id of ['task-1', 'task-2', 'task-3']) expect(inboxList()).toContainElement(screen.getByTestId(`task-item-${id}`));
     });
   });
 
   describe('sync and drag wiring', () => {
-    it('refetches the inbox on a task sync event, but ignores other entities', async () => {
+    it('shows a task changed elsewhere when its sync event arrives', async () => {
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       renderPage();
-      await screen.findByText('Inbox');
-      expect(mockFetchInboxTasks).toHaveBeenCalledTimes(1);
+      await screen.findByText('Buy groceries');
+      mockFetchInboxTasks.mockResolvedValue(renamed());
 
-      const handler = mockUseSync.mock.calls.at(-1)![0];
-      await act(async () => handler(syncEvent({ entityType: 'task', entityId: 'task-1' })));
-      await waitFor(() => expect(mockFetchInboxTasks).toHaveBeenCalledTimes(2));
+      await act(async () => mockUseSync.mock.calls.at(-1)![0](syncEvent({ entityType: 'task', entityId: 'task-1' })));
 
-      await act(async () => handler(syncEvent({ entityType: 'section', entityId: 'section-1' })));
-      expect(mockFetchInboxTasks).toHaveBeenCalledTimes(2);
+      expect(await screen.findByText('Renamed elsewhere')).toBeInTheDocument();
     });
 
-    it('skips the refetch when the event echoes an in-flight move', async () => {
+    it('does not overwrite the list with the echo of an in-flight move', async () => {
       trackMove(['task-1']);
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       renderPage();
-      await screen.findByText('Inbox');
-      expect(mockFetchInboxTasks).toHaveBeenCalledTimes(1);
+      await screen.findByText('Buy groceries');
+      mockFetchInboxTasks.mockResolvedValue(renamed());
 
-      const handler = mockUseSync.mock.calls.at(-1)![0];
-      await act(async () => handler(syncEvent({ entityType: 'task', entityId: 'task-1' })));
-      expect(mockFetchInboxTasks).toHaveBeenCalledTimes(1);
+      await act(async () => mockUseSync.mock.calls.at(-1)![0](syncEvent({ entityType: 'task', entityId: 'task-1' })));
 
+      expect(screen.queryByText('Renamed elsewhere')).not.toBeInTheDocument();
       resetTrackedMoves();
     });
 
-    it('refetches on drag errors and invalidates collections when a task leaves', async () => {
+    it.each([
+      ['task', () => latestDragOptions()],
+      ['section', () => latestSectionDragOptions()],
+    ])('reloads the server order when a %s drag fails', async (_kind, options) => {
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
       renderPage();
-      await screen.findByText('Inbox');
-      expect(mockFetchInboxTasks).toHaveBeenCalledTimes(1);
+      await screen.findByText('Buy groceries');
+      mockFetchInboxTasks.mockResolvedValue(renamed());
 
-      await act(async () => latestDragOptions().onError());
-      await waitFor(() => expect(mockFetchInboxTasks).toHaveBeenCalledTimes(2));
+      await act(async () => options().onError());
 
-      await act(async () => latestDragOptions().onMoved());
-      await act(async () => latestSectionDragOptions().onError());
-      await waitFor(() => expect(mockFetchInboxTasks).toHaveBeenCalledTimes(3));
+      expect(await screen.findByText('Renamed elsewhere')).toBeInTheDocument();
     });
   });

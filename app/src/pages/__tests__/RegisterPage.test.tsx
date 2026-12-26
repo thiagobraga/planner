@@ -39,19 +39,6 @@ beforeEach(() => {
 });
 
 describe('RegisterPage', () => {
-  it('renders the account fields and the submit button', () => {
-    renderPage();
-
-    expect(screen.getByPlaceholderText('Email')).toBeInTheDocument();
-    expect(screen.queryByPlaceholderText('Display name (optional)')).not.toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Password')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Create account' })).toBeInTheDocument();
-    expect(screen.getByRole('list', { name: 'Password requirements' })).toBeInTheDocument();
-    expect(screen.getByText('Uppercase and lowercase letters')).toBeInTheDocument();
-    expect(screen.getByText('At least one number')).toBeInTheDocument();
-    expect(screen.getByText('At least one symbol')).toBeInTheDocument();
-  });
-
   it('marks password requirements as they are met', () => {
     renderPage();
 

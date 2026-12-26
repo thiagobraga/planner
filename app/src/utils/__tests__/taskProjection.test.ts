@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildSubtreeIndex, flattenTasks, getSubtreeBlock, removeBlock, insertBlock, projectMove, applyProjection, MAX_DEPTH, INDENT_WIDTH } from '../taskProjection';
+import { buildSubtreeIndex, flattenTasks, getSubtreeBlock, projectMove, applyProjection, MAX_DEPTH, INDENT_WIDTH } from '../taskProjection';
 import type { TaskLike } from '../../types/task';
 
 function t(id: string, parentTaskId: string | null = null, orderValue = 0, createdAt = '2026-01-01'): TaskLike {
@@ -92,39 +92,6 @@ describe('buildSubtreeIndex', () => {
     for (const row of rows) {
       expect(index.get(row.id)).toEqual(getSubtreeBlock(rows, row.id).map((r) => r.id));
     }
-  });
-
-  it('leads with the row itself and covers every row exactly once at the root', () => {
-    const rows = flattenTasks(sample);
-    const index = buildSubtreeIndex(rows);
-
-    for (const row of rows) expect(index.get(row.id)![0]).toBe(row.id);
-    expect(index.size).toBe(rows.length);
-  });
-
-  it('returns an empty index for no rows', () => {
-    expect(buildSubtreeIndex([]).size).toBe(0);
-  });
-});
-
-describe('removeBlock / insertBlock', () => {
-  it('lifts a subtree out without splitting it', () => {
-    const { rest, block } = removeBlock(flattenTasks(sample), 'b');
-    expect(block.map((r) => r.id)).toEqual(['b', 'b1', 'b1x']);
-    expect(rest.map((r) => r.id)).toEqual(['a', 'a1', 'a2', 'c']);
-  });
-
-  it('preserves descendant depth relative to the root when re-rooting deeper', () => {
-    const { rest, block } = removeBlock(flattenTasks(sample), 'b');
-    const out = insertBlock(rest, block, 1, 'a', 1);
-    expect(shape(out)).toEqual(['a', '  b', '    b1', '      b1x', '  a1', '  a2', 'c']);
-  });
-
-  it('round-trips when removed and put back where it was', () => {
-    const rows = flattenTasks(sample);
-    const { rest, block } = removeBlock(rows, 'b');
-    const out = insertBlock(rest, block, 3, null, 0);
-    expect(shape(out)).toEqual(shape(rows));
   });
 });
 

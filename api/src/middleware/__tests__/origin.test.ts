@@ -31,46 +31,19 @@ describe("originCheck middleware", () => {
     };
   });
 
-  describe("safe methods", () => {
-    it("passes through GET requests", () => {
-      req.method = "GET";
-      originCheck(req as Request, res as Response, nextFn);
-      expect(nextFn).toHaveBeenCalled();
-    });
-
-    it("passes through HEAD requests", () => {
-      req.method = "HEAD";
-      originCheck(req as Request, res as Response, nextFn);
-      expect(nextFn).toHaveBeenCalled();
-    });
-
-    it("passes through OPTIONS requests", () => {
-      req.method = "OPTIONS";
-      originCheck(req as Request, res as Response, nextFn);
-      expect(nextFn).toHaveBeenCalled();
-    });
+  it.each(["GET", "HEAD", "OPTIONS"])("passes through %s requests from any origin", (method) => {
+    req.method = method;
+    req.headers = { origin: "https://evil.com" };
+    originCheck(req as Request, res as Response, nextFn);
+    expect(nextFn).toHaveBeenCalled();
   });
 
-  describe("unsafe methods with JSON content type", () => {
-    it("passes through POST with application/json", () => {
-      req.headers = { "content-type": "application/json" };
-      originCheck(req as Request, res as Response, nextFn);
-      expect(nextFn).toHaveBeenCalled();
-    });
-
-    it("passes through PATCH with application/json", () => {
-      req.method = "PATCH";
-      req.headers = { "content-type": "application/json" };
-      originCheck(req as Request, res as Response, nextFn);
-      expect(nextFn).toHaveBeenCalled();
-    });
-
-    it("passes through DELETE with application/json", () => {
-      req.method = "DELETE";
-      req.headers = { "content-type": "application/json" };
-      originCheck(req as Request, res as Response, nextFn);
-      expect(nextFn).toHaveBeenCalled();
-    });
+  // A JSON content type forces a preflight, which already validated the origin.
+  it.each(["POST", "PATCH", "DELETE"])("passes through %s with application/json", (method) => {
+    req.method = method;
+    req.headers = { "content-type": "application/json" };
+    originCheck(req as Request, res as Response, nextFn);
+    expect(nextFn).toHaveBeenCalled();
   });
 
   describe("non-JSON unsafe requests", () => {

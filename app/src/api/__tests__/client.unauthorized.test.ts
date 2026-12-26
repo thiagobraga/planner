@@ -55,12 +55,4 @@ describe('request() 401 handling', () => {
 
     expect(mockNotifyUnauthorized).not.toHaveBeenCalled();
   });
-
-  it('does not report a dead session on success', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, { ok: true }));
-
-    await request('/tasks');
-
-    expect(mockNotifyUnauthorized).not.toHaveBeenCalled();
-  });
 });

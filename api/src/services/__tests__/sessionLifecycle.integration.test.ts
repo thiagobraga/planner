@@ -123,6 +123,33 @@ describe("sessionLifecycle integration tests (real PostgreSQL)", () => {
     expect(await validateSession(rawAbsToken)).toBeNull();
   });
 
+  it("stores only the hash of the token", async () => {
+    const rawToken = await createSession(userA);
+
+    const { rows } = await pool.query("SELECT token_hash_sha256 FROM sessions WHERE user_id = $1", [userA]);
+    expect(rows).toEqual([{ token_hash_sha256: hashToken(rawToken) }]);
+    expect(hashToken(rawToken)).not.toBe(rawToken);
+  });
+
+  it("slides the idle window on touch", async () => {
+    const rawToken = await createSession(userA);
+    await pool.query(
+      "UPDATE sessions SET last_seen_at = NULL, idle_expires_at = NOW() + INTERVAL '1 minute' WHERE user_id = $1",
+      [userA],
+    );
+    const before = await validateSession(rawToken);
+    expect(before?.lastSeenAt).toBeNull();
+
+    await touchSession(before!.sessionId);
+
+    expect((await validateSession(rawToken))?.lastSeenAt).toBeInstanceOf(Date);
+    const { rows } = await pool.query(
+      "SELECT idle_expires_at > NOW() + INTERVAL '2 minutes' AS slid FROM sessions WHERE user_id = $1",
+      [userA],
+    );
+    expect(rows).toEqual([{ slid: true }]);
+  });
+
   it("deletes expired sessions", async () => {
     const activeToken = await createSession(userA);
 

@@ -7,6 +7,7 @@ import { dailyView } from '../../test/dailyFixtures';
 import { queriesSettled } from '../../test/render';
 import { typeText } from '../../test/editableText';
 import { I18nProvider } from '../../i18n/I18nContext';
+import { PlannerDragProvider } from '../../contexts/PlannerDragContext';
 import { fetchDaily, fetchPreferences, fetchCollections } from '../../api/client';
 import { apiCreateTask } from '../../api/tasks';
 import type { ApiTask, Preferences, ApiCollection } from '../../types/api';
@@ -15,18 +16,6 @@ const mockFetchDaily = vi.mocked(fetchDaily);
 const mockFetchPreferences = vi.mocked(fetchPreferences);
 const mockFetchCollections = vi.mocked(fetchCollections);
 const mockApiCreateTask = vi.mocked(apiCreateTask);
-const taskListMock = vi.hoisted(() =>
-  vi.fn(({ tasks }: { tasks: { id: string; title: string; labels?: unknown[] }[] }) => (
-    <div data-testid="task-list">
-      {tasks.map((t) => (
-        <div key={t.id} data-testid={`task-${t.id}`}>
-          {t.title}
-        </div>
-      ))}
-    </div>
-  )),
-);
-
 const basePreferences: Preferences = {
   userId: 'user-1',
   locale: 'en',
@@ -76,10 +65,6 @@ vi.mock('../../hooks/useMidnightTimer', () => ({
   useMidnightTimer: vi.fn((cb) => {
     capturedMidnightCb = cb;
   }),
-}));
-
-vi.mock('../../components/TaskList', () => ({
-  TaskList: taskListMock,
 }));
 
 
@@ -156,7 +141,9 @@ async function renderPage(slug = 'list') {
     <QueryClientProvider client={client}>
       <I18nProvider>
         <MemoryRouter initialEntries={[`/daily/${slug}`]}>
-          <Routes><Route path="/daily/:view" element={<DailyRoute />} /></Routes>
+          <PlannerDragProvider>
+            <Routes><Route path="/daily/:view" element={<DailyRoute />} /></Routes>
+          </PlannerDragProvider>
         </MemoryRouter>
       </I18nProvider>
     </QueryClientProvider>,
@@ -171,24 +158,9 @@ beforeEach(() => {
   mockFetchDaily.mockResolvedValue(dailyView({ overdue: [overdueTask], today: [todayTask] }));
   mockFetchPreferences.mockResolvedValue(basePreferences);
   mockFetchCollections.mockResolvedValue(mockCollections);
-  taskListMock.mockClear();
 });
 
 describe('DailyPage', () => {
-  it('renders header with "Daily" title and controls', async () => {
-    await renderPage();
-
-    const title = await screen.findByText('Daily');
-    const header = title.closest('header');
-
-    expect(header).toBeInTheDocument();
-    const row = header!.querySelector('.page-header-row') as HTMLElement;
-    for (const name of ['Today', 'Previous', 'Next', 'View']) {
-      expect(row).toContainElement(screen.getByRole('button', { name }));
-    }
-    expect(screen.queryByRole('checkbox', { name: 'Completed tasks' })).not.toBeInTheDocument();
-  });
-
   it('groups tasks from before this week under Migrate', async () => {
     const lastWeek = new Date(today);
     lastWeek.setDate(lastWeek.getDate() - 14);
@@ -200,14 +172,6 @@ describe('DailyPage', () => {
 
     expect(await screen.findByText('Migrate')).toBeInTheDocument();
     expect(screen.queryByText(dayLabel(lastWeek))).not.toBeInTheDocument();
-  });
-
-  it('renders "Add task" input', async () => {
-    const { container } = await renderPage();
-    await screen.findByText('Today task');
-
-    const todaySection = container.querySelector<HTMLElement>(`[data-day-date="${todayKey}"]`)!;
-    expect(within(todaySection).getByRole('textbox', { name: 'New task…' })).toBeInTheDocument();
   });
 
   it('creates the typed task for today when the field loses focus', async () => {
@@ -226,37 +190,17 @@ describe('DailyPage', () => {
     expect(input).toBeEmptyDOMElement();
   });
 
-  it('renders add-task fields as contenteditable text, not form inputs', async () => {
-    await renderPage();
-
-    const inputs = await screen.findAllByRole('textbox', { name: 'New task…' });
-    for (const input of inputs) expect(input).toHaveAttribute('contenteditable', 'plaintext-only');
-  });
-
-  it('preserves structured labels in the daily task mapper', async () => {
+  it('shows the labels of a task', async () => {
     mockFetchDaily.mockResolvedValue(dailyView({
-      overdue: [
-        {
-          ...overdueTask,
-          labels: [{ id: 'label-1', name: 'feature', color: '#7dbfb2' }],
-        },
-      ],
-      today: [todayTask],
+      today: [{ ...todayTask, labels: [{ id: 'label-1', name: 'feature', color: '#7dbfb2' }] }],
     }));
 
     await renderPage();
 
-    await screen.findByText('Overdue task');
-    const overdueCall = taskListMock.mock.calls.find(([props]) =>
-      props.tasks.some((task) => task.id === 'task-overdue-1'),
-    );
-
-    expect(overdueCall?.[0].tasks[0].labels).toEqual([
-      { id: 'label-1', name: 'feature', color: '#7dbfb2' },
-    ]);
+    expect(await screen.findByText('feature')).toBeInTheDocument();
   });
 
-  it('triggers refetch and scrolls to today section when midnight timer fires', async () => {
+  it('refetches, scrolls to today and offers a new-task field on the new day at midnight', async () => {
     const scrollIntoViewMock = vi.fn();
     window.HTMLElement.prototype.scrollIntoView = scrollIntoViewMock;
 
@@ -271,30 +215,12 @@ describe('DailyPage', () => {
       const tomorrow = new Date(today);
       tomorrow.setDate(tomorrow.getDate() + 1);
       vi.setSystemTime(tomorrow);
+      mockFetchDaily.mockResolvedValue(dailyView({ overdue: [], today: [] }));
       expect(capturedMidnightCb).toBeTypeOf('function');
       await act(async () => { capturedMidnightCb!(); });
 
       expect(mockFetchDaily.mock.calls.length).toBeGreaterThan(callsBeforeMidnight);
       expect(scrollIntoViewMock).toHaveBeenCalled();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('keeps the "Add task" input on the new day after midnight rolls over', async () => {
-    window.HTMLElement.prototype.scrollIntoView = vi.fn();
-    vi.useFakeTimers({ toFake: ['Date'] });
-    try {
-      vi.setSystemTime(today);
-      await renderPage();
-      expect((await screen.findAllByRole('textbox', { name: 'New task…' })).length).toBeGreaterThan(0);
-
-      const tomorrow = new Date(today);
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      vi.setSystemTime(tomorrow);
-      mockFetchDaily.mockResolvedValue(dailyView({ overdue: [], today: [] }));
-      await act(async () => { capturedMidnightCb!(); });
-
       await waitFor(() => expect(document.querySelector(`[data-day-date="${dateKey(tomorrow)}"] [role="textbox"]`)).toBeInTheDocument());
     } finally {
       vi.useRealTimers();

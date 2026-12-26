@@ -1,9 +1,7 @@
 import { screen } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
 import { beforeEach, afterEach, vi, type MockInstance } from 'vitest';
-import type { ComponentProps } from 'react';
 import { InboxPage } from '../../InboxPage';
-import type { TaskList } from '../../../components/TaskList';
 import { baseInboxData, basePreferences, section } from './inboxFixtures';
 import { createdTask, sampleTasks, renderWithProviders, createTestQueryClient } from '../../../test/render';
 
@@ -84,17 +82,12 @@ export function inboxList() {
 }
 
 export interface InboxHarnessDeps {
-  mockTaskList: AnyMock;
   mockUseTaskDrag: AnyMock;
   mockUseSectionDrag: AnyMock;
 }
 
-export function createInboxHarness({ mockTaskList, mockUseTaskDrag, mockUseSectionDrag }: InboxHarnessDeps) {
+export function createInboxHarness({ mockUseTaskDrag, mockUseSectionDrag }: InboxHarnessDeps) {
   return {
-    taskListCalls(containerId: string) {
-      const calls = mockTaskList.mock.calls as [ComponentProps<typeof TaskList>][];
-      return calls.filter(([props]) => props.containerId === containerId);
-    },
     latestDragOptions() {
       return mockUseTaskDrag.mock.calls.at(-1)![0];
     },

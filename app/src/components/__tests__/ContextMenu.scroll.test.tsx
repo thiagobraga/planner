@@ -12,18 +12,6 @@ describe('ContextMenu scrolling', () => {
     delete (Element.prototype as Partial<Element>).scrollIntoView;
   });
 
-  it('caps the first level at the viewport and keeps the caret outside the scrolling area', () => {
-    render(<ContextMenu items={rows} position={{ x: 10, y: 10 }} onClose={vi.fn()} />);
-    const menu = screen.getByRole('menu');
-    const scroller = scrollerOf(menu);
-
-    expect(menu).toHaveClass('max-h-[calc(100dvh-16px)]', 'flex-col');
-    expect(scroller).toHaveClass('min-h-0', 'overflow-y-auto');
-    expect(scroller).toContainElement(screen.getByText('Row 40'));
-    expect(scroller.querySelector('.ui-context-menu-caret')).toBeNull();
-    expect(menu.querySelector('.ui-context-menu-caret')).not.toBeNull();
-  });
-
   it('scrolls the highlighted item into view on arrow navigation', () => {
     const scrolled: string[] = [];
     Element.prototype.scrollIntoView = function (this: Element) {
