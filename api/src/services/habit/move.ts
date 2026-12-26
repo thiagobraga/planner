@@ -25,13 +25,13 @@ type Client = PoolClient;
 /** Place `movedHabitId` at `position` among its new siblings, gap-numbered. Returns every other sibling id. */
 export async function renumberHabitScope(
   client: Client,
-  opts: { parentId: string | null; groupId: string | null; movedHabitId: string; position: number },
+  opts: { userId: string; parentId: string | null; groupId: string | null; movedHabitId: string; position: number },
 ): Promise<string[]> {
-  const where = opts.parentId !== null ? `parent_id = $1` : `parent_id IS NULL AND group_id IS NOT DISTINCT FROM $1`;
+  const where = `user_id = $1 AND ${opts.parentId !== null ? "parent_id = $2" : "parent_id IS NULL AND group_id IS NOT DISTINCT FROM $2"}`;
   const scopeParam = opts.parentId !== null ? opts.parentId : opts.groupId;
   const siblingsResult = await client.query(
-    `SELECT id FROM habits WHERE ${where} AND id != $2 ORDER BY order_value ASC, created_at ASC FOR UPDATE`,
-    [scopeParam, opts.movedHabitId],
+    `SELECT id FROM habits WHERE ${where} AND id != $3 ORDER BY order_value ASC, created_at ASC FOR UPDATE`,
+    [opts.userId, scopeParam, opts.movedHabitId],
   );
   const ids = (siblingsResult.rows as { id: string }[]).map((r) => r.id);
   ids.splice(Math.min(opts.position, ids.length), 0, opts.movedHabitId);
@@ -45,13 +45,13 @@ export async function renumberHabitScope(
 /** Close gaps left in a scope a habit moved out of, preserving relative order. Returns every affected id. */
 export async function normalizeHabitScope(
   client: Client,
-  opts: { parentId: string | null; groupId: string | null },
+  opts: { userId: string; parentId: string | null; groupId: string | null },
 ): Promise<string[]> {
-  const where = opts.parentId !== null ? `parent_id = $1` : `parent_id IS NULL AND group_id IS NOT DISTINCT FROM $1`;
+  const where = `user_id = $1 AND ${opts.parentId !== null ? "parent_id = $2" : "parent_id IS NULL AND group_id IS NOT DISTINCT FROM $2"}`;
   const scopeParam = opts.parentId !== null ? opts.parentId : opts.groupId;
   const result = await client.query(
     `SELECT id FROM habits WHERE ${where} ORDER BY order_value ASC, created_at ASC FOR UPDATE`,
-    [scopeParam],
+    [opts.userId, scopeParam],
   );
   const ids = (result.rows as { id: string }[]).map((r) => r.id);
   for (let i = 0; i < ids.length; i++) {
@@ -131,6 +131,7 @@ export async function moveHabit(userId: string, habitId: string, input: MoveHabi
     }
 
     reorderedIds = await renumberHabitScope(client, {
+      userId,
       parentId: input.parentId,
       groupId: destGroupId,
       movedHabitId: habitId,
@@ -140,7 +141,7 @@ export async function moveHabit(userId: string, habitId: string, input: MoveHabi
     const sourceDiffers =
       (habit.parent_id ?? null) !== (input.parentId ?? null) || (habit.group_id ?? null) !== (destGroupId ?? null);
     if (sourceDiffers) {
-      const sourceIds = await normalizeHabitScope(client, { parentId: habit.parent_id, groupId: habit.group_id });
+      const sourceIds = await normalizeHabitScope(client, { userId, parentId: habit.parent_id, groupId: habit.group_id });
       reorderedIds = [...reorderedIds, ...sourceIds];
     }
 
