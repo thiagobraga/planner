@@ -25,6 +25,12 @@ export default defineConfig({
           // NotSupportedError for each skipped fetch.
           disableCSSFileLoading: true,
           handleDisabledFileLoadingAsSuccess: true,
+          // A clicked link would otherwise load the real page (github.com).
+          navigation: {
+            disableMainFrameNavigation: true,
+            disableChildFrameNavigation: true,
+            disableChildPageNavigation: true,
+          },
         },
       },
     },
