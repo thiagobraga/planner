@@ -99,7 +99,7 @@ components:
     textColor: '{colors.ink}'
     typography: '{typography.body}'
     rounded: '{rounded.sm}'
-    height: '28px'
+    height: '24px'
   chip-label:
     backgroundColor: '{colors.border-subtle}'
     textColor: '{colors.ink}'
@@ -278,8 +278,8 @@ Mostly flat. Depth is carried first by three quiet mechanisms: (1) tint, by step
 
 ### Task Row (signature)
 
-- **Layout:** 28px min-height row (44px on phones), 8px gap. Drag handle (hidden until row-hover), square checkbox column, serif title (14px), italic due date, label chips.
-- **Checkbox:** A 12px square with 3px radius, centered on the title's first line, with a 24px (44px touch) hit area. Used for tasks everywhere, including card titles and the panel header. Done = Ink fill with Cream check and line-through title. The checkbox only completes; it never opens details.
+- **Layout:** One dot-grid cell (24px) min-height, growing with wrapped titles. Drag handle (hidden until row-hover), 24px mark column, serif title (14px), date and label chips.
+- **Mark:** Bullet Journal notation by default: a dot for a task (colored by priority), `×` when done, `-` for a note, `○` for an event. Settings > Appearance > Show checkboxes instead of dots swaps the dot for a 12px square with 3px radius and a 24px hit area (done = Ink fill with Cream check). The mark only completes; it never opens details. Board card titles and the detail panel always use the square checkbox.
 - **Selected state:** `--planner-task-selection-bg` background.
 - **Hover:** `--planner-task-hover-bg` background.
 - **Completed state:** Title gets `line-through` and opacity 0.35.
@@ -328,7 +328,7 @@ Kinds differ by icon only, because the palette forbids a colour per kind.
 
 ### Checkbox, Radio, Toggle
 
-- **Checkbox:** A real 16px box, 4px radius, 1px Border. Checked = Ink fill with a Cream check glyph. Used for multi-select settings and task-list options ("Show completed"). Task completion uses the 12px square checkbox defined under Task Row.
+- **Checkbox:** A real 16px box, 4px radius, 1px Border. Checked = Ink fill with a Cream check glyph. Used for multi-select settings and task-list options ("Show completed"). Task completion uses the mark defined under Task Row.
 - **Radio:** A 16px circle, 1px Border. Selected = Ink ring with a small Ink center dot.
 - **Toggle:** A pill switch (`role="switch"`). Off = Subtle Border track, Cream knob; On = Ink track, Cream knob. 150ms ease. For binary on/off preferences.
 - These wrap a real underlying `<input>` for accessibility; they are the sanctioned custom controls (the "no custom controls for flavor" rule still bars one-off inventions beyond this set).
@@ -412,7 +412,7 @@ Only the behaviour a screen's code does not make obvious. Visual rules are in se
 - **Collections toggle:** A panel icon opens the collections sidebar. On desktop it is a 32px button at the window's far left, outside the row; the row aligns to the page column when there is room and starts 48px from the edge, after the button, when there is not. On phones it sits before the title in the page header, as a 16px glyph with a 44px hit area, and the title starts one 24px cell further right.
 - **Planner menu:** The Planner icon opens the only menu: app name and version, account name and email, Show (completed tasks, completed tasks last, notes), Theme swatches, Settings, Help, keyboard shortcuts (desktop), admin destinations (admins), the update notice when a new version is ready, and Logout. The icon shows the active tint on Settings, Help, Admin and Styleguide.
 - **Active state:** See Navigation Link.
-- **Style:** Account preference offers text only, icon left (default), or icon above. Settings > General and the bar's context menu change the same preference.
+- **Style:** Account preference offers Text only, Text right (icon left, default) or Text below (icon above). Settings > General and the bar's context menu change the same preference.
 - **Desktop:** 48px bar for text and icon-left, 64px for icon-above. The version shows only while the row has its full 720px.
 - **Mobile:** At 640px and below the bar moves to the bottom as one 64px row: four primary destinations and the Planner icon. The bar mirrors the desktop top bar: folder tabs hang from the bar's top edge, square top, 6px bottom corners, the active tab filled with the page color and overlapping the bar border so it opens upward into the page. Icons sit above labels; tab icons share one line through CSS subgrid rows, each icon + label group is centered vertically, and the 36px Planner button is centered on those groups. Search joins the Planner menu; the wordmark hides.
 - **Page toolbar:** Always on the title row, right-aligned; the title truncates first. Order: navigation (Today, previous, range picker, next on Daily; `Group: X` on Collections and Inbox when showing Columns), a 1px divider, then `View ▾`. Every toolbar control, including `View ▾` and `Group: X ▾`, is the same small secondary button as Today (20px high, 11px text, 1px border); range labels use regular weight. On touch screens each button keeps a 44px hit area without growing. Menus show each shortcut on the right in ink-light (`v l`). View holds Layout (List, Columns; Table and Calendar in phase 2), Style (segmented Notebook | Cards with icons), Range (named presets on List, `DAYS 1-6`, `WEEKS 1-3`, `MONTH` pills on Columns, the active pill filled with ink, unavailable ones disabled) and Actions. When the row tightens it sheds, in order: compact date (`13-15/11`), then the Today button (moves into the picker). Overlay drop-shadow only on the open panel.
@@ -428,11 +428,11 @@ Only the behaviour a screen's code does not make obvious. Visual rules are in se
 
 ### Habits
 
-Timeline (default) or Calendar, saved per browser. Week navigation exists only in Timeline. Habit days follow Habit Day Dot.
+Timeline (default) or Calendar, saved per browser. Timeline steps by week, Calendar by month. Habit days follow Habit Day Dot.
 
 ### Settings
 
-One route per section: `/settings/general` (navigation style, time zone, date formats, account data), `/settings/appearance` and `/settings/integrations` (connected apps, API tokens). An unknown section falls back to General.
+One route per section: `/settings/general` (navigation style, language, time zone, date formats, account data), `/settings/appearance` and `/settings/integrations` (connected apps, API tokens). An unknown section falls back to General.
 
 ### Collections sidebar
 
