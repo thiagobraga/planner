@@ -298,7 +298,7 @@ Mostly flat. Depth is carried first by three quiet mechanisms: (1) tint, by step
 - **Style:** Subtle Border at 40% alpha, Ink text, 6px radius, padding `0 8px`, 11px font, 20px line height.
 - **Metadata chips** (dates, tags, collections in rows and cards): 4px radius, Subtle Border tint at 30% with a 1px border at 50%, optionally split into two halves.
 - **Task metadata:** Use a short recurrence label and keep the full rule in the tooltip. Task dates default to numbers, with the year shown only outside the current year. The Daily heading format is an independent setting.
-- **Custom fields:** One chip in two halves: a 12px icon and the field name on the tint, the value in Ink on the plain half. An underlined value is a link; the whole chip opens it in a new tab and never opens or drags the task. Long values truncate, with the full text in the tooltip. Chips use the same order and style in rows, board cards and the detail panel.
+- **Custom fields:** One chip in two halves: a 12px icon and the field name on the tint, the value in Ink on the plain half. A field may have a color, picked with the collections' color picker: it replaces the first half's tint at 24%, the highest that keeps Ink text above 4.5:1 with any color in every theme. An underlined value is a link; the whole chip opens it in a new tab and never opens or drags the task. Long values truncate, with the full text in the tooltip. Chips use the same order and style in rows, board cards and the detail panel.
 
 ### Recognised words (natural input)
 
