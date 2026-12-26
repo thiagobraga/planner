@@ -2,7 +2,6 @@ import { useCallback, useId, useRef, useState, type MouseEvent } from 'react';
 import { useI18n } from '../../i18n/I18nContext';
 import { ColorPickerPopover } from '../ui/ColorPickerPopover';
 
-/** The tint of a field's chips, or none. */
 export function FieldColorInput({ value, onChange }: { value: string | null; onChange: (color: string | null) => void }) {
   const { t } = useI18n();
   const id = useId();
@@ -57,7 +56,7 @@ export function FieldColorInput({ value, onChange }: { value: string | null; onC
         )}
       </div>
       {position && host && (
-        <ColorPickerPopover position={position} value={value ?? ''} onCommit={onChange} onClose={close} container={host} />
+        <ColorPickerPopover position={position} value={value ?? ''} onCommit={onChange} onClose={close} portalContainer={host} />
       )}
     </div>
   );

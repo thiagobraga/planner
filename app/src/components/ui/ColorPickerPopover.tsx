@@ -57,7 +57,7 @@ function stateFromColor(value: string): PickerState {
   return { hsv: rgbToHsv(parsed.rgb), alpha: parsed.alpha };
 }
 
-export function ColorPickerPopover({ position, value, onCommit, onClose, container = document.body }: ColorPickerPopoverProps) {
+export function ColorPickerPopover({ position, value, onCommit, onClose, portalContainer = document.body }: ColorPickerPopoverProps) {
   const { t } = useI18n();
   const qc = useQueryClient();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -338,6 +338,6 @@ export function ColorPickerPopover({ position, value, onCommit, onClose, contain
         </div>
       </div>
     </div>,
-    container,
+    portalContainer,
   );
 }

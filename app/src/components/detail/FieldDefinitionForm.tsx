@@ -19,7 +19,6 @@ const SCOPE_LABEL: Record<Scope, TranslationKey> = {
   collection: 'customFields.scopeCollection',
 };
 
-/** The field itself: name, icon, color, link template and, only while creating it, its scope. */
 export function FieldDefinitionForm({ collectionId, field, onSaved, onCancel }: {
   collectionId: string;
   /** The field to change; omitted to create one. */

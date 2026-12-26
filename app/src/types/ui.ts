@@ -89,8 +89,7 @@ export interface ColorPickerPopoverProps {
   value: string;
   onCommit: (color: string) => void;
   onClose: () => void;
-  /** Where to render it, for a picker opened from a dialog that must keep it inside. Defaults to the page. */
-  container?: Element;
+  portalContainer?: Element;
 }
 
 export interface PickerState {
