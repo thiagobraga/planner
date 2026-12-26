@@ -15,10 +15,11 @@ import type { MatcherState } from '../types/hooks';
 import { matchSequence, createSequenceState } from '../hooks/keySequence';
 import type { SequenceState } from '../types/keySequence';
 import { useSync } from '../hooks/useSync';
-import { CUSTOM_FIELDS_KEY } from '../api/detailKeys';
+import { CALENDAR_KEY, CUSTOM_FIELDS_KEY } from '../api/detailKeys';
 import { invalidateCommentQueries } from '../utils/commentSync';
 import { fetchPreferences } from '../api/client';
 import { createTaskFromDraft } from '../api/naturalInputCreate';
+import type { CalendarState } from '../contracts/calendar';
 import type { Preferences } from '../types/api';
 import type { QuickAddProps } from '../types/widgets';
 import { ensureFontLoaded } from '../utils/fontLoader';
@@ -113,6 +114,8 @@ export function AppShell() {
       }
       qc.invalidateQueries({ queryKey: ['inbox'] });
       qc.invalidateQueries({ queryKey: ['collection'] });
+    } else if (event.entityType === 'calendar_connection') {
+      qc.setQueryData<CalendarState>(CALENDAR_KEY, event.payload as CalendarState);
     } else if (event.entityType === 'comment') {
       void invalidateCommentQueries(qc, event);
     } else if (event.entityType === 'task' && event.eventType === 'updated') {

@@ -7,3 +7,5 @@ export function documentQueryKey(taskId: string) {
 }
 
 export const CUSTOM_FIELDS_KEY = ['custom-fields'] as const;
+
+export const CALENDAR_KEY = ['calendar'] as const;
