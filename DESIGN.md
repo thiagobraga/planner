@@ -170,7 +170,7 @@ A short palette of warm, slightly aged neutrals with one brick-red anchor; every
 
 **The One Voice Rule.** The brick-red accent (`#c9483b`) appears on ≤10% of any screen. Its rarity is the point: when it shows up, something needs the eye. Using it as a decorative trim, a hover state on something benign, or a hero color is forbidden.
 
-**The No-Pure Rule.** No `#fff`, no `#000`. Every neutral is tinted toward the warm hue (yellow-red, around hue 60–70 in OKLCH). The body background is Cream Paper, not white. Text is Ink, not black.
+**The No-Pure Rule.** No `#fff`, no `#000`, in any theme. In Beige and Dark every neutral is tinted toward the warm hue (yellow-red, around hue 60–70 in OKLCH). The body background is Cream Paper, not white. Text is Ink, not black. White uses an off-white page barely warmer than white, Nord Light a barely cool one, and Nord themes use cool neutrals.
 
 **The Tertiary Restraint Rule.** Pencil Orange and Annotation Blue identify priority bullets, priority chips, selected priority controls and the checkbox and faint tint of a prioritized board card. They are not free-to-use accent colors for unrelated text, borders, or backgrounds.
 
@@ -184,11 +184,11 @@ The browser chrome `theme-color` follows the top bar (`--color-sidebar-bg`) on B
 
 ### Nord Themes
 
-Nord Light and Nord Dark are optional fixed themes for the logged-in app. They are exceptions to the warm-neutral palette and brick-red interaction accent: Nord Light uses a white page with pale Snow Storm bars, cards and hairlines and Polar Night text, while Nord Dark uses Polar Night surfaces with Snow Storm text. Frost blue identifies interactions, and Aurora red identifies errors, destructive actions, and overdue tasks. User-assigned collection and label colors remain unchanged. Automatic continues to select Beige or Dark according to the system appearance.
+Nord Light and Nord Dark are optional fixed themes for the logged-in app. They are exceptions to the warm-neutral palette and brick-red interaction accent: Nord Light uses an off-white page with pale Snow Storm bars, cards and hairlines and Polar Night text, while Nord Dark uses Polar Night surfaces with Snow Storm text. Frost blue identifies interactions, and Aurora red identifies errors, destructive actions, and overdue tasks. User-assigned collection and label colors remain unchanged. Automatic continues to select Beige or Dark according to the system appearance.
 
-Both Nord themes stay quiet: hairlines, dots and switched-off toggles are decorative and sit close to their surface, so Frost and text carry the contrast. Because Nord Light and White share a white page, the Nord previews in the theme pickers carry a Frost corner.
+Both Nord themes stay quiet: hairlines, dots and switched-off toggles are decorative and sit close to their surface, so Frost and text carry the contrast. Because Nord Light and White have almost the same page, the Nord previews in the theme pickers carry a Frost corner.
 
-White and Nord Light are the explicit exceptions for a white page. Nord themes use cool neutrals. All dark themes avoid pure black. Collection and label colors are user data and stay unchanged.
+Collection and label colors are user data and stay unchanged.
 
 ### Numbered Theme Scales
 
@@ -380,7 +380,7 @@ those same components rather than copying them.
 
 ### Don't:
 
-- **Don't** use `#fff` or `#000`. Every neutral is tinted warm. Body is Cream Paper, text is Ink.
+- **Don't** use `#fff` or `#000`. See the No-Pure Rule.
 - **Don't** add fonts beyond Lora, Playpen Sans and Hubballi. No Inter, no system-ui stack, no SF Pro.
 - **Don't** use Warm Brick Red as a decorative trim, a hover background on a benign control, or a hero band. It is a state color, not a brand color.
 - **Don't** invent custom shadow values or use hard/cool drop shadows. Shadows are limited to the Subtle, Medium, and Overlay tokens, kept soft and warm, and always supplement (never replace) tint and the 1px Border.

@@ -13,7 +13,7 @@ describe('updateDocumentThemeColor', () => {
     document.head.innerHTML = '';
   });
 
-  it.each([['white', '#f1f1f1'], ['dark', '#292219'], ['nord-light', '#ffffff'], ['nord-dark', '#2e3440']] as const)('uses %s page color for browser chrome', (theme, color) => {
+  it.each([['white', '#f1f1f1'], ['dark', '#292219'], ['nord-light', '#fdfeff'], ['nord-dark', '#2e3440']] as const)('uses %s page color for browser chrome', (theme, color) => {
     updateDocumentThemeColor(theme);
     expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute('content', color);
   });

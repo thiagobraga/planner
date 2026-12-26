@@ -68,7 +68,7 @@
 }
 
 :root[data-theme="white"] {
-  --palette-neutral-50: #ffffff;
+  --palette-neutral-50: #fffdf9;
   --palette-neutral-100: #f5f5f5;
   --palette-neutral-200: #f1f1f1;
   --palette-neutral-300: #e5e5e5;
@@ -122,7 +122,7 @@
 }
 
 :root[data-theme="nord-light"] {
-  --palette-neutral-50: #ffffff;
+  --palette-neutral-50: #fdfeff;
   --palette-neutral-100: #f5f7fa;
   --palette-neutral-200: #e5e9f0;
   --palette-neutral-300: #d8dee9;

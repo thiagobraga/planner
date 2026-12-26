@@ -6,7 +6,7 @@ import { STORAGE_STATE_PATH } from './fixtures/api';
 test.use({ storageState: STORAGE_STATE_PATH });
 
 const presets = [
-  { id: 'nord-light', name: 'Nord Light', background: 'rgb(255, 255, 255)', chrome: '#ffffff', scheme: 'light', icon: 'light' },
+  { id: 'nord-light', name: 'Nord Light', background: 'rgb(253, 254, 255)', chrome: '#fdfeff', scheme: 'light', icon: 'light' },
   { id: 'nord-dark', name: 'Nord Dark', background: 'rgb(46, 52, 64)', chrome: '#2e3440', scheme: 'dark', icon: 'dark' },
 ] as const;
 
