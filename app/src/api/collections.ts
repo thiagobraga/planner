@@ -75,10 +75,6 @@ export async function fetchCollectionView(id: string, options: { includeComplete
   return request<CollectionView>(viewPath(`/views/collection/${id}`, options));
 }
 
-export async function apiSeedStatuses(collectionId: string): Promise<ApiStatus[]> {
-  return request<ApiStatus[]>(`/collections/${collectionId}/statuses/seed`, { method: 'POST' });
-}
-
 export async function apiCreateStatus(
   collectionId: string,
   input: { name: string; color?: string },

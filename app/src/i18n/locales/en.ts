@@ -357,7 +357,6 @@ export const englishCatalog = {
   'board.groupBy': 'Group by',
   'board.noSection': 'No section',
   'board.priority': 'Priority {{priority}}',
-  'board.preparing': 'Preparing board…',
   'board.dropHere': 'Drop work here',
   'board.addTaskFailed': 'Could not add task. Try again.',
   'board.loadMore': 'Load more',
