@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["src/index.ts!", "src/db/migrate.ts!", "src/db/provisionUser.ts!", "src/db/seed.ts!"],
+  "entry": ["src/index.ts!", "src/db/fillStatuses.ts!", "src/db/migrate.ts!", "src/db/provisionUser.ts!", "src/db/seed.ts!"],
   "project": ["src/**/*.ts!", "!src/**/__tests__/**!", "!src/**/*.test.ts!", "!src/test/**!"],
   "ignoreExportsUsedInFile": true
 }
