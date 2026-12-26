@@ -1,11 +1,10 @@
 import { useCallback, useState, type Dispatch, type SetStateAction } from 'react';
 import { apiDeleteTask, apiToggleTask, apiUpdateTask } from '../api/client';
-import type { Task, TaskSchedule } from '../types/task';
+import type { Task } from '../types/task';
 import type { TaskIndentHandler } from '../types/taskIndent';
 import { resolveTaskIndent } from '../utils/taskIndent';
 import { persistTaskIndent } from '../utils/persistTaskIndent';
 import { apiToTask, tempId } from '../utils/taskRows';
-import { applySchedule, withTimeZones } from '../utils/taskTime';
 import { confirmTaskDelete } from '../utils/deleteGuard';
 import { useI18n } from '../i18n/I18nContext';
 import { focusAfterDelete } from '../utils/focusAfterDelete';
@@ -120,16 +119,6 @@ export function useCollectionTasks(opts: {
     [setTasks],
   );
 
-  const handleSetSchedule = useCallback(
-    (taskId: string, schedule: TaskSchedule) => {
-      setTasks((prev) => prev.map((task) => (task.id === taskId ? applySchedule(task, schedule) : task)));
-      apiUpdateTask(taskId, withTimeZones(schedule))
-        .then((updated) => setTasks((prev) => prev.map((task) => (task.id === taskId ? { ...task, ...apiToTask(updated) } : task))))
-        .catch(() => invalidate());
-    },
-    [invalidate, setTasks],
-  );
-
   const handleDelete = useCallback(
     (taskId: string) => {
       if (!confirmTaskDelete(tasks.find((task) => task.id === taskId), tasks, t)) return;
@@ -187,7 +176,6 @@ export function useCollectionTasks(opts: {
     handleEditCommit,
     handleConvertType,
     handleEditCancel,
-    handleSetSchedule,
     handleDelete,
     handleIndent,
     handleToggle,

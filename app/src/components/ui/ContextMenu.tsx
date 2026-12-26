@@ -99,10 +99,9 @@ function MenuPanel({
 
   const [highlightedIndex, setHighlightedIndex] = useState<number>(0);
 
-  // Find first non-disabled item on mount
+  // The items are new objects on every render of the page, so the highlight moves only when it has nothing to be on.
   useLayoutEffect(() => {
-    const firstActive = items.findIndex(isNavigableItem);
-    setHighlightedIndex(firstActive >= 0 ? firstActive : -1);
+    setHighlightedIndex((current) => (items[current] && isNavigableItem(items[current]) ? current : items.findIndex(isNavigableItem)));
   }, [items]);
 
   // Viewport-aware positioning

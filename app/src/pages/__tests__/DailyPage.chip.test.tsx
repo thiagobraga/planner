@@ -131,7 +131,7 @@ describe('DailyPage collection chip', () => {
     fireEvent.contextMenu(await screen.findByTestId('task-t1'));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Collection' }));
 
-    expect(await screen.findByRole('menuitem', { name: 'Home' })).toBeInTheDocument();
+    expect(await screen.findByRole('menuitemradio', { name: 'Home' })).toBeInTheDocument();
   });
 
   it('opens the task menu with its next stage already in place', async () => {

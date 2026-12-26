@@ -22,7 +22,7 @@ export function AddField({ task, triggerRef }: { task: TaskDetailTask; triggerRe
 
 type AddStep = { kind: 'pick' } | { kind: 'create' } | { kind: 'value'; field: TaskFieldRef };
 
-function AddFieldSteps({ task, onDone }: { task: TaskDetailTask; onDone: () => void }) {
+export function AddFieldSteps({ task, onDone }: { task: TaskDetailTask; onDone: () => void }) {
   const [step, setStep] = useState<AddStep>({ kind: 'pick' });
   const setValueOf = (field: CustomField) => setStep({ kind: 'value', field: toFieldRef(field) });
   switch (step.kind) {

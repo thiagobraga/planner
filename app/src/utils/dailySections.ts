@@ -40,6 +40,7 @@ export function apiToTask(t: ApiTask): Task {
     progress: t.progress,
     priority: t.priority,
     isCompleted: t.isCompleted,
+    statusId: t.statusId,
     orderValue: t.orderValue,
     labels: t.labels,
     fields: t.fields,

@@ -12,7 +12,8 @@ import {
   CollectionHeaderActions,
   CollectionSubInput,
 } from '../components/collections/CollectionBreadcrumbs';
-import { CollectionContextMenus } from '../components/collections/CollectionContextMenus';
+import { SectionContextMenu } from '../components/collections/SectionContextMenu';
+import { TaskContextMenu } from '../components/TaskContextMenu';
 import { useCollectionDeleted, useCollectionSplit } from '../contexts/CollectionSplitContext';
 import { fetchCollections } from '../api/client';
 import { useTaskDrag } from '../hooks/useTaskDrag';
@@ -92,7 +93,6 @@ export function CollectionsPage({
     handleEditCommit,
     handleConvertType,
     handleEditCancel,
-    handleSetSchedule,
     handleDelete,
     handleIndent,
     handleToggle,
@@ -279,26 +279,28 @@ export function CollectionsPage({
         </div>
       )}
 
-      <CollectionContextMenus
-        collectionId={id}
-        collections={collections}
-        tasks={tasks}
-        statuses={data?.statuses ?? []}
-        completionStatusId={data?.completionStatusId ?? null}
-        contextMenu={contextMenu}
-        onCloseContextMenu={() => setContextMenu(null)}
-        sectionContextMenu={sectionContextMenu}
-        onCloseSectionContextMenu={() => setSectionContextMenu(null)}
-        onToggleTask={handleToggle}
-        onSetSchedule={handleSetSchedule}
-        onAddAbove={handleAddAbove}
-        onAddBelow={handleAddBelow}
-        onIndent={handleIndent}
-        onDeleteTask={handleDelete}
-        onEditSection={setEditingSectionId}
-        onDeleteSection={handleDeleteSection}
-        onInvalidate={invalidate}
-      />
+      {contextMenu && (
+        <TaskContextMenu
+          menu={contextMenu}
+          task={tasks.find((task) => task.id === contextMenu.taskId)}
+          setRows={setTasks}
+          statuses={data}
+          onClose={() => setContextMenu(null)}
+          onToggle={handleToggle}
+          onAddAbove={handleAddAbove}
+          onAddBelow={handleAddBelow}
+          onIndent={handleIndent}
+          onDelete={handleDelete}
+        />
+      )}
+      {sectionContextMenu && (
+        <SectionContextMenu
+          menu={sectionContextMenu}
+          onClose={() => setSectionContextMenu(null)}
+          onEdit={setEditingSectionId}
+          onDelete={handleDeleteSection}
+        />
+      )}
 
       <CollectionBreadcrumbOverlays
         trail={breadcrumbs.trail}

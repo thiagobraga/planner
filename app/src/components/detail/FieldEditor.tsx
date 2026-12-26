@@ -34,7 +34,7 @@ export function FieldEditor(props: FieldEditorProps) {
   );
 }
 
-function FieldEditorSteps({ task, field, onClear, onDeleted, onDone }: FieldEditorProps & { onDone: () => void }) {
+export function FieldEditorSteps({ task, field, onClear, onDeleted, onDone }: FieldEditorProps & { onDone: () => void }) {
   const { t } = useI18n();
   const [step, setStep] = useState<'value' | 'field' | 'delete'>('value');
   const deleteRef = useRef<HTMLButtonElement>(null);

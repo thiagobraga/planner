@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, useEffect, useCallback } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useReorganize } from '../hooks/useReorganize';
 import type { Section as ReorganizeSection } from '../types/hooks';
 import { PageHeader } from '../components/PageHeader';
@@ -7,11 +7,8 @@ import { CollectionChip } from '../components/ui/Chip';
 import { DailyWeekBoard } from '../components/board/DailyWeekBoard';
 import { DailyToolbar } from '../components/daily/DailyToolbar';
 import { DailyList } from '../components/daily/DailyList';
-import {
-  DailyPageContextMenu,
-  DailyReorganizeConfirm,
-  DailyTaskContextMenu,
-} from '../components/daily/DailyOverlays';
+import { DailyPageContextMenu, DailyReorganizeConfirm } from '../components/daily/DailyOverlays';
+import { TaskContextMenu } from '../components/TaskContextMenu';
 import { MonthlyView } from '../components/monthly/MonthlyView';
 import { fmtISOInTimeZone } from '../utils/date';
 import type { TaskIndentMenuContext, TaskListContextMenuHandler } from '../types/taskIndent';
@@ -23,13 +20,11 @@ import { usePreferences } from '../hooks/usePreferences';
 import { useDailySync } from '../hooks/useDailySync';
 import { useDailyTaskActions } from '../hooks/useDailyTaskActions';
 import { useI18n } from '../i18n/I18nContext';
-import { fetchCollectionView } from '../api/client';
 import { apiToTask, buildSections, dateFromISO, dayLabel, flattenDaily, splitPreviewSections, toReorganizeSections } from '../utils/dailySections';
 import { useColumnLimits } from '../hooks/useColumnLimits';
 import { useDailyColumns } from '../hooks/useDailyColumns';
 import { listDays } from '../utils/dailyListDays';
 import { useCompletedLast } from '../hooks/useCompletedLast';
-import { useDailyMoveActions } from '../hooks/useDailyMoveActions';
 import { useDailyView } from '../hooks/useDailyView';
 import type { ApiDailyView, DaySection } from '../types/daily';
 import type { ViewLayout } from '../types/view';
@@ -133,12 +128,6 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
   // which also drops an overdue section once its last task leaves, while
   // buildSections keeps Today rendered even when empty.
   const allTasks = useMemo(() => sections.flatMap((s) => s.tasks), [sections]);
-  const menuTask = allTasks.find((task) => task.id === contextMenu?.taskId);
-  const { data: menuCollection, isLoading: menuLoading } = useQuery({
-    queryKey: ['collection', menuTask?.collectionId],
-    queryFn: () => fetchCollectionView(menuTask!.collectionId!),
-    enabled: Boolean(contextMenu && menuTask?.collectionId),
-  });
   const setAllTasks = useCallback(
     (updater: (prev: Task[]) => Task[]) => {
       setSections((prev) => buildSections(updater(prev.flatMap((s) => s.tasks)), locale, todayKey, dateFormat));
@@ -155,7 +144,6 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
     handleStartEdit,
     handleEditCommit,
     handleEditCancel,
-    handleSetSchedule,
     handleDelete,
     handleAddBelow,
     handleAddAbove,
@@ -205,10 +193,6 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
     },
     [setSelectedId],
   );
-
-  const { collections, handleAssignCollection, handleMoveStatus } = useDailyMoveActions({
-    menuOpen: contextMenu !== null, allTasks, setAllTasks, refreshDaily,
-  });
 
   // Keep redistributed future dates visible even when they extend past this week.
   const preview = useMemo(
@@ -362,22 +346,19 @@ export function DailyPage({ layout }: { layout: ViewLayout }) {
           {t('task.moveFailed')}
         </div>
       )}
-      <DailyTaskContextMenu
-        contextMenu={menuLoading ? null : contextMenu}
-        menuTask={menuTask}
-        statuses={menuCollection?.statuses ?? []}
-        completionStatusId={menuCollection?.completionStatusId ?? null}
-        collections={collections}
-        onClose={() => setContextMenu(null)}
-        onToggle={handleToggle}
-        onMoveStatus={handleMoveStatus}
-        onSetSchedule={handleSetSchedule}
-        onAssignCollection={handleAssignCollection}
-        onAddAbove={handleAddAbove}
-        onAddBelow={handleAddBelow}
-        onIndent={handleIndent}
-        onDelete={handleDelete}
-      />
+      {contextMenu && (
+        <TaskContextMenu
+          menu={contextMenu}
+          task={allTasks.find((task) => task.id === contextMenu.taskId)}
+          setRows={setAllTasks}
+          onClose={() => setContextMenu(null)}
+          onToggle={handleToggle}
+          onAddAbove={handleAddAbove}
+          onAddBelow={handleAddBelow}
+          onIndent={handleIndent}
+          onDelete={handleDelete}
+        />
+      )}
     </div>
   );
 }

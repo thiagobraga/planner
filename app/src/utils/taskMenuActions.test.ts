@@ -22,7 +22,7 @@ describe('task menu stage actions', () => {
   it('does not offer outgoing actions on the completion column or for notes', () => {
     const statuses = [status('a', 1), status('b', 2)];
     expect(resolveStageActions({ ...task, statusId: 'b' }, statuses, 'b')).toEqual({ next: null, accept: null, reject: null });
-    const noteItems = buildTaskMenuActions({ task: { ...task, type: 'note' }, statuses, completionStatusId: 'b', t: translate, onToggle: vi.fn(), onMove: vi.fn() });
+    const noteItems = buildTaskMenuActions({ task: { ...task, type: 'note' }, statuses, completionStatusId: 'b', t: translate, onToggle: vi.fn(), onStatus: vi.fn() });
     expect(noteItems.map((item) => item.type === 'item' ? item.label : item.type)).toEqual(['detail.open', 'detail.openPage', 'separator', 'detail.copyLink', 'detail.copyId', 'separator']);
   });
 
@@ -33,14 +33,15 @@ describe('task menu stage actions', () => {
 
   it('keeps completion and stage actions separate', () => {
     const onToggle = vi.fn();
-    const onMove = vi.fn();
-    const items = buildTaskMenuActions({ task, statuses: [status('a', 1), status('b', 2)], completionStatusId: 'b', t: translate, onToggle, onMove });
+    const onStatus = vi.fn();
+    const statuses = [status('a', 1), status('b', 2)];
+    const items = buildTaskMenuActions({ task, statuses, completionStatusId: 'b', t: translate, onToggle, onStatus });
     expect(items[0]?.label).toBe('detail.open');
     expect(items[2]?.label).toBe('contextMenu.complete');
     items[2]?.onClick?.();
     expect(onToggle).toHaveBeenCalledOnce();
     expect(items[3]?.label).toBe('contextMenu.moveToStageb');
     items[3]?.onClick?.();
-    expect(onMove).toHaveBeenCalledWith('b');
+    expect(onStatus).toHaveBeenCalledWith({ kind: 'status', status: statuses[1], completes: true });
   });
 });
