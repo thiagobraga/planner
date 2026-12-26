@@ -9,6 +9,7 @@ export function ConfirmModal({
   message,
   confirmLabel,
   cancelLabel,
+  children,
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
@@ -49,6 +50,7 @@ export function ConfirmModal({
         <p className="text-[13px] leading-6 text-ink-light mb-6">
           {message}
         </p>
+        {children && <div className="mb-6">{children}</div>}
         <div className="flex justify-end gap-3">
           <Button variant="secondary" onClick={onCancel}>
             {cancelLabel ?? t('common.cancel')}

@@ -165,6 +165,15 @@ describe('AppShell: sync event invalidation', () => {
     ]);
   });
 
+  it('replaces the cached calendar connection with the sync payload', async () => {
+    renderShell();
+    client.setQueryData(['calendar'], { available: true, connection: { status: 'active' } });
+    const payload = { available: true, connection: null };
+    await emit({ entityType: 'calendar_connection', eventType: 'updated', payload });
+    expect(client.getQueryData(['calendar'])).toEqual(payload);
+    expectInvalidated([]);
+  });
+
   it('invalidates only the updated task document', async () => {
     renderShell();
     await emit({ eventType: 'updated' });

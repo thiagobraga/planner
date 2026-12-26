@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { SettingsPage } from '../SettingsPage';
-import { apiUpdatePreferences, fetchPreferences } from '../../api/client';
+import { apiUpdatePreferences, fetchCalendar, fetchPreferences } from '../../api/client';
 import type { Preferences } from '../../types/api';
 import { ensureFontLoaded } from '../../utils/fontLoader';
 
@@ -36,6 +36,10 @@ vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
   fetchPreferences: vi.fn(),
   apiUpdatePreferences: vi.fn(),
+  fetchCalendar: vi.fn(),
+  fetchApiTokens: async () => [],
+  fetchConnectedApps: async () => [],
+  fetchActivity: async () => ({ events: [], nextCursor: null }),
 }));
 
 vi.mock('../../utils/fontLoader', () => ({
@@ -115,6 +119,13 @@ afterEach(() => {
 });
 
 describe('SettingsPage', () => {
+  it('offers Google Calendar under Integrations', async () => {
+    vi.mocked(fetchCalendar).mockResolvedValue({ available: true, connection: null });
+    renderPage('/settings/integrations');
+    const section = await screen.findByRole('region', { name: 'Google Calendar' });
+    expect(await within(section).findByRole('button', { name: 'Connect' })).toBeEnabled();
+  });
+
   it('loads optional font previews only after Appearance opens', async () => {
     renderPage('/settings/general');
     const [appearanceTab] = await screen.findAllByRole('tab', { name: 'Appearance' });

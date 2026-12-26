@@ -45,6 +45,7 @@ What each service, hook and store is for. File names are easy to list; this reco
 - `components/toolbar/`: `PageToolbar` (title row on desktop, bar above the navbar on phones). `useDailyView.ts` and `useBoardPreferences.ts` hold per-page view state saved in preferences.
 - `hooks/usePageShortcuts.ts` with `stores/pageShortcutsStore.ts`: the page on screen answers the `view:*` shortcuts.
 - `components/collections/CollectionsSidebar.tsx` with `stores/collectionsSidebarStore.ts`: the collection tree over any screen. The Collections page registers its split and delete handlers in the store.
+- `hooks/useCalendarConnection.ts` with `components/settings/CalendarSyncSection.tsx`: Google Calendar in Settings > Integrations. `AppShell` puts each `calendar_connection` sync event in the cache, so the section follows the worker without a refetch. Calendar calls never enter the offline queue.
 - `hooks/shortcuts.ts`: pure chord-aware matcher. `hooks/keySequence.ts`: multi-key sequences (`wasd` toggles debug mode).
 - `hooks/useBackTwiceToExit.ts` with `components/BackExitToast.tsx`: in the installed Android app, a copy of the first history entry lets Back ask once before it leaves.
 - `stores/optimistic.ts`: `runOptimistic`, `applyOptimistic`, `revertOptimistic`: undoes only its own change, only on real failure, no timer.
