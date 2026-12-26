@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError, apiSetTaskCompleted, fetchTaskDetail } from '../api/client';
+import { useQueryClient } from '@tanstack/react-query';
+import { ApiError, apiSetTaskCompleted } from '../api/client';
 import { taskDetailQueryKey } from '../api/detailKeys';
 import { createTaskFromDraft } from '../api/naturalInputCreate';
 import { updateTaskFromDraft } from '../api/naturalInputUpdate';
@@ -11,6 +11,7 @@ import { referencedTaskIds } from '../utils/documentContent';
 import { refreshTaskViews } from '../utils/taskViews';
 import { embeddedCoverage, flattenSubtree, leafProgress } from '../utils/subtree';
 import { useDocumentDraft } from './useDocumentDraft';
+import { useTaskDetailQuery } from './useTaskDetailQuery';
 import type { SyncEvent } from '../contracts/sync';
 import type { TaskDetailDto } from '../contracts/taskDetail';
 import type { CreateSubtask } from '../types/detail';
@@ -44,11 +45,7 @@ export function useTaskDetail(taskId: string) {
   const { t } = useI18n();
   const qc = useQueryClient();
   useDetailRefresh();
-  const query = useQuery({
-    queryKey: taskDetailQueryKey(taskId),
-    queryFn: () => fetchTaskDetail(taskId),
-    retry: (count, err) => !(err instanceof ApiError && err.status === 404) && count < 1,
-  });
+  const query = useTaskDetailQuery(taskId);
   const draft = useDocumentDraft(taskId);
   const { status, draft: unsaved } = draft.state;
 

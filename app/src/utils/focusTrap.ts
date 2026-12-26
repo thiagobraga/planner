@@ -15,6 +15,15 @@ export function focusableIn(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(isVisibleFocusable);
 }
 
+/** Up and Down go through the controls of a list or menu, around its ends. */
+export function moveFocusByArrow(event: KeyboardEvent<HTMLElement>): void {
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  event.preventDefault();
+  const items = focusableIn(event.currentTarget);
+  const step = event.key === 'ArrowDown' ? 1 : -1;
+  items[(items.indexOf(document.activeElement as HTMLElement) + step + items.length) % items.length]?.focus();
+}
+
 /** On Tab at either end of `root`, wrap to the other end instead of leaving it. */
 export function keepTabInside(event: KeyboardEvent, root: HTMLElement | null): void {
   if (event.key !== 'Tab' || !root) return;
