@@ -6,15 +6,11 @@ name: CI
 #                 then 4 deploy, which publishes the draft only after the VPS is healthy
 #   cron / manual: 2a, 2b
 on:
+  # No path filters. 3.release.yml skips a commit that is no longer main's tip and leaves the
+  # release to the newer push, so every push needs a run. The ruleset requires "CI gate", so
+  # every PR needs one too. The `changes` job skips the checks for docs-only changes.
   push:
     branches: [main]
-    paths-ignore:
-      - '**.md'
-      - '.claude/**'
-      - '.vscode/**'
-      - '.gitignore'
-  # No paths-ignore on PRs: the ruleset requires "CI gate", so it must always report.
-  # Docs-only PRs are skipped inside the `changes` job by infra/scripts/ci/ci-changes.sh.
   pull_request:
     branches: [main]
   schedule:

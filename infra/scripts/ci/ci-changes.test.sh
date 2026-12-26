@@ -56,4 +56,10 @@ echo '[{"filename":".claude/x/run.sh"}]' | expect true "anything under .claude"
 
 echo '[{"filename":"app/public/notes.mdx"}]' | expect false "mdx is not markdown"
 
+# 3.release.yml leaves the release to the newest push, so a filtered push would strand it.
+if grep -Eq '^[[:space:]]+paths(-ignore)?:' "$SCRIPT_DIR/../../../.github/workflows/ci.yml"; then
+  fail "ci.yml filters events by path"
+fi
+echo "ok: every push to main gets a run"
+
 echo "all passed"

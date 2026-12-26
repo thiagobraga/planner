@@ -295,6 +295,7 @@ Workflow files and names are numbered in the order work happens. Each job carrie
 | `4.deploy.yml`       | After 3 created a release, or by hand from `main`                                | 4a validates blue/green scripts; 4b builds SHA images; 4c scans them; 4d moves `latest` and `vX.Y.Z`; 4e deploys to the VPS; 4f publishes the draft release |
 | `7.infra-images.yml` | Monday schedule, push to `main` that changes its files, by hand                  | 7a finds the nginx, PostgreSQL and Redis images; 7b builds, starts, scans and publishes them. `refresh-infra.sh` puts them in production                    |
 
+- Every push to `main` gets a run, even a docs-only one, because 3a leaves the release to the newest push. A docs-only push skips 2a and 2b when the commit before it has a green run.
 - Release is published last: the tag exists and the GitHub Release stays a draft until 4e deployed and the public health check passed. A failed deploy rolls back and leaves the draft unpublished.
 - Deploy only follows a release merge and only runs from `main`. A manual run from another branch skips every job.
 - Deploy runs in the `production` environment. Adding a required reviewer there makes it wait for approval.
