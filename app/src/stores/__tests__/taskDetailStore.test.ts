@@ -12,7 +12,7 @@ describe('taskDetailStore warm-up', () => {
     vi.useFakeTimers();
     vi.mocked(warmTaskDetail).mockClear();
     open.mockClear();
-    useTaskDetailStore.setState({ taskId: null, navigator: { open, expand: vi.fn(), close: vi.fn() } });
+    useTaskDetailStore.setState({ taskId: null, navigator: { open, openPage: vi.fn(), close: vi.fn() } });
   });
   afterEach(() => {
     cancelPendingOpen();

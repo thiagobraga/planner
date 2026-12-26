@@ -108,6 +108,12 @@ describe('TaskPage', () => {
     expect(location()).toBe(`/task/${ROOT}`);
   });
 
+  it('keeps the panel closed over the page, even when the address asks for it', async () => {
+    renderAt(`/task/${ROOT}?task=${CHILD}`);
+    await title('Plan the slice');
+    expect(screen.queryByRole('complementary', { name: 'Task details' })).not.toBeInTheDocument();
+  });
+
   it.each([['an item without access', MISSING], ['a broken link', 'not-an-id']])('explains %s', async (_case, id) => {
     renderAt(`/task/${id}`);
     expect(await screen.findByRole('alert')).toHaveTextContent('This item does not exist or you do not have access to it.');

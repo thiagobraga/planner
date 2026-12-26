@@ -64,7 +64,7 @@ export function openTaskPage(taskId: string): void {
   warmTaskDetail(taskId);
   const { navigator, taskId: openId } = useTaskDetailStore.getState();
   if (openId && openId !== taskId && !canLeaveDetails()) return;
-  navigator?.expand(taskId);
+  navigator?.openPage(taskId);
 }
 
 /**

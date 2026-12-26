@@ -1,7 +1,6 @@
-/* 960px is twenty 48px dot cells, so the wider column still starts on a dot. */
 .app-shell:not(.full-width) .main-content:has(.task-page) {
-  --container-page: 960px;
-  --page-half: 480px;
+  --container-page: calc(40 * var(--dot-grid));
+  --page-half: calc(20 * var(--dot-grid));
 }
 
 .task-page {
@@ -22,7 +21,6 @@
   padding-inline-start: 24px;
 }
 
-/* Wraps into one column when both do not fit, whatever the sidebar takes. */
 .task-page-columns {
   display: flex;
   flex-wrap: wrap;

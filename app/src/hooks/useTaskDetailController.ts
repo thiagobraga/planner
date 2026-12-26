@@ -12,7 +12,7 @@ const PUSHED = 'detailPushed';
  * The one detail controller: `?task=<id>` is the open item, so a reload or a
  * shared link reopens it and Back closes it. Opening from a closed panel
  * pushes a history entry, switching items replaces it, and closing pops it.
- * On the task page there is no panel: opening an item goes to its page.
+ * The task page never has a panel over it, so opening an item there goes to its page.
  */
 export function useTaskDetailController(): string | null {
   const [params] = useSearchParams();
@@ -21,7 +21,7 @@ export function useTaskDetailController(): string | null {
   const locationRef = useRef(location);
   const prevTaskIdRef = useRef<string | null>(null);
   const raw = params.get(DETAIL_PARAM);
-  const taskId = isTaskId(raw) ? raw : null;
+  const taskId = isTaskId(raw) && !isTaskPage(location.pathname) ? raw : null;
 
   useEffect(() => {
     cancelPendingOpen();
@@ -70,7 +70,7 @@ export function useTaskDetailController(): string | null {
               : { state: { ...currentState(), [PUSHED]: true } },
           );
         },
-        expand: (id) => void navigate(taskPagePath(id)),
+        openPage: (id) => void navigate(taskPagePath(id)),
         close: () => {
           if (historyFlag()) navigate(-1);
           else navigate(target(null), { replace: true });

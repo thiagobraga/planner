@@ -185,7 +185,7 @@ describe('AppShell', () => {
 
   it('closes task details and clears selection on outside click and Escape, but ignores clicks inside the panel or card', () => {
     const close = vi.fn();
-    useTaskDetailStore.setState({ taskId: 'task-1', navigator: { open: vi.fn(), expand: vi.fn(), close }, origin: null, leaveGuard: null });
+    useTaskDetailStore.setState({ taskId: 'task-1', navigator: { open: vi.fn(), openPage: vi.fn(), close }, origin: null, leaveGuard: null });
     useTaskSelectionStore.getState().selectTask('task-1', false);
 
     render(<AppShell />);
@@ -224,7 +224,7 @@ describe('AppShell', () => {
     document.body.appendChild(origin);
     useTaskDetailStore.setState({
       taskId: 'task-1',
-      navigator: { open: vi.fn(), expand: vi.fn(), close: vi.fn() },
+      navigator: { open: vi.fn(), openPage: vi.fn(), close: vi.fn() },
       origin,
       leaveGuard: null,
     });
