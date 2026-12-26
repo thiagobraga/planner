@@ -29,6 +29,11 @@ vi.mock("../oauthService.js", () => ({
   revokeAllUserGrants: (...args: unknown[]) => mockRevokeAllUserGrants(...args),
 }));
 
+vi.mock("../googleCalendar/connection.js", () => ({
+  removeConnection: vi.fn().mockResolvedValue(null),
+  revokeStoredToken: vi.fn(),
+}));
+
 vi.mock("../../utils/securityLogger.js", () => ({
   securityLog: {
     sessionRevoked: (...args: unknown[]) => mockSessionRevoked(...args),

@@ -20,6 +20,7 @@ import { deleteExpiredSessions } from "./services/sessionService.js";
 import { deleteExpiredPersonalTokens } from "./services/apiTokenService.js";
 import { deleteExpiredOAuthRows } from "./services/oauthService.js";
 import authRoutes from "./routes/auth.js";
+import { googleCalendarCallback } from "./routes/calendar.js";
 import { BUILD_VERSION, LATEST_VERSION } from "./utils/buildInfo.js";
 
 const app: Express = express();
@@ -141,6 +142,8 @@ app.get("/api/v1/version", (_req, res) => {
 // Auth routes (mounted before CSRF - login/register don't need tokens)
 // Each auth route handles its own IP + account-based rate limiting via rateLimitService
 app.use("/api/v1/auth", authRoutes);
+
+app.get("/api/v1/calendar/google/callback", googleCalendarCallback);
 
 // Origin check for unsafe requests
 app.use("/api/v1", originCheck);

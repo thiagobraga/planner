@@ -7,7 +7,7 @@ What each service, hook and store is for. File names are easy to list; this reco
 - `index.ts`: Express and Socket.IO on one HTTP server; applies auth and CSRF globally.
 - `middleware/auth.ts`: session cookie first, else a bearer: `plnr_oat_...` OAuth access token (MCP endpoint only) or `plnr_...` API token. All are DB-checked and revocable. Sets `req.authMethod` (`session`, `token`, `oauth`).
 - `middleware/csrf.ts`: double-submit CSRF for cookie sessions; skipped for token and OAuth requests.
-- `middleware/requireScope.ts`: `enforceTokenScope` (read-only tokens cannot write), `requireSession` (keeps tokens and OAuth off `/api-tokens`, `/oauth`, `/account`, `/admin`).
+- `middleware/requireScope.ts`: `enforceTokenScope` (read-only tokens cannot write), `requireSession` (keeps tokens and OAuth off `/api-tokens`, `/oauth`, `/account`, `/calendar`, `/admin`).
 - `middleware/errorHandler.ts`: `AppError` vs generic; returns `{ error: { code, message, details? } }`.
 
 ### Services
@@ -27,6 +27,7 @@ What each service, hook and store is for. File names are easy to list; this reco
 - `filterService.ts` and `filterEvaluator.ts`: saved filters over the Peggy DSL.
 - `statusService.ts`: task statuses (defaults, delete and shared checks in `status/`); `completionSync.ts` reconciles completion with the collection's completion status.
 - `customFieldService.ts` and `customField/`: custom fields, their values on tasks and safe links (`link.ts`). `task/attach.ts` adds labels and fields to every task the API returns; use it instead of reading either alone.
+- `googleCalendar/`: one-way sync to a calendar Planner creates in the user's Google account. `connect.ts` runs the OAuth flow, `connection.ts` reads and removes the connection, `choices.ts` starts syncing and changes what is sent, `client.ts` is the only caller of Google. A trigger on `tasks` fills `google_calendar_queue`, so no writer has to know about the sync. Nothing sends the queue yet.
 - `emailService.ts`: Resend wrapper; prints reset links to the console when `RESEND_API_KEY` is unset.
 
 ### Other

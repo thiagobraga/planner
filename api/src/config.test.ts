@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 const OLD_ENV = { ...process.env };
 
 const mockFsStore = vi.hoisted(() => ({ contents: {} as Record<string, string> }));
@@ -30,6 +30,10 @@ beforeEach(() => {
   delete process.env.SESSION_IDLE_TTL_MINUTES;
   delete process.env.SESSION_ABSOLUTE_TTL_HOURS;
   delete process.env.PORT;
+  for (const name of ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_TOKEN_ENCRYPTION_KEY"]) {
+    delete process.env[name];
+    delete process.env[`${name}_FILE`];
+  }
 });
 
 describe("config", () => {
@@ -332,6 +336,68 @@ describe("config", () => {
       process.env.CORS_ORIGIN = "http://localhost:3000";
       const cfg = await import("./config.js");
       expect(cfg.DATABASE_URL).toBe("postgres://planner:planner@localhost:5432/planner_test");
+    });
+  });
+
+  describe("Google settings", () => {
+    const KEY = Buffer.alloc(32, 7);
+    let logged: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      process.env.NODE_ENV = "test";
+      logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    });
+
+    afterEach(() => logged.mockRestore());
+
+    it("is off and silent when nothing is set", async () => {
+      const cfg = await import("./config.js");
+      expect(cfg.GOOGLE_CLIENT).toBeNull();
+      expect(cfg.GOOGLE_TOKEN_KEY).toBeNull();
+      expect(logged).not.toHaveBeenCalled();
+    });
+
+    it("reads the client and a base64 key", async () => {
+      process.env.GOOGLE_CLIENT_ID = "client";
+      process.env.GOOGLE_CLIENT_SECRET = "secret";
+      process.env.GOOGLE_TOKEN_ENCRYPTION_KEY = KEY.toString("base64");
+      const cfg = await import("./config.js");
+      expect(cfg.GOOGLE_CLIENT).toEqual({ id: "client", secret: "secret" });
+      expect(cfg.GOOGLE_TOKEN_KEY).toEqual(KEY);
+      expect(logged).not.toHaveBeenCalled();
+    });
+
+    it.each(["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"])("stops startup when only %s is set", async (name) => {
+      process.env[name] = "value";
+      await expect(() => import("./config.js")).rejects.toThrow(
+        /GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together/,
+      );
+    });
+
+    it.each([
+      ["missing", undefined],
+      ["too short", Buffer.alloc(16, 7).toString("base64")],
+      ["not base64", "not a key ".repeat(5)],
+    ])("only turns calendar sync off when the key is %s", async (_case, key) => {
+      process.env.GOOGLE_CLIENT_ID = "client";
+      process.env.GOOGLE_CLIENT_SECRET = "secret";
+      if (key) process.env.GOOGLE_TOKEN_ENCRYPTION_KEY = key;
+      const cfg = await import("./config.js");
+      expect(cfg.GOOGLE_CLIENT).not.toBeNull();
+      expect(cfg.GOOGLE_TOKEN_KEY).toBeNull();
+      expect(logged).toHaveBeenCalledTimes(1);
+      const message = String(logged.mock.calls[0][0]);
+      expect(message).toContain("GOOGLE_TOKEN_ENCRYPTION_KEY");
+      if (key) expect(message).not.toContain(key);
+    });
+
+    it("does not stop the API when the key file cannot be read", async () => {
+      process.env.GOOGLE_CLIENT_ID = "client";
+      process.env.GOOGLE_CLIENT_SECRET = "secret";
+      process.env.GOOGLE_TOKEN_ENCRYPTION_KEY_FILE = "/run/secrets/absent";
+      const cfg = await import("./config.js");
+      expect(cfg.GOOGLE_TOKEN_KEY).toBeNull();
+      expect(logged).toHaveBeenCalledTimes(1);
     });
   });
 });

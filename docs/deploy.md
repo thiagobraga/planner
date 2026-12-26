@@ -10,6 +10,26 @@ Roll back with:
 CORS_ORIGIN=https://planner.thiagobraga.dev bash infra/scripts/deploy/blue-green-deploy.sh "$(cat infra/state/.previous-image)"
 ```
 
+## Google Calendar sync
+
+Optional. With none of the settings the feature is off and hidden. A client id without its secret, or the reverse, stops the API at startup. A missing or malformed encryption key only turns calendar sync off and logs an error.
+
+1. In one Google Cloud project, enable the Google Calendar API and set the consent screen to "In production". In "Testing", Google ends every connection after 7 days.
+2. Create an OAuth client of type "Web application" with this authorized redirect URI: `<PUBLIC_BASE_URL>/api/v1/calendar/google/callback`. In production it is `https://planner.thiagobraga.dev/api/v1/calendar/google/callback`. Google accepts only public domains, or `http://localhost`, so a `.local` host cannot connect a real account.
+3. In the production checkout, write the two secrets and point `.env` at them:
+
+```bash
+printf '%s' '<client secret>' > secrets/google_client_secret
+openssl rand -base64 32 > secrets/google_token_encryption_key
+cat >> .env <<'EOF'
+GOOGLE_CLIENT_ID=<client id>
+GOOGLE_CLIENT_SECRET_FILE=./secrets/google_client_secret
+GOOGLE_TOKEN_ENCRYPTION_KEY_FILE=./secrets/google_token_encryption_key
+EOF
+```
+
+The next deploy turns the feature on. The key encrypts the Google refresh tokens in the database, so keep a copy of it outside the server. If it is lost or replaced, connections show "needs reconnect" until the user connects again or the old key returns.
+
 ## PostgreSQL, Redis and router images
 
 `.docker/nginx`, `.docker/postgres` and `.docker/redis` build the upstream image plus every released Alpine fix. The `7. Infrastructure images` workflow publishes them to GHCR every Monday, when their files change on `main`, or on demand. It starts each image and stops if an Alpine package still has a fixable high or critical vulnerability.

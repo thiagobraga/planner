@@ -31,6 +31,9 @@ services:
       CSRF_SECRET_FILE: /run/secrets/csrf_secret
       RESEND_API_KEY_FILE: /run/secrets/resend_api_key
       EMAIL_FROM: ${EMAIL_FROM:-noreply@mail.planner.thiagobraga.dev}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET_FILE: /run/secrets/google_client_secret
+      GOOGLE_TOKEN_ENCRYPTION_KEY_FILE: /run/secrets/google_token_encryption_key
       SESSION_IDLE_TTL_MINUTES: ${SESSION_IDLE_TTL_MINUTES:-43200}
       SESSION_ABSOLUTE_TTL_HOURS: ${SESSION_ABSOLUTE_TTL_HOURS:-8760}
     secrets:
@@ -38,6 +41,8 @@ services:
       - redis_url
       - csrf_secret
       - resend_api_key
+      - google_client_secret
+      - google_token_encryption_key
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
@@ -79,6 +84,11 @@ secrets:
     file: ${CSRF_SECRET_FILE:-./secrets/csrf_secret}
   resend_api_key:
     file: ${RESEND_API_KEY_FILE:-./secrets/resend_api_key}
+  # Optional. A missing file would stop the deploy, so unset reads as empty.
+  google_client_secret:
+    file: ${GOOGLE_CLIENT_SECRET_FILE:-/dev/null}
+  google_token_encryption_key:
+    file: ${GOOGLE_TOKEN_ENCRYPTION_KEY_FILE:-/dev/null}
 
 networks:
   backend:

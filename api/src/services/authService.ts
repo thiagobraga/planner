@@ -8,6 +8,7 @@ import { isValidIanaTimezone } from './preferencesValidation.js';
 import { validatePassword, hashPassword, verifyArgon2id } from './passwordService.js';
 import { createSession } from './sessionService.js';
 import { sendPasswordResetEmail } from './emailService.js';
+import { removeConnection, revokeStoredToken, type ConnectionRow } from './googleCalendar/connection.js';
 import { CORS_ORIGIN } from '../config.js';
 import type { RegisterInput, UserData } from '../types/auth.js';
 import {
@@ -200,7 +201,7 @@ export async function confirmPasswordReset(
 
   const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
 
-  const result = await pool.query(
+  const result = await pool.query<{ id: string; user_id: string; expires_at: Date; used_at: Date | null }>(
     `SELECT id, user_id, expires_at, used_at
      FROM password_reset_tokens
      WHERE token_hash = $1`,
@@ -227,6 +228,7 @@ export async function confirmPasswordReset(
 
   const passwordHash = await hashPassword(validatedPassword);
 
+  let foreignCalendar: ConnectionRow | null;
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -247,6 +249,9 @@ export async function confirmPasswordReset(
       "UPDATE oauth_grants SET revoked_at = NOW(), revoke_reason = 'password-reset' WHERE user_id = $1 AND revoked_at IS NULL",
       [row.user_id],
     );
+    // Whoever briefly held the account may have connected their own calendar,
+    // which would keep receiving its titles.
+    foreignCalendar = await removeConnection(client, row.user_id, { onlyIfEmailDiffers: true });
     securityLog.sessionRevoked(row.user_id, 'password-reset');
 
     await client.query('COMMIT');
@@ -256,6 +261,7 @@ export async function confirmPasswordReset(
   } finally {
     client.release();
   }
+  if (foreignCalendar) await revokeStoredToken(foreignCalendar);
 
   securityLog.passwordChanged(row.user_id);
   return { success: true };
