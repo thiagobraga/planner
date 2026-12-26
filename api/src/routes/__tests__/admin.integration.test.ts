@@ -46,10 +46,19 @@ describe("admin routes", () => {
     expect(found.status).toBe(200);
     expect(found.body).toMatchObject({ users: [{ id: memberId, email: memberEmail }], nextCursor: null });
 
-    const firstPage = await admin.get("/admin/users?limit=1");
-    expect(firstPage.body.users).toHaveLength(1);
-    const next = await admin.get(`/admin/users?limit=1&cursor=${encodeURIComponent(firstPage.body.nextCursor)}`);
-    expect(next.body.users[0].id).not.toBe(firstPage.body.users[0].id);
+    // Distinct whole seconds: the cursor keeps milliseconds only.
+    const tag = `paging-${adminId}`;
+    await pool.query(
+      `UPDATE users SET display_name = $1,
+       created_at = CASE WHEN id = $2 THEN '2020-01-02T00:00:00Z'::timestamptz ELSE '2020-01-01T00:00:00Z' END
+       WHERE id IN ($2, $3)`,
+      [tag, adminId, memberId],
+    );
+    const firstPage = await admin.get(`/admin/users?search=${tag}&limit=1`);
+    expect(firstPage.body.users).toMatchObject([{ id: adminId }]);
+    const cursor = encodeURIComponent(firstPage.body.nextCursor);
+    const next = await admin.get(`/admin/users?search=${tag}&limit=1&cursor=${cursor}`);
+    expect(next.body).toMatchObject({ users: [{ id: memberId }], nextCursor: null });
 
     expect((await admin.get("/admin/users?limit=lots")).status).toBe(200);
   });
