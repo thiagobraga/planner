@@ -166,3 +166,35 @@ if (IS_PRODUCTION && !RESEND_API_KEY) {
     "⚠️  RESEND_API_KEY is not set - password reset emails will not be delivered",
   );
 }
+
+/**
+ * Shared by every Google feature. Both empty turns them off. One alone is a
+ * deploy mistake, so it stops startup instead of quietly hiding the feature.
+ */
+export const GOOGLE_CLIENT = (() => {
+  const id = readSecret("GOOGLE_CLIENT_ID", "").trim();
+  const secret = readSecret("GOOGLE_CLIENT_SECRET", "").trim();
+  if (!id && !secret) return null;
+  if (!id || !secret) {
+    throw new Error("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together");
+  }
+  return { id, secret };
+})();
+
+/**
+ * Encrypts Google refresh tokens: 32 random bytes in base64. Unlike the client
+ * settings, a bad key only turns calendar sync off and never stops the API.
+ */
+export const GOOGLE_TOKEN_KEY = (() => {
+  let problem = "it must be 32 bytes in base64 (openssl rand -base64 32)";
+  try {
+    const raw = readSecret("GOOGLE_TOKEN_ENCRYPTION_KEY", "").trim();
+    if (/^[A-Za-z0-9+/]{43}=$/.test(raw)) return Buffer.from(raw, "base64");
+  } catch (err) {
+    problem = (err as Error).message;
+  }
+  if (GOOGLE_CLIENT) {
+    console.error(`[google-calendar] sync is off, GOOGLE_TOKEN_ENCRYPTION_KEY is missing or invalid: ${problem}`);
+  }
+  return null;
+})();
