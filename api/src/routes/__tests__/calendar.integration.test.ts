@@ -161,7 +161,8 @@ describe("Google Calendar connection (fake Google, real PostgreSQL and Redis)", 
       expect(await state()).toEqual({
         available: true,
         connection: {
-          status: "setup", googleEmail: user.email, calendarName: null, lastSyncedAt: null, waiting: 0,
+          status: "setup", googleEmail: user.email, calendarName: null, lastSyncedAt: null,
+          waiting: 0, failedCount: 0, failedItems: [],
           syncEvents: true, syncTasks: true, syncNotes: false,
         },
       });

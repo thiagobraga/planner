@@ -1,11 +1,18 @@
 import type { PoolClient } from "pg";
 import { GOOGLE_CLIENT, GOOGLE_TOKEN_KEY } from "../../config.js";
-import type { CalendarConnectionStatus, CalendarDisconnectResult, CalendarState } from "../../contracts/calendar.js";
+import type {
+  CalendarConnectionStatus,
+  CalendarDisconnectResult,
+  CalendarFailedItem,
+  CalendarState,
+} from "../../contracts/calendar.js";
 import pool from "../../db/pool.js";
 import { AppError } from "../../utils/AppError.js";
 import { canDecrypt, decryptToken } from "../../utils/tokenEncryption.js";
 import { runMutation } from "../mutationRunner.js";
+import { buildEvent, publishEvent } from "../syncService.js";
 import { deleteCalendar, GoogleError, refreshAccessToken, revokeToken, type GoogleClient } from "./client.js";
+import { BELONGS_IN_GOOGLE } from "./queue.js";
 
 export interface ConnectionRow {
   id: string;
@@ -22,9 +29,15 @@ interface ConnectionStateRow extends ConnectionRow {
   sync_notes: boolean;
   last_synced_at: Date | null;
   waiting: number;
+  failed_count: number;
+  failed_items: CalendarFailedItem[];
 }
 
+const MAX_FAILED_ITEMS = 20;
+
 const settings = GOOGLE_CLIENT && GOOGLE_TOKEN_KEY ? { client: GOOGLE_CLIENT, key: GOOGLE_TOKEN_KEY } : null;
+
+export const isAvailable = () => settings !== null;
 
 export function requireSettings(): { client: GoogleClient; key: Buffer } {
   if (settings) return settings;
@@ -47,14 +60,37 @@ export function needsReconnect(): AppError {
   });
 }
 
+/**
+ * The trigger queues every change, also to items Google never has, so only the
+ * rows that lead to a call count. A task that is no longer the user's shows the
+ * title Google has.
+ */
+const CONNECTION_STATE = `
+  SELECT connection.*, pending.waiting, pending.failed_count, pending.failed_items
+    FROM google_calendar_connections connection
+    CROSS JOIN LATERAL (
+      SELECT COUNT(*) FILTER (WHERE NOT failed)::int AS waiting,
+             COUNT(*) FILTER (WHERE failed)::int AS failed_count,
+             COALESCE((jsonb_agg(jsonb_build_object('taskId', task_id, 'title', title) ORDER BY title, task_id)
+                         FILTER (WHERE failed)), '[]') AS failed_items
+        FROM (
+          SELECT queue.task_id, queue.attempts > 0 AS failed,
+                 COALESCE(CASE WHEN collections.user_id = connection.user_id THEN tasks.title END,
+                          link.base ->> 'summary', '') AS title
+            FROM google_calendar_queue queue
+            LEFT JOIN google_calendar_links link
+              ON link.connection_id = queue.connection_id AND link.task_id = queue.task_id
+            LEFT JOIN tasks ON tasks.id = queue.task_id
+            LEFT JOIN collections ON collections.id = tasks.collection_id
+           WHERE queue.connection_id = connection.id
+             AND (link.google_event_id IS NOT NULL OR ${BELONGS_IN_GOOGLE})
+        ) item
+    ) pending
+   WHERE connection.user_id = $1`;
+
 export async function getCalendarState(userId: string): Promise<CalendarState> {
   if (!settings) return { available: false, connection: null };
-  const { rows } = await pool.query<ConnectionStateRow>(
-    `SELECT *, (SELECT COUNT(*)::int FROM google_calendar_queue WHERE connection_id = connection.id) AS waiting
-       FROM google_calendar_connections connection
-      WHERE user_id = $1`,
-    [userId],
-  );
+  const { rows } = await pool.query<ConnectionStateRow>(CONNECTION_STATE, [userId]);
   if (rows.length === 0) return { available: true, connection: null };
   const row = rows[0];
   return {
@@ -69,8 +105,19 @@ export async function getCalendarState(userId: string): Promise<CalendarState> {
       syncNotes: row.sync_notes,
       lastSyncedAt: row.last_synced_at?.toISOString() ?? null,
       waiting: row.waiting,
+      failedCount: row.failed_count,
+      failedItems: row.failed_items.slice(0, MAX_FAILED_ITEMS),
     },
   };
+}
+
+/** Reads the state after a change and sends it to the user's open tabs. */
+export async function publishCalendarState(userId: string): Promise<CalendarState> {
+  const state = await getCalendarState(userId);
+  publishEvent(buildEvent({
+    entityType: "calendar_connection", eventType: "updated", entityId: userId, userId, payload: state,
+  })).catch((err: unknown) => console.error("[sync] publish failed", err));
+  return state;
 }
 
 function readToken(connection: Pick<ConnectionRow, "id" | "refresh_token_enc">): string | null {
@@ -156,5 +203,6 @@ export async function disconnect(userId: string, withCalendar: boolean): Promise
   const calendarDeleted = withCalendar && await tryDeleteCalendar(rows[0]);
   const revoked = await revokeStoredToken(rows[0]);
   await runMutation(({ client }) => removeConnection(client, userId));
+  await publishCalendarState(userId);
   return { revoked, calendarDeleted };
 }

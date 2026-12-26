@@ -1,5 +1,7 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
 import { PUBLIC_BASE_URL } from "../../config.js";
+import type { GoogleEvent } from "./mapping.js";
 
 const AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -8,6 +10,8 @@ const CALENDARS_URL = "https://www.googleapis.com/calendar/v3/calendars";
 
 const REQUEST_TIMEOUT_MS = 10_000;
 const REVOKE_TIMEOUT_MS = 5_000;
+/** Google allows 600 requests a minute for each user. */
+const EVENT_WRITE_INTERVAL_MS = 200;
 
 const REDIRECT_URI = `${PUBLIC_BASE_URL}/api/v1/calendar/google/callback`;
 
@@ -37,6 +41,9 @@ export class GoogleError extends Error {
     this.name = "GoogleError";
   }
 }
+
+/** Google will not take this event as it is. The connection itself works. */
+export class EventRefusedError extends Error {}
 
 const reasonSchema = z.union([
   z.object({ error: z.string() }).transform((body) => body.error),
@@ -141,23 +148,76 @@ export async function revokeToken(token: string): Promise<void> {
   await postForm(REVOKE_URL, { token }, REVOKE_TIMEOUT_MS);
 }
 
-export async function createCalendar(accessToken: string, summary: string, timeZone: string): Promise<string> {
-  const reply = await call(CALENDARS_URL, {
-    method: "POST",
+function callCalendar(accessToken: string, method: string, path: string, body?: object): Promise<unknown> {
+  return call(`${CALENDARS_URL}${path}`, {
+    method,
     headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ summary, timeZone }),
+    body: body && JSON.stringify(body),
   });
-  return parse(calendarSchema, reply).id;
+}
+
+export const isGone = (err: unknown) => err instanceof GoogleError && (err.status === 404 || err.status === 410);
+
+export async function createCalendar(accessToken: string, summary: string, timeZone: string): Promise<string> {
+  return parse(calendarSchema, await callCalendar(accessToken, "POST", "", { summary, timeZone })).id;
 }
 
 export async function deleteCalendar(accessToken: string, calendarId: string): Promise<void> {
   try {
-    await call(`${CALENDARS_URL}/${encodeURIComponent(calendarId)}`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
+    await callCalendar(accessToken, "DELETE", `/${encodeURIComponent(calendarId)}`);
   } catch (err) {
-    const alreadyGone = err instanceof GoogleError && (err.status === 404 || err.status === 410);
-    if (!alreadyGone) throw err;
+    if (!isGone(err)) throw err;
   }
+}
+
+function newEvent(id: string, { recurrence, ...event }: GoogleEvent): object {
+  return { id, ...event, ...(recurrence.length > 0 && { recurrence }) };
+}
+
+/** Google merges a patch into the event it has, so what the event no longer has is cleared by name. */
+function eventPatch({ summary, start, end, recurrence }: GoogleEvent): object {
+  const cleared = { date: null, dateTime: null, timeZone: null };
+  return {
+    summary,
+    start: { ...cleared, ...start },
+    end: { ...cleared, ...end },
+    recurrence: recurrence.length > 0 ? recurrence : null,
+    // Brings back an event the user deleted in Google.
+    status: "confirmed",
+  };
+}
+
+/** 4xx answers that are about the token, the quota or the calendar, not about the event sent. */
+const NOT_ABOUT_THE_EVENT = new Set([401, 403, 404, 408, 410, 429]);
+
+export type OpenCalendar = ReturnType<typeof openCalendar>;
+
+/** The events of one calendar, written no faster than Google allows. */
+export function openCalendar(accessToken: string, calendarId: string) {
+  const eventsPath = `/${encodeURIComponent(calendarId)}/events`;
+  let nextWriteAt = 0;
+
+  /** False when Google answers with one of the `expected` statuses. */
+  async function write(expected: number[], method: string, path: string, body?: object): Promise<boolean> {
+    await sleep(Math.max(0, nextWriteAt - Date.now()));
+    nextWriteAt = Date.now() + EVENT_WRITE_INTERVAL_MS;
+    try {
+      await callCalendar(accessToken, method, `${eventsPath}${path}`, body);
+      return true;
+    } catch (err) {
+      if (!(err instanceof GoogleError) || err.status === null) throw err;
+      if (expected.includes(err.status)) return false;
+      if (err.status >= 500 || NOT_ABOUT_THE_EVENT.has(err.status)) throw err;
+      throw new EventRefusedError(err.message);
+    }
+  }
+
+  return {
+    /** False when the id is taken. */
+    insert: (id: string, event: GoogleEvent) => write([409], "POST", "", newEvent(id, event)),
+    /** False when Google no longer has the event. */
+    patch: (id: string, event: GoogleEvent) => write([404, 410], "PATCH", `/${id}`, eventPatch(event)),
+    /** False when the event was already gone. */
+    remove: (id: string) => write([404, 410], "DELETE", `/${id}`),
+  };
 }

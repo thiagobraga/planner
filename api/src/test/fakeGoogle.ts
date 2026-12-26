@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net";
 import { vi } from "vitest";
 import { PUBLIC_BASE_URL } from "../config.js";
+import { createFakeEvents, fakeError, type FakeReply } from "./fakeCalendarEvents.js";
 
 const CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.app.created";
 const GOOGLE_HOST = /(^|\.)googleapis\.com$/;
@@ -16,7 +17,10 @@ interface Consent {
   redirectUri: string;
 }
 
-type Failure = "down" | 400 | 429 | 500;
+type Failure = "down" | 400 | 401 | 403 | 429 | 500;
+
+/** Runs once Google has stored a write and before it answers. "lost" drops the answer. */
+type AfterEventWrite = (write: { method: string; count: number }) => Promise<"lost" | void> | "lost" | void;
 
 function idToken(clientId: string, consent: Consent): string {
   const claims = {
@@ -45,7 +49,10 @@ export async function startFakeGoogle(client: { id: string; secret: string }) {
   const revoked: string[] = [];
   const failures = new Map<string, Failure>();
   const calls: string[] = [];
+  const events = createFakeEvents();
+  const eventWriteTimes: number[] = [];
   let beforeTokenReply: (() => Promise<void>) | undefined;
+  let afterEventWrite: AfterEventWrite | undefined;
 
   function issue(prefix: string): string {
     const token = `${prefix}${randomUUID()}`;
@@ -92,35 +99,40 @@ export async function startFakeGoogle(client: { id: string; secret: string }) {
     return [200, {}];
   }
 
-  function calendar(req: IncomingMessage, path: string, body: string): [number, object | null] {
-    if (!accessTokens.has(req.headers.authorization?.replace("Bearer ", "") ?? "")) {
-      return [401, { error: { code: 401, message: "Invalid Credentials", errors: [{ reason: "authError" }] } }];
-    }
+  function calendar(req: IncomingMessage, path: string, body: string): FakeReply {
+    if (!accessTokens.has(req.headers.authorization?.replace("Bearer ", "") ?? "")) return fakeError(401, "authError");
     if (req.method === "POST" && path === "/calendar/v3/calendars") {
       const id = `${randomUUID()}@group.calendar.google.com`;
       calendars.set(id, JSON.parse(body) as { summary: string; timeZone?: string });
       return [200, { kind: "calendar#calendar", id, summary: calendars.get(id)?.summary }];
     }
-    const id = decodeURIComponent(path.replace("/calendar/v3/calendars/", ""));
-    if (req.method === "DELETE" && calendars.delete(id)) return [204, null];
-    return [404, { error: { code: 404, message: "Not Found", errors: [{ reason: "notFound" }] } }];
+    const [id, collection, eventId = ""] = path.replace("/calendar/v3/calendars/", "").split("/").map(decodeURIComponent);
+    if (collection === "events" && calendars.has(id)) return events.write(req.method ?? "", id, eventId, body);
+    if (!collection && req.method === "DELETE" && calendars.delete(id)) return [204, null];
+    return fakeError(404, "notFound");
   }
 
   async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const path = new URL(req.url ?? "/", "http://fake").pathname;
     const body = await readBody(req);
     calls.push(`${req.method} ${path}`);
-    const failure = failures.get(path);
+    const isEvent = path.includes("/events");
+    if (isEvent) eventWriteTimes.push(Date.now());
+    const failure = failures.get(isEvent ? "events" : path);
     if (failure === "down") {
       req.socket.destroy();
       return;
     }
-    let reply: [number, object | null];
+    let reply: FakeReply;
     if (failure) reply = [failure, { error: "backend_error" }];
     else if (path === "/token") reply = token(new URLSearchParams(body));
     else if (path === "/revoke") reply = revoke(new URLSearchParams(body));
     else reply = calendar(req, path, body);
     if (path === "/token") await beforeTokenReply?.();
+    if (isEvent && await afterEventWrite?.({ method: req.method ?? "", count: eventWriteTimes.length }) === "lost") {
+      req.socket.destroy();
+      return;
+    }
     res.writeHead(reply[0], { "Content-Type": "application/json" });
     res.end(reply[1] ? JSON.stringify(reply[1]) : undefined);
   }
@@ -137,6 +149,8 @@ export async function startFakeGoogle(client: { id: string; secret: string }) {
   return {
     calendars,
     calls,
+    events,
+    eventWriteTimes,
     revoked,
     secrets,
 
@@ -152,6 +166,13 @@ export async function startFakeGoogle(client: { id: string; secret: string }) {
       return this.returnPath(authorizeUrl, { code });
     },
 
+    /** A refresh token, for tests that start from a connected account. */
+    grant(account: { sub: string; email: string }): string {
+      const refreshToken = issue("1//");
+      refreshTokens.set(refreshToken, { ...account, scope: CALENDAR_SCOPE, emailVerified: true, challenge: "", redirectUri: "" });
+      return refreshToken;
+    },
+
     returnPath(authorizeUrl: string, params: Record<string, string>): string {
       const query = new URL(authorizeUrl).searchParams;
       const target = new URL(query.get("redirect_uri") ?? PUBLIC_BASE_URL);
@@ -159,7 +180,7 @@ export async function startFakeGoogle(client: { id: string; secret: string }) {
       return `${target.pathname}${target.search}`;
     },
 
-    fail(path: "/token" | "/revoke" | "/calendar/v3/calendars", failure: Failure): void {
+    fail(path: "/token" | "/revoke" | "/calendar/v3/calendars" | "events", failure: Failure): void {
       failures.set(path, failure);
     },
 
@@ -172,9 +193,17 @@ export async function startFakeGoogle(client: { id: string; secret: string }) {
       beforeTokenReply = work;
     },
 
+    afterEventWrite(work: AfterEventWrite): void {
+      eventWriteTimes.length = 0;
+      afterEventWrite = work;
+    },
+
     recover(): void {
       failures.clear();
+      events.refusedTitles.clear();
+      events.options.canReviveDeleted = true;
       beforeTokenReply = undefined;
+      afterEventWrite = undefined;
     },
 
     async stop(): Promise<void> {
