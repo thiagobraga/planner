@@ -395,6 +395,8 @@ those same components rather than copying them.
 
 ## 7. Screens
 
+Only the behaviour a screen's code does not make obvious. Visual rules are in sections 2 to 5.
+
 ### Layout and navigation
 
 - **Page column:** Every page sits in one centered column, `--container-page` (720px), fluid below that. Boards scroll sideways inside it. No page sets its own max width. Planner menu > Full width (`v f`) sets `--container-page: 100%` on the shell, widening the column and the top bar row together.
@@ -417,6 +419,20 @@ those same components rather than copying them.
 - **Phone toolbar:** At 640px and below the toolbar leaves the title row for a 48px bar between the page and the bottom navbar; View opens a bottom sheet with the same sections and no shortcut hints. Full width is desktop only, since phones already use the whole width.
 - **Icons:** Daily is a plain square with a filled top band and the bold day number. Inbox is the inbox tray.
 - **Rhythm:** Navigation dimensions use the 4px sub-grid. Page spacing retains the 24px baseline.
+
+### Daily
+
+- **URL:** `/daily/:view` holds the layout (List or Columns). `/daily` reopens the last one used in that browser.
+- **Overdue:** A List range that includes today starts at today; earlier days with open tasks appear as overdue, each under its own day.
+- **Month:** The Month range on List is a month log, not a longer list.
+
+### Habits
+
+Timeline (default) or Calendar, saved per browser. Week navigation exists only in Timeline. Habit days follow Habit Day Dot.
+
+### Settings
+
+One route per section: `/settings/general` (navigation style, time zone, date formats, account data), `/settings/appearance` and `/settings/integrations` (connected apps, API tokens). An unknown section falls back to General.
 
 ### Collections sidebar
 
