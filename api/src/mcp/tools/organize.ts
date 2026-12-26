@@ -148,7 +148,7 @@ function registerStatusWriteTools(server: McpServer, ctx: McpAuthContext): void 
     "create_status",
     {
       title: "Create status",
-      description: "Add a task status (board column) at the end of a collection. The first one becomes its completion status.",
+      description: "Add a task status (board column) at the end of a collection. Every collection starts with four, so check list_statuses first.",
       inputSchema: { collection, name: statusName, color: color.optional() },
       annotations: ADD,
     },

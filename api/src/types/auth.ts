@@ -12,6 +12,7 @@ export interface RegisterInput {
   password: string;
   displayName?: string;
   timeZone?: string;
+  locale?: string;
 }
 
 export interface SessionContext {

@@ -19,7 +19,6 @@ async function agentInWork() {
   const agent = await h.connect();
   await h.ok(agent, "create_collection", { name: "Work" });
   await h.ok(agent, "create_section", { collection: "Work", name: "Shipped" });
-  await h.ok(agent, "create_status", { collection: "Work", name: "Done" });
   await h.ok(agent, "create_status", { collection: "Work", name: "Review" });
   return agent;
 }
@@ -45,7 +44,7 @@ describe("MCP import with card fields", () => {
     const agent = await agentInWork();
     const id = rootOf(await h.ok(agent, "import_markdown", { ...spec("old"), collection: "Work", completed: true }));
 
-    expect(await card(id)).toMatchObject({ is_completed: true, status: "Done" });
+    expect(await card(id)).toMatchObject({ is_completed: true, status: "Completed" });
     expect((await children(id)).every((c) => c.is_completed)).toBe(true);
   });
 

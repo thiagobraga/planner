@@ -4,9 +4,10 @@ import { AppError } from '../utils/AppError.js';
 import { validate } from '../utils/validate.js';
 import { isValidEmail } from '../utils/email.js';
 import { securityLog } from '../utils/securityLogger.js';
-import { isValidIanaTimezone } from './preferencesValidation.js';
+import { isValidIanaTimezone, isValidLocale } from './preferencesValidation.js';
 import { validatePassword, hashPassword, verifyArgon2id } from './passwordService.js';
 import { createSession } from './sessionService.js';
+import { createDefaultStatuses } from './status/defaults.js';
 import { sendPasswordResetEmail } from './emailService.js';
 import { CORS_ORIGIN } from '../config.js';
 import type { RegisterInput, UserData } from '../types/auth.js';
@@ -79,7 +80,9 @@ export async function register(input: RegisterInput): Promise<UserData> {
     );
 
     const timeZone = input.timeZone && isValidIanaTimezone(input.timeZone) ? input.timeZone : 'UTC';
-    await client.query(`INSERT INTO preferences (user_id, time_zone) VALUES ($1, $2)`, [userId, timeZone]);
+    const locale = isValidLocale(input.locale) ? input.locale : 'en';
+    await client.query(`INSERT INTO preferences (user_id, time_zone, locale) VALUES ($1, $2, $3)`, [userId, timeZone, locale]);
+    await createDefaultStatuses(client, collectionId, userId);
 
     await client.query('COMMIT');
   } catch (err) {

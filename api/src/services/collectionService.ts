@@ -5,6 +5,7 @@ import { validate } from '../utils/validate.js';
 import { validateColor } from '../utils/color.js';
 import { keepFieldsUsedElsewhere, lockCollectionTree } from './customField/keep.js';
 import { runMutation } from './mutationRunner.js';
+import { createDefaultStatuses } from './status/defaults.js';
 import type { CollectionRow, CreateCollectionInput, UpdateCollectionInput } from '../types/collections.js';
 import type { ValidationError } from '../types/validation.js';
 
@@ -209,6 +210,7 @@ export async function createCollection(userId: string, input: CreateCollectionIn
       if ((err as { code?: string }).code === '23505') throw duplicateNameError();
       throw err;
     }
+    await createDefaultStatuses(tx.client, id, userId);
     const created = formatCollection(result.rows[0] as CollectionRow);
     if (input.view !== undefined) {
       const mode = input.view === 'kanban'
