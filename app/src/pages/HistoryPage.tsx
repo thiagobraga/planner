@@ -44,7 +44,7 @@ export function HistoryPage() {
     <div className="w-full pb-24 text-ink">
       <PageHeader
         title={t('history.title')}
-        toolbar={(
+        actions={(
           <HistoryToolbar
             show={show}
             onShowChange={(value) => setParam('show', value === 'mine' ? undefined : value)}

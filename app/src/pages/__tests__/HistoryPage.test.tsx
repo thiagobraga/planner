@@ -126,8 +126,8 @@ describe('HistoryPage', () => {
     serve(() => ({ events: [entry({ title: 'Kept' }), entry({ title: 'Gone', eventType: 'task_deleted' })] }));
     renderWithProviders(<HistoryPage />);
 
-    expect(await screen.findByRole('button', { name: 'Open "Kept"' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Open "Gone"' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: '"Kept"' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '"Gone"' })).not.toBeInTheDocument();
   });
 
   it('adds a change made while the page is open', async () => {

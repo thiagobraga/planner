@@ -1,7 +1,9 @@
+import { Link } from 'react-router';
 import { useI18n } from '../../i18n/I18nContext';
 import { openTaskDetails } from '../../stores/taskDetailStore';
 import type { ActivityEntry } from '../../types/activity';
 import { activityKind, activityVerb, changedFields } from '../../utils/activityText';
+import { taskPagePath } from '../../utils/taskLinks';
 
 /** One log entry as a sentence: what was done, to which item, then where, who and when. */
 export function ActivityText({ entry, meta, linkTask = false }: { entry: ActivityEntry; meta: string[]; linkTask?: boolean }) {
@@ -17,14 +19,17 @@ export function ActivityText({ entry, meta, linkTask = false }: { entry: Activit
     <>
       <span className="font-medium">{verb ? t(verb) : entry.eventType}</span> {kind && `${t(kind)} `}
       {canOpen ? (
-        <button
-          type="button"
-          className="inline cursor-pointer border-0 bg-transparent p-0 text-left text-ink underline-offset-2 hover:underline"
-          aria-label={t('history.openTask', { title: entry.title ?? '' })}
-          onClick={() => openTaskDetails(entry.entityId, { focusPanel: true })}
+        <Link
+          to={taskPagePath(entry.entityId)}
+          className="text-ink no-underline underline-offset-2 hover:underline"
+          onClick={(event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+            event.preventDefault();
+            openTaskDetails(entry.entityId, { focusPanel: true });
+          }}
         >
           {title}
-        </button>
+        </Link>
       ) : title}
       {fields.length > 0 && `: ${fields.join(', ')}`}
       {meta.length > 0 && <span className="text-ink-light">{` · ${meta.join(' · ')}`}</span>}

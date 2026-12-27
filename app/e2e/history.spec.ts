@@ -44,6 +44,11 @@ test('History separates my changes from my agents\' and updates while open', asy
   await expect(main).toContainText('Created "Written by the agent" · Inbox · via Nightly agent');
   await expect(main).not.toContainText('Written by me');
 
-  await main.getByRole('button', { name: 'Open "Written by the agent"' }).click();
-  await expect(page).toHaveURL(/show=agents.*task=/);
+  await page.getByRole('button', { name: 'Mine' }).click();
+  await expect(main).toContainText('Written by me');
+  await expect(main).not.toContainText('Written by the agent');
+
+  await page.getByRole('button', { name: 'All', exact: true }).click();
+  await main.getByRole('link', { name: '"Written by the agent"' }).click();
+  await expect(page).toHaveURL(/show=all.*task=/);
 });

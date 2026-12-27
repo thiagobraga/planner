@@ -61,7 +61,7 @@ export function HistoryDays({ entries, timeZone, collections, nameMe }: HistoryD
       <ul className="m-0 list-none p-0">
         {dayEntries.map((entry) => (
           <li key={entry.id} className="flex gap-3 text-[14px] leading-6">
-            <time dateTime={entry.createdAt} className="w-16 shrink-0 text-ink-light tabular-nums">
+            <time dateTime={entry.createdAt} className="w-[72px] shrink-0 whitespace-nowrap text-ink-light tabular-nums">
               {formatDate(new Date(entry.createdAt), { hour: '2-digit', minute: '2-digit', timeZone })}
             </time>
             <span className="min-w-0 break-words">
