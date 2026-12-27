@@ -14,7 +14,7 @@ describe('TokenActivityList', () => {
       events: [{
         id: 'a1', userId: 'u1', collectionId: null, entityType: 'custom_field', entityId: 'f1', eventType,
         createdAt: '2026-12-24T12:00:00.000Z', title: 'PR',
-        actor: { type: 'token', tokenId: 't1', grantId: null, label: 'Claude' },
+        afterData: null, userName: null, actor: { type: 'token', tokenId: 't1', grantId: null, label: 'Claude' },
       }],
       nextCursor: null,
     });
