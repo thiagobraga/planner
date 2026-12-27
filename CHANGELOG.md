@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.61.1](https://github.com/thiagobraga/planner/compare/v0.61.0...v0.61.1) (2026-12-27)
+
+
+### Fixed
+
+* **app:** reload once when refreshing after a release ([b132092](https://github.com/thiagobraga/planner/commit/b1320925d582255933c4a9817c9d4f2cfe611ea0))
+
 ## [0.61.0](https://github.com/thiagobraga/planner/compare/v0.60.1...v0.61.0) (2026-12-27)
 
 
