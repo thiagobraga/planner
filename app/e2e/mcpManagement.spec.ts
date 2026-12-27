@@ -68,8 +68,8 @@ test('habits and collections changed through MCP show up live and in the activit
 
     await page.goto('/settings/integrations');
     const recent = page.getByRole('list', { name: 'Recent agent activity' });
-    await expect(recent).toContainText('Archived "Agent orchard"');
-    await expect(recent).toContainText('Created "Stretch daily"');
+    await expect(recent).toContainText('Archived collection "Agent orchard"');
+    await expect(recent).toContainText('Created habit "Stretch daily"');
     await expect(recent).toContainText('via Manager agent');
 
     await recent.screenshot({ path: 'dist/screenshots/mcp-activity-desktop.png' });
