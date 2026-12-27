@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.61.0](https://github.com/thiagobraga/planner/compare/v0.60.1...v0.61.0) (2026-12-27)
+
+
+### Added
+
+* **app:** keep the collections sidebar always visible ([1e26cd1](https://github.com/thiagobraga/planner/commit/1e26cd1e9d9c507e1158cc9d0d6c95cc26fd4aec))
+
 ## [0.60.1](https://github.com/thiagobraga/planner/compare/v0.60.0...v0.60.1) (2026-12-27)
 
 
