@@ -33,7 +33,6 @@ interface FakePlannerData {
   statuses?: ApiStatus[];
   labels?: LabelSummary[];
   customFields?: CustomField[];
-  /** The completion status of each collection that has one, by collection id. */
   completionStatusIds?: Record<string, string>;
   preferences?: Partial<Preferences>;
 }
@@ -94,7 +93,6 @@ export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = 
     return { ...row, labels: row.labels ?? [] };
   };
 
-  /** A repeating task leaves its next occurrence, a day later, in the first status. */
   const setCompleted = (id: string, isCompleted: boolean): ApiTask => {
     const before = tasks.find((other) => other.id === id)!;
     const own = statuses.filter(({ collectionId }) => collectionId === before.collectionId);
@@ -246,12 +244,9 @@ export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = 
     /** Bodies of every task update asked for, with the id of the task. */
     updated,
     requests,
-    /** Everything sent that was not a read, in order. */
     writes,
     tasks: () => tasks,
-    /** Refuses the next `request`, such as `PATCH /tasks/1`. */
     failNext: (request: string) => { refused = request; },
-    /** Keeps every `request` waiting until the returned function is called. */
     hold: (request: string) => {
       let release = () => {};
       held = { request, until: new Promise<void>((resolve) => { release = resolve; }) };

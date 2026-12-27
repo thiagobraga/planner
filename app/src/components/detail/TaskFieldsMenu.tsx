@@ -11,7 +11,6 @@ import './detailFields.css';
 
 type Step = { kind: 'list' } | { kind: 'add' } | { kind: 'edit'; valueId: string };
 
-/** The task's custom fields in its context menu: the values the viewer may change, and Add field, each with the form the details use. */
 export function TaskFieldsMenu({ task }: { task: TaskDetailTask }) {
   const { t } = useI18n();
   const [step, setStep] = useState<Step>({ kind: 'list' });
@@ -19,7 +18,6 @@ export function TaskFieldsMenu({ task }: { task: TaskDetailTask }) {
   const clearError = formErrors(clear.error, [], t('customFields.saveFailed')).form;
   const fields = useChangeableFields(task);
   const toList = () => setStep({ kind: 'list' });
-  // The value can be deleted elsewhere while its form is open.
   const edited = step.kind === 'edit' ? fields.find(({ id }) => id === step.valueId) : undefined;
 
   if (step.kind === 'add' || edited) {

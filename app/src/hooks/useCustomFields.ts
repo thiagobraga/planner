@@ -61,7 +61,6 @@ export function useUsableCustomFields(enabled = true) {
   });
 }
 
-/** The values of a task the viewer may change. */
 export function useChangeableFields(task: Pick<TaskDetailTask, 'collectionId' | 'fields'>): TaskDetailField[] {
   const usable = useUsableCustomFields(task.fields.some((field) => isFromElsewhere(field, task.collectionId)));
   const viewer = { id: getCurrentUserId(), taskCollectionId: task.collectionId, usableFields: usable.data ?? [] };

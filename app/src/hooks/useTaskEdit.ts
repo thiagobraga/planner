@@ -1,8 +1,8 @@
 import { useCallback } from 'react';
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { apiMoveTaskToCollection, apiSetTaskStatus, apiUpdateTask } from '../api/client';
+import { apiMoveTaskToCollection, apiMoveTaskToStatus, apiToggleTask, apiUpdateTask } from '../api/client';
 import { taskDetailQueryKey } from '../api/detailKeys';
-import { currentLabels, inTaskTurn } from '../api/taskEdits';
+import { fetchLabelsToReplace, queueTaskEdit } from '../api/taskEdits';
 import type { TaskDetailDto } from '../contracts/taskDetail';
 import { useI18n } from '../i18n/I18nContext';
 import { showNotice } from '../stores/noticeStore';
@@ -32,17 +32,20 @@ async function save(qc: QueryClient, task: EditableTask, edit: TaskEdit): Promis
     case 'schedule': return apiUpdateTask(task.id, withTimeZones(edit.schedule));
     case 'label': {
       const known = qc.getQueryData<TaskDetailDto>(taskDetailQueryKey(task.id))?.task.labels;
-      const labels = withLabel(await currentLabels(task.id, known), edit.label, edit.on);
+      const labels = withLabel(await fetchLabelsToReplace(task.id, known), edit.label, edit.on);
       return apiUpdateTask(task.id, { labelIds: labels.map(({ id }) => id) });
     }
     case 'collection':
       await apiMoveTaskToCollection(task, edit.collection.id);
       return { collectionId: edit.collection.id };
-    case 'status': return apiSetTaskStatus(task, edit.status, edit.completes);
+    case 'status':
+      // Only completing leaves the next occurrence of a repeating task; a move to the same status ends the series.
+      if (edit.completes) return apiToggleTask(task.id, true);
+      await apiMoveTaskToStatus(task, edit.status);
+      return undefined;
   }
 }
 
-/** Shows the edit in the open details and in the page's rows, and returns what takes it back. */
 function showEdit(qc: QueryClient, taskId: string, edit: TaskEdit, setRows?: TaskRowsSetter): () => void {
   const queryKey = taskDetailQueryKey(taskId);
   const detailBefore = qc.getQueryData<TaskDetailDto>(queryKey);
@@ -61,7 +64,6 @@ function showEdit(qc: QueryClient, taskId: string, edit: TaskEdit, setRows?: Tas
   };
 }
 
-/** Changes one property of a task: at once on screen, and back with a notice when it cannot be saved. */
 export function useTaskEdit(setRows?: TaskRowsSetter): EditTask {
   const qc = useQueryClient();
   const { t } = useI18n();
@@ -75,14 +77,14 @@ export function useTaskEdit(setRows?: TaskRowsSetter): EditTask {
         qc.cancelQueries({ queryKey, predicate: (query) => query.state.data !== undefined })));
       return showEdit(qc, task.id, edit, setRows);
     },
-    mutationFn: ({ task, edit }) => inTaskTurn(task.id, () => save(qc, task, edit)),
+    mutationFn: ({ task, edit }) => queueTaskEdit(task.id, () => save(qc, task, edit)),
     onError: (_error, { edit }, undo) => {
       undo?.();
       showNotice(t(FAILED[edit.kind]));
     },
     onSettled: () => {
-      // A refetch while another edit is on its way would show the value from before it.
-      if (qc.isMutating({ mutationKey: EDIT_KEY }) === 1) void refreshTaskViews(qc);
+      const isLastPendingEdit = qc.isMutating({ mutationKey: EDIT_KEY }) === 1;
+      if (isLastPendingEdit) void refreshTaskViews(qc);
     },
   });
 

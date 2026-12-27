@@ -9,7 +9,6 @@ import { ApiError } from './transport';
 /** The colour the MCP `create_label` tool gives a label created without one. */
 const NEW_LABEL_COLOR = '#adb9c1';
 
-/** Creates a tag, or finds the one that already has the name. */
 export const createLabel = shareCalls(async (typedName: string): Promise<LabelSummary> => {
   try {
     const label = await apiCreateLabel({ name: toLabelName(typedName), color: NEW_LABEL_COLOR });

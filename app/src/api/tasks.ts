@@ -107,25 +107,17 @@ export async function apiMoveTaskToCollection(
   });
 }
 
-/**
- * Files a task under a status, at the end of its column and still under its parent.
- * Only completing leaves the next occurrence of a repeating task, so the completion status goes through it.
- */
-export async function apiSetTaskStatus(
+export async function apiMoveTaskToStatus(
   task: { id: string; parentTaskId?: string | null },
-  status: { id: string; collectionId: string },
-  completes: boolean,
-): Promise<ApiTask | undefined> {
-  if (completes) return apiToggleTask(task.id, true);
-  const { id: statusId, collectionId } = status;
-  await apiMoveTask(task.id, {
+  { id: statusId, collectionId }: { id: string; collectionId: string },
+): Promise<TaskMoveResponse> {
+  return apiMoveTask(task.id, {
     parentTaskId: task.parentTaskId ?? null,
     collectionId,
     statusId,
     scope: { kind: 'status', collectionId, statusId },
     position: Number.MAX_SAFE_INTEGER,
   });
-  return undefined;
 }
 
 export async function apiReorganizeTasks(moves: ReorganizeMove[]): Promise<{ updated: number }> {

@@ -34,7 +34,6 @@ interface PickerProps {
   onDone: () => void;
 }
 
-/** Every property of the task, with the chips the task list uses. A value opens its picker; progress and claim only show. */
 export function DetailProperties({ task, collection, section, status, progress, claim }: DetailPropertiesProps) {
   const { t, locale } = useI18n();
   const editTask = useTaskEdit();

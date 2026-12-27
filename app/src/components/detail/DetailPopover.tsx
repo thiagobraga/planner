@@ -13,10 +13,8 @@ interface DetailPopoverProps {
   trigger: ReactNode;
   children: (close: () => void) => ReactNode;
   kind?: 'dialog' | 'menu';
-  /** Names the trigger by this element and by what the trigger shows, instead of by `label`. */
   labelId?: string;
   surfaceClassName?: string;
-  /** Which edge of the trigger the surface lines up with. */
   align?: Align;
 }
 

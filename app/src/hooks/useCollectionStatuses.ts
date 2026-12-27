@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchCollectionView } from '../api/client';
 import type { CollectionStatuses } from '../types/taskEdit';
 
-/** The statuses of a collection. A caller that already has them passes them as `known`, and nothing is loaded. */
 export function useCollectionStatuses(collectionId: string | null | undefined, known?: CollectionStatuses) {
   const { data, isLoading, isError } = useQuery({
     queryKey: ['collection', collectionId],

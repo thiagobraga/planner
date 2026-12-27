@@ -48,7 +48,6 @@ export function statusOptions(task: EditableTask, { statuses, completionStatusId
   ));
 }
 
-/** Every collection, then "No collection", which files the task in the Inbox. */
 export function collectionOptions(task: EditableTask, collections: ApiCollection[], pick: Pick, t: Translate): ContextMenuItem[] {
   const inbox = collections.find(({ isInbox }) => isInbox);
   return [

@@ -11,7 +11,6 @@ import { useI18n } from '../i18n/I18nContext';
 import { focusAfterDelete } from '../utils/focusAfterDelete';
 import { useTitleEdit } from './useTitleEdit';
 
-/** Row-level task actions for the Inbox list: add above/below, rename, convert, delete, indent, toggle. */
 export function useInboxTaskRows({
   collectionId, tasksRef, setTasks, setEditingId, setSelectedId, setIndentError, invalidate, hideCompletedTasks, includeCompleted }: InboxTaskRowsOptions) {
   const { t } = useI18n();

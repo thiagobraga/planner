@@ -17,6 +17,10 @@ function isNavigableItem(item: ContextMenuItem): boolean {
   return item.type === 'item' && !item.disabled;
 }
 
+function keepValidHighlight(items: ContextMenuItem[], current: number): number {
+  return items[current] && isNavigableItem(items[current]) ? current : items.findIndex(isNavigableItem);
+}
+
 export function ContextMenu({ items, position, onClose, onSuperseded, caret = true, align = 'start' }: ContextMenuProps) {
   // A context menu is just the root level of a nested menu structure
   return (
@@ -99,9 +103,8 @@ function MenuPanel({
 
   const [highlightedIndex, setHighlightedIndex] = useState<number>(0);
 
-  // The items are new objects on every render of the page, so the highlight moves only when it has nothing to be on.
   useLayoutEffect(() => {
-    setHighlightedIndex((current) => (items[current] && isNavigableItem(items[current]) ? current : items.findIndex(isNavigableItem)));
+    setHighlightedIndex((current) => keepValidHighlight(items, current));
   }, [items]);
 
   // Viewport-aware positioning

@@ -336,7 +336,6 @@
   color: var(--color-ink);
 }
 
-/* A value that opens its picker looks as it does on a row; the hover tint grows outside it, so nothing moves. */
 .detail-value {
   display: inline-flex;
   align-items: center;

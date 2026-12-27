@@ -39,7 +39,6 @@ export function buildSetDateMenuItem(
   };
 }
 
-/** The date picker of a task, which can also postpone a repeating one. */
 export function TaskDateMenuPanel({ task, initialScreen, onSave, onClose }: TaskDateMenuPanelProps) {
   const queryClient = useQueryClient();
   const schedule = scheduleOf(task);

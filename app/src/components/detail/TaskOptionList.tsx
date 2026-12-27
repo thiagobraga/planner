@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react';
 import type { ContextMenuItem } from '../../types/contextMenu';
 import { MenuItem } from '../toolbar/MenuButton';
 
-/** The options of a task property in a popover: the ones its context menu shows as a submenu. */
 export function TaskOptionList({ options, onDone }: { options: ContextMenuItem[]; onDone: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {

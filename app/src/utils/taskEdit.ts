@@ -12,7 +12,6 @@ export function withLabel<T extends LabelSummary>(labels: T[], label: T, on: boo
     : labels.filter(({ id }) => id !== label.id);
 }
 
-/** Whether the task already has the value the edit sets, so there is nothing to save. */
 export function isCurrentValue(task: EditableTask, edit: TaskEdit): boolean {
   switch (edit.kind) {
     case 'priority': return task.priority === edit.priority;
@@ -29,13 +28,12 @@ export function editRow(row: Task, edit: TaskEdit): Task {
     case 'priority': return { ...row, priority: edit.priority };
     case 'type': return { ...row, type: edit.type };
     case 'schedule': return applySchedule(row, edit.schedule);
-    // Daily loads its rows without labels.
     case 'label': return row.labels ? { ...row, labels: withLabel(row.labels, edit.label, edit.on) } : row;
     case 'status': return { ...row, statusId: edit.status.id, isCompleted: edit.completes };
-    // Only Daily names the collection on its rows. The other lists lose the row, which their refetch does.
-    case 'collection': return row.collectionName === undefined
-      ? row
-      : { ...movedToCollection(row, edit.collection), parentTaskId: undefined };
+    case 'collection': {
+      const isDailyRow = row.collectionName !== undefined;
+      return isDailyRow ? { ...movedToCollection(row, edit.collection), parentTaskId: undefined } : row;
+    }
   }
 }
 
@@ -63,19 +61,16 @@ export function editDetail(detail: TaskDetailDto, edit: TaskEdit): TaskDetailDto
   }
 }
 
-/** By value: a query cache may hold copies of what it was given. */
-const isSame = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const hasSameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-/** Puts back each key that went from `before` to `after`, unless something newer has replaced it. */
 function undoKeys<T extends object>(current: T, before: T, after: T): T {
   const undone = { ...current };
   for (const key of Object.keys(after) as (keyof T)[]) {
-    if (!isSame(before[key], after[key]) && isSame(current[key], after[key])) undone[key] = before[key];
+    if (!hasSameJson(before[key], after[key]) && hasSameJson(current[key], after[key])) undone[key] = before[key];
   }
   return undone;
 }
 
-/** The label goes back to how it was; the others may have changed since. */
 function undoLabel(current: LabelSummary[], before: LabelSummary[], edit: Extract<TaskEdit, { kind: 'label' }>): LabelSummary[] {
   const had = before.some(({ id }) => id === edit.label.id);
   return withLabel(current, edit.label, had);

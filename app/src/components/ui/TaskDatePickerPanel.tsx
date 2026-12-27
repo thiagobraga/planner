@@ -30,7 +30,6 @@ function normalize(draft: TaskSchedule): TaskSchedule {
   };
 }
 
-/** The deadline screen starts on a day, so there is one to save. */
 function withDeadline(draft: TaskSchedule): TaskSchedule {
   return draft.deadlineDate ? draft : { ...draft, deadlineDate: draft.dueDate ?? fmtISO(new Date()) };
 }

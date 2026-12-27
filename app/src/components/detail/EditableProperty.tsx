@@ -7,13 +7,10 @@ interface EditablePropertyProps {
   label: TranslationKey;
   value: ReactNode;
   placeholder?: TranslationKey;
-  /** `menu` for a list of options, `panel` for a picker with its own padding. */
   kind: 'menu' | 'panel';
-  /** The picker; `close` puts focus back on the value. */
   children: (close: () => void) => ReactNode;
 }
 
-/** A property whose value opens its picker. */
 export function EditableProperty({ label, value, placeholder, kind, children }: EditablePropertyProps) {
   const { t } = useI18n();
   const labelId = useId();

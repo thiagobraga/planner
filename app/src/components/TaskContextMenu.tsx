@@ -22,7 +22,6 @@ interface TaskContextMenuProps {
   menu: TaskIndentMenuContext;
   task: Task | undefined;
   setRows: TaskRowsSetter;
-  /** The statuses of the task's collection, when the page has them. */
   statuses?: CollectionStatuses;
   onClose: () => void;
   onToggle: (taskId: string) => void;
@@ -32,14 +31,13 @@ interface TaskContextMenuProps {
   onDelete: (taskId: string) => void;
 }
 
-/** The menu of a task row or card, the same on Daily, Inbox and Collections. */
 export function TaskContextMenu({ menu, task, setRows, statuses: known, onClose, onToggle, onAddAbove, onAddBelow, onIndent, onDelete }: TaskContextMenuProps) {
   const { t } = useI18n();
   const editTask = useTaskEdit(setRows);
   const board = useCollectionStatuses(task?.collectionId, known);
   const { data: collections = [] } = useQuery({ queryKey: ['collections'], queryFn: fetchCollections });
-  // Opening without the stage items would move the others under the pointer when they arrive.
-  if (!task || board.isLoading) return null;
+  const itemsWouldShift = board.isLoading;
+  if (!task || itemsWouldShift) return null;
 
   const { taskId } = menu;
   const pick = (edit: TaskEdit) => editTask(task, edit);
@@ -62,16 +60,16 @@ export function TaskContextMenu({ menu, task, setRows, statuses: known, onClose,
           label: t('detail.labels'),
           icon: <Tag size={14} />,
           panel: () => (
-            <WithDetail taskId={taskId}>
+            <WithFreshTask taskId={taskId}>
               {({ labels }) => <TagPicker selected={labels} onToggle={(label, on) => pick({ kind: 'label', label, on })} />}
-            </WithDetail>
+            </WithFreshTask>
           ),
         },
         {
           type: 'item',
           label: t('taskEdit.customFields'),
           icon: <SlidersHorizontal size={14} />,
-          panel: () => <WithDetail taskId={taskId}>{(detail) => <TaskFieldsMenu task={detail} />}</WithDetail>,
+          panel: () => <WithFreshTask taskId={taskId}>{(detail) => <TaskFieldsMenu task={detail} />}</WithFreshTask>,
         },
         { type: 'separator' },
         { type: 'item', label: t('contextMenu.addAbove'), icon: <ArrowUp size={14} />, onClick: () => onAddAbove(taskId) },
@@ -84,8 +82,7 @@ export function TaskContextMenu({ menu, task, setRows, statuses: known, onClose,
   );
 }
 
-/** Rows can lack the tags and hold an old copy of the fields, so both panels read the task itself. */
-function WithDetail({ taskId, children }: { taskId: string; children: (task: TaskDetailTask) => ReactNode }) {
+function WithFreshTask({ taskId, children }: { taskId: string; children: (task: TaskDetailTask) => ReactNode }) {
   const { t } = useI18n();
   const { data, isPending } = useTaskDetailQuery(taskId, { refetchOnMount: 'always' });
   if (data) return children(data.task);

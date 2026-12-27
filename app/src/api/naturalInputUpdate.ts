@@ -2,7 +2,7 @@ import type { ApiTask } from '../types/api';
 import type { NaturalInputSubmission } from '../types/naturalInput';
 import type { Task } from '../types/task';
 import { getDetectedTimeZone } from '../utils/date';
-import { currentLabels, inTaskTurn } from './taskEdits';
+import { fetchLabelsToReplace, queueTaskEdit } from './taskEdits';
 import { apiMoveTaskToCollection, apiUpdateTask } from './tasks';
 import { typedCollectionId } from './typedCollection';
 import { createTypedLabels } from './typedLabels';
@@ -18,7 +18,7 @@ export function hasTypedFields(submission: NaturalInputSubmission): boolean {
 
 /** The whole set the task ends up with, because the API replaces it. */
 async function labelIdsWith(typed: TypedLabels, task: EditedTask): Promise<string[]> {
-  const labels = await currentLabels(task.id, task.labels);
+  const labels = await fetchLabelsToReplace(task.id, task.labels);
   return [...new Set([...labels.map(({ id }) => id), ...(await createTypedLabels(typed))])];
 }
 
@@ -47,12 +47,8 @@ async function saveDraft(
   return collectionId ? { ...saved, collectionId } : saved;
 }
 
-/**
- * Saves an edited title and the fields typed in it, after the edits of the task
- * already on their way: `task` can be older than what they changed.
- */
 export async function updateTaskFromDraft(task: EditedTask, submission: NaturalInputSubmission): Promise<ApiTask> {
-  return inTaskTurn(task.id, (last) => {
+  return queueTaskEdit(task.id, (last) => {
     const { labels, collectionId, dueDate } = { ...task, ...last };
     return saveDraft({ id: task.id, labels, collectionId, dueDate }, submission);
   });

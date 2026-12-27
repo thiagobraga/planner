@@ -209,7 +209,6 @@ export interface TaskDateMenuPanelProps {
 
 export interface TaskDatePickerPanelProps {
   value: TaskSchedule;
-  /** The screen it opens on. Leaving that one closes the picker. Defaults to the date. */
   initialScreen?: DatePickerScreen;
   onSave: (value: TaskSchedule) => void;
   onPostpone?: () => Promise<void>;

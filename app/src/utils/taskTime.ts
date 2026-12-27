@@ -39,7 +39,6 @@ export function addMinutes(time: string, minutes: number): string {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
-/** The end of the time window, which the API derives from the duration. */
 export function scheduleEnd({ dueTime, durationMinutes }: Pick<TaskSchedule, 'dueTime' | 'durationMinutes'>): string | null {
   return dueTime && durationMinutes ? addMinutes(dueTime, durationMinutes) : null;
 }
