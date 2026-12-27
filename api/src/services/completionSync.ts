@@ -31,8 +31,10 @@ export async function syncCompletionToStatus(
   );
   const isCompletionStatus = collectionResult.rows[0]?.completion_status_id === statusId;
 
-  const taskResult = await client.query(`SELECT is_completed FROM tasks WHERE id = $1`, [taskId]);
-  const isCompleted = Boolean(taskResult.rows[0]?.is_completed);
+  const taskResult = await client.query(`SELECT is_completed, title FROM tasks WHERE id = $1`, [taskId]);
+  const task = taskResult.rows[0] as { is_completed: boolean; title: string } | undefined;
+  const isCompleted = Boolean(task?.is_completed);
+  const afterData = { title: task?.title };
 
   if (isCompletionStatus && !isCompleted) {
     await client.query(
@@ -54,7 +56,7 @@ export async function syncCompletionToStatus(
       [taskId],
     );
 
-    await recordActivity(client, { userId, collectionId, entityType: "task", entityId: taskId, eventType: "task_completed" });
+    await recordActivity(client, { userId, collectionId, entityType: "task", entityId: taskId, eventType: "task_completed", afterData });
 
     return "completed";
   }
@@ -65,7 +67,7 @@ export async function syncCompletionToStatus(
       [taskId],
     );
 
-    await recordActivity(client, { userId, collectionId, entityType: "task", entityId: taskId, eventType: "task_reopened" });
+    await recordActivity(client, { userId, collectionId, entityType: "task", entityId: taskId, eventType: "task_reopened", afterData });
 
     return "reopened";
   }

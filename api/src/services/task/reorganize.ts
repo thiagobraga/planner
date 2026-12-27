@@ -1,5 +1,6 @@
 import pool from '../../db/pool.js';
 import { AppError } from '../../utils/AppError.js';
+import { recordActivity } from '../activityService.js';
 import { attachLabelsAndFields } from './attach.js';
 import type { ReorganizeMove, TaskRow } from '../../types/task.js';
 import { publishTaskEvent } from './events.js';
@@ -70,14 +71,11 @@ export async function reorganizeTasks(
       const task = fetchedTasks.find((t) => t.id === move.taskId);
       if (!task) continue;
 
-      if (task.due_date === move.dueDate) {
-        continue;
-      }
-
-      await client.query(
-        `UPDATE tasks SET due_date = $1, updated_at = NOW() WHERE id = $2`,
+      const rescheduled = await client.query(
+        `UPDATE tasks SET due_date = $1, updated_at = NOW() WHERE id = $2 AND due_date IS DISTINCT FROM $1::date`,
         [move.dueDate, move.taskId],
       );
+      if (rescheduled.rowCount === 0) continue;
 
       await client.query(
         `WITH RECURSIVE descendants AS (
@@ -90,6 +88,15 @@ export async function reorganizeTasks(
          WHERE id IN (SELECT id FROM descendants)`,
         [move.taskId, move.dueDate],
       );
+
+      await recordActivity(client, {
+        userId,
+        collectionId: task.collection_id,
+        entityType: 'task',
+        entityId: task.id,
+        eventType: 'task_updated',
+        afterData: { title: task.title, fields: ['dueDate'] },
+      });
 
       updateCount++;
 
