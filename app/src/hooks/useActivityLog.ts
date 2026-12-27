@@ -6,11 +6,7 @@ import { getSocket } from '../utils/socket';
 
 const REFRESH_DELAY_MS = 300;
 
-/**
- * The activity log, kept current. It listens to the socket itself because
- * useSync drops the events of this tab's own changes, which belong here too.
- */
-export function useActivityLog(query: ActivityQuery) {
+function useRefreshOnAnyChangeIncludingOwn() {
   const qc = useQueryClient();
 
   useEffect(() => {
@@ -26,6 +22,10 @@ export function useActivityLog(query: ActivityQuery) {
       socket.off('sync', refresh);
     };
   }, [qc]);
+}
+
+export function useActivityLog(query: ActivityQuery) {
+  useRefreshOnAnyChangeIncludingOwn();
 
   return useInfiniteQuery({
     queryKey: ['activity', query],

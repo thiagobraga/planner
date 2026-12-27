@@ -10,13 +10,12 @@ import { ActivityText } from './ActivityText';
 interface HistoryDaysProps {
   entries: ActivityEntry[];
   timeZone: string | undefined;
-  /** Names the collection of each change; leave empty when the list already shows only one. */
   collections: ApiCollection[];
-  /** Marks my own changes, for lists that mix them with other people's. */
-  nameMe: boolean;
+  showCollection: boolean;
+  labelOwnChanges: boolean;
 }
 
-export function HistoryDays({ entries, timeZone, collections, nameMe }: HistoryDaysProps) {
+export function HistoryDays({ entries, timeZone, collections, showCollection, labelOwnChanges }: HistoryDaysProps) {
   const { t, formatDate } = useI18n();
   const { user } = useAuth();
   const today = fmtISOInTimeZone(new Date(), timeZone);
@@ -46,11 +45,11 @@ export function HistoryDays({ entries, timeZone, collections, nameMe }: HistoryD
       return agent ? t('history.viaAgent', { person, agent }) : person;
     }
     if (agent) return t('activity.via', { name: agent });
-    return nameMe ? t('history.you') : undefined;
+    return labelOwnChanges ? t('history.you') : undefined;
   };
 
   const collectionOf = (entry: ActivityEntry): string | undefined =>
-    entry.entityType === 'collection' ? undefined : collections.find((collection) => collection.id === entry.collectionId)?.name;
+    !showCollection || entry.entityType === 'collection' ? undefined : collections.find((collection) => collection.id === entry.collectionId)?.name;
 
   return days.map(([day, dayEntries]) => (
     <section key={day} className="mt-6" aria-labelledby={`history-${day}`}>

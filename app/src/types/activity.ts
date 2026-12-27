@@ -10,7 +10,6 @@ export interface ActivityEntry {
   createdAt: string;
   title: string | null;
   afterData: { fields?: string[] } | null;
-  /** Display name of the user behind the change; null when they never set one. */
   userName: string | null;
   actor: { type: ActorType; tokenId: string | null; grantId: string | null; label: string | null };
 }
@@ -27,5 +26,4 @@ export interface ActivityQuery {
   cursor?: string;
 }
 
-/** Whose changes the History page lists. */
 export type HistoryShow = 'mine' | 'agents' | 'all';

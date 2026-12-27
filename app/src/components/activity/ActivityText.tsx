@@ -5,7 +5,6 @@ import type { ActivityEntry } from '../../types/activity';
 import { activityKind, activityVerb, changedFields } from '../../utils/activityText';
 import { taskPagePath } from '../../utils/taskLinks';
 
-/** One log entry as a sentence: what was done, to which item, then where, who and when. */
 export function ActivityText({ entry, meta, linkTask = false }: { entry: ActivityEntry; meta: string[]; linkTask?: boolean }) {
   const { t } = useI18n();
   const verb = activityVerb(entry.eventType);

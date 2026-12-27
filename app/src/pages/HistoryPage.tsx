@@ -10,6 +10,7 @@ import { useActivityLog } from '../hooks/useActivityLog';
 import { usePreferences } from '../hooks/usePreferences';
 import { useI18n } from '../i18n/I18nContext';
 import type { ActivityQuery, HistoryShow } from '../types/activity';
+import type { ApiCollection } from '../types/api';
 import type { TranslationKey } from '../types/i18n';
 
 const SOURCES: Record<HistoryShow, ActivityQuery['source']> = { mine: 'self', agents: 'token', all: undefined };
@@ -19,6 +20,11 @@ function toShow(value: string | null): HistoryShow {
   return value === 'agents' || value === 'all' ? value : 'mine';
 }
 
+function ignoreMissingCollection(id: string | undefined, collections: ApiCollection[] | undefined): string | undefined {
+  const isMissing = collections !== undefined && !collections.some((collection) => collection.id === id);
+  return isMissing ? undefined : id;
+}
+
 export function HistoryPage() {
   const { t } = useI18n();
   const [params, setParams] = useSearchParams();
@@ -26,9 +32,7 @@ export function HistoryPage() {
   const { data: collections } = useQuery({ queryKey: ['collections'], queryFn: fetchCollections });
 
   const show = toShow(params.get('show'));
-  const collectionParam = params.get('collection') ?? undefined;
-  // A link to a collection that is gone shows everything instead of an error.
-  const collectionId = !collections || collections.some((collection) => collection.id === collectionParam) ? collectionParam : undefined;
+  const collectionId = ignoreMissingCollection(params.get('collection') ?? undefined, collections);
 
   const setParam = (name: string, value: string | undefined) => setParams((previous) => {
     const next = new URLSearchParams(previous);
@@ -65,8 +69,9 @@ export function HistoryPage() {
       <HistoryDays
         entries={entries}
         timeZone={prefs?.timeZone}
-        collections={collectionId ? [] : collections ?? []}
-        nameMe={show === 'all'}
+        collections={collections ?? []}
+        showCollection={!collectionId}
+        labelOwnChanges={show === 'all'}
       />
 
       {log.isError && (

@@ -17,8 +17,8 @@ const VERBS: Record<string, TranslationKey> = {
   comment_deleted: 'activity.commentDeleted',
 };
 
-/** Tasks have no entry: a quoted title alone already reads as a task. */
-const KINDS: Record<string, TranslationKey> = {
+const KINDS: Record<string, TranslationKey | null> = {
+  task: null,
   collection: 'activity.kind.collection',
   section: 'activity.kind.section',
   status: 'activity.kind.status',
@@ -55,8 +55,8 @@ export function activityVerb(eventType: string): TranslationKey | undefined {
   return VERBS[eventType] ?? VERBS[eventType.slice(eventType.lastIndexOf('_') + 1)];
 }
 
-export function activityKind(entityType: string): TranslationKey | undefined {
-  return KINDS[entityType];
+export function activityKind(entityType: string): TranslationKey | null {
+  return KINDS[entityType] ?? null;
 }
 
 export function changedFields(entry: ActivityEntry): TranslationKey[] {
