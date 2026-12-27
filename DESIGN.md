@@ -410,7 +410,7 @@ Only the behaviour a screen's code does not make obvious. Visual rules are in se
 - **Card dates:** Due and completion dates use the user's numeric or text date preference. They use the task list's meta chips, filled with the page's paper color on cards; a calendar marks due dates and a check marks completion dates.
 - **Top-level:** One top bar with Daily, Inbox, Habits, Collections. The bar background and border span the window; its row aligns to the page column: `BulletPlanner` wordmark left, tabs centered, version, search and the Planner icon right.
 - **Collections toggle:** A panel icon opens the collections sidebar. On desktop it is a 32px button at the window's far left, outside the row; the row aligns to the page column when there is room and starts 48px from the edge, after the button, when there is not. On phones it sits before the title in the page header, as a 16px glyph with a 44px hit area, and the title starts one 24px cell further right.
-- **Planner menu:** The Planner icon opens the only menu: app name and version, account name and email, Show (completed tasks, completed tasks last, notes), Theme swatches, Settings, Help, keyboard shortcuts (desktop), admin destinations (admins), the update notice when a new version is ready, and Logout. The icon shows the active tint on Settings, Help, Admin and Styleguide.
+- **Planner menu:** The Planner icon opens the only menu: app name and version, account name and email, Show (completed tasks, completed tasks last, notes), Theme swatches, Settings, History, Help, keyboard shortcuts (desktop), admin destinations (admins), the update notice when a new version is ready, and Logout. The icon shows the active tint on Settings, History, Help, Admin and Styleguide.
 - **Active state:** See Navigation Link.
 - **Style:** Account preference offers Text only, Text right (icon left, default) or Text below (icon above). Settings > General and the bar's context menu change the same preference.
 - **Desktop:** 48px bar for text and icon-left, 64px for icon-above. The version shows only while the row has its full 720px.
@@ -433,6 +433,12 @@ Timeline (default) or Calendar, saved per browser. Timeline steps by week, Calen
 ### Settings
 
 One route per section: `/settings/general` (navigation style, language, time zone, date formats, account data), `/settings/appearance` and `/settings/integrations` (connected apps, API tokens). An unknown section falls back to General.
+
+### History
+
+- **Purpose:** A read-only log of what happened, newest first, at `/history`. It opens on Mine; Agents and All are one click away, because agents write most of the log. Both filters live in the URL.
+- **Toolbar:** The collection menu, then the Mine | Agents | All segmented control. Like every page toolbar it moves above the bottom bar on phones.
+- **Rows:** Daily's date headings, then one 24px line per change: time in ink-light, the action in medium weight, the quoted title, the changed fields, and in ink-light the collection and who did it. Mine leaves out the name. A task title opens its details; a deleted one is plain text.
 
 ### Collections sidebar
 
