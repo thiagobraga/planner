@@ -241,7 +241,7 @@ describe('TopBar', () => {
     expect(screen.getByRole('menuitem', { name: /New version available/ })).toBeInTheDocument();
   });
 
-  it.each(['/settings/general', '/help', '/changelog', '/admin/users', '/styleguide'])('marks the menu button current on %s', (route) => {
+  it.each(['/settings/general', '/history', '/help', '/changelog', '/admin/users', '/styleguide'])('marks the menu button current on %s', (route) => {
     renderBar(route);
     expect(screen.getByRole('button', { name: 'Planner menu' })).toHaveAttribute('aria-current', 'page');
   });

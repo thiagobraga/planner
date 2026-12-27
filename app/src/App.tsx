@@ -23,6 +23,7 @@ const HabitsPage = lazy(() => import('./pages/HabitsPage').then((module) => ({ d
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((module) => ({ default: module.SettingsPage })));
 const StyleguidePage = lazy(() => import('./pages/StyleguidePage').then((module) => ({ default: module.StyleguidePage })));
 const TaskPage = lazy(() => import('./pages/TaskPage').then((module) => ({ default: module.TaskPage })));
+const HistoryPage = lazy(() => import('./pages/HistoryPage').then((module) => ({ default: module.HistoryPage })));
 const HelpPage = lazy(() => import('./pages/HelpPage').then((module) => ({ default: module.HelpPage })));
 const ChangelogPage = lazy(() => import('./pages/ChangelogPage').then((module) => ({ default: module.ChangelogPage })));
 const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage').then((module) => ({ default: module.AdminUsersPage })));
@@ -80,6 +81,7 @@ function AppRoutes() {
             <Route path="/settings" element={<Navigate to="/settings/general" replace />} />
             <Route path="/settings/:section" element={<SettingsPage />} />
             <Route path="/styleguide" element={isAdmin ? <StyleguidePage /> : <Navigate to="/daily" replace />} />
+            <Route path="/history" element={<HistoryPage />} />
             <Route path="/help" element={<HelpPage />} />
             <Route path="/changelog" element={<ChangelogPage />} />
             <Route element={<CollectionsLayout />}>

@@ -210,7 +210,7 @@ Planner has an [MCP](https://modelcontextprotocol.io) server at `/api/v1/mcp` fo
 - Create one in **Settings > Integrations**: _Read only_ or _Read & write_, plus an expiry. The token (`plnr_...`) is shown once.
 - Send it as `Authorization: Bearer plnr_...`. No cookies or CSRF token needed.
 - Read-only tokens get `403 INSUFFICIENT_SCOPE` on writes. Tokens cannot reach token management or admin routes.
-- Changes made with a token sync live and are attributed to it. Settings > Integrations lists recent agent activity.
+- Changes made with a token sync live and are attributed to it. Settings > Integrations lists recent agent activity, and History shows it next to your own.
 - Tokens stop working when you revoke them, reset your password, or an admin disables your account.
 
 ```bash

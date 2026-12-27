@@ -16,6 +16,7 @@ function formatActivity(row: ActivityRow): ActivityEntry {
     afterData: row.after_data,
     createdAt: row.created_at,
     title: row.title,
+    userName: row.user_name,
     actor: { type: row.actor_type, tokenId: row.api_token_id, grantId: row.oauth_grant_id, label: row.actor_label },
   };
 }
@@ -49,6 +50,16 @@ export async function recordActivity(db: Pool | PoolClient, record: ActivityReco
 }
 
 const PAGE_SIZE = 50;
+
+// Events written in one transaction share created_at, so the id breaks the tie.
+// The time stays text: a JS Date would drop the microseconds.
+const CURSOR = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z)_([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/;
+
+function parseCursor(cursor: string): [createdAt: string, id: string] {
+  const match = CURSOR.exec(cursor);
+  if (!match || Number.isNaN(Date.parse(match[1]))) throw new AppError({ code: "VALIDATION_ERROR", message: "Invalid cursor", statusCode: 400 });
+  return [match[1], match[2]];
+}
 
 export async function listActivity(userId: string, options: ListActivityOptions = {}) {
   // If collectionId specified, verify access
@@ -102,22 +113,29 @@ export async function listActivity(userId: string, options: ListActivityOptions 
     conditions.push(`a.actor_type <> 'session' AND a.user_id = $1`);
   }
 
+  if (options.source === "self") {
+    conditions.push(`a.actor_type = 'session' AND a.user_id = $1`);
+  }
+
   if (options.cursor) {
-    conditions.push(`a.created_at < $${paramIndex++}`);
-    values.push(options.cursor);
+    conditions.push(`(a.created_at, a.id) < ($${paramIndex++}::timestamptz, $${paramIndex++}::uuid)`);
+    values.push(...parseCursor(options.cursor));
   }
 
   values.push(PAGE_SIZE + 1);
 
   const result = await pool.query(
-    `SELECT a.*, COALESCE(a.after_data->>'title', a.before_data->>'title', t.title) AS title
+    `SELECT a.*, COALESCE(a.after_data->>'title', a.before_data->>'title', t.title) AS title,
+            u.display_name AS user_name,
+            to_char(a.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_at
      FROM activity_events a
+     INNER JOIN users u ON u.id = a.user_id
      -- Live title only for tasks the caller can still reach: a task moved out of
      -- a shared collection must not leak its later titles through old events.
      LEFT JOIN tasks t ON a.entity_type = 'task' AND t.id = a.entity_id
        AND (t.user_id = $1 OR t.collection_id IN (SELECT collection_id FROM collaborators WHERE user_id = $1))
      WHERE ${conditions.join(" AND ")}
-     ORDER BY a.created_at DESC
+     ORDER BY a.created_at DESC, a.id DESC
      LIMIT $${paramIndex}`,
     values,
   );
@@ -125,7 +143,8 @@ export async function listActivity(userId: string, options: ListActivityOptions 
   const rows = result.rows as ActivityRow[];
   const hasMore = rows.length > PAGE_SIZE;
   const events = rows.slice(0, PAGE_SIZE).map(formatActivity);
-  const nextCursor = hasMore ? events[events.length - 1].createdAt : null;
+  const last = rows[PAGE_SIZE - 1];
+  const nextCursor = hasMore ? `${last.cursor_at}_${last.id}` : null;
 
   return { events, nextCursor };
 }

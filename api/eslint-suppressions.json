@@ -514,7 +514,7 @@
   },
   "src/services/completionSync.ts": {
     "@typescript-eslint/no-unsafe-member-access": {
-      "count": 4
+      "count": 3
     }
   },
   "src/services/customField/access.ts": {

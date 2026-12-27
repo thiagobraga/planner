@@ -15,6 +15,8 @@ export interface ActivityRow {
   oauth_grant_id: string | null;
   actor_label: string | null;
   title: string | null;
+  user_name: string | null;
+  cursor_at: string;
 }
 
 export interface SearchableEntity {
@@ -81,14 +83,13 @@ export interface ActivityEntry {
   createdAt: string;
   /** Best available title: snapshot at the time, else the live task's. */
   title: string | null;
+  userName: string | null;
   actor: { type: ActorType; tokenId: string | null; grantId: string | null; label: string | null };
 }
 
 export interface ListActivityOptions {
-  /** ISO timestamp; return events strictly before this. */
   cursor?: string;
   collectionId?: string;
   tokenId?: string;
-  /** "token": only the caller's own non-browser activity. */
-  source?: "token";
+  source?: "self" | "token";
 }

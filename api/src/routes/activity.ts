@@ -15,7 +15,7 @@ router.get("/", async (req: Request, res: Response, next: NextFunction) => {
     if (tokenId !== undefined && !UUID.test(tokenId)) {
       throw new AppError({ code: "VALIDATION_ERROR", message: "token_id must be a UUID", statusCode: 400 });
     }
-    const source = req.query.source === "token" ? "token" : undefined;
+    const source = req.query.source === "token" || req.query.source === "self" ? req.query.source : undefined;
     const result = await listActivity(req.userId!, { collectionId, cursor, tokenId, source });
     res.json(result);
   } catch (err) {

@@ -6,10 +6,11 @@ import { detailsEnglish, detailsPortuguese } from './locales/details';
 import { naturalInputEnglish, naturalInputPortuguese } from './locales/naturalInput';
 import { adminSettingsPortuguese } from './locales/adminSettings';
 import { customFieldsEnglish, customFieldsPortuguese } from './locales/customFields';
+import { historyEnglish, historyPortuguese } from './locales/history';
 import { viewEnglish, viewPortuguese } from './locales/view';
 import type { TranslationCatalog } from '../types/i18n';
 
-export const englishCatalog = { ...englishBase, ...collectionsEnglish, ...errorsEnglish, ...detailsEnglish, ...customFieldsEnglish, ...viewEnglish, ...naturalInputEnglish };
-export const portugueseBrazilCatalog = { ...portugueseBase, ...adminSettingsPortuguese, ...collectionsPortuguese, ...errorsPortuguese, ...detailsPortuguese, ...customFieldsPortuguese, ...viewPortuguese, ...naturalInputPortuguese } satisfies TranslationCatalog;
+export const englishCatalog = { ...englishBase, ...collectionsEnglish, ...errorsEnglish, ...detailsEnglish, ...customFieldsEnglish, ...viewEnglish, ...historyEnglish, ...naturalInputEnglish };
+export const portugueseBrazilCatalog = { ...portugueseBase, ...adminSettingsPortuguese, ...collectionsPortuguese, ...errorsPortuguese, ...detailsPortuguese, ...customFieldsPortuguese, ...viewPortuguese, ...historyPortuguese, ...naturalInputPortuguese } satisfies TranslationCatalog;
 
 

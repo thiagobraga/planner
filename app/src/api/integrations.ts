@@ -44,6 +44,7 @@ export async function fetchActivity(query: ActivityQuery = {}): Promise<Activity
   const params = new URLSearchParams();
   if (query.tokenId) params.set('token_id', query.tokenId);
   if (query.source) params.set('source', query.source);
+  if (query.collectionId) params.set('collection_id', query.collectionId);
   if (query.cursor) params.set('cursor', query.cursor);
   const qs = params.toString();
   return request<ActivityPage>(`/activity${qs ? `?${qs}` : ''}`);

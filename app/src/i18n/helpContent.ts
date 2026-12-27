@@ -29,6 +29,7 @@ const english: HelpContent = {
         "Daily: Browse scheduled tasks with the week selector in List or Kanban, or use Monthly for a full month. List includes today's tasks, overdue items, and the remaining days of the selected week.",
         'Inbox: The default capture spot for tasks not yet assigned to a collection.',
         'Monthly: A ledger-style month view. Each day is a row showing its date and notes.',
+        'History: Open it from the Planner menu to see what you, your agents and the people you share with changed.',
       ],
     },
     {
@@ -134,6 +135,7 @@ const portugueseBrazil: HelpContent = {
         'Diário: Use o seletor de semana para ver os dias agendados em Lista ou Kanban, ou a visão Mensal para um mês inteiro. A Lista inclui hoje, tarefas atrasadas e os dias restantes da semana selecionada.',
         'Caixa de entrada: Local padrão para capturar tarefas ainda sem coleção.',
         'Mensal: Visão do mês em formato de registro, com datas e notas.',
+        'Histórico: Abra pelo menu do Planner para ver o que você, seus agentes e quem compartilha com você alteraram.',
       ],
     },
     {

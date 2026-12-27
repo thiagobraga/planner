@@ -90,7 +90,7 @@ export async function completeTask(taskId: string, userId: string, now: Date = n
         entityType: 'task',
         entityId: taskId,
         eventType: 'task_completed',
-        afterData: { recurring: true, nextTaskId: newId },
+        afterData: { title: task.title, recurring: true, nextTaskId: newId },
       });
 
       await syncStatusToCompletion(client, {
@@ -141,6 +141,7 @@ export async function completeTask(taskId: string, userId: string, now: Date = n
       entityType: 'task',
       entityId: taskId,
       eventType: 'task_completed',
+      afterData: { title: task.title },
     });
 
     await syncStatusToCompletion(client, {
@@ -186,6 +187,7 @@ export async function reopenTask(taskId: string, userId: string) {
       entityType: 'task',
       entityId: taskId,
       eventType: 'task_reopened',
+      afterData: { title: task.title },
     });
 
     await syncStatusToCompletion(client, {
