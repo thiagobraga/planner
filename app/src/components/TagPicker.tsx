@@ -12,15 +12,14 @@ import { Input } from './ui/Input';
 import './TagPicker.css';
 
 interface TagPickerProps {
-  /** The tags the task has. */
   selected: LabelSummary[];
   onToggle: (label: LabelSummary, on: boolean) => void;
 }
 
-/** Search the user's tags, turn each on or off at once, or create one that does not exist yet. It stays open for the next one. */
 export function TagPicker({ selected, onToggle }: TagPickerProps) {
   const { t } = useI18n();
   const searchRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const [search, setSearch] = useState('');
   const [creating, setCreating] = useState(false);
   const { data: labels, isPending } = useQuery({ queryKey: LABELS_KEY, queryFn: fetchLabels });
@@ -41,7 +40,6 @@ export function TagPicker({ selected, onToggle }: TagPickerProps) {
       showNotice(t('taskEdit.tagCreateFailed', { name }));
     } finally {
       setCreating(false);
-      // The Create row goes away with the text it came from.
       searchRef.current?.focus();
     }
   };
@@ -49,8 +47,8 @@ export function TagPicker({ selected, onToggle }: TagPickerProps) {
   const onSearchKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'Enter' || !typed) return;
     event.preventDefault();
-    const label = exact ?? matches.at(0);
-    if (label) toggle(label);
+    if (exact) toggle(exact);
+    else if (matches.length > 0) listRef.current?.querySelector('button')?.focus();
     else if (newName) void create(newName);
   };
 
@@ -70,7 +68,7 @@ export function TagPicker({ selected, onToggle }: TagPickerProps) {
       {labels && matches.length === 0 && !newName && (
         <p role="status" className="tag-picker-message">{t(typed ? 'taskEdit.tagNameRule' : 'taskEdit.noTags')}</p>
       )}
-      <div className="tag-picker-list">
+      <div ref={listRef} className="tag-picker-list">
         {matches.map((label) => {
           const checked = selected.some(({ id }) => id === label.id);
           return (

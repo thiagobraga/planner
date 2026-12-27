@@ -237,7 +237,7 @@ describe('with the keyboard only', () => {
     const { settled, press } = await openPanel();
     await press(value('Tags house'));
     expect(document.activeElement).toHaveAccessibleName('Search or create a tag');
-    fireEvent.change(document.activeElement!, { target: { value: 'bil' } });
+    fireEvent.change(document.activeElement!, { target: { value: 'bills' } });
     key('Enter');
     await settled();
     expect(within(panel()).getByRole('checkbox', { name: 'bills' })).toBeChecked();
@@ -245,6 +245,17 @@ describe('with the keyboard only', () => {
     expect(within(panel()).getByRole('checkbox', { name: 'bills' })).toHaveFocus();
     key('Escape');
     expect(value('Tags bills house')).toHaveFocus();
+  });
+
+  it('goes to the first match of a partial name on Enter, and changes no tag', async () => {
+    const { api, settled, press } = await openPanel();
+    await press(value('Tags house'));
+    fireEvent.change(document.activeElement!, { target: { value: 'hou' } });
+    key('Enter');
+    await settled();
+    expect(within(panel()).getByRole('checkbox', { name: 'house' })).toHaveFocus();
+    expect(within(panel()).getByRole('checkbox', { name: 'house' })).toBeChecked();
+    expect(api.writes).toEqual([]);
   });
 
   it('closes the repeat screen it opened on, without showing the date first', async () => {

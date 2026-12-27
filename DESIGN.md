@@ -471,7 +471,7 @@ Right click, or More options on a card, opens the same menu on Daily, Inbox, Col
 
 - **Order:** Open details, Open full page, Complete or Reopen and the next stage; Copy link, Copy ID; Status, Collection, Type, Set date, Priority, Tags, Custom fields; Add above, Add below, Indent, Unindent; Delete. Notes and events leave out Complete and the next stage.
 - **Properties:** Status, Collection, Type and Priority open submenus with a check on the current value. Set date, Tags and Custom fields open a panel beside the menu, with the same forms as the detail panel.
-- **Tag picker:** a search field over the user's tags. Each one turns on or off at once and the picker stays open. A name no tag has can be created from the last row, which also adds it to the task.
+- **Tag picker:** a search field over the user's tags. Each one turns on or off at once and the picker stays open. A name no tag has can be created from the last row, which also adds it to the task. Enter turns the tag with that exact name on or off, goes to the first match of a partial name, or creates the tag when nothing matches.
 - **Priority options:** P1, P2 and P3 in the priority colors, then None.
 - **Failed edits:** the value goes back to what it was and the app notice says which property could not be changed.
 
