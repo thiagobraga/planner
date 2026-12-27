@@ -20,7 +20,7 @@ import type { PhoneLabels, TopBarMenuState, TopBarProps } from '../../types/navi
 import './TopBar.css';
 import { isNativeContextMenu } from '../../utils/contextMenu';
 
-const MENU_ROUTES = /^\/(settings|help|changelog|admin|styleguide)(\/|$)/;
+const MENU_ROUTES = /^\/(settings|history|help|changelog|admin|styleguide)(\/|$)/;
 
 export function TopBar({ onOpenSearch, onOpenShortcuts, updateAvailable = false }: TopBarProps) {
   const { t } = useI18n();

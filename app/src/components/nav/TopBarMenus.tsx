@@ -4,7 +4,7 @@ import { fetchPreferences } from '../../api/client';
 import { useFullWidth } from '../../hooks/useFullWidth';
 import { useTaskVisibilityPreferences } from '../../hooks/useTaskVisibilityPreferences';
 import { ThemeSwitcher } from '../ui/ThemeSwitcher';
-import { HelpCircle, Keyboard, LogOut, RefreshCw, Search, Settings, ShieldCheck, Table2, Users } from 'lucide-react';
+import { HelpCircle, History, Keyboard, LogOut, RefreshCw, Search, Settings, ShieldCheck, Table2, Users } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useI18n } from '../../i18n/I18nContext';
 import { ContextMenu } from '../ui/ContextMenu';
@@ -41,6 +41,7 @@ export function TopBarMenus({ menu, mobile, navStyle, saving, onStyleChange, pho
   const utilities: ContextMenuItem[] = [
     ...(mobile ? [{ type: 'item' as const, label: t('common.search'), icon: <Search size={16} />, onClick: onOpenSearch }] : []),
     { type: 'item', label: t('common.settings'), icon: <Settings size={16} />, shortcut: mobile ? undefined : 'g s', onClick: () => void navigate('/settings') },
+    { type: 'item', label: t('nav.history'), icon: <History size={16} />, onClick: () => void navigate('/history') },
     { type: 'item', label: t('nav.help'), icon: <HelpCircle size={16} />, onClick: () => void navigate('/help') },
     ...(!mobile ? [{ type: 'item' as const, label: t('shell.keyboardShortcuts'), icon: <Keyboard size={16} />, shortcut: '?', onClick: onOpenShortcuts }] : []),
     ...(user?.role === 'admin' ? [
