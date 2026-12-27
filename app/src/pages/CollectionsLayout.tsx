@@ -210,18 +210,18 @@ export function CollectionsLayout() {
 
 export function CollectionsLanding() {
   const { t } = useI18n();
-  const openSidebar = useCollectionsSidebarStore((state) => state.open);
-  const { isPinned } = useCollectionsSidebarView();
+  const { toggle, addRoot } = useCollectionsSidebarStore.getState();
+  const { isPhone } = useCollectionsSidebarView();
   return (
     <>
       <PageHeader title={t('nav.collections')} />
       <div className="collections-landing">
         <h2 className="m-0 font-semibold text-ink">{t('collections.select')}</h2>
         <div className="flex flex-wrap justify-center gap-3">
-          {!isPinned && (
-            <Button variant="primary" onClick={() => openSidebar()}>{t('collections.open')}</Button>
+          {isPhone && (
+            <Button variant="primary" onClick={toggle}>{t('collections.open')}</Button>
           )}
-          <Button variant="secondary" onClick={() => openSidebar({ addRoot: true })}>{t('collections.new')}</Button>
+          <Button variant="secondary" onClick={addRoot}>{t('collections.new')}</Button>
         </div>
       </div>
     </>

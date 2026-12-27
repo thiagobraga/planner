@@ -68,6 +68,19 @@
       width: calc(100% + 24px);
     }
 
+    & .page-header-row {
+      flex-wrap: wrap;
+      row-gap: 0;
+    }
+
+    & .page-header-title {
+      flex-basis: 96px;
+    }
+
+    & .page-header-title + * {
+      margin-inline-start: auto;
+    }
+
     &::-webkit-scrollbar-track:vertical {
       margin-block-start: 48px;
     }

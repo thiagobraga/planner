@@ -20,7 +20,6 @@ export interface TopBarProps {
 /** Extra link props let Inbox be its own drop target without a wrapper that would change its layout. */
 export interface TopBarItemProps {
   item: NavItem;
-  destination?: string;
   ref?: Ref<HTMLAnchorElement>;
   'data-drop-target'?: 'true';
   onClickCapture?: MouseEventHandler<HTMLAnchorElement>;

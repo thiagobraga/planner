@@ -1,8 +1,7 @@
 export const collectionsEnglish = {
   'collections.sidebar': 'Collections sidebar',
-  'collections.toggleShortcut': 'Open or close collections',
+  'collections.toggleShortcut': 'Expand or collapse collections',
   'collections.tree': 'Collection tree',
-  'collections.pin': 'Always show collections',
   'collections.details': 'Collection details',
   'collections.open': 'Open collections',
   'collections.select': 'Select a collection',
@@ -23,9 +22,8 @@ export const collectionsEnglish = {
 
 export const collectionsPortuguese = {
   'collections.sidebar': 'Barra lateral de coleções',
-  'collections.toggleShortcut': 'Abrir ou fechar coleções',
+  'collections.toggleShortcut': 'Expandir ou recolher coleções',
   'collections.tree': 'Árvore de coleções',
-  'collections.pin': 'Sempre mostrar coleções',
   'collections.details': 'Detalhes da coleção',
   'collections.open': 'Abrir coleções',
   'collections.select': 'Selecione uma coleção',

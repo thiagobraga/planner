@@ -36,7 +36,7 @@ test('topbar fits every style and responsive tier in both locales and themes', a
         expect(geometry.overflow, `${locale} ${background} ${navStyle} ${width}`).toBeLessThanOrEqual(1);
         expect(geometry.controls.filter((control) => !control.inside)).toEqual([]);
         expect(geometry.clippedLabels).toEqual([]);
-        await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(4);
+        await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(3);
         if (width <= 640) {
           await expect(page.locator('.topbar-menu-button')).toHaveCSS('width', '36px');
           await expect(page.locator('.topbar-menu-button')).toHaveCSS('height', '36px');

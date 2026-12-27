@@ -1,7 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import type { Locator } from '@playwright/test';
 import { expect, STORAGE_STATE_PATH, test } from './fixtures/api';
-import { openCollectionsSidebar } from './fixtures/collectionsSidebar';
+import { collectionsSidebar, openCollectionsDrawer } from './fixtures/collectionsSidebar';
 
 test.use({ storageState: STORAGE_STATE_PATH, hasTouch: true, isMobile: true, viewport: { width: 390, height: 780 } });
 
@@ -32,7 +32,7 @@ test('collections tree heading and rows start on the dot grid at 390px', async (
     const title = page.getByRole('heading', { level: 1, name: 'Collections' });
     await expect(title).toBeVisible();
     expect((await title.boundingBox())!.x % 24).toBeCloseTo(0, 0);
-    const tree = await openCollectionsSidebar(page);
+    const tree = await openCollectionsDrawer(page);
     const heading = tree.getByRole('heading', { name: 'Collections' });
     const parentLink = tree.getByRole('link', { name: parentName });
     const childLink = tree.getByRole('link', { name: `Grid child ${suffix}` });
@@ -74,7 +74,7 @@ test('collections tree desktop view', async ({ browser, api }) => {
     await api.createCollection({ name: `Grid child ${suffix}`, color: '#65788a', parentId: parent.id });
     const page = await context.newPage();
     await page.goto('/collections');
-    const tree = await openCollectionsSidebar(page);
+    const tree = collectionsSidebar(page);
     await expect(tree.getByRole('link', { name: `Grid child ${suffix}` })).toBeVisible();
     await expectHeaderOnGrid(tree, tree.getByRole('link', { name: parentName }));
     await mkdir('dist/screenshots', { recursive: true });

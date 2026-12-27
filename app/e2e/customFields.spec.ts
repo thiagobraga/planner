@@ -164,6 +164,11 @@ test('a field color tints its chips, picked on desktop and removed on a phone', 
     const field = await api.post<CustomField>('/custom-fields', { name: 'PR', icon: 'pull-request', collectionId: collection.id });
     await api.put(`/tasks/${task.id}/fields/${field.id}`, { value: '649' });
     const nameTint = (chip: Locator) => chip.getByText('PR', { exact: true }).evaluate((name) => getComputedStyle(name.parentElement!).backgroundColor);
+    const borders = (chip: Locator) => chip.getByText('PR', { exact: true }).evaluate((name) => {
+      const half = name.parentElement!;
+      const value = getComputedStyle(half.nextElementSibling!);
+      return { name: getComputedStyle(half).borderTopColor, value: [value.borderTopColor, value.borderRightColor, value.borderBottomColor] };
+    });
     const openFieldForm = async (panel: Locator) => {
       await panel.getByRole('button', { name: 'Edit PR' }).click();
       await page.getByRole('button', { name: 'Edit field' }).click();
@@ -184,6 +189,10 @@ test('a field color tints its chips, picked on desktop and removed on a phone', 
     await expect.poll(() => nameTint(row)).not.toBe(neutral);
     const tinted = await nameTint(row);
     expect(await nameTint(panel.locator('.field-chip'))).toBe(tinted);
+    for (const chip of [row, panel.locator('.field-chip')]) {
+      const { name, value } = await borders(chip);
+      expect(value).toEqual([name, name, name]);
+    }
     await page.screenshot({ path: `${SHOTS}/color-desktop.png` });
 
     await page.setViewportSize({ width: 390, height: 844 });

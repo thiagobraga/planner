@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import { expect, STORAGE_STATE_PATH, test } from './fixtures/api';
-import { openCollectionsSidebar } from './fixtures/collectionsSidebar';
+import { collectionsSidebar, openCollectionsDrawer } from './fixtures/collectionsSidebar';
 
 test.use({ storageState: STORAGE_STATE_PATH });
 
@@ -19,7 +19,7 @@ test('collapses and expands a parent and a nested child from the keyboard and po
     await api.createCollection({ name: 'Sibling child', color: '#65788a', parentId: sibling.id });
     await page.setViewportSize({ width: 1280, height: 700 });
     await page.goto('/collections');
-    const tree = await openCollectionsSidebar(page);
+    const tree = collectionsSidebar(page);
     const parentLink = tree.getByRole('link', { name: parentName });
     const childLink = tree.getByRole('link', { name: 'Collapse child' });
     const grandchildLink = tree.getByRole('link', { name: 'Collapse grandchild' });
@@ -29,11 +29,10 @@ test('collapses and expands a parent and a nested child from the keyboard and po
     await expect(grandchildLink).toBeVisible();
 
     // Toggles float 24px to the left of the collection dot, invisible at rest.
-    const headingBox = (await tree.getByRole('heading', { name: 'Collections' }).boundingBox())!;
     const parentToggleBox = (await parentToggle.boundingBox())!;
     const childToggleBox = (await childToggle.boundingBox())!;
-    expect(Math.abs(parentToggleBox.x - (headingBox.x - 24))).toBeLessThan(1);
-    expect(Math.abs(childToggleBox.x - headingBox.x)).toBeLessThan(1);
+    expect(parentToggleBox.x).toBeCloseTo(0, 0);
+    expect(childToggleBox.x).toBeCloseTo(24, 0);
 
     await page.mouse.move(1270, 690);
     await expect(parentToggle).toHaveCSS('opacity', '0');
@@ -64,7 +63,6 @@ test('collapses and expands a parent and a nested child from the keyboard and po
     await expect(tree.getByRole('button', { name: `Expand ${parentName}` })).toHaveAttribute('aria-expanded', 'false');
 
     await page.reload();
-    await openCollectionsSidebar(page);
     await expect(parentLink).toBeVisible();
     await expect(childLink).toBeHidden();
 
@@ -75,6 +73,7 @@ test('collapses and expands a parent and a nested child from the keyboard and po
     await expect(grandchildLink).toBeVisible();
 
     await page.setViewportSize({ width: 390, height: 844 });
+    await openCollectionsDrawer(page);
     await parentLink.hover();
     await expect(parentToggle).toHaveCSS('opacity', '1');
     const mobileToggleBox = (await parentToggle.boundingBox())!;
@@ -102,7 +101,7 @@ test('a collection fills the page column and the sidebar list scrolls quietly', 
     expect((await details.boundingBox())!.width).toBe(720);
     expect(Math.abs(layoutBox.x - topRow.x)).toBeLessThan(1);
 
-    const sidebar = await openCollectionsSidebar(page);
+    const sidebar = collectionsSidebar(page);
     const list = page.locator('.collections-sidebar-list');
     await expect(list).toHaveCSS('scrollbar-gutter', 'stable');
     await expect(list).toHaveCSS('scrollbar-width', 'auto');
@@ -119,7 +118,7 @@ test('a collection fills the page column and the sidebar list scrolls quietly', 
     await expect.poll(thumbColor).toBe(transparent);
     await mkdir('dist/screenshots', { recursive: true });
     await page.screenshot({ path: 'dist/screenshots/collections-scrollbar-pointer-away-desktop.png' });
-    await sidebar.getByRole('button', { name: 'Always show collections' }).focus();
+    await sidebar.getByRole('button', { name: 'Add collection' }).focus();
     await page.keyboard.press('Tab');
     await expect(list.locator(':focus-visible')).toHaveCount(1);
     await expect.poll(thumbColor).not.toBe(transparent);
@@ -134,7 +133,7 @@ test('a collection fills the page column and the sidebar list scrolls quietly', 
     await expect.poll(() => layout.evaluate((el) => {
       const main = el.closest('.main-content')!;
       return main.clientWidth - el.getBoundingClientRect().width;
-    })).toBe(48);
+    })).toBe(48 + 240);
   } finally {
     await api.patch('/preferences', { fullWidth: false });
     for (const collection of collections) await api.deleteCollection(collection.id);

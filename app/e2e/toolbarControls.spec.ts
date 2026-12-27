@@ -65,7 +65,7 @@ test.describe('Page toolbar', () => {
 
   test('view shortcuts switch layout, range and full width', async ({ page }) => {
     await page.goto('/daily/list');
-    await page.locator('main').click({ position: { x: 5, y: 5 } });
+    await page.locator('main').click({ position: { x: 260, y: 5 } });
     await page.keyboard.press('v');
     await page.keyboard.press('k');
     await expect(page).toHaveURL(/\/daily\/columns$/);

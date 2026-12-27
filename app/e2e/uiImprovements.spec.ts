@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import { expect, STORAGE_STATE_PATH, test } from './fixtures/api';
-import { openCollectionsSidebar } from './fixtures/collectionsSidebar';
+import { openCollectionsDrawer } from './fixtures/collectionsSidebar';
 
 test.use({
   storageState: STORAGE_STATE_PATH,
@@ -13,32 +13,22 @@ test.use({
   },
 });
 
-test('mobile keeps the keyboard closed and remembers the last collection until reload', async ({ page, api }) => {
+test('mobile keeps the keyboard closed until a field is tapped', async ({ page, api }) => {
   const collection = await api.createCollection({ name: 'Reading list', color: '#c9483b' });
   try {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/habits');
     const nav = page.getByRole('navigation', { name: 'Main navigation' });
-    const collections = nav.getByRole('link', { name: 'Collections' });
     await nav.getByRole('link', { name: 'Inbox' }).click();
     const composer = page.getByRole('textbox', { name: 'New task…' }).first();
     await expect(composer).toBeVisible();
     await expect(composer).not.toBeFocused();
-    await collections.click();
-    const sidebar = await openCollectionsSidebar(page);
+    const sidebar = await openCollectionsDrawer(page);
     await sidebar.getByRole('link', { name: collection.name }).click();
     await expect(page.getByRole('heading', { name: collection.name })).toBeVisible();
     await expect(composer).not.toBeFocused();
     await composer.click();
     await expect(composer).toBeFocused();
-    await nav.getByRole('link', { name: 'Habits' }).click();
-    await expect(collections).toHaveAttribute('href', `/collection/${collection.id}`);
-    await collections.click();
-    await expect(page.getByRole('heading', { name: collection.name })).toBeVisible();
-    await expect(composer).not.toBeFocused();
-    await nav.getByRole('link', { name: 'Habits' }).click();
-    await page.reload();
-    await expect(collections).toHaveAttribute('href', '/collections');
   } finally {
     await api.deleteCollection(collection.id);
   }

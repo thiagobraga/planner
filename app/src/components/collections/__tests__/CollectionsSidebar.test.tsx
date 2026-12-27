@@ -16,10 +16,13 @@ import { useTaskSelectionStore } from '../../../stores/taskSelectionStore';
 import {
   chooseRowAction,
   collections,
+  DESIGN_ID,
   emptyView,
+  findCollectionsTab,
+  findSidebar,
   findToggle,
   HOME_ID,
-  openSidebar,
+  openDrawer,
   preferences,
   querySidebar,
   renderShell,
@@ -45,8 +48,7 @@ vi.mock('../../../api/client', async (importOriginal) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
-  act(() => useCollectionsSidebarStore.getState().setPinned(false));
-  act(() => useCollectionsSidebarStore.getState().close());
+  act(() => useCollectionsSidebarStore.setState({ isExpanded: true, isDrawerOpen: false, addRootOnOpen: false }));
   setViewportWidth(1280);
   vi.mocked(fetchCollections).mockResolvedValue(collections);
   vi.mocked(fetchPreferences).mockResolvedValue(preferences);
@@ -73,90 +75,120 @@ function startRename(sidebar: HTMLElement, name: string, draft: string) {
   fireEvent.change(nameField(), { target: { value: draft } });
 }
 
-describe('collections sidebar', () => {
-  it('starts closed, opens from the top bar with focus inside, and closes from the same button', async () => {
-    renderShell('/daily');
-    const toggle = await findToggle();
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(toggle).not.toHaveAttribute('aria-controls');
-    expect(querySidebar()).toBeNull();
+const press = (key: string) => fireEvent.keyDown(document.activeElement ?? document.body, { key });
 
-    const sidebar = await openSidebar();
+const pressToggleShortcut = () => {
+  press('g');
+  press('c');
+};
+
+describe('collections sidebar on desktop', () => {
+  it('is there on arrival, expanded and without taking focus', async () => {
+    renderShell('/daily');
+    const sidebar = await findSidebar();
+    const toggle = await findToggle();
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(toggle).toHaveAttribute('aria-controls', sidebar.id);
-    expect(sidebar).toHaveFocus();
+    expect(within(sidebar).getByRole('heading', { name: 'Collections' })).toBeVisible();
+    expect(document.body).toHaveFocus();
+  });
+
+  it('collapses and expands from the same button, which keeps focus', async () => {
+    renderShell('/daily');
+    const sidebar = await findSidebar();
+    const toggle = await findToggle();
+    toggle.focus();
 
     fireEvent.click(toggle);
-    expect(querySidebar()).toBeNull();
+    expect(toggle).toHaveFocus();
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(within(sidebar).queryByRole('heading', { name: 'Collections' })).toBeNull();
+    expect(within(sidebar).queryByRole('button', { name: 'Add collection' })).toBeNull();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveFocus();
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(within(sidebar).getByRole('button', { name: 'Add collection' })).toBeVisible();
   });
 
-  it('stays open when a collection is opened in a new tab', async () => {
-    renderShell('/daily');
-    const sidebar = await openSidebar();
-    fireEvent.click(within(sidebar).getByRole('link', { name: 'Home' }), { ctrlKey: true });
+  it('stays through picks, outside clicks, Esc and route changes', async () => {
+    const { router } = renderShell('/daily');
+    const sidebar = await findSidebar();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Outside' }));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.click(within(sidebar).getByRole('link', { name: 'Home' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+    expect(router.state.location.pathname).toBe(`/collection/${HOME_ID}`);
+    fireEvent.click(within(sidebar).getByRole('link', { name: 'Home' }));
+    await act(() => router.navigate('/daily'));
+    await screen.findByRole('heading', { level: 1, name: 'Daily' });
+
     expect(sidebar).toBeInTheDocument();
+    expect(await findToggle()).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('closes on an outside click, even on a control that stops the click', async () => {
+  it('keeps single-key shortcuts working after a collection is picked with the pointer', async () => {
     renderShell('/daily');
-    await openSidebar();
-    fireEvent.click(screen.getByRole('button', { name: 'Outside' }));
-    expect(querySidebar()).toBeNull();
+    const link = within(await findSidebar()).getByRole('link', { name: 'Home' });
+    link.focus();
+    fireEvent.click(link, { detail: 1 });
+    await screen.findByRole('heading', { level: 1, name: 'Home' });
+    pressToggleShortcut();
+    expect(await findToggle()).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('saves a rename in progress on an outside click', async () => {
+  it('leaves Esc to task details and the selection', async () => {
     renderShell('/daily');
-    const sidebar = await openSidebar();
+    const sidebar = await findSidebar();
+    const closeDetails = vi.fn();
+    act(() => {
+      useTaskDetailStore.setState({ taskId: 'task-1', navigator: { open: vi.fn(), openPage: vi.fn(), close: closeDetails } });
+      useTaskSelectionStore.getState().selectTask('task-1', false);
+    });
+    press('Escape');
+    expect(closeDetails).toHaveBeenCalledOnce();
+    expect(useTaskSelectionStore.getState().selectedTaskIds.size).toBe(0);
+    expect(sidebar).toBeInTheDocument();
+    act(() => useTaskDetailStore.setState({ taskId: null, origin: null }));
+  });
+
+  it('keeps the keyboard inside after a rename started there', async () => {
+    renderShell('/daily');
+    const sidebar = await findSidebar();
+    act(() => within(sidebar).getByRole('link', { name: 'Home' }).focus());
     startRename(sidebar, 'Home', 'House');
-    fireEvent.click(screen.getByRole('button', { name: 'Outside' }));
-    expect(querySidebar()).toBeNull();
-    expect(apiUpdateCollection).toHaveBeenCalledExactlyOnceWith(HOME_ID, { name: 'House' });
-  });
-
-  it('keeps the name field when a text selection ends outside', async () => {
-    renderShell('/daily');
-    const sidebar = await openSidebar();
-    startRename(sidebar, 'Home', 'House');
-    fireEvent.pointerDown(nameField());
-    fireEvent.click(document.body);
-    expect(nameField()).toHaveValue('House');
-    expect(apiUpdateCollection).not.toHaveBeenCalled();
-
-    fireEvent.pointerDown(document.body);
-    fireEvent.click(document.body);
-    expect(querySidebar()).toBeNull();
-    expect(apiUpdateCollection).toHaveBeenCalledExactlyOnceWith(HOME_ID, { name: 'House' });
+    act(() => nameField().focus());
+    fireEvent.keyDown(nameField(), { key: 'Enter' });
+    await waitFor(() => expect(sidebar).toHaveFocus());
   });
 
   it('saves the rename when another collection is picked', async () => {
     renderShell('/daily');
-    const sidebar = await openSidebar();
+    const sidebar = await findSidebar();
     startRename(sidebar, 'Home', 'House');
     fireEvent.blur(nameField(), { relatedTarget: within(sidebar).getByRole('link', { name: 'Work' }) });
     expect(apiUpdateCollection).toHaveBeenCalledExactlyOnceWith(HOME_ID, { name: 'House' });
     await waitFor(() => expect(fetchCollections).toHaveBeenCalledTimes(2));
   });
 
-  it('stays open while collapsing and recoloring', async () => {
+  it('collapses branches and recolors', async () => {
     renderShell('/daily');
-    const sidebar = await openSidebar();
+    const sidebar = await findSidebar();
 
     fireEvent.click(within(sidebar).getByRole('button', { name: 'Collapse Work' }));
     expect(within(sidebar).getByText('Design')).not.toBeVisible();
 
     fireEvent.click(within(sidebar).getByRole('button', { name: 'Change color for Home' }));
     const color = within(await screen.findByRole('dialog', { name: 'Change color' })).getByLabelText('Color value');
-    fireEvent.click(color);
     fireEvent.change(color, { target: { value: '#c9483b' } });
     fireEvent.keyDown(color, { key: 'Enter' });
     await waitFor(() => expect(apiUpdateCollection).toHaveBeenCalledWith(HOME_ID, { color: '#c9483b' }));
-    expect(sidebar).toBeInTheDocument();
   });
 
-  it('stays open while renaming and adding', async () => {
+  it('renames and adds collections', async () => {
     renderShell('/daily');
-    const sidebar = await openSidebar();
+    const sidebar = await findSidebar();
     startRename(sidebar, 'Home', 'House');
     fireEvent.keyDown(nameField(), { key: 'Enter' });
     await waitFor(() => expect(apiUpdateCollection).toHaveBeenCalledWith(HOME_ID, { name: 'House' }));
@@ -172,13 +204,11 @@ describe('collections sidebar', () => {
     fireEvent.change(nameField(), { target: { value: 'Garden' } });
     fireEvent.keyDown(nameField(), { key: 'Enter' });
     await waitFor(() => expect(apiCreateCollection).toHaveBeenCalledWith(expect.objectContaining({ name: 'Garden' })));
-
-    expect(sidebar).toBeInTheDocument();
   });
 
-  it('stays open through a delete and its confirmation', async () => {
+  it('deletes a collection after a confirmation without leaving the screen', async () => {
     const { router } = renderShell('/daily');
-    const sidebar = await openSidebar();
+    const sidebar = await findSidebar();
     chooseRowAction(sidebar, 'Home', 'Delete');
     const confirm = await screen.findByRole('dialog', { name: 'Delete Collection' });
     vi.mocked(fetchCollections).mockResolvedValue(collections.filter((item) => item.id !== HOME_ID));
@@ -186,42 +216,94 @@ describe('collections sidebar', () => {
 
     await waitFor(() => expect(within(sidebar).queryByRole('link', { name: 'Home' })).toBeNull());
     expect(apiDeleteCollection).toHaveBeenCalledWith(HOME_ID);
-    expect(sidebar).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/daily');
+  });
+
+  it('closes a menu, a color picker and a confirmation on Esc and keeps focus inside', async () => {
+    renderShell('/daily');
+    const sidebar = await findSidebar();
+    act(() => within(sidebar).getByRole('link', { name: 'Home' }).focus());
+
+    fireEvent.contextMenu(within(sidebar).getByRole('link', { name: 'Home' }), { clientX: 100, clientY: 100 });
+    press('Escape');
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    fireEvent.click(within(sidebar).getByRole('button', { name: 'Change color for Home' }));
+    press('Escape');
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    chooseRowAction(sidebar, 'Home', 'Delete');
+    press('Escape');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(sidebar).toContainElement(document.activeElement as HTMLElement);
+    expect(apiDeleteCollection).not.toHaveBeenCalled();
+  });
+
+  it('drops a name being typed on Esc and leaves task details open', async () => {
+    renderShell('/daily');
+    const sidebar = await findSidebar();
+    act(() => useTaskDetailStore.setState({ taskId: 'task-1' }));
+    startRename(sidebar, 'Home', 'House');
+    press('Escape');
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(useTaskDetailStore.getState().taskId).toBe('task-1');
+    expect(apiUpdateCollection).not.toHaveBeenCalled();
+    act(() => useTaskDetailStore.setState({ taskId: null, origin: null }));
   });
 });
 
-const press = (key: string) => fireEvent.keyDown(document.activeElement ?? document.body, { key });
+describe('collapsed collections sidebar', () => {
+  async function renderCollapsed(...history: string[]) {
+    const view = renderShell(...history);
+    const sidebar = await findSidebar();
+    fireEvent.click(await findToggle());
+    return { ...view, sidebar };
+  }
 
-describe('collections sidebar and the Collections page', () => {
-  it('opens a collection from another screen and goes away', async () => {
-    const { router } = renderShell('/daily');
-    const sidebar = await openSidebar();
+  it('links every collection in tree order, also inside a collapsed branch', async () => {
+    renderShell('/daily');
+    const sidebar = await findSidebar();
+    fireEvent.click(within(sidebar).getByRole('button', { name: 'Collapse Work' }));
+    fireEvent.click(await findToggle());
+
+    const links = within(sidebar).getAllByRole('link');
+    expect(links.map((link) => [link.getAttribute('aria-label'), link.title, link.getAttribute('href')])).toEqual([
+      ['Work', 'Work', `/collection/${WORK_ID}`],
+      ['Design', 'Design', `/collection/${DESIGN_ID}`],
+      ['Home', 'Home', `/collection/${HOME_ID}`],
+    ]);
+  });
+
+  it('opens a collection, marks it and stays collapsed', async () => {
+    const { router, sidebar } = await renderCollapsed('/daily');
     fireEvent.click(within(sidebar).getByRole('link', { name: 'Home' }));
-
     expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
     expect(router.state.location.pathname).toBe(`/collection/${HOME_ID}`);
-    expect(querySidebar()).toBeNull();
+    expect(within(sidebar).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+    expect(within(sidebar).getByRole('link', { name: 'Work' })).not.toHaveAttribute('aria-current');
+    expect(await findToggle()).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('closes when the open collection is picked again', async () => {
-    const { router } = renderShell(`/collection/${WORK_ID}`);
-    const sidebar = await openSidebar();
-    const current = within(sidebar).getByRole('link', { name: 'Work' });
-    expect(current).toHaveAttribute('aria-current', 'page');
-    fireEvent.click(current);
-    expect(querySidebar()).toBeNull();
-    expect(router.state.location.pathname).toBe(`/collection/${WORK_ID}`);
-  });
+  it('expands with the name field ready from New collection, and only that once', async () => {
+    await renderCollapsed('/collections');
+    fireEvent.click(await screen.findByRole('button', { name: 'New collection' }));
+    expect(await findToggle()).toHaveAttribute('aria-expanded', 'true');
+    expect(nameField()).toHaveFocus();
+    fireEvent.change(nameField(), { target: { value: 'Garden' } });
+    fireEvent.keyDown(nameField(), { key: 'Enter' });
+    expect(apiCreateCollection).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ name: 'Garden' }));
 
-  it('closes and saves a rename in progress when the browser goes back', async () => {
-    const { router } = renderShell('/daily', `/collection/${WORK_ID}`);
-    const sidebar = await openSidebar();
-    startRename(sidebar, 'Home', 'House');
-    await act(() => router.navigate(-1));
-    expect(await screen.findByRole('heading', { name: 'Daily' })).toBeVisible();
-    expect(querySidebar()).toBeNull();
-    expect(apiUpdateCollection).toHaveBeenCalledExactlyOnceWith(HOME_ID, { name: 'House' });
+    fireEvent.click(await findToggle());
+    fireEvent.click(await findToggle());
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+});
+
+describe('collections sidebar and the Collections page', () => {
+  it('marks the open collection', async () => {
+    renderShell(`/collection/${WORK_ID}`);
+    const sidebar = await findSidebar();
+    expect(within(sidebar).getByRole('link', { name: 'Work' })).toHaveAttribute('aria-current', 'page');
   });
 
   it.each([
@@ -236,7 +318,7 @@ describe('collections sidebar and the Collections page', () => {
     }, apiCreateCollection, [expect.objectContaining({ name: 'Garden', parentId: HOME_ID })]],
   ])('saves a %s in progress when the user leaves for a page without the sidebar', async (_name, type, request, sent) => {
     const { router } = renderShell('/privacy', '/daily');
-    type(await openSidebar());
+    type(await findSidebar());
     await act(() => router.navigate(-1));
     expect(await screen.findByRole('heading', { name: 'Privacy' })).toBeVisible();
     expect(request).toHaveBeenCalledExactlyOnceWith(...sent);
@@ -244,41 +326,27 @@ describe('collections sidebar and the Collections page', () => {
 
   it('offers split only on the Collections page', async () => {
     renderShell('/daily');
-    const sidebar = await openSidebar();
+    const sidebar = await findSidebar();
     fireEvent.contextMenu(within(sidebar).getByRole('link', { name: 'Design' }), { clientX: 100, clientY: 100 });
 
     expect(screen.getByRole('menuitem', { name: 'Rename' })).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: /Split/ })).toBeNull();
   });
 
-  it('shows no tree until the sidebar opens', async () => {
+  it('starts a new collection from the landing, which does not offer to open the tree', async () => {
     renderShell('/collections');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Collections' })).toBeVisible();
-    expect(screen.queryByRole('link', { name: 'Work' })).toBeNull();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Open collections' }));
-    const sidebar = screen.getByRole('region', { name: 'Collection tree' });
-    expect(await within(sidebar).findByRole('link', { name: 'Work' })).toBeVisible();
-    expect(sidebar).toHaveFocus();
-  });
-
-  it('opens with the name field ready from New collection', async () => {
-    renderShell('/collections');
-    fireEvent.click(await screen.findByRole('button', { name: 'New collection' }));
+    await findSidebar();
+    expect(screen.queryByRole('button', { name: 'Open collections' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'New collection' }));
     expect(nameField()).toHaveFocus();
-    fireEvent.change(nameField(), { target: { value: 'Garden' } });
-    fireEvent.keyDown(nameField(), { key: 'Enter' });
-    expect(apiCreateCollection).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ name: 'Garden' }));
-    expect(querySidebar()).toBeInTheDocument();
   });
 
-  it('splits the open collection and goes away', async () => {
+  it('splits the open collection', async () => {
     const { router } = renderShell(`/collection/${WORK_ID}`);
-    await shellSettled();
+    const sidebar = await findSidebar();
     const details = screen.getByRole('region', { name: 'Collection details' });
-    chooseRowAction(await openSidebar(), 'Home', 'Split horizontally');
+    chooseRowAction(sidebar, 'Home', 'Split horizontally');
 
-    expect(querySidebar()).toBeNull();
     expect(details).toHaveAttribute('data-split', 'horizontal');
     expect(await within(details).findByRole('heading', { name: 'Home' })).toBeVisible();
     expect(within(details).getByRole('heading', { name: 'Work' })).toBeVisible();
@@ -287,250 +355,158 @@ describe('collections sidebar and the Collections page', () => {
 
   it('returns to the landing when the open collection is deleted', async () => {
     const { router } = renderShell(`/collection/${WORK_ID}`);
-    const sidebar = await openSidebar();
-    chooseRowAction(sidebar, 'Work', 'Delete');
+    chooseRowAction(await findSidebar(), 'Work', 'Delete');
     const confirm = screen.getByRole('dialog', { name: 'Delete Collection' });
     fireEvent.click(within(confirm).getByRole('button', { name: 'Delete' }));
 
     expect(await screen.findByRole('heading', { name: 'Select a collection' })).toBeVisible();
     expect(router.state.location.pathname).toBe('/collections');
-    await waitFor(() => expect(querySidebar()).toBeNull());
   });
 });
 
-describe('pinned collections sidebar', () => {
-  const pinButton = () => screen.getByRole('button', { name: 'Always show collections' });
-
-  async function openPinned(...history: string[]) {
-    act(() => useCollectionsSidebarStore.getState().setPinned(true));
-    const view = renderShell(...history);
-    await shellSettled();
-    const sidebar = await screen.findByRole('region', { name: 'Collection tree' });
-    await within(sidebar).findByRole('link', { name: 'Work' });
-    return { ...view, sidebar };
-  }
-
-  it('stays through picks, outside clicks, Esc and route changes once pinned', async () => {
-    const { router } = renderShell('/daily');
-    const sidebar = await openSidebar();
-    expect(pinButton()).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.click(pinButton());
-    expect(pinButton()).toHaveAttribute('aria-pressed', 'true');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Outside' }));
-    fireEvent.keyDown(window, { key: 'Escape' });
-    fireEvent.click(within(sidebar).getByRole('link', { name: 'Work' }));
-    await screen.findByRole('heading', { level: 1, name: 'Work' });
-    await act(() => router.navigate('/daily'));
-    await screen.findByRole('heading', { level: 1, name: 'Daily' });
-    expect(querySidebar()).toBeInTheDocument();
-    expect(await findToggle()).toHaveAttribute('aria-expanded', 'true');
-  });
-
-  it('shows on arrival without taking focus, also after a route change', async () => {
-    const { router } = await openPinned('/daily');
-    expect(document.body).toHaveFocus();
-    await act(() => router.navigate('/collections'));
-    await screen.findByText('Select a collection');
+describe('collections sidebar shortcut', () => {
+  it('collapses and expands with g c without taking focus', async () => {
+    renderShell('/daily');
+    await findSidebar();
+    const toggle = await findToggle();
+    pressToggleShortcut();
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    pressToggleShortcut();
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(document.body).toHaveFocus();
   });
 
-  it('keeps the keyboard inside after a rename started there', async () => {
-    const { sidebar } = await openPinned('/daily');
-    act(() => within(sidebar).getByRole('link', { name: 'Home' }).focus());
-    startRename(sidebar, 'Home', 'House');
-    act(() => nameField().focus());
-    fireEvent.keyDown(nameField(), { key: 'Enter' });
-    await waitFor(() => expect(sidebar).toHaveFocus());
-  });
-
-  it('leaves Esc to task details', async () => {
-    await openPinned('/daily');
-    act(() => useTaskDetailStore.setState({ taskId: 'task-1' }));
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(useTaskDetailStore.getState().taskId).toBeNull();
-    expect(querySidebar()).toBeInTheDocument();
-  });
-
-  it('goes away from the toggle and opens unpinned next time', async () => {
-    await openPinned('/daily');
-    fireEvent.click(await findToggle());
-    expect(querySidebar()).toBeNull();
-    fireEvent.click(await findToggle());
-    expect(pinButton()).toHaveAttribute('aria-pressed', 'false');
-  });
-
-  it('closes on the next outside click after being unpinned', async () => {
-    await openPinned('/daily');
-    fireEvent.click(pinButton());
-    expect(querySidebar()).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Outside' }));
-    expect(querySidebar()).toBeNull();
-  });
-
-  it('starts a new collection from the landing, which no longer offers to open the tree', async () => {
-    await openPinned('/collections');
-    expect(screen.queryByRole('button', { name: 'Open collections' })).toBeNull();
-    fireEvent.click(await screen.findByRole('button', { name: 'New collection' }));
-    expect(nameField()).toHaveFocus();
-  });
-
-  it('is an ordinary closed drawer on phones, with no pin', async () => {
-    act(() => useCollectionsSidebarStore.getState().setPinned(true));
-    setViewportWidth(390);
+  it('works while the button has focus', async () => {
     renderShell('/daily');
-    await shellSettled();
-    expect(querySidebar()).toBeNull();
-    await openSidebar('dialog');
-    expect(screen.queryByRole('button', { name: 'Always show collections' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(querySidebar()).toBeNull();
-  });
-});
-
-describe('collections sidebar keyboard', () => {
-  it('opens and closes with g c', async () => {
-    renderShell('/daily');
-    await findToggle();
-    press('g');
-    press('c');
-    expect(screen.getByRole('region', { name: 'Collection tree' })).toHaveFocus();
-    press('g');
-    press('c');
-    expect(querySidebar()).toBeNull();
+    const toggle = await findToggle();
+    toggle.focus();
+    pressToggleShortcut();
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveFocus();
   });
 
-  it('opens again with g c after Esc put focus on the button', async () => {
-    renderShell('/daily');
-    await openSidebar();
-    press('Escape');
-    expect(await findToggle()).toHaveFocus();
-    press('g');
-    press('c');
-    expect(screen.getByRole('region', { name: 'Collection tree' })).toHaveFocus();
-  });
-
-  it('lists g c with the other shortcuts', async () => {
+  it('is listed with the other shortcuts', async () => {
     renderShell('/daily');
     await findToggle();
     press('?');
-    const row = within(screen.getByRole('dialog', { name: 'Keyboard Shortcuts' })).getByRole('row', { name: /Open or close collections/ });
+    const row = within(screen.getByRole('dialog', { name: 'Keyboard Shortcuts' })).getByRole('row', { name: /Expand or collapse collections/ });
     expect(row).toHaveTextContent(/g.*c/);
-  });
-
-  it('closes on Esc before task details and the selection, and returns focus to the button', async () => {
-    renderShell('/daily');
-    await openSidebar();
-    const closeDetails = vi.fn();
-    act(() => {
-      useTaskDetailStore.setState({ taskId: 'task-1', navigator: { open: vi.fn(), openPage: vi.fn(), close: closeDetails } });
-      useTaskSelectionStore.getState().selectTask('task-1', false);
-    });
-
-    press('Escape');
-    expect(querySidebar()).toBeNull();
-    expect(await findToggle()).toHaveFocus();
-    expect(closeDetails).not.toHaveBeenCalled();
-    expect(useTaskSelectionStore.getState().selectedTaskIds.size).toBe(1);
-
-    press('Escape');
-    expect(closeDetails).toHaveBeenCalledOnce();
-    expect(useTaskSelectionStore.getState().selectedTaskIds.size).toBe(0);
-    act(() => useTaskDetailStore.setState({ taskId: null, origin: null }));
-  });
-
-  it('closes a menu, a color picker and a confirmation first', async () => {
-    renderShell('/daily');
-    const sidebar = await openSidebar();
-
-    fireEvent.contextMenu(within(sidebar).getByRole('link', { name: 'Home' }), { clientX: 100, clientY: 100 });
-    press('Escape');
-    expect(screen.queryByRole('menu')).toBeNull();
-    expect(sidebar).toHaveFocus();
-
-    fireEvent.click(within(sidebar).getByRole('button', { name: 'Change color for Home' }));
-    press('Escape');
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(sidebar).toHaveFocus();
-
-    chooseRowAction(sidebar, 'Home', 'Delete');
-    press('Escape');
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(sidebar).toHaveFocus();
-
-    press('Escape');
-    expect(sidebar).not.toBeInTheDocument();
-    expect(apiDeleteCollection).not.toHaveBeenCalled();
-  });
-
-  it('drops a name being typed first', async () => {
-    renderShell('/daily');
-    const sidebar = await openSidebar();
-
-    startRename(sidebar, 'Home', 'House');
-    press('Escape');
-    expect(screen.queryByRole('textbox')).toBeNull();
-    expect(sidebar).toHaveFocus();
-
-    chooseRowAction(sidebar, 'Home', 'Add sub-collection');
-    press('Escape');
-    expect(screen.queryByRole('textbox')).toBeNull();
-
-    fireEvent.click(within(sidebar).getByRole('button', { name: 'Add collection' }));
-    press('Escape');
-    expect(screen.queryByRole('textbox')).toBeNull();
-    expect(sidebar).toBeInTheDocument();
-
-    press('Escape');
-    expect(sidebar).not.toBeInTheDocument();
-    expect(apiUpdateCollection).not.toHaveBeenCalled();
-    expect(apiCreateCollection).not.toHaveBeenCalled();
   });
 });
 
 describe('collections drawer on phones', () => {
   beforeEach(() => setViewportWidth(390));
 
-  it('opens as a modal from the page header, with one toggle on screen', async () => {
-    renderShell('/daily');
-    const drawer = await openSidebar('dialog');
+  it('is closed on arrival and opens as a modal from the Collections tab, over the current screen', async () => {
+    const { router } = renderShell('/daily');
+    await shellSettled();
+    expect(querySidebar()).toBeNull();
+    const tab = await findCollectionsTab();
+    expect(tab).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(tab).toHaveAttribute('aria-expanded', 'false');
+
+    const drawer = await openDrawer();
     expect(drawer).toHaveAttribute('aria-modal', 'true');
     expect(drawer).toHaveFocus();
-    const toggle = await findToggle();
-    expect(toggle.closest('header')).toContainElement(screen.getByRole('heading', { level: 1, name: 'Daily' }));
+    expect(tab).toHaveAttribute('aria-expanded', 'true');
+    expect(within(drawer).queryByRole('button', { name: 'Collections sidebar' })).toBeNull();
+    expect(router.state.location.pathname).toBe('/daily');
   });
 
-  it('opens from a collection and goes away on a pick', async () => {
-    renderShell(`/collection/${WORK_ID}`);
-    const drawer = await openSidebar('dialog');
+  it('opens a collection and goes away', async () => {
+    const { router } = renderShell('/daily');
+    const drawer = await openDrawer();
     fireEvent.click(within(drawer).getByRole('link', { name: 'Home' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+    expect(router.state.location.pathname).toBe(`/collection/${HOME_ID}`);
     expect(querySidebar()).toBeNull();
   });
 
-  it('returns focus to the toggle from the close button and from Esc', async () => {
+  it('closes when the open collection is picked again', async () => {
+    const { router } = renderShell(`/collection/${WORK_ID}`);
+    const drawer = await openDrawer();
+    fireEvent.click(within(drawer).getByRole('link', { name: 'Work' }));
+    expect(querySidebar()).toBeNull();
+    expect(router.state.location.pathname).toBe(`/collection/${WORK_ID}`);
+  });
+
+  it('stays open when a collection is opened in a new tab', async () => {
     renderShell('/daily');
-    const drawer = await openSidebar('dialog');
+    const drawer = await openDrawer();
+    fireEvent.click(within(drawer).getByRole('link', { name: 'Home' }), { ctrlKey: true });
+    expect(drawer).toBeInTheDocument();
+  });
+
+  it('returns focus to the tab from the close button and from Esc', async () => {
+    renderShell('/daily');
+    const drawer = await openDrawer();
     fireEvent.click(within(drawer).getByRole('button', { name: 'Close' }));
     expect(querySidebar()).toBeNull();
-    expect(await findToggle()).toHaveFocus();
+    expect(await findCollectionsTab()).toHaveFocus();
 
-    await openSidebar('dialog');
+    await openDrawer();
     press('Escape');
     expect(querySidebar()).toBeNull();
-    expect(await findToggle()).toHaveFocus();
+    expect(await findCollectionsTab()).toHaveFocus();
   });
 
-  it('closes from the area outside the drawer', async () => {
+  it('closes on Esc before task details', async () => {
     renderShell('/daily');
-    const drawer = await openSidebar('dialog');
+    await openDrawer();
+    act(() => useTaskDetailStore.setState({ taskId: 'task-1' }));
+    press('Escape');
+    expect(querySidebar()).toBeNull();
+    expect(useTaskDetailStore.getState().taskId).toBe('task-1');
+    press('Escape');
+    expect(useTaskDetailStore.getState().taskId).toBeNull();
+  });
+
+  it('saves a rename in progress when the scrim is pressed', async () => {
+    renderShell('/daily');
+    const drawer = await openDrawer();
+    startRename(drawer, 'Home', 'House');
     fireEvent.click(drawer.previousElementSibling!);
     expect(querySidebar()).toBeNull();
+    expect(apiUpdateCollection).toHaveBeenCalledExactlyOnceWith(HOME_ID, { name: 'House' });
+  });
+
+  it('keeps the name field when a text selection ends on the scrim', async () => {
+    renderShell('/daily');
+    const drawer = await openDrawer();
+    startRename(drawer, 'Home', 'House');
+    const scrim = drawer.previousElementSibling!;
+    fireEvent.pointerDown(nameField());
+    fireEvent.pointerUp(scrim);
+    // Browsers send the click to the closest element that holds both ends of the press.
+    fireEvent.click(drawer.parentElement!);
+    expect(nameField()).toHaveValue('House');
+    expect(apiUpdateCollection).not.toHaveBeenCalled();
+  });
+
+  it('closes and saves a rename in progress when the browser goes back', async () => {
+    const { router } = renderShell('/daily', `/collection/${WORK_ID}`);
+    startRename(await openDrawer(), 'Home', 'House');
+    await act(() => router.navigate(-1));
+    expect(await screen.findByRole('heading', { name: 'Daily' })).toBeVisible();
+    expect(querySidebar()).toBeNull();
+    expect(apiUpdateCollection).toHaveBeenCalledExactlyOnceWith(HOME_ID, { name: 'House' });
+  });
+
+  it('drops a name being typed on Esc before it closes', async () => {
+    renderShell('/daily');
+    const drawer = await openDrawer();
+    startRename(drawer, 'Home', 'House');
+    press('Escape');
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(drawer).toHaveFocus();
+    press('Escape');
+    expect(drawer).not.toBeInTheDocument();
+    expect(apiUpdateCollection).not.toHaveBeenCalled();
   });
 
   it('keeps Tab inside', async () => {
     renderShell('/daily');
-    const drawer = await openSidebar('dialog');
+    const drawer = await openDrawer();
     const first = within(drawer).getByRole('button', { name: 'Add collection' });
     const last = within(drawer).getByRole('button', { name: 'Actions for Home' });
 
@@ -546,7 +522,7 @@ describe('collections drawer on phones', () => {
 
   it('puts the page out of reach while it is open, and itself behind the delete dialog', async () => {
     renderShell('/daily');
-    const drawer = await openSidebar('dialog');
+    const drawer = await openDrawer();
     const main = screen.getByRole('main');
     const bar = screen.getByRole('navigation', { name: 'Main navigation' }).closest('header');
     expect(main).toHaveAttribute('inert');
@@ -566,9 +542,21 @@ describe('collections drawer on phones', () => {
 
   it('offers no split', async () => {
     renderShell('/daily');
-    const drawer = await openSidebar('dialog');
+    const drawer = await openDrawer();
     fireEvent.contextMenu(within(drawer).getByRole('link', { name: 'Home' }), { clientX: 100, clientY: 100 });
     expect(screen.queryByRole('menuitem', { name: /Split/ })).toBeNull();
     expect(screen.getByRole('menuitem', { name: 'Rename' })).toBeVisible();
+  });
+
+  it('opens from the landing, with or without the name field ready', async () => {
+    renderShell('/collections');
+    await shellSettled();
+    fireEvent.click(screen.getByRole('button', { name: 'Open collections' }));
+    const drawer = screen.getByRole('dialog', { name: 'Collection tree' });
+    expect(screen.queryByRole('textbox')).toBeNull();
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Close' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'New collection' }));
+    expect(nameField()).toHaveFocus();
   });
 });

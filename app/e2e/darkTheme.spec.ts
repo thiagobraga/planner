@@ -44,7 +44,7 @@ test.describe('Dark theme', () => {
 
     await page.goto('/daily');
     await expect(page.getByRole('heading', { name: 'Daily', level: 1 })).toBeVisible();
-    await page.locator('main').click({ position: { x: 4, y: 4 } });
+    await page.locator('main').click({ position: { x: 260, y: 4 } });
     await page.keyboard.press('q');
     const quickAddPanel = page.getByRole('dialog', { name: 'Quick add task' }).locator('> div');
     await expect(quickAddPanel).toHaveCSS('background-color', DARK_OVERLAY_BG);

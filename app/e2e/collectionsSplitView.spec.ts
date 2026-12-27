@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import { expect, STORAGE_STATE_PATH, test } from './fixtures/api';
-import { collectionsSidebar, openCollectionsSidebar } from './fixtures/collectionsSidebar';
+import { collectionsSidebar, openCollectionsDrawer } from './fixtures/collectionsSidebar';
 
 test.use({ storageState: STORAGE_STATE_PATH });
 
@@ -15,11 +15,9 @@ test('opens each collection from the sidebar and follows browser history', async
     await page.goto('/collections');
     const pane = page.getByRole('region', { name: 'Collection details' });
     await expect(pane.getByRole('heading', { name: 'Select a collection' })).toBeVisible();
-    await expect(collectionsSidebar(page)).toHaveCount(0);
     expect(await pane.boundingBox()).toEqual(await page.locator('.collections-layout').boundingBox());
-    let sidebar = await openCollectionsSidebar(page);
+    const sidebar = collectionsSidebar(page);
     await expect(sidebar.locator('a[aria-current="page"]')).toHaveCount(0);
-    await page.keyboard.press('Escape');
 
     const fetched = new Map<string, number>();
     page.on('request', (request) => {
@@ -27,22 +25,14 @@ test('opens each collection from the sidebar and follows browser history', async
       if (path.startsWith('/api/v1/views/collection/')) fetched.set(path, (fetched.get(path) ?? 0) + 1);
     });
     for (let index = 2; index <= 6; index++) {
-      sidebar = await openCollectionsSidebar(page);
       await sidebar.getByRole('link', { name: `Split view ${index}` }).click();
-      await expect(sidebar).toHaveCount(0);
       await expect(pane.getByRole('heading', { name: `Split view ${index}`, exact: true })).toBeVisible();
     }
     expect([...fetched.values()]).toEqual([1, 1, 1, 1, 1]);
-    sidebar = await openCollectionsSidebar(page);
     await expect(sidebar.getByRole('link', { name: 'Split view 6' })).toHaveAttribute('aria-current', 'page');
-    await sidebar.getByRole('link', { name: 'Split view 6' }).click();
-    await expect(sidebar).toHaveCount(0);
     await page.goBack();
-    await openCollectionsSidebar(page);
     await expect(sidebar.getByRole('link', { name: 'Split view 5' })).toHaveAttribute('aria-current', 'page');
     await page.goForward();
-    await expect(sidebar).toHaveCount(0);
-    await openCollectionsSidebar(page);
     await expect(sidebar.getByRole('link', { name: 'Split view 6' })).toHaveAttribute('aria-current', 'page');
 
     const first = sidebar.getByRole('link', { name: 'Split view 1' });
@@ -51,7 +41,6 @@ test('opens each collection from the sidebar and follows browser history', async
     await sidebar.getByRole('link', { name: 'Split view 5' }).click({ position: { x: 8, y: 12 } });
     await expect(page.getByRole('menu')).toHaveCount(0);
     await expect(pane.getByRole('heading', { name: 'Split view 5' })).toBeVisible();
-    await openCollectionsSidebar(page);
     await first.click({ button: 'right' });
     await expect(page.getByRole('menu')).toBeVisible();
     await page.mouse.click(1100, 500);
@@ -75,7 +64,7 @@ test('opens a deep link on mobile and reaches the list from the drawer', async (
     await expect(collectionsSidebar(page)).toHaveCount(0);
     await mkdir('dist/screenshots', { recursive: true });
     await page.screenshot({ path: 'dist/screenshots/collections-split-mobile.png' });
-    const drawer = await openCollectionsSidebar(page);
+    const drawer = await openCollectionsDrawer(page);
     await expect(drawer).toHaveRole('dialog');
     await expect(drawer.getByRole('link', { name: 'Mobile collection' })).toBeVisible();
   } finally {
@@ -112,14 +101,13 @@ test('deleting the open collection returns to the landing pane', async ({ page, 
   let deleted = false;
   try {
     await page.goto(`/collection/${collection.id}`);
-    const sidebar = await openCollectionsSidebar(page);
+    await expect(page.getByRole('heading', { name: collection.name })).toBeVisible();
+    const sidebar = collectionsSidebar(page);
     await expect(sidebar.getByRole('link', { name: collection.name })).toHaveAttribute('aria-current', 'page');
     await api.deleteCollection(collection.id);
     deleted = true;
     await expect(page).toHaveURL(/\/collections$/);
     await expect(page.getByRole('heading', { name: 'Select a collection' })).toBeVisible();
-    await expect(sidebar).toHaveCount(0);
-    await openCollectionsSidebar(page);
     await expect(sidebar.getByRole('link', { name: collection.name })).toHaveCount(0);
   } finally {
     if (!deleted) await api.deleteCollection(collection.id);
@@ -133,7 +121,7 @@ test('a phone long press opens collection actions without following the link', a
     await page.setViewportSize({ width: 390, height: 844 });
     await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
     await page.goto('/collections');
-    const drawer = await openCollectionsSidebar(page);
+    const drawer = await openCollectionsDrawer(page);
     const row = drawer.getByRole('link', { name: collection.name, exact: true });
     await expect(row).toBeVisible();
     const box = (await row.boundingBox())!;
@@ -156,6 +144,6 @@ test('missing collections keep the sidebar at hand and disclose no collection na
   for (const id of ['not-a-collection', 'ea712188-ba65-4a2c-9e36-a8f3934f2442']) {
     await page.goto(`/collection/${id}`);
     await expect(page.getByRole('heading', { name: 'Collection not found' })).toBeVisible();
-    await openCollectionsSidebar(page);
+    await expect(collectionsSidebar(page)).toBeVisible();
   }
 });
