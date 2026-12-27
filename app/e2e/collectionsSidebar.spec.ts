@@ -1,93 +1,191 @@
 import { mkdir } from 'node:fs/promises';
+import type { Locator, Page } from '@playwright/test';
 import { expect, STORAGE_STATE_PATH, test } from './fixtures/api';
-import { collectionsSidebar, openCollectionsSidebar } from './fixtures/collectionsSidebar';
+import { collectionsSidebar, collectionsTab, collectionsToggle, openCollectionsDrawer } from './fixtures/collectionsSidebar';
 
 test.use({ storageState: STORAGE_STATE_PATH });
 
-const SCREENS = [
-  ['Daily', '/daily/list'],
-  ['Inbox', '/inbox'],
-  ['Habits', '/habits'],
-  ['Settings', '/settings/general'],
-] as const;
+const SHOTS = 'dist/screenshots/collections-sidebar';
+const STATES = [['expanded', 240], ['collapsed', 48]] as const;
 
-for (const [width, height, role] of [[1280, 800, 'region'], [390, 844, 'dialog']] as const) {
-  test(`opens a collection from any screen at ${width}px without moving the page`, async ({ page, api }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    const collection = await api.createCollection({ name: `Sidebar target ${width}`, color: '#c9483b' });
-    try {
-      await page.setViewportSize({ width, height });
-      await mkdir('dist/screenshots', { recursive: true });
-      for (const [name, route] of SCREENS) {
-        await page.goto(route);
-        const title = page.getByRole('heading', { level: 1 });
-        await expect(title).toBeVisible();
-        const column = page.locator('.page-container');
-        const before = [(await column.boundingBox())!, (await title.boundingBox())!];
-        const sidebar = await openCollectionsSidebar(page);
-        await expect(sidebar).toHaveRole(role);
-        await expect(sidebar).toBeFocused();
-        expect([await column.boundingBox(), await title.boundingBox()]).toEqual(before);
+test.beforeAll(() => mkdir(SHOTS, { recursive: true }));
 
-        const box = (await sidebar.boundingBox())!;
-        expect(box.x).toBe(0);
-        if (role === 'region') {
-          const bar = (await page.locator('.topbar').boundingBox())!;
-          expect(box.width).toBe(240);
-          expect(box.y).toBe(bar.y + bar.height);
-          expect(box.x + box.width).toBeLessThanOrEqual(before[0].x);
-        } else {
-          expect(box).toEqual({ x: 0, y: 0, width: 280, height });
-        }
-        await page.screenshot({ path: `dist/screenshots/collections-sidebar-${name.toLowerCase()}-${width}.png` });
+const box = async (locator: Locator) => (await locator.boundingBox())!;
 
-        await sidebar.getByRole('link', { name: collection.name }).click();
-        await expect(page).toHaveURL(new RegExp(`/collection/${collection.id}$`));
-        await expect(page.getByRole('heading', { name: collection.name })).toBeVisible();
-        await expect(sidebar).toHaveCount(0);
-      }
-      expect(errors).toEqual([]);
-    } finally {
-      await api.deleteCollection(collection.id);
-    }
-  });
+async function setSidebar(page: Page, state: 'expanded' | 'collapsed') {
+  const toggle = collectionsToggle(page);
+  const expanded = String(state === 'expanded');
+  if (await toggle.getAttribute('aria-expanded') !== expanded) await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', expanded);
 }
 
-test('the wordmark stays whole and clear of the toggle at every bar width and style', async ({ page, api }) => {
+test('starts expanded, toggles in place and stays as left after a reload and on other screens', async ({ page, api }) => {
+  const collection = await api.createCollection({ name: 'Sidebar state', color: '#c9483b' });
   try {
-    for (const navStyle of ['icon-left', 'text', 'icon-top']) {
-      for (const fullWidth of [false, true]) {
-        await api.patch('/preferences', { navStyle, fullWidth });
-        await page.setViewportSize({ width: 641, height: 700 });
-        await page.goto('/daily/list');
-        await expect(page.locator(`.topbar[data-nav-style="${navStyle}"]`)).toBeVisible();
-        for (const width of [641, 700, 768, 800, 850, 900, 1280]) {
-          await page.setViewportSize({ width, height: 700 });
-          const label = `${navStyle} at ${width}px, full width ${fullWidth}`;
-          const bar = (await page.locator('.topbar').boundingBox())!;
-          const toggle = (await page.getByRole('button', { name: 'Collections sidebar' }).boundingBox())!;
-          const wordmark = (await page.locator('.topbar-brand-name').boundingBox())!;
-          const actions = (await page.locator('.topbar-actions').boundingBox())!;
-          expect(toggle.x + toggle.width, label).toBeLessThanOrEqual(wordmark.x);
-          expect(Math.abs(toggle.y + toggle.height / 2 - wordmark.y - wordmark.height / 2), label).toBeLessThanOrEqual(1);
-          expect(toggle.y, label).toBeGreaterThanOrEqual(bar.y);
-          expect(actions.x + actions.width, label).toBeLessThanOrEqual(width);
-          expect(await page.locator('.topbar-brand-name').evaluate((el) => el.scrollWidth <= el.clientWidth), label).toBe(true);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/daily/list');
+    const sidebar = collectionsSidebar(page);
+    const toggle = collectionsToggle(page);
+    await expect(sidebar.getByRole('heading', { name: 'Collections' })).toBeVisible();
+    expect((await box(sidebar)).width).toBe(240);
+    const icon = await box(toggle.locator('svg'));
+
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toBeFocused();
+    expect((await box(sidebar)).width).toBe(48);
+    expect(await box(toggle.locator('svg'))).toEqual(icon);
+
+    await page.reload();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await page.getByRole('link', { name: 'Habits', exact: true }).click();
+    await expect(page).toHaveURL(/\/habits$/);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+    const dot = sidebar.getByRole('link', { name: collection.name });
+    await expect(dot).toHaveAttribute('title', collection.name);
+    await dot.click();
+    await expect(page).toHaveURL(new RegExp(`/collection/${collection.id}$`));
+    await expect(dot).toHaveAttribute('aria-current', 'page');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+    await page.locator('body').press('g');
+    await page.keyboard.press('c');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(sidebar.getByRole('link', { name: collection.name })).toHaveText(collection.name);
+  } finally {
+    await api.deleteCollection(collection.id);
+  }
+});
+
+test('the keyboard alone reaches a collection from the rail, nested ones included', async ({ page, api }) => {
+  const parent = await api.createCollection({ name: 'Rail parent', color: '#c9483b' });
+  try {
+    const child = await api.createCollection({ name: 'Rail child', color: '#65788a', parentId: parent.id });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/daily/list');
+    const sidebar = collectionsSidebar(page);
+    await sidebar.getByRole('button', { name: 'Collapse Rail parent' }).click();
+    await expect(sidebar.getByRole('link', { name: 'Rail child' })).toBeHidden();
+    await setSidebar(page, 'collapsed');
+    await sidebar.getByRole('link', { name: 'Rail parent' }).focus();
+    await page.keyboard.press('Tab');
+    const dot = sidebar.getByRole('link', { name: 'Rail child' });
+    await expect(dot).toBeFocused();
+    await expect(dot).not.toHaveCSS('outline-style', 'none');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(new RegExp(`/collection/${child.id}$`));
+  } finally {
+    await api.deleteCollection(parent.id);
+  }
+});
+
+test('covers nothing on any screen, in either state and both page widths', async ({ page, api }) => {
+  test.setTimeout(240_000);
+  const collection = await api.createCollection({ name: 'Sidebar layout', color: '#c9483b' });
+  const column = page.locator('.page-container');
+  const routes = ['/daily/list', '/daily/columns', '/inbox', '/habits', `/collection/${collection.id}`, '/collections', '/settings/general', '/help'];
+  try {
+    for (const fullWidth of [false, true]) {
+      await api.patch('/preferences', { fullWidth });
+      for (const route of routes) {
+        await page.goto(route);
+        for (const width of [1440, 1280, 768]) {
+          await page.setViewportSize({ width, height: 900 });
+          await expect(column.getByRole('heading').first()).toBeVisible();
+          for (const [state, sidebarWidth] of STATES) {
+            await setSidebar(page, state);
+            const label = `${route} ${state} at ${width}px, full width ${fullWidth}`;
+            await expect(async () => {
+              const bounds = await column.evaluate((el) => {
+                const { left, right } = el.getBoundingClientRect();
+                const main = el.parentElement!;
+                return { left, right, overflows: main.scrollWidth > main.clientWidth };
+              });
+              expect(bounds.left, label).toBeGreaterThanOrEqual(sidebarWidth + 24);
+              expect(bounds.right, label).toBeLessThanOrEqual(width - 24);
+              expect(bounds.overflows, label).toBe(false);
+              if (fullWidth) expect(bounds.left, label).toBe(sidebarWidth + 24);
+            }).toPass({ timeout: 5_000 });
+          }
         }
       }
     }
   } finally {
-    await api.patch('/preferences', { navStyle: 'icon-left', fullWidth: false });
+    await api.patch('/preferences', { fullWidth: false });
+    await api.deleteCollection(collection.id);
   }
 });
 
-const SIDEBAR_WIDTH = 240;
-
-test('in Full width the sidebar pushes the board and gives the space back', async ({ page, api }) => {
+test('the board, split panes and task details fit beside it at 768px and 1280px', async ({ page, api }) => {
+  test.setTimeout(120_000);
   const collection = await api.createCollection({ name: 'Sidebar board', color: '#c9483b' });
+  const other = await api.createCollection({ name: 'Sidebar pane', color: '#65788a' });
   try {
-    await api.createTask({ title: 'Pin the plan', collectionId: collection.id });
+    const task = await api.createTask({ title: 'Plan the sidebar', collectionId: collection.id });
+    await api.patch('/preferences', { boardViewModes: { [collection.id]: { layout: 'columns', style: 'cards' } } });
+    const sidebar = collectionsSidebar(page);
+    const board = page.getByTestId('board-view').first();
+    const details = page.locator('.detail-panel');
+    for (const fullWidth of [false, true]) {
+      await api.patch('/preferences', { fullWidth });
+      for (const width of [768, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(`/collection/${collection.id}`);
+        await expect(board).toBeVisible();
+        for (const [state, sidebarWidth] of STATES) {
+          const label = `${state} at ${width}px, full width ${fullWidth}`;
+          const shot = `${state}-${width}${fullWidth ? '-full' : ''}`;
+          await setSidebar(page, state);
+          const area = await box(board);
+          expect(area.x, label).toBeGreaterThanOrEqual(sidebarWidth);
+          expect(area.x + area.width, label).toBeLessThanOrEqual(width);
+          await page.screenshot({ path: `${SHOTS}/board-${shot}.png` });
+
+          await board.getByText(task.title, { exact: true }).dblclick();
+          await expect(async () => {
+            const panel = await box(details);
+            expect(panel.x, label).toBeGreaterThanOrEqual(sidebarWidth);
+            expect(panel.x + panel.width, label).toBeLessThanOrEqual(width);
+          }).toPass({ timeout: 5_000 });
+          await page.screenshot({ path: `${SHOTS}/details-${shot}.png` });
+          await page.keyboard.press('Escape');
+          await expect(details).toHaveCount(0);
+          await expect(collectionsToggle(page)).toHaveAttribute('aria-expanded', String(state === 'expanded'));
+        }
+
+        await setSidebar(page, 'expanded');
+        await sidebar.getByRole('link', { name: other.name }).click({ button: 'right' });
+        await page.getByRole('menuitem', { name: 'Split vertically' }).click();
+        const panes = page.locator('.collections-split-pane');
+        await expect(panes).toHaveCount(2);
+        for (const [state, sidebarWidth] of STATES) {
+          await setSidebar(page, state);
+          const [first, second] = [await box(panes.nth(0)), await box(panes.nth(1))];
+          const label = `split ${state} at ${width}px, full width ${fullWidth}`;
+          expect(first.x, label).toBeGreaterThanOrEqual(sidebarWidth);
+          expect(second.x, label).toBeGreaterThanOrEqual(first.x + first.width);
+          expect(second.x + second.width, label).toBeLessThanOrEqual(width);
+          for (const pane of [0, 1]) {
+            expect((await box(panes.nth(pane).locator('.page-header-title'))).width, `${label}, title ${pane}`).toBeGreaterThanOrEqual(96);
+          }
+          await page.screenshot({ path: `${SHOTS}/split-${state}-${width}${fullWidth ? '-full' : ''}.png` });
+        }
+        await setSidebar(page, 'expanded');
+      }
+    }
+  } finally {
+    await api.patch('/preferences', { fullWidth: false });
+    await api.deleteCollection(collection.id);
+    await api.deleteCollection(other.id);
+  }
+});
+
+test('in Full width collapsing gives the space to the board and keeps its scroll', async ({ page, api }) => {
+  const collection = await api.createCollection({ name: 'Sidebar scroll', color: '#c9483b' });
+  try {
+    await api.createTask({ title: 'Hold the place', collectionId: collection.id });
     await api.patch('/preferences', { fullWidth: true, boardViewModes: { [collection.id]: { layout: 'columns', style: 'cards' } } });
     await page.setViewportSize({ width: 1000, height: 700 });
     await page.goto(`/collection/${collection.id}`);
@@ -99,11 +197,9 @@ test('in Full width the sidebar pushes the board and gives the space back', asyn
       return { left, right, scroll: el.scrollLeft };
     });
     const before = await state();
-    const sidebar = await openCollectionsSidebar(page);
-    expect(await state()).toEqual({ ...before, left: before.left + SIDEBAR_WIDTH });
-    await page.screenshot({ path: 'dist/screenshots/collections-sidebar-board-1000.png' });
-    await page.mouse.click(700, 600);
-    await expect(sidebar).toHaveCount(0);
+    await setSidebar(page, 'collapsed');
+    expect(await state()).toEqual({ ...before, left: before.left - 192 });
+    await setSidebar(page, 'expanded');
     expect(await state()).toEqual(before);
   } finally {
     await api.patch('/preferences', { fullWidth: false });
@@ -111,161 +207,124 @@ test('in Full width the sidebar pushes the board and gives the space back', asyn
   }
 });
 
-test('a pinned sidebar stays on every screen after a reload and covers nothing', async ({ page, api }) => {
-  test.setTimeout(240_000);
-  const collection = await api.createCollection({ name: 'Sidebar pinned', color: '#c9483b' });
-  const column = page.locator('.page-container');
-  const bounds = () => column.evaluate((el) => {
-    const { left, right } = el.getBoundingClientRect();
-    const main = el.parentElement!;
-    return { left, right, overflows: main.scrollWidth > main.clientWidth };
-  });
-  // One width with room to spare and one where the sidebar has to push the page.
-  const widths = [1440, 800];
-  const resize = async (width: number) => {
-    await page.setViewportSize({ width, height: 900 });
-    await expect(column.getByRole('heading').first()).toBeVisible();
-    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-  };
-  const routes = ['/daily/list', '/daily/columns', '/inbox', '/habits', `/collection/${collection.id}`, '/collections', '/settings/general', '/help'];
+test('the wordmark stays whole at every bar width and style', async ({ page, api }) => {
   try {
-    await page.goto('/inbox');
-    for (const fullWidth of [false, true]) {
-      await api.patch('/preferences', { fullWidth });
-      for (const route of routes) {
-        await page.evaluate(() => localStorage.removeItem('planner.collections.sidebarPinned.v1'));
-        await page.goto(route);
-        const unpinned = [];
-        for (const width of widths) {
-          await resize(width);
-          unpinned.push(await bounds());
-        }
-        const sidebar = await openCollectionsSidebar(page);
-        await sidebar.getByRole('button', { name: 'Always show collections' }).click();
-        await page.reload();
-        await expect(sidebar, route).toBeVisible();
-        for (const [index, width] of widths.entries()) {
-          const label = `${route} at ${width}px, full width ${fullWidth}`;
-          const before = unpinned[index];
-          await resize(width);
-          await expect(async () => {
-            const after = await bounds();
-            expect(after.left, label).toBeGreaterThanOrEqual(SIDEBAR_WIDTH + 24);
-            if (before.left >= SIDEBAR_WIDTH + 24) expect(after, label).toEqual(before);
-            expect(after.overflows, label).toBe(before.overflows);
-            expect(after.right, label).toBeLessThanOrEqual(width);
-          }).toPass({ timeout: 5_000 });
-          expect(await sidebar.evaluate((el) => el.contains(document.activeElement)), label).toBe(false);
+    for (const navStyle of ['icon-left', 'text', 'icon-top']) {
+      for (const fullWidth of [false, true]) {
+        await api.patch('/preferences', { navStyle, fullWidth });
+        await page.setViewportSize({ width: 641, height: 700 });
+        await page.goto('/daily/list');
+        await expect(page.locator(`.topbar[data-nav-style="${navStyle}"]`)).toBeVisible();
+        for (const width of [641, 700, 768, 800, 850, 900, 1280]) {
+          await page.setViewportSize({ width, height: 700 });
+          const label = `${navStyle} at ${width}px, full width ${fullWidth}`;
+          const wordmark = page.locator('.topbar-brand-name');
+          const actions = await box(page.locator('.topbar-actions'));
+          expect((await box(wordmark)).x, label).toBeGreaterThanOrEqual(24);
+          expect(actions.x + actions.width, label).toBeLessThanOrEqual(width);
+          expect(await wordmark.evaluate((el) => el.scrollWidth <= el.clientWidth), label).toBe(true);
         }
       }
     }
   } finally {
-    await api.patch('/preferences', { fullWidth: false });
-    await api.deleteCollection(collection.id);
+    await api.patch('/preferences', { navStyle: 'icon-left', fullWidth: false });
   }
 });
 
-test('Esc peels one layer at a time and ends on the toggle', async ({ page, api }) => {
-  const collection = await api.createCollection({ name: 'Sidebar layers', color: '#c9483b' });
-  const task = await api.createTask({ title: 'Keep these details open', collectionId: collection.id });
-  try {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto(`/collection/${collection.id}?task=${task.id}`);
-    const details = page.locator('.detail-panel');
-    await expect(details).toBeVisible();
-    await page.keyboard.press('g');
-    await page.keyboard.press('c');
-    const sidebar = collectionsSidebar(page);
-    await expect(sidebar).toBeFocused();
-    await expect(sidebar).toHaveCSS('outline-style', 'none');
-    await page.keyboard.press('/');
-    await expect(page.getByRole('dialog', { name: 'Search' })).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog', { name: 'Search' })).toHaveCount(0);
-    await expect(sidebar).toBeVisible();
-    await sidebar.getByRole('link', { name: collection.name }).focus();
-    await sidebar.getByRole('button', { name: `Actions for ${collection.name}` }).press('Enter');
-    await expect(page.getByRole('menu')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('menu')).toHaveCount(0);
-    await expect(sidebar).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(sidebar).toHaveCount(0);
-    await expect(details).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Collections sidebar' })).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(details).toHaveCount(0);
-  } finally {
-    await api.deleteCollection(collection.id);
-  }
-});
-
-test('Back during a rename saves the name and closes the sidebar', async ({ page, api }) => {
+test('Back during a rename keeps the sidebar, and leaving the field saves the name', async ({ page, api }) => {
   const collection = await api.createCollection({ name: 'Sidebar draft', color: '#c9483b' });
   try {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/daily/list');
     await page.getByRole('link', { name: 'Inbox', exact: true }).click();
     await expect(page).toHaveURL(/\/inbox$/);
-    const sidebar = await openCollectionsSidebar(page);
+    const sidebar = collectionsSidebar(page);
     await sidebar.getByRole('link', { name: collection.name }).click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Rename' }).click();
-    await sidebar.getByRole('textbox', { name: 'Collection name…' }).fill('Sidebar draft kept');
+    const field = sidebar.getByRole('textbox', { name: 'Collection name…' });
+    await field.fill('Sidebar draft kept');
     await page.goBack();
     await expect(page).toHaveURL(/\/daily\/list$/);
-    await expect(sidebar).toHaveCount(0);
+    await expect(field).toHaveValue('Sidebar draft kept');
+    await page.getByRole('heading', { level: 1 }).click();
+    await expect(sidebar.getByRole('link', { name: 'Sidebar draft kept' })).toBeVisible();
     await expect.poll(async () => (await api.fetchCollectionView(collection.id)).collection.name).toBe('Sidebar draft kept');
   } finally {
     await api.deleteCollection(collection.id);
   }
 });
 
-test('phone controls have 44px targets and the drawer covers the bottom bar', async ({ page }) => {
+test('on a phone the Collections tab opens the drawer over any screen', async ({ page, api }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const collection = await api.createCollection({ name: 'Drawer target', color: '#c9483b' });
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const [name, route] of [['daily', '/daily/list'], ['inbox', '/inbox'], ['habits', '/habits'], ['settings', '/settings/general']]) {
+      await page.goto(route);
+      const title = page.getByRole('heading', { level: 1 });
+      await expect(title).toBeVisible();
+      expect((await box(title)).x, name).toBe(24);
+      await expect(collectionsSidebar(page)).toHaveCount(0);
+      const drawer = await openCollectionsDrawer(page);
+      await expect(page).toHaveURL(new RegExp(`${route}$`));
+      await expect(drawer).toHaveRole('dialog');
+      await expect(drawer).toBeFocused();
+      expect(await box(drawer)).toEqual({ x: 0, y: 0, width: 280, height: 844 });
+      await page.screenshot({ path: `${SHOTS}/drawer-${name}-390.png` });
+      await drawer.getByRole('link', { name: collection.name }).click();
+      await expect(page).toHaveURL(new RegExp(`/collection/${collection.id}$`));
+      await expect(page.getByRole('heading', { name: collection.name })).toBeVisible();
+      await expect(drawer).toHaveCount(0);
+      await expect(collectionsTab(page)).toHaveAttribute('aria-current', 'page');
+    }
+    await page.screenshot({ path: `${SHOTS}/collection-390.png` });
+    expect(errors).toEqual([]);
+  } finally {
+    await api.deleteCollection(collection.id);
+  }
+});
+
+test('the drawer covers the bottom bar and gives focus back to the tab', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/daily/list');
-  const toggle = page.getByRole('button', { name: 'Collections sidebar' });
-  await expect(toggle).toHaveCount(1);
-  const box = (await toggle.boundingBox())!;
-  const title = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
-  expect(title.x % 24).toBeCloseTo(0, 0);
-  const hits = (x: number, y: number) => toggle.evaluate((el, [px, py]) => el.contains(document.elementFromPoint(px, py)), [x, y]);
-  const right = box.x + box.width;
-  const middle = box.y + box.height / 2;
-  for (const [x, y] of [[right - 43, middle], [right - 1, middle], [right - 22, middle - 21], [right - 22, middle + 21]]) {
-    expect(await hits(x, y), `${x},${y}`).toBe(true);
-  }
-
-  const drawer = await openCollectionsSidebar(page);
+  const drawer = await openCollectionsDrawer(page);
   const close = drawer.getByRole('button', { name: 'Close' });
-  const closeBox = (await close.boundingBox())!;
+  const closeBox = await box(close);
   expect([closeBox.width, closeBox.height]).toEqual([44, 44]);
   expect(await page.evaluate(() => document.elementFromPoint(100, 820)?.closest('#collections-sidebar') !== null)).toBe(true);
   expect(await page.evaluate(() => document.elementFromPoint(350, 820)?.className)).toBe('collections-sidebar-scrim');
   await close.click();
   await expect(drawer).toHaveCount(0);
-  await expect(toggle).toBeFocused();
-  await openCollectionsSidebar(page);
+  await expect(collectionsTab(page)).toBeFocused();
+  await openCollectionsDrawer(page);
+  await page.keyboard.press('Escape');
+  await expect(drawer).toHaveCount(0);
+  await expect(collectionsTab(page)).toBeFocused();
+  await openCollectionsDrawer(page);
   await page.mouse.click(350, 400);
   await expect(drawer).toHaveCount(0);
 });
 
-test('a text selection that ends past the edge keeps the name field open', async ({ page, api }) => {
+test('a text selection that ends on the scrim keeps the name field open', async ({ page, api }) => {
   const collection = await api.createCollection({ name: 'Sidebar selection', color: '#c9483b' });
   try {
-    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/daily/list');
-    const sidebar = await openCollectionsSidebar(page);
-    await sidebar.getByRole('link', { name: collection.name }).click({ button: 'right' });
+    const drawer = await openCollectionsDrawer(page);
+    await drawer.getByRole('link', { name: collection.name }).click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Rename' }).click();
-    const field = sidebar.getByRole('textbox', { name: 'Collection name…' });
-    const box = (await field.boundingBox())!;
-    await page.mouse.move(box.x + 4, box.y + box.height / 2);
+    const field = drawer.getByRole('textbox', { name: 'Collection name…' });
+    const { x, y, height } = await box(field);
+    await page.mouse.move(x + 4, y + height / 2);
     await page.mouse.down();
-    await page.mouse.move(400, box.y + box.height / 2, { steps: 5 });
+    await page.mouse.move(350, y + height / 2, { steps: 5 });
     await page.mouse.up();
     await expect(field).toBeFocused();
-    await page.mouse.click(700, 700);
-    await expect(sidebar).toHaveCount(0);
+    await field.fill('Sidebar selection kept');
+    await page.mouse.click(350, 700);
+    await expect(drawer).toHaveCount(0);
+    await expect.poll(async () => (await api.fetchCollectionView(collection.id)).collection.name).toBe('Sidebar selection kept');
   } finally {
     await api.deleteCollection(collection.id);
   }
@@ -276,7 +335,7 @@ test('Tab never reaches the page behind the phone drawer', async ({ page, api })
   try {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/daily/list');
-    const drawer = await openCollectionsSidebar(page);
+    const drawer = await openCollectionsDrawer(page);
     const reachesPage = async (presses: number) => {
       for (let i = 0; i < presses; i++) {
         await page.keyboard.press('Tab');
@@ -297,7 +356,7 @@ test('Tab never reaches the page behind the phone drawer', async ({ page, api })
     expect(await reachesPage(6)).toBe(false);
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await drawer.getByRole('button', { name: 'Close' }).click();
-    await expect(page.getByRole('button', { name: 'Collections sidebar' })).toBeFocused();
+    await expect(collectionsTab(page)).toBeFocused();
   } finally {
     await api.deleteCollection(collection.id);
   }
@@ -309,15 +368,15 @@ test('stays open when opened while the next page is still loading', async ({ pag
   const pageHeld = new Promise<void>((resolve) => { releasePage = resolve; });
   try {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.route('**/pages/CollectionsLayout.tsx*', async (route) => {
+    await page.route('**/pages/HabitsPage.tsx*', async (route) => {
       await pageHeld;
       await route.continue();
     });
     await page.goto('/inbox');
-    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Collections' }).click();
-    await expect(page).toHaveURL(/\/collections$/);
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Habits' }).click();
+    await expect(page).toHaveURL(/\/habits$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Inbox' })).toBeVisible();
-    const sidebar = await openCollectionsSidebar(page);
+    const sidebar = await openCollectionsDrawer(page);
     releasePage();
     await expect(page.getByRole('heading', { level: 1, name: 'Inbox', includeHidden: true })).toHaveCount(0);
     await sidebar.getByRole('link', { name: collection.name }).click();

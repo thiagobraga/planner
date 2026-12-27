@@ -1,20 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useMatch } from 'react-router';
-import { useQuery } from '@tanstack/react-query';
+import { Link, useLocation } from 'react-router';
 import { Search } from 'lucide-react';
-import { fetchCollections } from '../../api/client';
 import { usePreferences } from '../../hooks/usePreferences';
 import { useUpdatePreferences } from '../../hooks/useUpdatePreferences';
 import { useI18n } from '../../i18n/I18nContext';
 import { isProduction } from '../../utils/environment';
 import { APP_VERSION } from '../../utils/version';
 import { useCollectionsSidebarView } from '../../stores/collectionsSidebarStore';
-import { CollectionsSidebarToggle } from '../collections/CollectionsSidebarToggle';
 import { UpdateToast } from '../UpdateToast';
 import { PlannerIcon } from './navIcons';
 import { NAV_ITEMS } from './navItems';
 import { readPhoneLabels, writePhoneLabels } from './phoneLabels';
-import { InboxTopBarItem, TopBarItem } from './TopBarItem';
+import { CollectionsTab, InboxTopBarItem, TopBarItem } from './TopBarItem';
 import { TopBarMenus } from './TopBarMenus';
 import type { PhoneLabels, TopBarMenuState, TopBarProps } from '../../types/navigation';
 import './TopBar.css';
@@ -25,24 +22,7 @@ const MENU_ROUTES = /^\/(settings|history|help|changelog|admin|styleguide)(\/|$)
 export function TopBar({ onOpenSearch, onOpenShortcuts, updateAvailable = false }: TopBarProps) {
   const { t } = useI18n();
   const { pathname } = useLocation();
-  const { isDrawer: behindDrawer } = useCollectionsSidebarView();
-  const activeCollectionId = useMatch('/collection/:id')?.params.id;
-  const [lastCollectionId, setLastCollectionId] = useState<string>();
-  const { data: collections } = useQuery({
-    queryKey: ['collections'],
-    queryFn: fetchCollections,
-    enabled: Boolean(activeCollectionId || lastCollectionId),
-  });
-  const activeCollection = collections?.find((collection) =>
-    collection.id === activeCollectionId && !collection.isArchived && !collection.isInbox,
-  );
-  if (activeCollection && activeCollection.id !== lastCollectionId) setLastCollectionId(activeCollection.id);
-  const lastCollection = collections?.find((collection) =>
-    collection.id === lastCollectionId && !collection.isArchived && !collection.isInbox,
-  );
-  const collectionsTarget = !activeCollectionId && pathname !== '/collections' && lastCollection
-    ? `/collection/${lastCollection.id}`
-    : '/collections';
+  const { isPhone, isDrawer: behindDrawer } = useCollectionsSidebarView();
   const { data: preferences } = usePreferences();
   const mutation = useUpdatePreferences();
   const navStyle = preferences?.navStyle ?? 'icon-left';
@@ -105,7 +85,6 @@ export function TopBar({ onOpenSearch, onOpenShortcuts, updateAvailable = false 
         }
       }}
     >
-      <CollectionsSidebarToggle placement="bar" />
       <div className="topbar-row">
         <div className="topbar-brand">
           <span className="topbar-brand-name">Bullet<b>Planner</b>{!isProduction() && <em> dev</em>}</span>
@@ -113,7 +92,8 @@ export function TopBar({ onOpenSearch, onOpenShortcuts, updateAvailable = false 
         <nav className="topbar-nav" aria-label={t('nav.main')}>
           {NAV_ITEMS.map((item) => item.to === '/inbox'
             ? <InboxTopBarItem key={item.to} item={item} />
-            : <TopBarItem key={item.to} item={item} destination={item.to === '/collections' ? collectionsTarget : undefined} />)}
+            : <TopBarItem key={item.to} item={item} />)}
+          {isPhone && <CollectionsTab />}
         </nav>
         <div className="topbar-actions">
           <div className="topbar-version-cluster">

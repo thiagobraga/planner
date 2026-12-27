@@ -113,10 +113,10 @@ test('logo, page heading, content column, and dot grid align across all views in
         const shotPath = `dist/screenshots/alignment/${route.name}-${mode}.png`;
         const png = await page.screenshot({ path: shotPath });
 
-        const brandOffset = fullWidth ? 24 : 0;
+        const brandX = fullWidth ? 24 : metrics.colX;
         expect(
-          Math.abs(metrics.brandX - metrics.colX - brandOffset),
-          `${route.name} (${mode}): BulletPlanner(${metrics.brandX}) vs column(${metrics.colX})`,
+          Math.abs(metrics.brandX - brandX),
+          `${route.name} (${mode}): BulletPlanner(${metrics.brandX}) vs expected(${brandX})`,
         ).toBeLessThanOrEqual(1);
         expect(
           Math.abs(metrics.h1X - metrics.colX),

@@ -109,7 +109,7 @@ for (const preset of presets) {
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: `dist/screenshots/${preset.id}-menu-${width}.png`, fullPage: true });
       await page.keyboard.press('Escape');
-      await page.locator('main').click({ position: { x: 4, y: 4 } });
+      await page.locator('main').click({ position: { x: width > 640 ? 260 : 4, y: 4 } });
       await page.keyboard.press('q');
       const dialog = page.getByRole('dialog', { name: 'Quick add task' });
       await expect(dialog).toBeVisible();

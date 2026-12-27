@@ -23,6 +23,8 @@ vi.mock('../../utils/socket', () => ({
 vi.mock('../nav/TopBar', () => ({ TopBar: () => null }));
 vi.mock('../QuickAdd', () => ({ QuickAdd: () => null }));
 vi.mock('../SearchOverlay', () => ({ SearchOverlay: () => null }));
+vi.mock('../collections/CollectionsSidebar', () => ({ CollectionsSidebar: () => null }));
+
 vi.mock('../detail/TaskDetailHost', () => ({ TaskDetailHost: () => null }));
 vi.mock('../Notice', () => ({ Notice: () => null }));
 vi.mock('../../contexts/PlannerDragContext', () => ({

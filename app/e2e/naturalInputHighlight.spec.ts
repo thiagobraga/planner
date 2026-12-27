@@ -45,7 +45,7 @@ for (const font of ['lora', 'playpen', 'hubballi']) {
     await api.patch('/preferences', { font });
     await page.goto('/inbox');
     await expect(page.getByRole('textbox', { name: 'New task…' }).first()).toBeVisible();
-    await page.locator('main').click({ position: { x: 4, y: 4 } });
+    await page.locator('main').click({ position: { x: 260, y: 4 } });
     await page.keyboard.press('q');
     await page.keyboard.type(SENTENCE);
     await page.evaluate(() => document.fonts.ready);

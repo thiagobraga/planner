@@ -6,21 +6,21 @@ import type { CollectionSplitDirection } from '../types/collections';
 export const COLLECTIONS_SIDEBAR_ID = 'collections-sidebar';
 export const COLLECTIONS_SIDEBAR_TOGGLE_ID = 'collections-sidebar-toggle';
 
-const PINNED_STORAGE_KEY = 'planner.collections.sidebarPinned.v1';
+const EXPANDED_STORAGE_KEY = 'planner.collections.sidebarExpanded.v1';
 
-function loadPinned(): boolean {
+function loadExpanded(): boolean {
   try {
-    return localStorage.getItem(PINNED_STORAGE_KEY) === 'true';
+    return localStorage.getItem(EXPANDED_STORAGE_KEY) !== 'false';
   } catch {
-    return false;
+    return true;
   }
 }
 
-function savePinned(isPinned: boolean): void {
+function saveExpanded(isExpanded: boolean): void {
   try {
-    localStorage.setItem(PINNED_STORAGE_KEY, String(isPinned));
+    localStorage.setItem(EXPANDED_STORAGE_KEY, String(isExpanded));
   } catch {
-    // Storage can be unavailable (private mode); the pin then lasts until the next load.
+    // Storage can be unavailable (private mode); the choice then lasts until the next load.
   }
 }
 
@@ -32,58 +32,52 @@ interface CollectionsPageHandlers {
 }
 
 interface CollectionsSidebarState {
-  /** Open until the next pick, outside click, Esc or route change. A pinned sidebar shows without it. */
-  isOpen: boolean;
-  isPinned: boolean;
+  isExpanded: boolean;
+  isDrawerOpen: boolean;
   addRootOnOpen: boolean;
   addRootRequest: number;
   openedAt: string | null;
   pageHandlers: CollectionsPageHandlers | null;
-  open: (options?: { addRoot?: boolean }) => void;
-  close: (options?: { restoreFocus?: boolean }) => void;
   toggle: () => void;
-  setPinned: (isPinned: boolean) => void;
+  addRoot: () => void;
+  closeDrawer: (options?: { restoreFocus?: boolean }) => void;
   registerPage: (handlers: CollectionsPageHandlers) => () => void;
 }
 
 export const useCollectionsSidebarStore = create<CollectionsSidebarState>((set, get) => ({
-  isOpen: false,
-  isPinned: loadPinned(),
+  isExpanded: loadExpanded(),
+  isDrawerOpen: false,
   addRootOnOpen: false,
   addRootRequest: 0,
   openedAt: null,
   pageHandlers: null,
-  open: ({ addRoot = false } = {}) => set((state) => ({
-    isOpen: !state.isPinned || isPhoneViewport(),
-    addRootOnOpen: addRoot,
-    addRootRequest: state.addRootRequest + (addRoot ? 1 : 0),
-    openedAt: window.location.pathname,
-  })),
-  close: ({ restoreFocus = false } = {}) => {
-    if (!get().isOpen) {
-      set({ addRootOnOpen: false });
-      return;
+  toggle: () => {
+    const { isExpanded, isDrawerOpen, closeDrawer } = get();
+    if (!isPhoneViewport()) {
+      saveExpanded(!isExpanded);
+      set({ isExpanded: !isExpanded, addRootOnOpen: false });
+    } else if (isDrawerOpen) closeDrawer();
+    else set({ isDrawerOpen: true, openedAt: window.location.pathname });
+  },
+  addRoot: () => {
+    set((state) => ({ addRootOnOpen: true, addRootRequest: state.addRootRequest + 1 }));
+    if (isPhoneViewport()) {
+      set({ isDrawerOpen: true, openedAt: window.location.pathname });
+    } else {
+      saveExpanded(true);
+      set({ isExpanded: true });
     }
-    const closed = { isOpen: false, addRootOnOpen: false, openedAt: null };
-    if (!restoreFocus) {
+  },
+  closeDrawer: ({ restoreFocus = false } = {}) => {
+    const wasOpen = get().isDrawerOpen;
+    const closed = { isDrawerOpen: false, addRootOnOpen: false, openedAt: null };
+    if (!wasOpen || !restoreFocus) {
       set(closed);
       return;
     }
-    // The toggle can sit in the inert page, and takes focus only once that is rendered away.
+    // The tab sits in the inert bar, and takes focus only once that is rendered away.
     flushSync(() => set(closed));
     document.getElementById(COLLECTIONS_SIDEBAR_TOGGLE_ID)?.focus({ preventScroll: true });
-  },
-  toggle: () => {
-    const { isOpen, isPinned, open, close, setPinned } = get();
-    if (isPinned && !isPhoneViewport()) {
-      setPinned(false);
-      close();
-    } else if (isOpen) close();
-    else open();
-  },
-  setPinned: (isPinned) => {
-    savePinned(isPinned);
-    set({ isPinned, isOpen: !isPinned, openedAt: window.location.pathname });
   },
   registerPage: (handlers) => {
     set({ pageHandlers: handlers });
@@ -93,7 +87,7 @@ export const useCollectionsSidebarStore = create<CollectionsSidebarState>((set, 
 
 export function useCollectionsSidebarView() {
   const isPhone = useMediaQuery(PHONE_QUERY);
-  const isOpen = useCollectionsSidebarStore((state) => state.isOpen);
-  const isPinned = useCollectionsSidebarStore((state) => state.isPinned) && !isPhone;
-  return { isPhone, isPinned, isShown: isOpen || isPinned, isDrawer: isOpen && isPhone };
+  const isExpanded = useCollectionsSidebarStore((state) => state.isExpanded);
+  const isDrawer = useCollectionsSidebarStore((state) => state.isDrawerOpen) && isPhone;
+  return { isPhone, isExpanded, isDrawer };
 }

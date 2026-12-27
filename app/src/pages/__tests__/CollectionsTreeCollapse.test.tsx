@@ -4,7 +4,6 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CollectionsLanding, CollectionsLayout } from '../CollectionsLayout';
 import { CollectionsSidebar } from '../../components/collections/CollectionsSidebar';
-import { CollectionsSidebarToggle } from '../../components/collections/CollectionsSidebarToggle';
 import { fetchCollections } from '../../api/client';
 import type { ApiCollection } from '../../types/api';
 
@@ -32,10 +31,9 @@ const tree = [
 
 function renderTree() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const view = render(
+  return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={['/collections']}>
-        <CollectionsSidebarToggle placement="bar" />
         <CollectionsSidebar />
         <Routes>
           <Route element={<CollectionsLayout />}>
@@ -45,8 +43,6 @@ function renderTree() {
       </MemoryRouter>
     </QueryClientProvider>,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Collections sidebar' }));
-  return view;
 }
 
 const toggle = (verb: 'Collapse' | 'Expand', name: string) => screen.getByRole('button', { name: `${verb} ${name}` });

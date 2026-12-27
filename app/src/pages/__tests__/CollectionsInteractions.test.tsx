@@ -4,7 +4,6 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CollectionsDetailRoute, CollectionsLanding, CollectionsLayout } from '../CollectionsLayout';
 import { CollectionsSidebar } from '../../components/collections/CollectionsSidebar';
-import { CollectionsSidebarToggle } from '../../components/collections/CollectionsSidebarToggle';
 import { PlannerDragProvider } from '../../contexts/PlannerDragContext';
 import {
   apiAddSavedColor,
@@ -65,7 +64,6 @@ function renderApp(initialPath = `/collection/${WORK_ID}`) {
     <QueryClientProvider client={client}>
       <PlannerDragProvider>
         <MemoryRouter initialEntries={[initialPath]}>
-          <CollectionsSidebarToggle placement="bar" />
           <CollectionsSidebar />
           <Routes>
             <Route element={<CollectionsLayout />}>
@@ -79,10 +77,7 @@ function renderApp(initialPath = `/collection/${WORK_ID}`) {
   );
 }
 
-function openSidebar() {
-  fireEvent.click(screen.getByRole('button', { name: 'Collections sidebar' }));
-  return screen.getByRole('region', { name: 'Collection tree' });
-}
+const tree = () => screen.getByRole('region', { name: 'Collection tree' });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -125,9 +120,8 @@ beforeEach(() => {
 describe('collections interactions', () => {
   it('opens only one color picker at a time from tree dots and commits a new color', async () => {
     renderApp('/collections');
-    const tree = openSidebar();
-    const workRow = (await within(tree).findByRole('link', { name: 'Work' })).closest<HTMLElement>('.collections-index-row')!;
-    const homeRow = within(tree).getByRole('link', { name: 'Home' }).closest<HTMLElement>('.collections-index-row')!;
+    const workRow = (await within(tree()).findByRole('link', { name: 'Work' })).closest<HTMLElement>('.collections-index-row')!;
+    const homeRow = within(tree()).getByRole('link', { name: 'Home' }).closest<HTMLElement>('.collections-index-row')!;
 
     fireEvent.click(within(workRow).getByRole('button', { name: 'Change color for Work' }));
     const picker = await screen.findByRole('dialog', { name: 'Change color' });
@@ -157,7 +151,6 @@ describe('collections interactions', () => {
 
   it('splits vertically and horizontally without duplicating panes, and promotes the next pane when closing primary', async () => {
     renderApp(`/collection/${WORK_ID}`);
-    const tree = () => screen.queryByRole('region', { name: 'Collection tree' }) ?? openSidebar();
     const detail = screen.getByRole('region', { name: 'Collection details' });
     await within(detail).findByRole('heading', { name: 'Work' });
 
@@ -184,7 +177,6 @@ describe('collections interactions', () => {
 
   it('prunes a secondary split pane immediately when deleted from the tree', async () => {
     renderApp(`/collection/${WORK_ID}`);
-    const tree = () => screen.queryByRole('region', { name: 'Collection tree' }) ?? openSidebar();
     const detail = screen.getByRole('region', { name: 'Collection details' });
     await within(detail).findByRole('heading', { name: 'Work' });
 
@@ -240,7 +232,6 @@ describe('collections interactions', () => {
 
   it('cancels a new root collection with Escape and adds a sub-collection from a tree row', async () => {
     renderApp('/collections');
-    openSidebar();
     await screen.findByText('Work');
 
     fireEvent.click(screen.getByRole('button', { name: 'Add collection' }));

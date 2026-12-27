@@ -1,5 +1,4 @@
 import { useParams } from 'react-router';
-import { CollectionsSidebarToggle } from '../components/collections/CollectionsSidebarToggle';
 import { DetailActivity } from '../components/detail/DetailActivity';
 import { DetailDocument, SaveStateLabel } from '../components/detail/DetailDocument';
 import { DetailProperties } from '../components/detail/DetailProperties';
@@ -32,7 +31,6 @@ function TaskArticle({ taskId }: { taskId: string }) {
   return (
     <article className="task-page">
       <header className="page-header-copy sticky-page-header">
-        <CollectionsSidebarToggle placement="header" />
         <div className="task-page-bar">
           <TaskBreadcrumb detail={detail} />
           <span className="detail-save-state"><SaveStateLabel status={draft.state.status} ready={item.draftReady} /></span>

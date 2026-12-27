@@ -5,7 +5,7 @@ import { uniqueName } from './specs/board/helpers';
 
 test.use({ storageState: STORAGE_STATE_PATH });
 
-test('Daily names each task collection without loading collections or sections', async ({ page, api }) => {
+test('Daily names each task collection from its own data, on desktop beside the sidebar and on a phone', async ({ page, api }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await api.patch('/preferences', { locale: 'en', timeZone: 'UTC', dailyView: { style: 'notebook', range: 'week' } });
@@ -27,12 +27,16 @@ test('Daily names each task collection without loading collections or sections',
     const row = page.locator('.task-item').filter({ hasText: title });
     await expect(row.locator('.ui-collection-chip')).toHaveText(`${collection.name}${section.name}`);
     await page.waitForLoadState('networkidle');
-    expect(lookups).toEqual([]);
+    expect(lookups, 'only the sidebar loads the collections, once').toEqual(['/api/v1/collections']);
 
     await mkdir('dist/screenshots', { recursive: true });
     await page.screenshot({ path: 'dist/screenshots/daily-chip-desktop.png' });
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(row.locator('.ui-collection-chip')).toBeVisible();
+    lookups.length = 0;
+    await page.reload();
+    await expect(row.locator('.ui-collection-chip')).toHaveText(`${collection.name}${section.name}`);
+    await page.waitForLoadState('networkidle');
+    expect(lookups).toEqual([]);
     await page.screenshot({ path: 'dist/screenshots/daily-chip-mobile.png' });
 
     await row.getByText(title, { exact: true }).click({ button: 'right' });

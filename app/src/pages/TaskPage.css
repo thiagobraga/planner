@@ -17,10 +17,6 @@
   padding-block-end: 12px;
 }
 
-.collections-sidebar-toggle--header + .task-page-bar {
-  padding-inline-start: 24px;
-}
-
 .task-page-columns {
   display: flex;
   flex-wrap: wrap;

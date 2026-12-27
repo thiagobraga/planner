@@ -315,11 +315,6 @@
       "count": 2
     }
   },
-  "src/components/nav/TopBar.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/components/nav/TopBarMenus.tsx": {
     "complexity": {
       "count": 1

@@ -93,12 +93,22 @@ export function renderShell(...history: string[]) {
 
 export const findToggle = () => screen.findByRole('button', { name: 'Collections sidebar' });
 
-export async function openSidebar(role: 'region' | 'dialog' = 'region') {
+export const findCollectionsTab = async () =>
+  within(await screen.findByRole('navigation', { name: 'Main navigation' })).getByRole('button', { name: 'Collections' });
+
+export async function findSidebar() {
   await shellSettled();
-  fireEvent.click(await findToggle());
-  const sidebar = screen.getByRole(role, { name: 'Collection tree' });
+  const sidebar = screen.getByRole('region', { name: 'Collection tree' });
   await within(sidebar).findByRole('link', { name: 'Work' });
   return sidebar;
+}
+
+export async function openDrawer() {
+  await shellSettled();
+  fireEvent.click(await findCollectionsTab());
+  const drawer = screen.getByRole('dialog', { name: 'Collection tree' });
+  await within(drawer).findByRole('link', { name: 'Work' });
+  return drawer;
 }
 
 export const querySidebar = () => screen.queryByLabelText('Collection tree');
