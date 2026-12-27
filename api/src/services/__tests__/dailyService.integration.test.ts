@@ -92,6 +92,19 @@ describe("getDailyView (real PostgreSQL)", () => {
     expect(titles(view.days[0].tasks)).toEqual(["monday"]);
   });
 
+  it("returns the tags of a task on its day and among the overdue ones", async () => {
+    const [old, today] = [await addTask("old", "2026-10-01"), await addTask("today", "2026-10-07")];
+    const label = await pool.query("INSERT INTO labels (user_id, name, color) VALUES ($1, 'bills', '#c98079') RETURNING id", [userId]);
+    await pool.query("INSERT INTO task_labels (task_id, label_id) VALUES ($1, $3), ($2, $3)", [old, today, label.rows[0].id]);
+
+    const view = await getDailyView(userId, "2026-10-07", "2026-10-07", NOON_UTC);
+
+    expect([...view.overdue, ...view.days[0].tasks]).toEqual([
+      expect.objectContaining({ title: "old", labels: [expect.objectContaining({ name: "bills" })] }),
+      expect.objectContaining({ title: "today", labels: [expect.objectContaining({ name: "bills" })] }),
+    ]);
+  });
+
   it("hides completed tasks everywhere when hideCompletedTasks is on", async () => {
     await setPrefs({ hideCompleted: true });
     await addTask("done overdue", "2026-10-01", { completed: true });
