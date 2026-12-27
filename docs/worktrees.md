@@ -41,7 +41,7 @@ A stopped stack does not keep its letter. Before you start it again, run `planne
 ## 3. When something fails
 
 - **`port is already allocated`:** another agent took the letter first. Run `planner check host` again and update `.env`.
-- **`ERR_CERT_AUTHORITY_INVALID`:** the certificate lacks the host. Check that `/p/linux/scripts/mkcert.conf` has every name of the letter written out (mkcert fails with `*`), run `bash /p/linux/scripts/mkcert-local`, then `docker restart traefik`.
+- **`ERR_CERT_AUTHORITY_INVALID`:** the certificate lacks the host. Regenerate it with every name of the letter written out (mkcert fails with `*`), then `docker restart traefik`.
 - **The host does not resolve:** its line is missing in `/etc/hosts`.
 
 ## 4. Develop
