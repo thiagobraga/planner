@@ -7,6 +7,7 @@ import { securityLog } from '../utils/securityLogger.js';
 import { isValidIanaTimezone, isValidLocale } from './preferencesValidation.js';
 import { validatePassword, hashPassword, verifyArgon2id } from './passwordService.js';
 import { createSession } from './sessionService.js';
+import { createDefaultLabels } from './labelService.js';
 import { createDefaultStatuses } from './status/defaults.js';
 import { sendPasswordResetEmail } from './emailService.js';
 import { CORS_ORIGIN } from '../config.js';
@@ -83,6 +84,7 @@ export async function register(input: RegisterInput): Promise<UserData> {
     const locale = isValidLocale(input.locale) ? input.locale : 'en';
     await client.query(`INSERT INTO preferences (user_id, time_zone, locale) VALUES ($1, $2, $3)`, [userId, timeZone, locale]);
     await createDefaultStatuses(client, collectionId, userId);
+    await createDefaultLabels(client, userId);
 
     await client.query('COMMIT');
   } catch (err) {

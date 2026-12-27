@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.60.1](https://github.com/thiagobraga/planner/compare/v0.60.0...v0.60.1) (2026-12-27)
+
+
+### Fixed
+
+* **api:** create the default labels at signup ([587683e](https://github.com/thiagobraga/planner/commit/587683e081307bd10b4f4218165f71ee718197fa))
+
+
+### Changed
+
+* **api:** remove the status seed route ([3c4137f](https://github.com/thiagobraga/planner/commit/3c4137feaa3a1dd2b0a700898e38c44bd652cbcf))
+* **app:** stop seeding statuses when a board opens ([4a044c8](https://github.com/thiagobraga/planner/commit/4a044c8337dad02815cd70c0ac4ef61c580d1ab6))
+* remove the status seed on opening a board ([80bb64e](https://github.com/thiagobraga/planner/commit/80bb64e510ef32c31b41ca24d745c28a74edbbba))
+
+## [0.60.0](https://github.com/thiagobraga/planner/compare/v0.59.0...v0.60.0) (2026-12-26)
+
+
+### Added
+
+* **api:** give collections and tasks a status from creation ([01429d3](https://github.com/thiagobraga/planner/commit/01429d3bf28f3f1b0b594f894c2b93f1d197949b))
+
 ## [0.59.0](https://github.com/thiagobraga/planner/compare/v0.58.0...v0.59.0) (2026-12-26)
 
 

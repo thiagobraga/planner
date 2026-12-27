@@ -62,7 +62,6 @@ test('edits the description from an Inbox row and keeps it after a reload', asyn
 test('opens a collection board card without completing it', async ({ api, page }) => {
   const collection = await api.createCollection({ name: unique('detail-board'), color: '#adb9c1' });
   try {
-    await api.seedStatuses(collection.id);
     const parent = await api.createTask({ title: unique('Card'), collectionId: collection.id });
     await api.createTask({ title: 'Child step', collectionId: collection.id, parentTaskId: parent.id });
     await page.setViewportSize({ width: 1440, height: 900 });

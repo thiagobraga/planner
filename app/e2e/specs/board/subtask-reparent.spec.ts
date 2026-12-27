@@ -10,7 +10,7 @@ test('dragging a subtask onto another card updates both checklists', async ({ ap
   });
 
   try {
-    const [backlog] = await api.seedStatuses(collection.id);
+    const [backlog] = await api.fetchStatuses(collection.id);
     const source = await api.createTask({
       title: uniqueName('source-parent'),
       collectionId: collection.id,

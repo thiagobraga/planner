@@ -109,7 +109,7 @@ describe("provisionUser CLI", () => {
     const statements = mockClientQuery.mock.calls.map(([sql]) => sql);
     expect(statements[0]).toBe("BEGIN");
     expect(statements.at(-1)).toBe("COMMIT");
-    for (const table of ["users", "collections", "preferences", "task_statuses"]) {
+    for (const table of ["users", "collections", "preferences", "task_statuses", "labels"]) {
       expect(statements.join()).toContain(`INSERT INTO ${table}`);
     }
     const written = JSON.stringify(mockClientQuery.mock.calls);

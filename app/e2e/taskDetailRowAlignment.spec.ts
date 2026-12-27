@@ -9,7 +9,6 @@ const unique = (prefix: string) => `${prefix} ${crypto.randomUUID().slice(0, 6)}
 test('subtask checkbox stays on the first line when the title wraps', async ({ api, page }) => {
   const collection = await api.createCollection({ name: unique('row-align'), color: '#adb9c1' });
   try {
-    await api.seedStatuses(collection.id);
     const parent = await api.createTask({ title: unique('Card'), collectionId: collection.id });
     const longTitle = 'A subtask title long enough to wrap onto a second line inside the details panel row '.repeat(2).trim();
     await api.createTask({ title: longTitle, collectionId: collection.id, parentTaskId: parent.id });

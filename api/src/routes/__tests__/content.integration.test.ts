@@ -59,12 +59,9 @@ describe("collections, sections and statuses", () => {
     expect((await owner.get(`/collections/${collection}/sections`)).body).toEqual([]);
   });
 
-  it("seeds statuses and labels, edits them and reassigns on delete", async () => {
+  it("adds, edits and deletes a status, reassigning its tasks", async () => {
     const collection = await newCollection("Board");
-    const seeded = await owner.post(`/collections/${collection}/statuses/seed`).send({});
-    expect(seeded.status).toBe(200);
-    expect(seeded.body.length).toBeGreaterThan(1);
-    expect((await owner.get("/labels")).body.length).toBeGreaterThan(0);
+    const [firstOpen] = (await owner.get(`/collections/${collection}/statuses`)).body;
 
     const created = await owner.post(`/collections/${collection}/statuses`).send({ name: "Blocked" });
     expect(created.status).toBe(201);
@@ -80,7 +77,7 @@ describe("collections, sections and statuses", () => {
       scope: { kind: "status", collectionId: collection, statusId: blocked },
     });
     expect(moved.status).toBe(200);
-    const target = seeded.body[0].id;
+    const target = firstOpen.id;
     expect((await owner.delete(`/statuses/${blocked}?reassignTo=${target}`)).status).toBe(200);
     expect((await owner.get(`/tasks/${task}`)).body.task.statusId).toBe(target);
     expect(ids((await owner.get(`/collections/${collection}/statuses`)).body)).not.toContain(blocked);
@@ -88,7 +85,7 @@ describe("collections, sections and statuses", () => {
 
   it("refuses to delete the last status with 409", async () => {
     const collection = await newCollection("One status");
-    const statuses = (await owner.post(`/collections/${collection}/statuses/seed`).send({})).body;
+    const statuses = (await owner.get(`/collections/${collection}/statuses`)).body;
     for (const status of statuses.slice(1)) {
       await owner.delete(`/statuses/${status.id}?reassignTo=${statuses[0].id}`);
     }
@@ -97,12 +94,6 @@ describe("collections, sections and statuses", () => {
     expect(res.body.error.code).toBe("CONFLICT");
   });
 
-  it("returns 404 seeding statuses on another user's collection and seeds nothing", async () => {
-    const collection = await newCollection("Private board");
-    const before = (await guest.get("/labels")).body;
-    expect((await guest.post(`/collections/${collection}/statuses/seed`).send({})).status).toBe(404);
-    expect((await guest.get("/labels")).body).toEqual(before);
-  });
 });
 
 describe("tasks", () => {
@@ -193,7 +184,6 @@ describe("labels, filters and search", () => {
 describe("views", () => {
   it("serves the inbox and a collection board with labels and statuses", async () => {
     const collection = await newCollection("View");
-    await owner.post(`/collections/${collection}/statuses/seed`).send({});
     const label = (await owner.post("/labels").send({ name: "view_label", color: "#c98079" })).body;
     const inboxTask = await newTask({ title: "In inbox" });
     const task = await newTask({ title: "On board", collectionId: collection, labelIds: [label.id] });

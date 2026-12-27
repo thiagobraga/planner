@@ -6,7 +6,6 @@ import { syncCompletionToStatus } from "./completionSync.js";
 import { recordActivity } from "./activityService.js";
 import type { StatusRow, Status, CreateStatusInput, UpdateStatusInput } from "../types/status.js";
 import { formatStatus, publishStatusEvent, activity, verifyCollectionAccess, verifyStatusAccess } from "./status/common.js";
-export { ensureCollectionStatuses } from "./status/defaults.js";
 export { deleteStatus } from "./status/remove.js";
 
 export async function listStatuses(collectionId: string, userId: string): Promise<Status[]> {

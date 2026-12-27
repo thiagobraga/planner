@@ -7,20 +7,15 @@ function uniqueName(prefix: string): string {
 }
 
 test.describe('Statuses API', () => {
-  test('seeds statuses idempotently and supports CRUD', async ({ api }) => {
+  test('starts with the default statuses and supports CRUD', async ({ api }) => {
     const collection = await api.createCollection({
       name: uniqueName('statuses'),
       color: '#adb9c1',
     });
 
     try {
-      const seededOnce = await api.seedStatuses(collection.id);
-      const seededTwice = await api.seedStatuses(collection.id);
-
-      expect(seededOnce).toHaveLength(4);
-      expect(seededTwice).toHaveLength(4);
-      expect(seededTwice.map((status) => status.id)).toEqual(seededOnce.map((status) => status.id));
-      expect(seededTwice.map((status) => status.name)).toEqual(['Backlog', 'Todo', 'Doing', 'Completed']);
+      const defaults = await api.fetchStatuses(collection.id);
+      expect(defaults.map((status) => status.name)).toEqual(['Backlog', 'Todo', 'Doing', 'Completed']);
 
       const created = await api.createStatus(collection.id, {
         name: uniqueName('blocked'),
@@ -41,7 +36,7 @@ test.describe('Statuses API', () => {
       expect(afterUpdate[1].name).toBe(updated.name);
       expect(afterUpdate[1].color).toBe('#b08b8a');
 
-      await api.deleteStatus(created.id, seededOnce[0].id);
+      await api.deleteStatus(created.id, defaults[0].id);
 
       const afterDelete = await api.fetchStatuses(collection.id);
       expect(afterDelete).toHaveLength(4);

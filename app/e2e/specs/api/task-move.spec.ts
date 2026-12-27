@@ -14,7 +14,7 @@ test.describe('Task move API', () => {
     });
 
     try {
-      const [backlog, todo, doing] = await api.seedStatuses(collection.id);
+      const [backlog, todo, doing] = await api.fetchStatuses(collection.id);
       const taskA = await api.createTask({
         title: uniqueName('alpha'),
         collectionId: collection.id,
@@ -106,8 +106,8 @@ test.describe('Task move API', () => {
     });
 
     try {
-      const [sourceBacklog] = await api.seedStatuses(sourceCollection.id);
-      const [targetBacklog, targetTodo, targetDoing] = await api.seedStatuses(targetCollection.id);
+      const [sourceBacklog] = await api.fetchStatuses(sourceCollection.id);
+      const [targetBacklog, targetTodo, targetDoing] = await api.fetchStatuses(targetCollection.id);
       expect(sourceBacklog.id).toBeTruthy();
       expect(targetBacklog.id).toBeTruthy();
 

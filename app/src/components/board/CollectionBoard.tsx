@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ApiError,
   apiCreateStatus,
   apiMoveTask,
   apiSetCollectionCompletionStatus,
-  apiSeedStatuses,
   apiUpdateSection,
   apiUpdateStatus,
 } from '../../api/client';
@@ -26,7 +25,6 @@ import type { CollectionBoardProps } from '../../types/board';
 export function CollectionBoard(props: CollectionBoardProps) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
-  const seedRequested = useRef(false);
   const [boardError, setBoardError] = useState<string | null>(null);
   const [pendingCompletionColumnId, setPendingCompletionColumnId] = useState<string | null>(null);
   const [boardTasks, setBoardTasks] = useState(props.tasks);
@@ -42,21 +40,6 @@ export function CollectionBoard(props: CollectionBoardProps) {
     [props.queryKey, queryClient],
   );
   const refresh = useCallback(() => void invalidate(), [invalidate]);
-
-  useEffect(() => {
-    // The seed creates default statuses and files status-less tasks; once both are done it is a
-    // no-op, and posting anyway costs a write and a view refetch on every load.
-    const filed = props.statuses.length > 0 && props.tasks.every((task) => task.statusId);
-    if (props.groupBy !== 'status' || filed || seedRequested.current) return;
-    seedRequested.current = true;
-    apiSeedStatuses(props.collectionId)
-      // A first load still in flight predates the seed, and invalidate alone would reuse it.
-      .then(() => queryClient.cancelQueries({ queryKey: props.queryKey }))
-      .then(() => queryClient.invalidateQueries({ queryKey: props.queryKey }))
-      .catch(() => {
-        seedRequested.current = false;
-      });
-  }, [props.collectionId, props.groupBy, props.queryKey, props.statuses.length, props.tasks, queryClient]);
 
   const projectedColumns = useMemo(() => {
     const build = (tasks: typeof boardTasks, order: typeof boardOrder) => buildColumns({
@@ -240,10 +223,6 @@ export function CollectionBoard(props: CollectionBoardProps) {
   }, [columns, markCompletion]);
 
   const pendingCompletionColumn = columns.find((column) => column.id === pendingCompletionColumnId);
-
-  if (props.groupBy === 'status' && props.statuses.length === 0) {
-    return <div className="board-loading">{t('board.preparing')}</div>;
-  }
 
   return (
     <>

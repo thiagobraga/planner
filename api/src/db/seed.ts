@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from "uuid";
 import pool from "./pool.js";
 import { hashPassword } from "../services/passwordService.js";
+import { createDefaultLabels } from "../services/labelService.js";
 import { createDefaultStatuses } from "../services/status/defaults.js";
 import { initialStatusSql } from "../services/status/initial.js";
 
@@ -45,6 +46,7 @@ async function seed() {
     );
 
     await createDefaultStatuses(client, collectionId, userId);
+    await createDefaultLabels(client, userId);
 
     // Example collections + tasks so the Collections page has content out of the box.
     const exampleCollections: Array<{

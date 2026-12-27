@@ -161,7 +161,6 @@ export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = 
       return created;
     }
     if (path === '/labels') return labels;
-    if (path.endsWith('/statuses/seed')) return [];
     if (method === 'POST' && path === '/collections') {
       if (collectionFailures.length > 0) throw collectionFailures.pop();
       const { name } = body as ApiCollection;

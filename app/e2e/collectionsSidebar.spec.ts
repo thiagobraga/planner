@@ -123,7 +123,6 @@ test('the board, split panes and task details fit beside it at 768px and 1280px'
   const collection = await api.createCollection({ name: 'Sidebar board', color: '#c9483b' });
   const other = await api.createCollection({ name: 'Sidebar pane', color: '#65788a' });
   try {
-    await api.seedStatuses(collection.id);
     const task = await api.createTask({ title: 'Plan the sidebar', collectionId: collection.id });
     await api.patch('/preferences', { boardViewModes: { [collection.id]: { layout: 'columns', style: 'cards' } } });
     const sidebar = collectionsSidebar(page);
@@ -186,7 +185,6 @@ test('the board, split panes and task details fit beside it at 768px and 1280px'
 test('in Full width collapsing gives the space to the board and keeps its scroll', async ({ page, api }) => {
   const collection = await api.createCollection({ name: 'Sidebar scroll', color: '#c9483b' });
   try {
-    await api.seedStatuses(collection.id);
     await api.createTask({ title: 'Hold the place', collectionId: collection.id });
     await api.patch('/preferences', { fullWidth: true, boardViewModes: { [collection.id]: { layout: 'columns', style: 'cards' } } });
     await page.setViewportSize({ width: 1000, height: 700 });

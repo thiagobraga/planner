@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import pool from "../../db/pool.js";
-import { createLabel, deleteLabel, ensureSeedLabels, listLabels, updateLabel } from "../labelService.js";
+import { createLabel, deleteLabel, listLabels, updateLabel } from "../labelService.js";
 import { customFieldHarness } from "./customFieldHarness.js";
 
 const h = customFieldHarness();
@@ -9,23 +9,6 @@ const add = (name: string, color = "#65788a") => createLabel(userId(), { name, c
 const names = async () => (await listLabels(userId())).map((label) => label.name);
 
 describe("labelService", () => {
-  it("seeds three defaults once, even when two requests race", async () => {
-    const [first, second] = await Promise.all([ensureSeedLabels(userId()), ensureSeedLabels(userId())]);
-
-    expect([...first, ...second].map((l) => l.name)).toEqual(["feature", "bug", "chore"]);
-    expect(await names()).toEqual(["bug", "chore", "feature"]);
-    for (const label of [...first, ...second]) {
-      await vi.waitFor(() => expect(h.eventsFor(label.id)).not.toHaveLength(0));
-    }
-  });
-
-  it("does not seed over existing labels", async () => {
-    await add("mine");
-
-    await expect(ensureSeedLabels(userId())).resolves.toEqual([]);
-    expect(await names()).toEqual(["mine"]);
-  });
-
   it("creates and renames, rejecting duplicates and invalid input", async () => {
     const beta = await add("beta", "#7dbfb2");
     await add("alpha");

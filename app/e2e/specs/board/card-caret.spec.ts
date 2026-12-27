@@ -30,7 +30,7 @@ test('a card keeps its subtasks behind a caret on the collection and Daily board
   const collection = await api.createCollection({ name: uniqueName('card-caret'), color: '#adb9c1' });
 
   try {
-    const [backlog, doing] = await api.seedStatuses(collection.id);
+    const [backlog, doing] = await api.fetchStatuses(collection.id);
     const title = uniqueName('Plan');
     const parent = await api.post<ApiTask>('/tasks', { title, collectionId: collection.id, dueDate: today, description: 'Short note on the plan' });
     // Dated subtasks, so Daily loads them and its card has rows to open.

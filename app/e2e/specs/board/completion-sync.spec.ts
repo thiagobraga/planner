@@ -11,7 +11,7 @@ test('completion column and list checkbox stay synchronized', async ({ api, page
   });
 
   try {
-    const [backlog, , , completed] = await api.seedStatuses(collection.id);
+    const [backlog, , , completed] = await api.fetchStatuses(collection.id);
     const task = await api.createTask({
       title: uniqueName('complete-me'),
       collectionId: collection.id,

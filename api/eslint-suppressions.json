@@ -415,7 +415,7 @@
   },
   "src/routes/statuses.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 7
+      "count": 5
     },
     "@typescript-eslint/no-unsafe-argument": {
       "count": 3
@@ -723,9 +723,6 @@
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 2
-    },
-    "@typescript-eslint/use-unknown-in-catch-callback-variable": {
-      "count": 1
     }
   },
   "src/services/mutationRunner.ts": {
@@ -789,17 +786,6 @@
     },
     "max-params": {
       "count": 2
-    }
-  },
-  "src/services/status/defaults.ts": {
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
     }
   },
   "src/services/status/remove.ts": {
