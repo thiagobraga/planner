@@ -22,7 +22,7 @@ test('History separates my changes from my agents\' and updates while open', asy
 
   await page.goto('/inbox');
   await expect(page.getByRole('heading', { name: 'Inbox' })).toBeVisible();
-  await page.locator('main').click({ position: { x: 4, y: 4 } });
+  await page.locator('main').click({ position: { x: 260, y: 4 } });
   await page.keyboard.press('q');
   const quickAdd = page.getByRole('dialog', { name: 'Quick add task' });
   await quickAdd.getByRole('textbox', { name: 'Task title' }).fill('Written by me');
