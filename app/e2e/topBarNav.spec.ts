@@ -97,7 +97,7 @@ test('menus toggle, dismiss, restore focus and navigate with the keyboard', asyn
   await expect(more).toBeFocused();
   await page.keyboard.press('Enter');
   // Completed tasks, Completed tasks last, Notes and Full width come first, then Settings, then Help.
-  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowDown');
+  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/help$/);
   await more.click();
