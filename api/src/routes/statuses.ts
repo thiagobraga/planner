@@ -3,12 +3,10 @@ import { Router, type Request, type Response, type NextFunction } from "express"
 import {
   listStatuses,
   createStatus,
-  ensureCollectionStatuses,
   updateStatus,
   setCollectionCompletionStatus,
   deleteStatus,
 } from "../services/statusService.js";
-import { ensureSeedLabels } from "../services/labelService.js";
 
 const router: ReturnType<typeof Router> = Router();
 
@@ -27,17 +25,6 @@ router.post("/collections/:id/statuses", async (req: Request, res: Response, nex
   try {
     const status = await createStatus(req.params.id as string, req.userId!, req.body);
     res.status(201).json(status);
-  } catch (err) {
-    next(err);
-  }
-});
-
-// POST /api/v1/collections/:id/statuses/seed
-router.post("/collections/:id/statuses/seed", async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const statuses = await ensureCollectionStatuses(req.params.id as string, req.userId!);
-    await ensureSeedLabels(req.userId!);
-    res.json(statuses);
   } catch (err) {
     next(err);
   }

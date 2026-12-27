@@ -293,13 +293,6 @@
   line-height: 24px;
 }
 
-.board-loading {
-  display: grid;
-  min-height: 240px;
-  place-items: center;
-  color: var(--color-ink-light);
-}
-
 .board-group-select {
   width: 112px;
   height: 24px;

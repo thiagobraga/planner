@@ -4,7 +4,6 @@ import pool from "../db/pool.js";
 import { AppError } from "../utils/AppError.js";
 import { validateColor } from "../utils/color.js";
 import { runMutation } from "./mutationRunner.js";
-import { buildEvent, publishEvent } from "./syncService.js";
 import type { CreateLabelInput, Label, LabelRow, UpdateLabelInput } from "../types/collections.js";
 
 const NAME_REGEX = /^[a-zA-Z0-9_]+$/;
@@ -22,23 +21,6 @@ function formatLabel(row: LabelRow): Label {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
-}
-
-function publishLabelEvent(
-  eventType: "created" | "updated" | "deleted",
-  entityId: string,
-  userId: string,
-  payload?: unknown,
-) {
-  publishEvent(
-    buildEvent({
-      entityType: "label",
-      eventType,
-      entityId,
-      userId,
-      payload,
-    }),
-  ).catch((err) => console.error("[sync] publish failed", err));
 }
 
 // A task carrying no labels must not need a round trip - callers pass every
@@ -88,41 +70,17 @@ export async function verifyLabelOwnership(labelIds: string[], userId: string): 
   }
 }
 
-const SEED_LABELS = [
+const DEFAULT_LABELS = [
   { name: "feature", color: "#7dbfb2" },
   { name: "bug", color: "#c98079" },
   { name: "chore", color: "#adb9c1" },
 ];
 
-// Only for a user with no labels at all - never runs again once any label exists.
-export async function ensureSeedLabels(userId: string): Promise<Label[]> {
-  const client = await pool.connect();
-  const created: Label[] = [];
-  try {
-    await client.query("BEGIN");
-    await client.query(`SELECT id FROM users WHERE id = $1 FOR UPDATE`, [userId]);
-
-    const existing = await client.query(`SELECT id FROM labels WHERE user_id = $1 LIMIT 1`, [userId]);
-    if (existing.rows.length === 0) {
-      for (const seed of SEED_LABELS) {
-        const result = await client.query(
-          `INSERT INTO labels (id, user_id, name, color) VALUES ($1, $2, $3, $4) RETURNING *`,
-          [uuidv4(), userId, seed.name, seed.color],
-        );
-        created.push(formatLabel(result.rows[0] as LabelRow));
-      }
-    }
-
-    await client.query("COMMIT");
-  } catch (err) {
-    await client.query("ROLLBACK");
-    throw err;
-  } finally {
-    client.release();
+/** Creates the labels a new account starts with. */
+export async function createDefaultLabels(client: PoolClient, userId: string): Promise<void> {
+  for (const { name, color } of DEFAULT_LABELS) {
+    await client.query(`INSERT INTO labels (id, user_id, name, color) VALUES ($1, $2, $3, $4)`, [uuidv4(), userId, name, color]);
   }
-
-  for (const label of created) publishLabelEvent("created", label.id, userId, label);
-  return created;
 }
 
 function validateName(name: unknown): string {

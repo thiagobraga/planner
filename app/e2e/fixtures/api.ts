@@ -40,7 +40,6 @@ export interface AuthedApi {
   fetchStatuses(collectionId: string): Promise<ApiStatus[]>;
   createCollection(input: { name: string; color: string; parentId?: string | null }): Promise<ApiCollection>;
   deleteCollection(collectionId: string): Promise<void>;
-  seedStatuses(collectionId: string): Promise<ApiStatus[]>;
   createStatus(collectionId: string, input: { name: string; color?: string }): Promise<ApiStatus>;
   updateStatus(
     statusId: string,
@@ -123,8 +122,6 @@ function createApi(request: APIRequestContext): AuthedApi {
     createCollection: async (input) => sendJson<ApiCollection>(request, 'POST', '/collections', input),
     deleteCollection: async (collectionId: string) =>
       sendJson<void>(request, 'DELETE', `/collections/${collectionId}`),
-    seedStatuses: async (collectionId: string) =>
-      sendJson<ApiStatus[]>(request, 'POST', `/collections/${collectionId}/statuses/seed`),
     createStatus: async (collectionId: string, input) =>
       sendJson<ApiStatus>(request, 'POST', `/collections/${collectionId}/statuses`, input),
     updateStatus: async (statusId: string, input) =>

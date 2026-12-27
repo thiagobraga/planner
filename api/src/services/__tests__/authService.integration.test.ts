@@ -87,6 +87,13 @@ describe("register", () => {
     expect(rows[1]).toEqual({ locale: saved, name: second });
   });
 
+  it("gives a new account the labels feature, bug and chore", async () => {
+    const user = await signUp();
+
+    const { rows } = await pool.query("SELECT name FROM labels WHERE user_id = $1 ORDER BY name", [user.id]);
+    expect(rows.map((row) => row.name)).toEqual(["bug", "chore", "feature"]);
+  });
+
   it("creates the user with an Inbox and refuses the same email again", async () => {
     const user = await signUp();
 

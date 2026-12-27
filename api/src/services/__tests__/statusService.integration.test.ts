@@ -3,7 +3,6 @@ import pool from "../../db/pool.js";
 import {
   createStatus,
   deleteStatus,
-  ensureCollectionStatuses,
   listStatuses,
   setCollectionCompletionStatus,
   updateStatus,
@@ -37,7 +36,6 @@ async function completionStatusId() {
 
 const add = (name: string) => createStatus(owner().collectionId, owner().userId, { name });
 const list = () => listStatuses(owner().collectionId, owner().userId);
-const ensure = () => ensureCollectionStatuses(owner().collectionId, owner().userId);
 const expectEvent = (statusId: string, eventType: string) =>
   vi.waitFor(() => expect(h.eventsFor(statusId)).toContainEqual(expect.objectContaining({
     entityType: "status", eventType, collectionId: owner().collectionId,
@@ -56,51 +54,6 @@ describe("statusService access", () => {
     await expect(setCollectionCompletionStatus(collectionId, stranger.userId, status.id)).rejects.toMatchObject(notFound);
     await expect(updateStatus(status.id, stranger.userId, { name: "No" })).rejects.toMatchObject({ statusCode: 404 });
     await expect(deleteStatus(status.id, stranger.userId)).rejects.toMatchObject({ statusCode: 404 });
-  });
-});
-
-describe("ensureCollectionStatuses", () => {
-  it("seeds four defaults once and files status-less tasks by completion", async () => {
-    const open = await task();
-    const done = await task(true);
-
-    const statuses = await ensure();
-
-    expect(statuses).toHaveLength(4);
-    expect(await completionStatusId()).toBe(statuses[3].id);
-    expect((await taskRow(open)).status_id).toBe(statuses[0].id);
-    expect((await taskRow(done)).status_id).toBe(statuses[3].id);
-    await expectEvent(statuses[3].id, "created");
-    await expect(ensure()).resolves.toHaveLength(4);
-  });
-
-  it("files later tasks by the completion mapping even when that status is ordered first", async () => {
-    const done = await add("Done");
-    const backlog = await add("Backlog");
-    const open = await task();
-    const finished = await task(true);
-
-    await expect(ensure()).resolves.toHaveLength(2);
-
-    expect((await taskRow(open)).status_id).toBe(backlog.id);
-    expect((await taskRow(finished)).status_id).toBe(done.id);
-  });
-
-  it("leaves open tasks unfiled when only the completion status exists", async () => {
-    await add("Done");
-    const open = await task();
-
-    await ensure();
-
-    expect((await taskRow(open)).status_id).toBeNull();
-  });
-
-  it("rejects statuses without a completion mapping instead of guessing", async () => {
-    await add("Backlog");
-    await pool.query("UPDATE collections SET completion_status_id = NULL WHERE id = $1", [owner().collectionId]);
-
-    await expect(ensure()).rejects.toThrow("has statuses but no completion status");
-    expect(await completionStatusId()).toBeNull();
   });
 });
 

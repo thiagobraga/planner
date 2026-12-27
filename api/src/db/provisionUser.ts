@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { v4 as uuidv4 } from "uuid";
 import pool from "./pool.js";
 import { validatePassword, hashPassword } from "../services/passwordService.js";
+import { createDefaultLabels } from "../services/labelService.js";
 import { createDefaultStatuses } from "../services/status/defaults.js";
 import { securityLog } from "../utils/securityLogger.js";
 
@@ -40,6 +41,7 @@ async function provisionUser(
       [userId],
     );
     await createDefaultStatuses(client, collectionId, userId);
+    await createDefaultLabels(client, userId);
 
     await client.query("COMMIT");
     console.log("User provisioned successfully.");

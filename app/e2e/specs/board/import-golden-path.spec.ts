@@ -11,7 +11,6 @@ test('an imported plan shows five subtasks on its card and the full tree in Only
   page.on('pageerror', (error) => errors.push(error.message));
 
   try {
-    await api.post<ApiStatus[]>(`/collections/${collection.id}/statuses/seed`);
     const plan = [
       '# Goal',
       'Write the plan where the work is.',

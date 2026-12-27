@@ -45,7 +45,6 @@ test('a note and a parent plan with six subtasks among paragraphs', async ({ api
     await expect(panel(page).getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
     await closePanel(page);
 
-    await api.seedStatuses(collection.id);
     const parent = await api.createTask({ title: unique('Plan'), collectionId: collection.id });
     await openBoard(page, collection.id);
     await page.locator(`[data-card-id="${parent.id}"] h3`).dblclick();
@@ -124,7 +123,6 @@ test('a subtask row on a card opens that subtask, not its parent', async ({ api,
   await page.setViewportSize({ width: 1440, height: 900 });
   const collection = await api.createCollection({ name: unique('edge'), color: '#adb9c1' });
   try {
-    await api.seedStatuses(collection.id);
     const parent = await api.createTask({ title: unique('Parent'), collectionId: collection.id });
     const child = await api.createTask({ title: 'Only the child', collectionId: collection.id, parentTaskId: parent.id });
     await openBoard(page, collection.id);

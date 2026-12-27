@@ -361,7 +361,6 @@ export const portugueseBrazilCatalog = {
   'board.groupBy': 'Agrupar por',
   'board.noSection': 'Sem seção',
   'board.priority': 'Prioridade {{priority}}',
-  'board.preparing': 'Preparando quadro…',
   'board.dropHere': 'Solte o trabalho aqui',
   'board.addTaskFailed': 'Não foi possível adicionar a tarefa. Tente novamente.',
   'board.loadMore': 'Carregar mais',
