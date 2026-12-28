@@ -53,6 +53,10 @@
   outline-offset: -2px;
 }
 
+.collections-index-row {
+  padding-inline-start: 8px;
+}
+
 .collections-index-link {
   grid-column: 2 / 3;
   grid-row: 1;
@@ -87,7 +91,7 @@
 .collections-index-row__toggle {
   position: absolute;
   top: 0;
-  inset-inline-start: -24px;
+  inset-inline-start: -16px;
   opacity: 0;
   transition: opacity 120ms ease;
 }

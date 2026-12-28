@@ -28,6 +28,7 @@ test('wordmark, folder and collection dots start on one line, expanded or collap
     expect((await box(toggle.locator('svg'))).x).toBe(CELL);
     const row = sidebar.locator('.collections-index-row').filter({ hasText: collection.name });
     expect((await box(row.locator('.collections-index-dot > span'))).x).toBe(CELL);
+    expect((await box(row)).x, 'the row tint leaves room before the dot').toBe(CELL - 8);
     expect((await box(link)).x).toBe((await box(sidebar.getByRole('heading', { name: 'Collections' }))).x);
 
     await toggle.click();
