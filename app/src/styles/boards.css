@@ -18,7 +18,7 @@
 }
 
 .board-grid {
-  --board-column-width: min(272px, 100cqw);
+  --board-column-width: min(11 * var(--dot-grid), 100cqw);
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: var(--board-column-width);
