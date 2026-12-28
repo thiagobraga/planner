@@ -10,6 +10,7 @@
 
 @theme {
   --dot-grid: 24px;
+  --sidebar-width: calc(10 * var(--dot-grid));
   --container-page: 720px;
   --page-half: 360px;
 
