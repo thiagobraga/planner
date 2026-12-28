@@ -25,7 +25,7 @@
     "@rolldown/binding-linux-x64-gnu": "1.5.1",
     "@rolldown/binding-linux-x64-musl": "1.5.1",
     "@rollup/rollup-linux-x64-gnu": "4.71.1",
-    "@rollup/rollup-linux-x64-musl": "4.71.1",
+    "@rollup/rollup-linux-x64-musl": "5.1.0",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
