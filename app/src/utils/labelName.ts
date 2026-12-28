@@ -7,6 +7,11 @@ export function toLabelName(typed: string): string {
   return stripAccents(typed).replaceAll('-', '_');
 }
 
+export function newLabelName(typed: string): string | null {
+  const name = toLabelName(typed);
+  return /^[a-zA-Z0-9_]{1,60}$/.test(name) ? name : null;
+}
+
 /** Names with the same key are one label. */
 export function labelKey(name: string): string {
   return toLabelName(name).toLowerCase();

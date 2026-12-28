@@ -1,9 +1,10 @@
 import type { TaskFieldValue } from "../contracts/customField.js";
+import type { Label } from "./collections.js";
 import type { formatTask } from "../services/viewService.js";
 import type { ColumnRequest, LeafProgress } from "./columnPage.js";
 
 /** `progress` comes with a column (board) request only. */
-export type DailyTask = ReturnType<typeof formatTask> & { fields: TaskFieldValue[]; progress?: LeafProgress };
+export type DailyTask = ReturnType<typeof formatTask> & { labels: Label[]; fields: TaskFieldValue[]; progress?: LeafProgress };
 
 export interface ViewPreferencesRow {
   time_zone: string;

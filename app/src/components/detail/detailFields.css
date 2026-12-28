@@ -1,4 +1,23 @@
-/* Custom fields in the panel: chips with an edit button, and the popover that sets them. */
+.detail-text-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink-light);
+  font: inherit;
+  font-size: 12px;
+  line-height: 24px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.detail-text-button:hover {
+  color: var(--color-ink);
+}
+
+.detail-error-text {
+  color: var(--color-danger-text);
+}
 
 .detail-field {
   display: inline-flex;
@@ -28,6 +47,10 @@
 /* Not 44px tall like the sheet's other buttons: that would break the 24px lines or overlap the next line's button. */
 .detail-panel--sheet .detail-field-edit {
   width: 44px;
+}
+
+.detail-panel--sheet .detail-value {
+  min-width: 44px;
 }
 
 .detail-panel--sheet .detail-field-add.detail-text-button {
@@ -116,7 +139,7 @@
   color: var(--color-danger-text);
 }
 
-.detail-panel--sheet .detail-field-popover .page-menu-item {
+.detail-panel--sheet :is(.detail-field-popover, .detail-picker) .page-menu-item {
   height: 44px;
 }
 

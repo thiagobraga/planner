@@ -125,8 +125,7 @@
 }
 
 .detail-save-text.is-error,
-.detail-save-text.is-conflict,
-.detail-error-text {
+.detail-save-text.is-conflict {
   color: var(--color-danger-text);
 }
 
@@ -170,8 +169,22 @@
   outline: none;
 }
 
-.detail-menu .page-menu-item-check {
+.detail-menu .page-menu-item:not([aria-checked]) .page-menu-item-check {
   display: none;
+}
+
+.page-menu-panel.detail-options {
+  max-width: min(320px, calc(100vw - 16px));
+}
+
+.page-menu-panel.detail-picker {
+  min-width: 0;
+  padding: 0;
+  outline: none;
+}
+
+.detail-picker-state {
+  padding-inline: 12px;
 }
 
 @media (max-width: 640px) {
@@ -323,25 +336,34 @@
   color: var(--color-ink);
 }
 
-.detail-status-chip .ui-meta-chip > span {
-  background: color-mix(in srgb, var(--status-color, var(--color-border-subtle)) 32%, var(--planner-page-bg));
-}
-
-.detail-text-button {
+.detail-value {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 24px;
   padding: 0;
   border: 0;
+  border-radius: 2px;
   background: none;
-  color: var(--color-ink-light);
+  color: inherit;
   font: inherit;
-  font-size: 12px;
-  line-height: 24px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  text-align: start;
   cursor: pointer;
 }
 
-.detail-text-button:hover {
-  color: var(--color-ink);
+.detail-value:hover,
+.detail-value[aria-expanded='true'] {
+  background: var(--planner-sidebar-hover-bg);
+  box-shadow: 0 0 0 2px var(--planner-sidebar-hover-bg);
+}
+
+.detail-properties dd > :has(> .detail-value) {
+  max-width: 100%;
+}
+
+.detail-status-chip .ui-meta-chip > span {
+  background: color-mix(in srgb, var(--status-color, var(--color-border-subtle)) 32%, var(--planner-page-bg));
 }
 
 .detail-button {

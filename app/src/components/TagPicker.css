@@ -1,0 +1,32 @@
+.tag-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(248px, calc(100vw - 32px));
+  padding: 8px 0;
+}
+
+.tag-picker > :first-child {
+  margin-inline: 8px;
+}
+
+.tag-picker-list {
+  max-height: 252px;
+  overflow-y: auto;
+}
+
+.tag-picker-list:empty {
+  display: none;
+}
+
+.tag-picker-message {
+  margin: 0;
+  padding-inline: 12px;
+  font-size: 12px;
+  line-height: 24px;
+  color: var(--color-ink-light);
+}
+
+.tag-picker-message--error {
+  color: var(--color-danger-text);
+}

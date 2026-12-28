@@ -11,11 +11,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { apiDeleteTask, apiToggleTask, apiUpdateTask } from '../api/client';
 import type { ApiCollection, ApiTask, Preferences } from '../types/api';
 import type { DaySection } from '../types/daily';
-import type { Task, TaskSchedule } from '../types/task';
+import type { Task } from '../types/task';
 import type { TaskIndentHandler } from '../types/taskIndent';
 import { resolveTaskIndent } from '../utils/taskIndent';
 import { persistTaskIndent } from '../utils/persistTaskIndent';
-import { applySchedule, withTimeZones } from '../utils/taskTime';
 import { apiToTask, withCollectionName } from '../utils/dailySections';
 import { confirmTaskDelete } from '../utils/deleteGuard';
 import { useI18n } from '../i18n/I18nContext';
@@ -112,18 +111,6 @@ export function useDailyTaskActions(opts: {
     [updateSections],
   );
 
-  const handleSetSchedule = useCallback(
-    (id: string, schedule: TaskSchedule) => {
-      setAllTasks((prev) => prev.map((task) => (task.id === id ? applySchedule(task, schedule) : task)));
-      apiUpdateTask(id, withTimeZones(schedule))
-        .then((updated) =>
-          setAllTasks((prev) => prev.map((task) => (task.id === id ? { ...task, ...apiToTask(updated) } : task))),
-        )
-        .catch(() => refreshDaily());
-    },
-    [refreshDaily, setAllTasks],
-  );
-
   const handleDelete = useCallback(
     (id: string) => {
       const all = sectionsRef.current.flatMap((s) => s.tasks);
@@ -180,7 +167,6 @@ export function useDailyTaskActions(opts: {
     handleStartEdit,
     handleEditCommit,
     handleEditCancel,
-    handleSetSchedule,
     handleDelete,
     handleConvertType,
     handleIndent,

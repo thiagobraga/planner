@@ -4,6 +4,7 @@ import { copyTaskId, copyTaskLink } from './shareTask';
 import type { ContextMenuItem } from '../types/contextMenu';
 import type { ApiStatus } from '../types/api';
 import type { Task } from '../types/task';
+import type { TaskEdit } from '../types/taskEdit';
 import type { TranslationKey } from '../types/i18n';
 
 export function resolveStageActions(task: Task, statuses: ApiStatus[], completionStatusId: string | null) {
@@ -20,13 +21,13 @@ export function resolveStageActions(task: Task, statuses: ApiStatus[], completio
   return { next, accept: find(current.acceptStatusId), reject: find(current.rejectStatusId) };
 }
 
-export function buildTaskMenuActions({ task, statuses, completionStatusId, t, onToggle, onMove }: {
+export function buildTaskMenuActions({ task, statuses, completionStatusId, t, onToggle, onStatus }: {
   task: Task | undefined;
   statuses: ApiStatus[];
   completionStatusId: string | null;
   t: (key: TranslationKey, values?: Record<string, string | number>) => string;
   onToggle: () => void;
-  onMove: (statusId: string) => void;
+  onStatus: (edit: Extract<TaskEdit, { kind: 'status' }>) => void;
 }): ContextMenuItem[] {
   if (!task) return [];
   const openItems: ContextMenuItem[] = [
@@ -41,13 +42,14 @@ export function buildTaskMenuActions({ task, statuses, completionStatusId, t, on
   ];
   if (task.type === 'note' || task.type === 'event') return [...openItems, ...shareItems];
   const actions = resolveStageActions(task, statuses, completionStatusId);
+  const moveTo = (status: ApiStatus) => () => onStatus({ kind: 'status', status, completes: status.id === completionStatusId });
   const items: ContextMenuItem[] = [
     ...openItems,
     { type: 'item', label: task.isCompleted ? t('contextMenu.reopen') : t('contextMenu.complete'), icon: task.isCompleted ? <RotateCcw size={14} /> : <Check size={14} />, onClick: onToggle },
   ];
-  if (actions.next) items.push({ type: 'item', label: t('contextMenu.moveToStage', { stage: actions.next.name }), onClick: () => onMove(actions.next!.id) });
-  if (actions.accept) items.push({ type: 'item', label: t('contextMenu.accept'), onClick: () => onMove(actions.accept!.id) });
-  if (actions.reject) items.push({ type: 'item', label: t('contextMenu.reject'), onClick: () => onMove(actions.reject!.id) });
+  if (actions.next) items.push({ type: 'item', label: t('contextMenu.moveToStage', { stage: actions.next.name }), onClick: moveTo(actions.next) });
+  if (actions.accept) items.push({ type: 'item', label: t('contextMenu.accept'), onClick: moveTo(actions.accept) });
+  if (actions.reject) items.push({ type: 'item', label: t('contextMenu.reject'), onClick: moveTo(actions.reject) });
   return [...items, ...shareItems];
 }
 

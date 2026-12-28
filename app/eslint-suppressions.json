@@ -219,9 +219,6 @@
   "src/components/daily/DailyOverlays.tsx": {
     "@typescript-eslint/use-unknown-in-catch-callback-variable": {
       "count": 1
-    },
-    "react-hooks/preserve-manual-memoization": {
-      "count": 3
     }
   },
   "src/components/detail/DetailActivity.tsx": {
@@ -766,9 +763,6 @@
     }
   },
   "src/pages/CollectionsPage.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
-    },
     "complexity": {
       "count": 1
     },
@@ -786,9 +780,6 @@
     }
   },
   "src/pages/DailyPage.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 2
-    },
     "complexity": {
       "count": 1
     },
@@ -799,9 +790,6 @@
       "count": 1
     },
     "react-hooks/set-state-in-effect": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
       "count": 1
     },
     "sonarjs/no-nested-conditional": {
@@ -820,7 +808,7 @@
   },
   "src/pages/InboxPage.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 14
+      "count": 12
     },
     "complexity": {
       "count": 1
@@ -1138,9 +1126,6 @@
     }
   },
   "src/utils/taskMenuActions.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 3
-    },
     "sonarjs/no-nested-conditional": {
       "count": 1
     }

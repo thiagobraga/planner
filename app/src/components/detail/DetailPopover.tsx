@@ -1,9 +1,10 @@
-import { useCallback, useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { useCallback, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useDialogKeys } from '../../hooks/useDialogKeys';
 import { useExclusiveMenu } from '../../hooks/useExclusiveMenu';
 import { useFloatingPosition } from '../../hooks/useFloatingPosition';
 import { useOutsidePress } from '../../hooks/useOutsidePress';
-import { focusableIn } from '../../utils/focusTrap';
+import type { Align } from '../../types/hooks';
+import { moveFocusByArrow } from '../../utils/focusTrap';
 
 interface DetailPopoverProps {
   label: string;
@@ -12,13 +13,19 @@ interface DetailPopoverProps {
   trigger: ReactNode;
   children: (close: () => void) => ReactNode;
   kind?: 'dialog' | 'menu';
+  labelId?: string;
+  surfaceClassName?: string;
+  align?: Align;
 }
 
 /**
  * A button that opens a small form or menu next to it. It renders inside the panel, not in a portal,
  * because the phone sheet is modal and would hide anything outside it from assistive technology.
  */
-export function DetailPopover({ label, triggerRef, triggerClassName, trigger, children, kind = 'dialog' }: DetailPopoverProps) {
+export function DetailPopover({
+  label, triggerRef, triggerClassName, trigger, children, kind = 'dialog', labelId,
+  surfaceClassName = kind === 'menu' ? 'detail-menu' : 'detail-field-popover', align = kind === 'menu' ? 'end' : 'start',
+}: DetailPopoverProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLSpanElement>(null);
   const dismiss = useCallback(() => setOpen(false), []);
@@ -30,13 +37,14 @@ export function DetailPopover({ label, triggerRef, triggerClassName, trigger, ch
   }, [triggerId]);
 
   return (
-    <span ref={rootRef} className="inline-flex">
+    <span ref={rootRef} className="inline-flex min-w-0">
       <button
         ref={triggerRef}
         id={triggerId}
         type="button"
         className={triggerClassName}
-        aria-label={label}
+        aria-label={labelId ? undefined : label}
+        aria-labelledby={labelId && `${labelId} ${triggerId}`}
         aria-haspopup={kind}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
@@ -44,7 +52,7 @@ export function DetailPopover({ label, triggerRef, triggerClassName, trigger, ch
         {trigger}
       </button>
       {open && (
-        <PopoverSurface kind={kind} label={label} rootRef={rootRef} triggerRef={triggerRef} onClose={close} onDismiss={dismiss}>
+        <PopoverSurface kind={kind} label={label} className={surfaceClassName} align={align} rootRef={rootRef} triggerRef={triggerRef} onClose={close} onDismiss={dismiss}>
           {children(close)}
         </PopoverSurface>
       )}
@@ -52,17 +60,11 @@ export function DetailPopover({ label, triggerRef, triggerClassName, trigger, ch
   );
 }
 
-function moveInMenu(event: KeyboardEvent<HTMLElement>) {
-  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-  event.preventDefault();
-  const items = focusableIn(event.currentTarget);
-  const step = event.key === 'ArrowDown' ? 1 : -1;
-  items[(items.indexOf(document.activeElement as HTMLElement) + step + items.length) % items.length]?.focus();
-}
-
-function PopoverSurface({ kind, label, rootRef, triggerRef, onClose, onDismiss, children }: {
+function PopoverSurface({ kind, label, className, align, rootRef, triggerRef, onClose, onDismiss, children }: {
   kind: 'dialog' | 'menu';
   label: string;
+  className: string;
+  align: Align;
   rootRef: RefObject<HTMLElement | null>;
   triggerRef: RefObject<HTMLButtonElement | null>;
   onClose: () => void;
@@ -70,7 +72,7 @@ function PopoverSurface({ kind, label, rootRef, triggerRef, onClose, onDismiss, 
   children: ReactNode;
 }) {
   const surfaceRef = useRef<HTMLDivElement>(null);
-  const { top, left } = useFloatingPosition(triggerRef, surfaceRef, { placement: 'below', align: kind === 'menu' ? 'end' : 'start', padding: 8, keepOnScreen: true }, true);
+  const { top, left } = useFloatingPosition(triggerRef, surfaceRef, { placement: 'below', align, padding: 8, keepOnScreen: true }, true);
   useOutsidePress(rootRef, onDismiss);
   useExclusiveMenu(true, onDismiss);
   const onKeyDown = useDialogKeys(surfaceRef, onClose);
@@ -81,10 +83,10 @@ function PopoverSurface({ kind, label, rootRef, triggerRef, onClose, onDismiss, 
       role={kind}
       aria-label={label}
       tabIndex={-1}
-      className={`page-menu-panel ${kind === 'menu' ? 'detail-menu' : 'detail-field-popover'}`}
+      className={`page-menu-panel ${className}`}
       style={{ top, left }}
       onKeyDown={(event) => {
-        if (kind === 'menu') moveInMenu(event);
+        if (kind === 'menu') moveFocusByArrow(event);
         onKeyDown(event);
       }}
     >

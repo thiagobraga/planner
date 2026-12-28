@@ -3,14 +3,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiPostponePreview, apiPostponeTask } from '../api/client';
 import type { ContextMenuItem } from '../types/contextMenu';
 import { TaskDatePickerPanel } from './ui/TaskDatePickerPanel';
-import type { Task, TaskSchedule } from '../types/task';
+import type { ApiScheduleFields, Task, TaskSchedule } from '../types/task';
 import type { TaskDateMenuPanelProps } from '../types/ui';
 import type { TranslationKey } from '../types/i18n';
 
 // Some views keep the API's full timestamp ("2026-10-15T00:00:00.000Z"); the picker works in date keys.
 const dateKey = (value: string | null | undefined) => (value ? value.slice(0, 10) : null);
 
-export function scheduleOf(task: Task): TaskSchedule {
+export function scheduleOf(task: ApiScheduleFields & { dueDate?: string | null }): TaskSchedule {
   return {
     dueDate: dateKey(task.dueDate),
     dueTime: task.dueTime ?? null,
@@ -25,7 +25,7 @@ export function scheduleOf(task: Task): TaskSchedule {
 export function buildSetDateMenuItem(
   t: (key: TranslationKey) => string,
   task: Task | undefined,
-  onSave: (taskId: string, schedule: TaskSchedule) => void,
+  onSave: (schedule: TaskSchedule) => void,
 ): ContextMenuItem {
   return {
     type: 'item',
@@ -39,7 +39,7 @@ export function buildSetDateMenuItem(
   };
 }
 
-function TaskDateMenuPanel({ task, onSave, onClose }: TaskDateMenuPanelProps) {
+export function TaskDateMenuPanel({ task, initialScreen, onSave, onClose }: TaskDateMenuPanelProps) {
   const queryClient = useQueryClient();
   const schedule = scheduleOf(task);
   const postpone = async (dueDate: string) => {
@@ -60,9 +60,10 @@ function TaskDateMenuPanel({ task, onSave, onClose }: TaskDateMenuPanelProps) {
   return (
     <TaskDatePickerPanel
       value={schedule}
+      initialScreen={initialScreen}
       postponeDate={postponeDate}
       onSave={(next) => {
-        onSave(task.id, next);
+        onSave(next);
         onClose();
       }}
       onPostpone={canPostpone ? () => postpone(schedule.dueDate!) : undefined}

@@ -381,7 +381,7 @@ describe('InboxPage', () => {
     });
 
     it('shows both menu actions and disables directions that cannot move', async () => {
-      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, collectionId: 'col-1' });
+      mockFetchInboxTasks.mockResolvedValue({ ...baseInboxData, tasks: sampleTasks, inboxCollectionId: 'col-1' });
       renderPage();
       await screen.findByText('Buy groceries');
       fireEvent.click(screen.getByTestId('context-task-1'));

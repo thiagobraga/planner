@@ -7,9 +7,10 @@ import { naturalInputEnglish, naturalInputPortuguese } from './locales/naturalIn
 import { adminSettingsPortuguese } from './locales/adminSettings';
 import { customFieldsEnglish, customFieldsPortuguese } from './locales/customFields';
 import { viewEnglish, viewPortuguese } from './locales/view';
+import { taskEditEnglish, taskEditPortuguese } from './locales/taskEdit';
 import type { TranslationCatalog } from '../types/i18n';
 
-export const englishCatalog = { ...englishBase, ...collectionsEnglish, ...errorsEnglish, ...detailsEnglish, ...customFieldsEnglish, ...viewEnglish, ...naturalInputEnglish };
-export const portugueseBrazilCatalog = { ...portugueseBase, ...adminSettingsPortuguese, ...collectionsPortuguese, ...errorsPortuguese, ...detailsPortuguese, ...customFieldsPortuguese, ...viewPortuguese, ...naturalInputPortuguese } satisfies TranslationCatalog;
+export const englishCatalog = { ...englishBase, ...collectionsEnglish, ...errorsEnglish, ...detailsEnglish, ...customFieldsEnglish, ...viewEnglish, ...naturalInputEnglish, ...taskEditEnglish };
+export const portugueseBrazilCatalog = { ...portugueseBase, ...adminSettingsPortuguese, ...collectionsPortuguese, ...errorsPortuguese, ...detailsPortuguese, ...customFieldsPortuguese, ...viewPortuguese, ...naturalInputPortuguese, ...taskEditPortuguese } satisfies TranslationCatalog;
 
 

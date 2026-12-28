@@ -1,18 +1,16 @@
 import { useCallback } from 'react';
 import { apiDeleteTask, apiToggleTask, apiUpdateTask } from '../api/client';
-import type { Task, TaskSchedule } from '../types/task';
+import type { Task } from '../types/task';
 import type { TaskIndentHandler } from '../types/taskIndent';
 import { resolveTaskIndent } from '../utils/taskIndent';
 import { persistTaskIndent } from '../utils/persistTaskIndent';
 import { apiToTask, tempId } from '../utils/taskRows';
-import { applySchedule, withTimeZones } from '../utils/taskTime';
 import type { InboxTaskRowsOptions } from '../types/inbox';
 import { confirmTaskDelete } from '../utils/deleteGuard';
 import { useI18n } from '../i18n/I18nContext';
 import { focusAfterDelete } from '../utils/focusAfterDelete';
 import { useTitleEdit } from './useTitleEdit';
 
-/** Row-level task actions for the Inbox list: add above/below, rename, convert, schedule, delete, indent, toggle. */
 export function useInboxTaskRows({
   collectionId, tasksRef, setTasks, setEditingId, setSelectedId, setIndentError, invalidate, hideCompletedTasks, includeCompleted }: InboxTaskRowsOptions) {
   const { t } = useI18n();
@@ -94,13 +92,6 @@ export function useInboxTaskRows({
     }
   }, [setEditingId, setTasks]);
 
-  const handleSetSchedule = useCallback((id: string, schedule: TaskSchedule) => {
-    setTasks((prev) => prev.map((task) => (task.id === id ? applySchedule(task, schedule) : task)));
-    apiUpdateTask(id, withTimeZones(schedule))
-      .then((updated) => setTasks((prev) => prev.map((task) => (task.id === id ? { ...task, ...apiToTask(updated) } : task))))
-      .catch(() => invalidate());
-  }, [setTasks, invalidate]);
-
   const handleDelete = useCallback((id: string) => {
     if (!confirmTaskDelete(tasksRef.current.find((t) => t.id === id), tasksRef.current, t)) return;
     focusAfterDelete(id);
@@ -141,5 +132,5 @@ export function useInboxTaskRows({
 
   return {
     handleAddBelow, handleAddAbove, handleStartEdit, handleEditCommit, handleConvertType,
-    handleEditCancel, handleSetSchedule, handleDelete, handleIndent, handleToggle };
+    handleEditCancel, handleDelete, handleIndent, handleToggle };
 }

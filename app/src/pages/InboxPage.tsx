@@ -10,28 +10,25 @@ import { CollectionBoard } from '../components/board/CollectionBoard';
 import { BoardPageToolbar } from '../components/board/BoardPageToolbar';
 import { MonthlyView } from '../components/monthly/MonthlyView';
 import { PageHeader } from '../components/PageHeader';
-import { fetchInboxTasks, fetchCollectionView, apiMoveTask, fetchCollections } from '../api/client';
+import { fetchInboxTasks, fetchCollections } from '../api/client';
+import { TaskContextMenu } from '../components/TaskContextMenu';
 import { ContextMenu } from '../components/ui/ContextMenu';
 import { SectionDeleteModal } from '../components/SectionDeleteModal';
-import { Folder, ArrowUp, ArrowDown, Trash2, Pencil } from 'lucide-react';
+import { Trash2, Pencil } from 'lucide-react';
 import { useTaskDrag } from '../hooks/useTaskDrag';
 import { useSectionDrag } from '../hooks/useSectionDrag';
 import { usePreferences } from '../hooks/usePreferences';
 import { useBoardPreferences } from '../hooks/useBoardPreferences';
-import { buildIndentMenuItems } from '../components/taskIndentMenu';
 import type { TaskIndentMenuContext, TaskListContextMenuHandler } from '../types/taskIndent';
 import { useSync } from '../hooks/useSync';
 import { isEchoedMove } from '../utils/moveEcho';
 import { useI18n } from '../i18n/I18nContext';
-import { buildSetDateMenuItem } from '../components/taskDateMenuItem';
 import type { StoreSection, Task } from '../types/task';
-import { buildTaskMenuActions } from '../utils/taskMenuActions';
 import { apiToTask } from '../utils/taskRows';
 import { useInboxTaskRows } from '../hooks/useInboxTaskRows';
 import { useCompletedLast } from '../hooks/useCompletedLast';
 import { useListTaskCreate } from '../hooks/useListTaskCreate';
 import { useInboxSections } from '../hooks/useInboxSections';
-import { useCollectionSubmenu } from '../hooks/useCollectionSubmenu';
 import { useCoalescedInvalidate } from '../hooks/useCoalescedInvalidate';
 
 
@@ -138,17 +135,11 @@ export function InboxPage() {
 
   const {
     handleAddBelow, handleAddAbove, handleStartEdit, handleEditCommit, handleConvertType,
-    handleEditCancel, handleSetSchedule, handleDelete, handleIndent, handleToggle } = useInboxTaskRows({
+    handleEditCancel, handleDelete, handleIndent, handleToggle } = useInboxTaskRows({
     collectionId: inboxCollectionId, tasksRef, setTasks, setEditingId, setSelectedId, setIndentError, invalidate,
     hideCompletedTasks: preferences?.hideCompletedTasks ?? false, includeCompleted });
 
-  const { data: collections = [] } = useQuery({ queryKey: ['collections'], queryFn: fetchCollections });
   const menuTask = tasks.find((task) => task.id === contextMenu?.taskId);
-  const { data: menuCollection } = useQuery({
-    queryKey: ['collection', menuTask?.collectionId],
-    queryFn: () => fetchCollectionView(menuTask!.collectionId!),
-    enabled: Boolean(contextMenu && menuTask?.collectionId && menuTask.collectionId !== data?.collectionId) });
-
   const handleRightClick: TaskListContextMenuHandler = useCallback((taskId, position, visibleTasks, scope, listCompletedLast) => {
     setSelectedId(taskId);
     setContextMenu({ taskId, position, visibleTasks, scope, completedLast: listCompletedLast });
@@ -159,8 +150,6 @@ export function InboxPage() {
     handleCancelSectionEdit, handleConfirmDeleteSectionAndTasks, handleConfirmMoveTasksToTopLevel } = useInboxSections({
     inboxCollectionId, sections, setSections, tasks, setTasks, setEditingSectionId, setSectionContextMenu,
     deletingSection, setDeletingSection, invalidate });
-
-  const projectSubmenuItems = useCollectionSubmenu(collections, menuTask, invalidate, t);
 
   // A section being named for the first time renders as an inline input in the
   // "+ New section" row itself, rather than up in the grouped list, so the
@@ -315,35 +304,17 @@ export function InboxPage() {
 
       {indentError && <div role="alert" className="text-danger-text text-sm mt-6">{t('task.moveFailed')}</div>}
       {contextMenu && (
-        <ContextMenu
-          caret
-          position={contextMenu.position}
+        <TaskContextMenu
+          menu={contextMenu}
+          task={menuTask}
+          setRows={setTasks}
+          statuses={data && menuTask?.collectionId === data.inboxCollectionId ? data : undefined}
           onClose={() => setContextMenu(null)}
-          items={[
-            ...buildTaskMenuActions({
-              task: menuTask,
-              statuses: menuCollection?.statuses ?? data?.statuses ?? [],
-              completionStatusId: menuCollection?.completionStatusId ?? data?.completionStatusId ?? null,
-              t,
-              onToggle: () => handleToggle(contextMenu.taskId),
-              onMove: (statusId) => {
-                if (!menuTask?.collectionId || menuTask.parentTaskId) return;
-                apiMoveTask(menuTask.id, { parentTaskId: null, collectionId: menuTask.collectionId, statusId, scope: { kind: 'status', collectionId: menuTask.collectionId, statusId }, position: Number.MAX_SAFE_INTEGER })
-                  .then(() => { invalidate(); qc.invalidateQueries({ queryKey: ['collection', menuTask.collectionId] }); })
-                  .catch(invalidate);
-              } }),
-            // { type: 'item', label: 'Date', icon: <Calendar size={14} />, disabled: true },
-            // { type: 'item', label: 'Priority', icon: <Tag size={14} />, disabled: true },
-            buildSetDateMenuItem(t, tasks.find((task) => task.id === contextMenu.taskId), handleSetSchedule),
-            { type: 'item', label: t('contextMenu.collection'), icon: <Folder size={14} />, submenu: projectSubmenuItems },
-            // { type: 'item', label: 'Tags', icon: <Hash size={14} />, disabled: true },
-            { type: 'separator' },
-            { type: 'item', label: t('contextMenu.addAbove'), icon: <ArrowUp size={14} />, onClick: () => handleAddAbove(contextMenu.taskId) },
-            { type: 'item', label: t('contextMenu.addBelow'), icon: <ArrowDown size={14} />, onClick: () => handleAddBelow(contextMenu.taskId) },
-            ...buildIndentMenuItems(t, contextMenu, handleIndent),
-            { type: 'separator' },
-            { type: 'item', label: t('common.delete'), icon: <Trash2 size={14} />, destructive: true, onClick: () => handleDelete(contextMenu.taskId) },
-          ]}
+          onToggle={handleToggle}
+          onAddAbove={handleAddAbove}
+          onAddBelow={handleAddBelow}
+          onIndent={handleIndent}
+          onDelete={handleDelete}
         />
       )}
 

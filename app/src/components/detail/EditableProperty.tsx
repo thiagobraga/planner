@@ -1,0 +1,37 @@
+import { useId, useRef, type ReactNode } from 'react';
+import { useI18n } from '../../i18n/I18nContext';
+import type { TranslationKey } from '../../types/i18n';
+import { DetailPopover } from './DetailPopover';
+
+interface EditablePropertyProps {
+  label: TranslationKey;
+  value: ReactNode;
+  placeholder?: TranslationKey;
+  kind: 'menu' | 'panel';
+  children: (close: () => void) => ReactNode;
+}
+
+export function EditableProperty({ label, value, placeholder, kind, children }: EditablePropertyProps) {
+  const { t } = useI18n();
+  const labelId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <dt id={labelId}>{t(label)}</dt>
+      <dd>
+        <DetailPopover
+          kind={kind === 'menu' ? 'menu' : 'dialog'}
+          label={t(label)}
+          labelId={labelId}
+          triggerRef={triggerRef}
+          triggerClassName="detail-value"
+          surfaceClassName={kind === 'menu' ? 'detail-menu detail-options' : 'detail-picker'}
+          align="start"
+          trigger={value || (placeholder && <span className="detail-muted">{t(placeholder)}</span>)}
+        >
+          {children}
+        </DetailPopover>
+      </dd>
+    </>
+  );
+}

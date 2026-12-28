@@ -138,7 +138,7 @@ inboxBeforeEach({ mockFetchInboxTasks, mockApiCreateTask, mockApiUpdateTask, moc
 
       fireEvent.click(screen.getByTestId('context-task-1'));
       fireEvent.click(await screen.findByRole('menuitem', { name: 'Collection' }));
-      fireEvent.click(await screen.findByRole('menuitem', { name: item }));
+      fireEvent.click(await screen.findByRole('menuitemradio', { name: item }));
 
       await waitFor(() =>
         expect(mockApiMoveTaskToCollection).toHaveBeenCalledWith(expect.objectContaining({ id: 'task-1' }), id),
@@ -153,23 +153,22 @@ inboxBeforeEach({ mockFetchInboxTasks, mockApiCreateTask, mockApiUpdateTask, moc
 
       fireEvent.click(screen.getByTestId('context-task-1'));
       fireEvent.click(await screen.findByRole('menuitem', { name: 'Collection' }));
-      fireEvent.click(await screen.findByRole('menuitem', { name: 'Home' }));
+      fireEvent.click(await screen.findByRole('menuitemradio', { name: 'Home' }));
 
       await waitFor(() => expect(mockFetchInboxTasks).toHaveBeenCalledTimes(2));
       expect(screen.getByTestId('task-item-task-1')).toBeInTheDocument();
     });
 
-    it('does nothing when no inbox collection exists', async () => {
+    it('does not offer to leave the collections when no inbox exists', async () => {
       mockFetchCollections.mockResolvedValue([collection({ isInbox: false })]);
       renderPage();
       await screen.findByText('Buy groceries');
 
       fireEvent.click(screen.getByTestId('context-task-1'));
       fireEvent.click(await screen.findByRole('menuitem', { name: 'Collection' }));
-      fireEvent.click(await screen.findByRole('menuitem', { name: 'No collection' }));
 
-      expect(mockApiMoveTaskToCollection).not.toHaveBeenCalled();
-      expect(screen.getByTestId('task-item-task-1')).toBeInTheDocument();
+      expect(await screen.findByRole('menuitemradio', { name: 'Home' })).toBeInTheDocument();
+      expect(screen.queryByRole('menuitemradio', { name: 'No collection' })).not.toBeInTheDocument();
     });
 
     it('renames and deletes a section from its context menu', async () => {

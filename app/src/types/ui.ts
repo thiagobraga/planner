@@ -5,7 +5,8 @@ import type {
   Ref,
   SelectHTMLAttributes,
 } from 'react';
-import type { ParsedDateInput, RecurrenceRule, Task, TaskSchedule } from './task';
+import type { ParsedDateInput, RecurrenceRule, TaskSchedule } from './task';
+import type { EditableTask } from './taskEdit';
 import type { Hsv, WeekStart } from './utils';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'destructive';
@@ -129,6 +130,7 @@ export interface InlineNameInputProps {
 }
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
+  ref?: Ref<HTMLInputElement>;
   icon?: ReactNode;
   trailing?: ReactNode;
   error?: boolean;
@@ -199,13 +201,15 @@ export interface MonthCalendarProps {
 export type DatePickerScreen = 'date' | 'time' | 'deadline' | 'repeat';
 
 export interface TaskDateMenuPanelProps {
-  task: Task;
-  onSave: (taskId: string, schedule: TaskSchedule) => void;
+  task: EditableTask;
+  initialScreen?: DatePickerScreen;
+  onSave: (schedule: TaskSchedule) => void;
   onClose: () => void;
 }
 
 export interface TaskDatePickerPanelProps {
   value: TaskSchedule;
+  initialScreen?: DatePickerScreen;
   onSave: (value: TaskSchedule) => void;
   onPostpone?: () => Promise<void>;
   /** Where Postpone would land, shown beside the row. */

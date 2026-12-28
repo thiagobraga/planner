@@ -30,12 +30,16 @@ function normalize(draft: TaskSchedule): TaskSchedule {
   };
 }
 
-export function TaskDatePickerPanel({ value, onSave, onPostpone, postponeDate, onClose }: TaskDatePickerPanelProps) {
+function withDeadline(draft: TaskSchedule): TaskSchedule {
+  return draft.deadlineDate ? draft : { ...draft, deadlineDate: draft.dueDate ?? fmtISO(new Date()) };
+}
+
+export function TaskDatePickerPanel({ value, initialScreen = 'date', onSave, onPostpone, postponeDate, onClose }: TaskDatePickerPanelProps) {
   const { data: prefs } = usePreferences();
   const { locale, t } = useI18n();
   const weekStart: WeekStart = prefs?.weekStart ?? 'sunday';
-  const [draft, setDraft] = useState<TaskSchedule>(value);
-  const [stack, setStack] = useState<DatePickerScreen[]>(['date']);
+  const [draft, setDraft] = useState<TaskSchedule>(() => (initialScreen === 'deadline' ? withDeadline(value) : value));
+  const [stack, setStack] = useState<DatePickerScreen[]>([initialScreen]);
   const [direction, setDirection] = useState<'forward' | 'back'>('forward');
   const [exampleIndex] = useState(() => Math.floor(Math.random() * DATE_INPUT_EXAMPLES[locale].length));
   const [postponing, setPostponing] = useState(false);
@@ -50,21 +54,31 @@ export function TaskDatePickerPanel({ value, onSave, onPostpone, postponeDate, o
     setDirection('forward');
     setStack((s) => [...s, next]);
   };
+  const isFirstScreen = stack.length === 1;
   const back = () => {
+    if (isFirstScreen) {
+      onClose();
+      return;
+    }
     setDirection('back');
-    setStack((s) => (s.length > 1 ? s.slice(0, -1) : s));
+    setStack((s) => s.slice(0, -1));
   };
 
   const openScheduleScreen = (mode: 'time' | 'deadline') => {
     const today = fmtISO(new Date());
     screenSnapshot.current = draft;
     if (mode === 'time' && !draft.dueDate) patch({ dueDate: today });
-    if (mode === 'deadline' && !draft.deadlineDate) patch({ deadlineDate: draft.dueDate ?? today });
+    if (mode === 'deadline') setDraft(withDeadline);
     open(mode);
   };
 
   const applyRepeat = (rule: RecurrenceRule | null) => {
-    patch({ recurrenceRule: rule, ...(rule && !draft.dueDate ? { dueDate: fmtISO(new Date()) } : {}) });
+    const next = { ...draft, recurrenceRule: rule, ...(rule && !draft.dueDate ? { dueDate: fmtISO(new Date()) } : {}) };
+    if (isFirstScreen) {
+      onSave(normalize(next));
+      return;
+    }
+    setDraft(next);
     back();
   };
 
@@ -93,7 +107,7 @@ export function TaskDatePickerPanel({ value, onSave, onPostpone, postponeDate, o
       ref={panelRef}
       className="task-date-picker w-[280px] max-w-[calc(100vw-32px)] overflow-hidden text-ink"
       onKeyDown={(e) => {
-        if (e.key === 'Escape' && screen !== 'date') {
+        if (e.key === 'Escape' && !isFirstScreen) {
           e.stopPropagation();
           back();
         }

@@ -72,7 +72,7 @@ describe('editing the title in the detail panel', () => {
     let release = () => {};
     const gate = new Promise<void>((resolve) => { release = resolve; });
     vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
-      if (url.endsWith(`/tasks/${RENT}`) && !init?.method) await gate;
+      if (url.endsWith(`/tasks/${RENT}`) && !init?.method && api.updated.length > 0) await gate;
       return answer(url, init);
     });
 

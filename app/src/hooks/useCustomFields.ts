@@ -7,13 +7,15 @@ import {
   apiDeleteCustomField,
   apiUpdateCustomField,
   fetchCustomFields,
+  getCurrentUserId,
 } from '../api/client';
 import { CUSTOM_FIELDS_KEY, taskDetailQueryKey } from '../api/detailKeys';
 import type { CreateCustomFieldRequest, CustomField } from '../contracts/customField';
-import type { TaskDetailDto, TaskDetailField } from '../contracts/taskDetail';
+import type { TaskDetailDto, TaskDetailField, TaskDetailTask } from '../contracts/taskDetail';
 import { removeById, runOptimistic, upsertById } from '../stores/optimistic';
 import type { ApiTask } from '../types/api';
 import type { TaskFieldRef } from '../types/customField';
+import { canChangeField, isFromElsewhere } from '../utils/customFields';
 import { refreshTaskViews } from '../utils/taskViews';
 
 /** Change the open task's fields at once, and undo only this change when the call really fails. */
@@ -57,6 +59,12 @@ export function useUsableCustomFields(enabled = true) {
     queryFn: () => fetchCustomFields(),
     enabled,
   });
+}
+
+export function useChangeableFields(task: Pick<TaskDetailTask, 'collectionId' | 'fields'>): TaskDetailField[] {
+  const usable = useUsableCustomFields(task.fields.some((field) => isFromElsewhere(field, task.collectionId)));
+  const viewer = { id: getCurrentUserId(), taskCollectionId: task.collectionId, usableFields: usable.data ?? [] };
+  return task.fields.filter((field) => canChangeField(field, viewer));
 }
 
 /** Changes the value `valueId`, or without one adds a value to the field. */

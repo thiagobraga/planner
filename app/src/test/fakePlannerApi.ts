@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import type { CustomField } from '../contracts/customField';
 import type { TaskDetailDto, TaskDetailItem } from '../contracts/taskDetail';
 import type { ApiCollection, ApiSection, ApiStatus, ApiTask, LabelSummary, Preferences, TaskMoveInput } from '../types/api';
 import type { CreateTaskInput } from '../types/task';
@@ -31,11 +32,13 @@ interface FakePlannerData {
   sections?: ApiSection[];
   statuses?: ApiStatus[];
   labels?: LabelSummary[];
+  customFields?: CustomField[];
+  completionStatusIds?: Record<string, string>;
   preferences?: Partial<Preferences>;
 }
 
 /** A server in memory behind `fetch`: it files tasks the way the API does, so a page shows what it would after a refetch. */
-export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = [], labels: initialLabels = [], preferences = {} }: FakePlannerData = {}) {
+export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = [], labels: initialLabels = [], customFields = [], completionStatusIds = {}, preferences = {} }: FakePlannerData = {}) {
   let tasks = initial;
   let labels = initialLabels;
   let collections = [INBOX, HOME, WORK];
@@ -45,6 +48,9 @@ export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = 
   const updateFailures: unknown[] = [];
   const collectionFailures: unknown[] = [];
   const requests: string[] = [];
+  const writes: { request: string; body: unknown }[] = [];
+  let refused: string | null = null;
+  let held: { request: string; until: Promise<void> } | null = null;
 
   const createTask = (input: CreateTaskInput): ApiTask => {
     const parent = tasks.find(({ id }) => id === input.parentTaskId);
@@ -87,11 +93,22 @@ export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = 
     return { ...row, labels: row.labels ?? [] };
   };
 
+  const setCompleted = (id: string, isCompleted: boolean): ApiTask => {
+    const before = tasks.find((other) => other.id === id)!;
+    const own = statuses.filter(({ collectionId }) => collectionId === before.collectionId);
+    if (isCompleted && before.recurrenceRule && before.dueDate) {
+      tasks = [...tasks, { ...before, id: `${id}-next`, dueDate: addDaysISO(before.dueDate, 1), statusId: own[0]?.id ?? null }];
+    }
+    const statusId = isCompleted ? completionStatusIds[before.collectionId] ?? before.statusId : own[0]?.id ?? null;
+    patchTree(id, { isCompleted, statusId, ...(isCompleted && { recurrenceRule: null }) }, isCompleted ? { isCompleted, statusId } : {});
+    return tasks.find((other) => other.id === id)!;
+  };
+
   const inCollection = (id: string) => ({
     tasks: tasks.filter((row) => row.collectionId === id),
     sections: sections.filter((row) => row.collectionId === id),
     statuses: statuses.filter((row) => row.collectionId === id),
-    completionStatusId: null,
+    completionStatusId: completionStatusIds[id] ?? null,
     boardOrder: { status: {}, priority: {} },
   });
 
@@ -117,11 +134,12 @@ export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = 
     }) as TaskDetailItem;
     const row = tasks.find((other) => other.id === id)!;
     const { name, color } = collections.find((other) => other.id === row.collectionId)!;
+    const status = statuses.find((other) => other.id === row.statusId);
     return {
       task: {
         dueTime: null, endTime: null, durationMinutes: null, deadlineTime: null, recurrenceRule: null, ...item(row), labels: row.labels ?? [], fields: row.fields ?? [],
       },
-      collection: { id: row.collectionId, name, color }, section: null, status: null, ancestors: [], claim: null,
+      collection: { id: row.collectionId, name, color }, section: null, status: status ? { id: status.id, name: status.name, color: status.color } : null, ancestors: [], claim: null,
       descendants: tasks.filter((other) => isUnder(other, id)).map(item),
     };
   };
@@ -138,8 +156,21 @@ export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = 
       const given = Object.entries({ collectionId, dueDate, sectionId, statusId, priority }).filter(([, value]) => value !== undefined);
       const leaves = collectionId !== undefined && tasks.find((row) => row.id === id)?.collectionId !== collectionId;
       const place = leaves ? { collectionId, sectionId: undefined, statusId: null } : {};
-      patchTree(id, { ...place, ...Object.fromEntries(given), parentTaskId: parentTaskId ?? undefined }, place);
+      const isCompleted = statusId ? { isCompleted: statusId === completionStatusIds[collectionId!] } : {};
+      patchTree(id, { ...place, ...isCompleted, ...Object.fromEntries(given), parentTaskId: parentTaskId ?? undefined }, place);
       return { moved: [], reordered: [] };
+    }
+    if (method === 'POST' && root === 'tasks' && (extra === 'complete' || extra === 'reopen')) return setCompleted(id, extra === 'complete');
+    if (method === 'DELETE' && root === 'custom-fields') {
+      tasks = tasks.map((row) => ({ ...row, fields: row.fields?.filter(({ fieldId }) => fieldId !== id) }));
+      return {};
+    }
+    if (root === 'custom-fields') return customFields;
+    if (method === 'POST' && root === 'tasks' && extra === 'fields') {
+      const { id: valueId, fieldId, value } = body as { id: string; fieldId: string; value: string };
+      const { name, icon, color, userId, collectionId } = customFields.find((field) => field.id === fieldId)!;
+      const row = tasks.find((other) => other.id === id)!;
+      return updateTask(id, { fields: [...(row.fields ?? []), { id: valueId, fieldId, name, icon, color, userId, collectionId, value, url: null, href: null, display: value }] });
     }
     if (method === 'PATCH' && root === 'tasks') {
       updated.push({ id, ...(body as object) });
@@ -189,9 +220,17 @@ export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = 
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     const method = init.method ?? 'GET';
     const path = url.replace(/^.*\/api\/v1/, '').replace(/\?.*$/, '');
-    requests.push(`${method} ${path}`);
+    const request = `${method} ${path}`;
+    requests.push(request);
+    const sent: unknown = init.body ? JSON.parse(String(init.body)) : undefined;
+    if (method !== 'GET') writes.push({ request, body: sent });
     try {
-      const body = answer(method, path, init.body ? JSON.parse(String(init.body)) : undefined);
+      if (held?.request === request) await held.until;
+      if (refused === request) {
+        refused = null;
+        throw new Error('Unavailable');
+      }
+      const body = answer(method, path, sent);
       return { ok: true, status: 200, json: async () => body };
     } catch (error) {
       return { ok: false, status: 500, json: async () => ({ error: { code: 'HTTP_ERROR', message: String(error) } }) };
@@ -204,10 +243,21 @@ export function fakePlannerApi({ tasks: initial = [], sections = [], statuses = 
     /** Bodies of every task update asked for, with the id of the task. */
     updated,
     requests,
+    writes,
+    tasks: () => tasks,
+    failNext: (request: string) => { refused = request; },
+    hold: (request: string) => {
+      let release = () => {};
+      held = { request, until: new Promise<void>((resolve) => { release = resolve; }) };
+      return () => { held = null; release(); };
+    },
     failNextCreate: () => failures.push(new Error('Unavailable')),
     failNextUpdate: () => updateFailures.push(new Error('Unavailable')),
     failNextCollection: () => collectionFailures.push(new Error('Unavailable')),
     /** What another session would do. */
+    changeTask: (id: string, fields: Partial<ApiTask>) => {
+      tasks = tasks.map((row) => (row.id === id ? { ...row, ...fields } : row));
+    },
     addTask: (row: ApiTask) => {
       tasks = [...tasks, row];
     },
