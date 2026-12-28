@@ -14,12 +14,14 @@
 .topbar-row {
   container: topbar-row / inline-size;
   display: grid;
-  grid-template-columns: minmax(0, auto) auto minmax(0, 1fr);
+  /* Same left and right edges as .page-container beside the expanded sidebar. */
+  grid-template-columns:
+    max(var(--sidebar-width), (100% - var(--container-page)) / 2)
+    auto
+    minmax(0, 1fr)
+    max(0px, min((100% - var(--container-page)) / 2, 100% - var(--sidebar-width) - var(--container-page)));
   align-items: end;
-  gap: 16px;
-  max-width: var(--container-page);
   height: 100%;
-  margin-inline: auto;
 }
 
 /* Brand and actions share the tab height so every label sits on one line */
@@ -127,16 +129,12 @@
 .topbar-update-dot { position: absolute; top: 2px; right: 2px; width: 8px; height: 8px; border-radius: 50%; background: var(--color-moss); }
 .topbar-error { position: absolute; top: 100%; right: 8px; z-index: 60; padding: 8px 12px; border: 1px solid var(--color-danger); border-radius: 4px; color: var(--color-danger-text); background: var(--planner-overlay-bg); font-size: 12px; }
 
-/* Below the full 720px row: drop the version and tighten tabs so the wordmark keeps its room */
+/* Below a 720px row the version and the tab padding give way so tabs and actions fit beside the wordmark */
 @container topbar-row (max-width: 719px) {
   .topbar-version { display: none; }
-  .topbar-row { gap: 8px; }
   .topbar-nav { gap: 0; }
   .topbar-item { padding-inline: 7px; gap: 6px; font-size: 13px; }
   .topbar-actions { gap: 4px; }
-}
-@container topbar-row (max-width: 620px) {
-  .topbar-brand-name { font-size: 16px; }
 }
 
 @media (max-width: 640px) {
@@ -160,8 +158,6 @@
     grid-template-columns: 1fr auto;
     grid-template-rows: 1fr auto auto 1fr;
     gap: 2px 4px;
-    max-width: none;
-    margin-inline: 0;
   }
   .topbar[data-phone-labels='hidden'] .topbar-row { grid-template-rows: 1fr auto 1fr; }
   .topbar-nav, .topbar[data-nav-style] .topbar-item {

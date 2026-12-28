@@ -164,15 +164,14 @@ test('phone planner menu exposes name, version, search and secondary navigation 
   await expect(page.getByRole('dialog')).toBeVisible();
 });
 
-test('page and topbar row share one centered 720px column with a folder tab', async ({ page }) => {
+test('tabs start on the centered 720px page column as folder tabs', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/daily/list');
   const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
-  const row = await box('.topbar-row');
+  const nav = await box('.topbar-nav');
   const column = await box('.page-container');
   expect(Math.round(column.width)).toBe(720);
-  expect(Math.round(row.width)).toBe(720);
-  expect(Math.abs(column.x - row.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(column.x - nav.x)).toBeLessThanOrEqual(1);
   const mainClientWidth = await page.locator('.main-content').evaluate((el) => el.clientWidth);
   expect(Math.abs(column.x - (mainClientWidth - column.x - column.width))).toBeLessThanOrEqual(1);
   const bar = await box('.topbar');
