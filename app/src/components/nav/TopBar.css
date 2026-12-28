@@ -14,7 +14,6 @@
 .topbar-row {
   container: topbar-row / inline-size;
   display: grid;
-  /* Same left and right edges as .page-container beside the expanded sidebar. */
   grid-template-columns:
     max(var(--sidebar-width), (100% - var(--container-page)) / 2)
     auto
@@ -129,7 +128,6 @@
 .topbar-update-dot { position: absolute; top: 2px; right: 2px; width: 8px; height: 8px; border-radius: 50%; background: var(--color-moss); }
 .topbar-error { position: absolute; top: 100%; right: 8px; z-index: 60; padding: 8px 12px; border: 1px solid var(--color-danger); border-radius: 4px; color: var(--color-danger-text); background: var(--planner-overlay-bg); font-size: 12px; }
 
-/* Below a 720px row the version and the tab padding give way so tabs and actions fit beside the wordmark */
 @container topbar-row (max-width: 719px) {
   .topbar-version { display: none; }
   .topbar-nav { gap: 0; }

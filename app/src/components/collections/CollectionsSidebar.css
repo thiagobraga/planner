@@ -23,6 +23,7 @@
 }
 
 .collections-sidebar-list {
+  --row-inset: 8px;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -54,7 +55,7 @@
 }
 
 .collections-index-row {
-  padding-inline-start: 8px;
+  padding-inline-start: var(--row-inset);
 }
 
 .collections-index-link {
@@ -91,7 +92,7 @@
 .collections-index-row__toggle {
   position: absolute;
   top: 0;
-  inset-inline-start: -16px;
+  inset-inline-start: calc(var(--row-inset) - var(--dot-grid));
   opacity: 0;
   transition: opacity 120ms ease;
 }

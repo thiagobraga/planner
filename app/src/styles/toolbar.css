@@ -227,7 +227,6 @@
   }
 }
 
-/* Full width: the page column takes all the space beside the sidebar. */
 .app-shell.full-width {
   --container-page: 100%;
 }

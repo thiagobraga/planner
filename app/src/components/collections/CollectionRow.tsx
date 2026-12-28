@@ -35,7 +35,7 @@ export function CollectionRow({ node, depth, ...props }: CollectionRowProps) {
     <div className="collections-index-node">
       <div
         className="collections-index-row grid h-6 cursor-pointer relative"
-        style={{ gridTemplateColumns: '24px minmax(0, 1fr) auto', marginInlineStart: `${depth * 24 - 8}px` }}
+        style={{ gridTemplateColumns: '24px minmax(0, 1fr) auto', marginInlineStart: `calc(${depth * 24}px - var(--row-inset))` }}
         onContextMenu={(e) => {
           if (isNativeContextMenu(e)) return;
           e.preventDefault();
