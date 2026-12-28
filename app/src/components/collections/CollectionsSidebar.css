@@ -42,7 +42,7 @@
   display: flex;
   align-items: center;
   height: 24px;
-  padding-inline-start: var(--dot-grid);
+  padding-inline-start: calc(var(--dot-grid) + 8px - 7px / 2);
 }
 
 .collections-rail-link[aria-current='page'] {
@@ -75,7 +75,7 @@
 .collections-index-dot {
   grid-column: 1;
   grid-row: 1;
-  margin-inline-start: calc((7px - var(--dot-grid)) / 2);
+  margin-inline-start: -4px;
 }
 
 :root .collections-inline-input:focus,

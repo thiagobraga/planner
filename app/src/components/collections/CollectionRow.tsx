@@ -222,7 +222,7 @@ export function CollectionRow({ node, depth, ...props }: CollectionRowProps) {
           style={{ gridTemplateColumns: '24px minmax(0, 1fr)', marginInlineStart: `${(depth + 1) * 24}px` }}
         >
           <span
-            className="w-1.75 h-1.75 rounded-full justify-self-start self-center translate-y-px shrink-0 bg-border-subtle"
+            className="w-1.75 h-1.75 rounded-full justify-self-center self-center -translate-x-1 translate-y-px shrink-0 bg-border-subtle"
             aria-hidden="true"
           />
           <input

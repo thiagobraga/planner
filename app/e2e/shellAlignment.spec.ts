@@ -11,11 +11,16 @@ const SHOTS = 'dist/screenshots/shell-alignment';
 
 const box = async (locator: Locator) => (await locator.boundingBox())!;
 
+async function centerX(locator: Locator) {
+  const { x, width } = await box(locator);
+  return x + width / 2;
+}
+
 test.beforeAll(() => mkdir(SHOTS, { recursive: true }));
 
 test.afterEach(({ api }) => api.patch('/preferences', { navStyle: 'icon-left', fullWidth: false }));
 
-test('wordmark, folder and collection dots start on one line, expanded or collapsed', async ({ page, api }) => {
+test('the folder starts under the wordmark and the collection dots center on it, expanded or collapsed', async ({ page, api }) => {
   const collection = await api.createCollection({ name: 'Shell dots', color: '#c9483b' });
   try {
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -27,14 +32,19 @@ test('wordmark, folder and collection dots start on one line, expanded or collap
     expect((await box(page.locator('.topbar-brand-name'))).x).toBe(CELL);
     expect((await box(toggle.locator('svg'))).x).toBe(CELL);
     const row = sidebar.locator('.collections-index-row').filter({ hasText: collection.name });
-    expect((await box(row.locator('.collections-index-dot > span'))).x).toBe(CELL);
+    const folderCenter = await centerX(toggle.locator('svg'));
+    expect(await centerX(row.locator('.collections-index-dot > span'))).toBe(folderCenter);
     expect((await box(row)).x, 'the row tint leaves room before the dot').toBe(CELL - 8);
     expect((await box(link)).x).toBe((await box(sidebar.getByRole('heading', { name: 'Collections' }))).x);
+
+    await sidebar.getByRole('button', { name: 'Add collection' }).click();
+    expect(await centerX(sidebar.locator('.collections-index-input-row > span'))).toBe(folderCenter);
+    await page.keyboard.press('Escape');
 
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect((await box(toggle.locator('svg'))).x).toBe(CELL);
-    expect((await box(link.locator('span'))).x).toBe(CELL);
+    expect(await centerX(link.locator('span'))).toBe(folderCenter);
     await page.screenshot({ path: `${SHOTS}/collapsed-1280.png` });
   } finally {
     await api.deleteCollection(collection.id);

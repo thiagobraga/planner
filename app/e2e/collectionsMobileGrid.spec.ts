@@ -48,7 +48,8 @@ test('collections tree heading and rows start on the dot grid at 390px', async (
     await expect(toggle).toBeVisible();
     expect((await toggle.boundingBox())!.x).toBeCloseTo(0, 0);
     const parentDot = tree.getByRole('button', { name: `Change color for ${parentName}` }).locator('span');
-    expect((await parentDot.boundingBox())!.x).toBeCloseTo((await heading.boundingBox())!.x, 0);
+    const dot = (await parentDot.boundingBox())!;
+    expect(dot.x + dot.width / 2).toBeCloseTo((await heading.boundingBox())!.x + 8, 0);
     expect(await onGrid(childLink)).toBeCloseTo(0, 0);
     await expectHeaderOnGrid(tree, parentLink);
 
