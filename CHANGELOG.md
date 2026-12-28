@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.62.0](https://github.com/thiagobraga/planner/compare/v0.61.1...v0.62.0) (2026-12-28)
+
+
+### Added
+
+* **app:** edit every task field from the panel and the menu ([efa68be](https://github.com/thiagobraga/planner/commit/efa68bed06d16d04b31b0414c2aee0af8fde7834))
+
 ## [0.61.1](https://github.com/thiagobraga/planner/compare/v0.61.0...v0.61.1) (2026-12-27)
 
 
