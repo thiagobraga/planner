@@ -73,11 +73,17 @@
       row-gap: 0;
     }
 
+    /* The title takes free space first, up to its own text; what is left puts the close button at the pane's edge. */
     & .page-header-title {
-      flex-basis: 96px;
+      flex: 99 1 96px;
+      max-width: max-content;
     }
 
     & .page-header-title + * {
+      flex-grow: 1;
+    }
+
+    & .collections-split-pane__close {
       margin-inline-start: auto;
     }
 
