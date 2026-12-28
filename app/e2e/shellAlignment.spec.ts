@@ -51,6 +51,29 @@ test('the folder starts under the wordmark and the collection dots center on it,
   }
 });
 
+test('the tint of the open collection is centered on its dot in the collapsed sidebar, scrolling or not', async ({ page, api }) => {
+  const collections = [];
+  for (let index = 1; index <= 12; index++) {
+    collections.push(await api.createCollection({ name: `Shell rail ${index}`, color: '#c9483b' }));
+  }
+  try {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`/collection/${collections[0].id}`);
+    await collectionsToggle(page).click();
+    const link = collectionsSidebar(page).getByRole('link', { name: collections[0].name, exact: true });
+    await expect(link).toHaveAttribute('aria-current', 'page');
+    for (const height of [800, 300]) {
+      await page.setViewportSize({ width: 1280, height });
+      const tint = await box(link);
+      const dot = await box(link.locator('span'));
+      expect(dot.x - tint.x, `room before the dot at ${height}px`).toBe(12.5);
+      expect(tint.x + tint.width - dot.x - dot.width, `room after the dot at ${height}px`).toBe(12.5);
+    }
+  } finally {
+    for (const { id } of collections) await api.deleteCollection(id);
+  }
+});
+
 test('the sidebar has no line against the content and the phone drawer keeps its edge', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/daily/list');

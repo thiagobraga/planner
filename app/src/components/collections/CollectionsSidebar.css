@@ -35,14 +35,17 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  padding-inline-start: 16px;
   padding-block-end: 24px;
+  scrollbar-width: none;
 }
 
 .collections-rail-link {
   display: flex;
   align-items: center;
+  justify-content: center;
   height: 24px;
-  padding-inline-start: calc(var(--dot-grid) + 8px - 7px / 2);
+  border-radius: 6px;
 }
 
 .collections-rail-link[aria-current='page'] {
