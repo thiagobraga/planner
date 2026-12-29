@@ -49,7 +49,7 @@ test('Daily board retains scheduled cards while keeping Migrate scoped to Daily 
   const createdIds: string[] = [];
   await api.patch('/preferences', { locale: 'en', timeZone: 'UTC', dailyView: WEEK_NOTEBOOK });
   const today = new Date().toISOString().slice(0, 10);
-  const suffix = Date.now();
+  const suffix = Date.now().toString(36).slice(-4);
   const datedTitle = `Plan the week ${suffix}`;
   const undatedTitle = `Sort paperwork ${suffix}`;
   const enterBoard = async () => {

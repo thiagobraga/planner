@@ -59,19 +59,37 @@ test('starts expanded, toggles in place and stays as left after a reload and on 
   }
 });
 
-test('the keyboard alone reaches a collection from the rail, nested ones included', async ({ page, api }) => {
+test('the rail shares the open branches of the tree, and the keyboard alone reaches a nested collection', async ({ page, api }) => {
   const parent = await api.createCollection({ name: 'Rail parent', color: '#c9483b' });
   try {
     const child = await api.createCollection({ name: 'Rail child', color: '#65788a', parentId: parent.id });
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/daily/list');
     const sidebar = collectionsSidebar(page);
-    await sidebar.getByRole('button', { name: 'Collapse Rail parent' }).click();
-    await expect(sidebar.getByRole('link', { name: 'Rail child' })).toBeHidden();
+    const dot = sidebar.getByRole('link', { name: 'Rail child' });
+    const collapse = sidebar.getByRole('button', { name: 'Collapse Rail parent' });
+    const caretInTree = await box(collapse);
+    await collapse.click();
+    await expect(dot).toBeHidden();
     await setSidebar(page, 'collapsed');
+    await expect(sidebar.getByRole('link', { name: 'Rail parent' })).toBeVisible();
+    await expect(dot).toBeHidden();
+
+    const expand = sidebar.getByRole('button', { name: 'Expand Rail parent' });
+    expect((await box(expand)).x).toBe(caretInTree.x);
+    await expect(expand).toHaveCSS('opacity', '0');
+    await sidebar.getByRole('link', { name: 'Rail parent' }).hover();
+    await expect(expand).toHaveCSS('opacity', '1');
+    await expand.focus();
+    await page.keyboard.press('Enter');
+    await expect(collapse).toBeFocused();
+    await expect(dot).toBeVisible();
+    await setSidebar(page, 'expanded');
+    await expect(dot).toBeVisible();
+    await setSidebar(page, 'collapsed');
+
     await sidebar.getByRole('link', { name: 'Rail parent' }).focus();
     await page.keyboard.press('Tab');
-    const dot = sidebar.getByRole('link', { name: 'Rail child' });
     await expect(dot).toBeFocused();
     await expect(dot).not.toHaveCSS('outline-style', 'none');
     await page.keyboard.press('Enter');

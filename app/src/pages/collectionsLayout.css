@@ -73,11 +73,11 @@
       row-gap: 0;
     }
 
-    & .page-header-title {
-      flex-basis: 96px;
+    & .page-header-title + * {
+      flex-grow: 1;
     }
 
-    & .page-header-title + * {
+    & .collections-split-pane__close {
       margin-inline-start: auto;
     }
 

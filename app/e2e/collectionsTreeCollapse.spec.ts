@@ -97,9 +97,9 @@ test('a collection fills the page column and the sidebar list scrolls quietly', 
     const details = page.getByRole('region', { name: 'Collection details' });
     await expect(layout).toHaveCSS('width', '720px');
     const layoutBox = (await layout.boundingBox())!;
-    const topRow = (await page.locator('.topbar-row').boundingBox())!;
+    const tabs = (await page.locator('.topbar-nav').boundingBox())!;
     expect((await details.boundingBox())!.width).toBe(720);
-    expect(Math.abs(layoutBox.x - topRow.x)).toBeLessThan(1);
+    expect(Math.abs(layoutBox.x - tabs.x)).toBeLessThan(1);
 
     const sidebar = collectionsSidebar(page);
     const list = page.locator('.collections-sidebar-list');

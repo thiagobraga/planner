@@ -81,7 +81,6 @@ export interface PageHeaderProps {
   title: ReactNode;
   /** A `<Toolbar>` element - PageHeader renders it as-is; Toolbar owns its own layout classes. */
   toolbar?: ReactNode;
-  /** A `<PageToolbar>` kept on the title's own row, right-aligned; the title truncates first. */
   actions?: ReactNode;
   /** Extra content in `.page-header-copy-text`, after the title (e.g. CollectionsPage's inline sub-collection input). */
   afterTitle?: ReactNode;

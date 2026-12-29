@@ -3,12 +3,12 @@
 .page-header-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 24px;
   width: 100%;
   min-height: 24px;
 }
 .page-header-row > .page-header-title {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
@@ -227,7 +227,6 @@
   }
 }
 
-/* Full width: the page column and the top bar row span the window. */
 .app-shell.full-width {
   --container-page: 100%;
 }

@@ -33,7 +33,7 @@ for (const width of [1440, 390]) {
       await page.keyboard.press('Escape');
       const card = page.locator('.board-card').filter({ hasText: task.title });
       await expect(card).toBeVisible();
-      expect(Math.round((await card.boundingBox())!.width)).toBe(272);
+      expect(Math.round((await card.boundingBox())!.width)).toBe(264);
       await expect(card.locator('.task-item-due-date')).toHaveText('12/8');
       await page.screenshot({ path: `dist/screenshots/inbox-cards-${width}.png` });
       const board = page.getByTestId('board-view');
@@ -57,7 +57,7 @@ for (const width of [1440, 390]) {
       const dailyCard = page.locator('.board-card').filter({ hasText: task.title });
       await expect(dailyCard).toBeVisible();
       await dailyCard.scrollIntoViewIfNeeded();
-      expect(Math.round((await dailyCard.boundingBox())!.width)).toBe(272);
+      expect(Math.round((await dailyCard.boundingBox())!.width)).toBe(264);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: `dist/screenshots/daily-cards-${width}.png` });
       const collection = await api.createCollection({ name: `Width check ${width}`, color: '#c9483b' });
@@ -69,7 +69,7 @@ for (const width of [1440, 390]) {
         await page.goto(`/collection/${collection.id}`);
         const collectionCard = page.locator('.board-card').filter({ hasText: task.title });
         await expect(collectionCard).toBeVisible();
-        expect(Math.round((await collectionCard.boundingBox())!.width)).toBe(272);
+        expect(Math.round((await collectionCard.boundingBox())!.width)).toBe(264);
         const collectionBefore = await page.locator('.collections-layout').boundingBox();
         await collectionCard.getByText(task.title, { exact: true }).dblclick();
         await expect(page.locator('.detail-panel')).toBeVisible();
@@ -80,7 +80,7 @@ for (const width of [1440, 390]) {
         await api.patch('/preferences', { fullWidth: true });
         await page.reload();
         await expect(collectionCard).toBeVisible();
-        expect(Math.round((await collectionCard.boundingBox())!.width)).toBe(272);
+        expect(Math.round((await collectionCard.boundingBox())!.width)).toBe(264);
       } finally {
         await api.deleteCollection(collection.id);
         await api.patch('/preferences', { fullWidth: false });

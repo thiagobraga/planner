@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { ChevronRight, MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import type { CollectionRowProps } from '../../types/collections';
 import { ContextMenu } from '../ui/ContextMenu';
 import { ColorPickerPopover } from '../ui/ColorPickerPopover';
 import { buildCollectionMenuItems } from '../collectionMenuItems';
+import { CollectionCaret } from './CollectionCaret';
 import { isNativeContextMenu } from '../../utils/contextMenu';
 
 export function CollectionRow({ node, depth, ...props }: CollectionRowProps) {
@@ -35,7 +36,7 @@ export function CollectionRow({ node, depth, ...props }: CollectionRowProps) {
     <div className="collections-index-node">
       <div
         className="collections-index-row grid h-6 cursor-pointer relative"
-        style={{ gridTemplateColumns: '24px minmax(0, 1fr) auto', marginInlineStart: `${depth * 24}px` }}
+        style={{ gridTemplateColumns: '24px minmax(0, 1fr) auto', marginInlineStart: `calc(${depth * 24}px - var(--row-inset))` }}
         onContextMenu={(e) => {
           if (isNativeContextMenu(e)) return;
           e.preventDefault();
@@ -57,24 +58,12 @@ export function CollectionRow({ node, depth, ...props }: CollectionRowProps) {
         onTouchCancel={clearTouchTimer}
       >
         {!isRenaming && hasChildren && (
-          <button
-            type="button"
-            className="collections-index-row__toggle flex h-6 w-6 items-center justify-center p-0 text-ink-light hover:text-ink bg-transparent border-0 cursor-pointer"
-            aria-label={t(isExpanded ? 'page.collapseCollection' : 'page.expandCollection', { name: node.name })}
-            aria-expanded={isExpanded}
-            aria-controls={childrenId}
-            onClick={(e) => {
-              e.stopPropagation();
-              props.onToggleCollapsed(node.id);
-            }}
-          >
-            <ChevronRight
-              aria-hidden="true"
-              size={16}
-              strokeWidth={1.5}
-              className={`motion-safe:transition-transform motion-safe:duration-(--motion-fast) ${isExpanded ? 'rotate-90' : ''}`}
-            />
-          </button>
+          <CollectionCaret
+            name={node.name}
+            isExpanded={isExpanded}
+            controls={childrenId}
+            onToggle={() => props.onToggleCollapsed(node.id)}
+          />
         )}
 
         <button
@@ -222,7 +211,7 @@ export function CollectionRow({ node, depth, ...props }: CollectionRowProps) {
           style={{ gridTemplateColumns: '24px minmax(0, 1fr)', marginInlineStart: `${(depth + 1) * 24}px` }}
         >
           <span
-            className="w-1.75 h-1.75 rounded-full justify-self-center self-center translate-y-px shrink-0 bg-border-subtle"
+            className="w-1.75 h-1.75 rounded-full justify-self-center self-center -translate-x-1 translate-y-px shrink-0 bg-border-subtle"
             aria-hidden="true"
           />
           <input

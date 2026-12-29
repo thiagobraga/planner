@@ -41,6 +41,20 @@ export interface CollectionRowColorPickerTarget {
   position: { x: number; y: number };
 }
 
+export interface CollectionCaretProps {
+  name: string;
+  isExpanded: boolean;
+  controls: string;
+  onToggle: () => void;
+}
+
+export interface CollectionsRailProps {
+  collections: CollectionTreeNode[];
+  activeId?: string;
+  collapsedIds: ReadonlySet<string>;
+  onToggleCollapsed: (id: string) => void;
+}
+
 export interface CollectionRowProps {
   activeId?: string;
   node: CollectionTreeNode;

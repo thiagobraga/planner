@@ -76,7 +76,7 @@ async function measureDotGridMod24(
   );
 }
 
-test('logo, page heading, content column, and dot grid align across all views in normal and full width', async ({ page, api }) => {
+test('tabs, page heading, content column, and dot grid align across all views in normal and full width', async ({ page, api }) => {
   const collection = await api.createCollection({ name: `Align ${Date.now()}`, color: '#c9483b' });
   try {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -92,18 +92,20 @@ test('logo, page heading, content column, and dot grid align across all views in
         await page.locator('.main-content h1').first().waitFor({ state: 'visible' });
 
         const metrics = await page.evaluate(() => {
-          const topbarRow = document.querySelector('.topbar-row') as HTMLElement;
+          const nav = document.querySelector('.topbar-nav') as HTMLElement;
+          const actions = document.querySelector('.topbar-actions') as HTMLElement;
           const brand = document.querySelector('.topbar-brand-name') as HTMLElement;
           const col = document.querySelector('.page-container') as HTMLElement;
           const h1 = document.querySelector('.main-content h1') as HTMLElement;
-          const topRowRect = topbarRow.getBoundingClientRect();
+          const navRect = nav.getBoundingClientRect();
+          const actionsRect = actions.getBoundingClientRect();
           const brandRect = brand.getBoundingClientRect();
           const colRect = col.getBoundingClientRect();
           const h1Rect = h1.getBoundingClientRect();
           return {
             brandX: Math.round(brandRect.x * 10) / 10,
-            topRowX: Math.round(topRowRect.x * 10) / 10,
-            topRowRight: Math.round(topRowRect.right * 10) / 10,
+            navX: Math.round(navRect.x * 10) / 10,
+            actionsRight: Math.round(actionsRect.right * 10) / 10,
             colX: Math.round(colRect.x * 10) / 10,
             colRight: Math.round(colRect.right * 10) / 10,
             h1X: Math.round(h1Rect.x * 10) / 10,
@@ -113,18 +115,18 @@ test('logo, page heading, content column, and dot grid align across all views in
         const shotPath = `dist/screenshots/alignment/${route.name}-${mode}.png`;
         const png = await page.screenshot({ path: shotPath });
 
-        const brandX = fullWidth ? 24 : metrics.colX;
+        expect(metrics.brandX, `${route.name} (${mode}): BulletPlanner`).toBe(24);
         expect(
-          Math.abs(metrics.brandX - brandX),
-          `${route.name} (${mode}): BulletPlanner(${metrics.brandX}) vs expected(${brandX})`,
+          Math.abs(metrics.navX - metrics.colX),
+          `${route.name} (${mode}): tabs(${metrics.navX}) vs column(${metrics.colX})`,
         ).toBeLessThanOrEqual(1);
         expect(
           Math.abs(metrics.h1X - metrics.colX),
           `${route.name} (${mode}): h1(${metrics.h1X}) vs column(${metrics.colX})`,
         ).toBeLessThanOrEqual(1);
         expect(
-          Math.abs(metrics.topRowRight - metrics.colRight),
-          `${route.name} (${mode}): topRowRight(${metrics.topRowRight}) vs colRight(${metrics.colRight})`,
+          Math.abs(metrics.actionsRight - metrics.colRight),
+          `${route.name} (${mode}): actionsRight(${metrics.actionsRight}) vs colRight(${metrics.colRight})`,
         ).toBeLessThanOrEqual(1);
 
         // Settings fills the viewport height with form controls; check dot grid on the four main journal views

@@ -14,7 +14,7 @@ export function densityForWidth(width: number): ToolbarDensity {
 }
 
 /**
- * The right side of a page title row: navigation (dates or grouping), then View.
+ * The controls after a page title: navigation (dates or grouping), then View.
  * Full width lives in the Planner menu.
  * On phones it moves into the bar above the bottom navbar.
  */

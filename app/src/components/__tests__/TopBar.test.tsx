@@ -135,7 +135,7 @@ describe('TopBar', () => {
     expect(screen.getAllByRole('menu')).toHaveLength(1);
   });
 
-  it('lays out wordmark, tabs and actions inside one centered row', () => {
+  it('lays out wordmark, tabs and actions in one row', () => {
     const { container } = renderBar();
     const row = container.querySelector('.topbar > .topbar-row');
     expect(row).not.toBeNull();
