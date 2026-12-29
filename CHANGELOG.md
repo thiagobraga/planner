@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.62.1](https://github.com/thiagobraga/planner/compare/v0.62.0...v0.62.1) (2026-12-29)
+
+
+### Fixed
+
+* **deps:** patch semver advisory in site lockfile ([0610c27](https://github.com/thiagobraga/planner/commit/0610c27a8acdc846b07d202d96a386c41dcca526))
+* **deps:** patch zod and semver advisories in app lockfile ([efbcec8](https://github.com/thiagobraga/planner/commit/efbcec8257d688daaf8d520258dbcda4617a657b))
+
 ## [0.62.0](https://github.com/thiagobraga/planner/compare/v0.61.1...v0.62.0) (2026-12-28)
 
 
