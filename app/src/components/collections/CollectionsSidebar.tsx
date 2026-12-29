@@ -197,7 +197,12 @@ function SidebarPanel() {
             )}
           </div>
         ) : (
-          <CollectionsRail collections={collections} activeId={activeId} />
+          <CollectionsRail
+            collections={collections}
+            activeId={activeId}
+            collapsedIds={rowProps.collapsedIds}
+            onToggleCollapsed={rowProps.onToggleCollapsed}
+          />
         )}
       </section>
 

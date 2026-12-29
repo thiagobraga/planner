@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { ChevronRight, MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import type { CollectionRowProps } from '../../types/collections';
 import { ContextMenu } from '../ui/ContextMenu';
 import { ColorPickerPopover } from '../ui/ColorPickerPopover';
 import { buildCollectionMenuItems } from '../collectionMenuItems';
+import { CollectionCaret } from './CollectionCaret';
 import { isNativeContextMenu } from '../../utils/contextMenu';
 
 export function CollectionRow({ node, depth, ...props }: CollectionRowProps) {
@@ -57,24 +58,12 @@ export function CollectionRow({ node, depth, ...props }: CollectionRowProps) {
         onTouchCancel={clearTouchTimer}
       >
         {!isRenaming && hasChildren && (
-          <button
-            type="button"
-            className="collections-index-row__toggle flex h-6 w-6 items-center justify-center p-0 text-ink-light hover:text-ink bg-transparent border-0 cursor-pointer"
-            aria-label={t(isExpanded ? 'page.collapseCollection' : 'page.expandCollection', { name: node.name })}
-            aria-expanded={isExpanded}
-            aria-controls={childrenId}
-            onClick={(e) => {
-              e.stopPropagation();
-              props.onToggleCollapsed(node.id);
-            }}
-          >
-            <ChevronRight
-              aria-hidden="true"
-              size={16}
-              strokeWidth={1.5}
-              className={`motion-safe:transition-transform motion-safe:duration-(--motion-fast) ${isExpanded ? 'rotate-90' : ''}`}
-            />
-          </button>
+          <CollectionCaret
+            name={node.name}
+            isExpanded={isExpanded}
+            controls={childrenId}
+            onToggle={() => props.onToggleCollapsed(node.id)}
+          />
         )}
 
         <button
