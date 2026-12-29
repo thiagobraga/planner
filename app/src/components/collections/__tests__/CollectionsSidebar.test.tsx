@@ -260,18 +260,23 @@ describe('collapsed collections sidebar', () => {
     return { ...view, sidebar };
   }
 
-  it('links every collection in tree order, also inside a collapsed branch', async () => {
+  it('links the collections of open branches in tree order, and its carets open and close them', async () => {
     renderShell('/daily');
     const sidebar = await findSidebar();
     fireEvent.click(within(sidebar).getByRole('button', { name: 'Collapse Work' }));
     fireEvent.click(await findToggle());
+    const links = () => within(sidebar).getAllByRole('link')
+      .map((link) => [link.getAttribute('aria-label'), link.title, link.getAttribute('href')]);
+    const work = ['Work', 'Work', `/collection/${WORK_ID}`];
+    const design = ['Design', 'Design', `/collection/${DESIGN_ID}`];
+    const home = ['Home', 'Home', `/collection/${HOME_ID}`];
 
-    const links = within(sidebar).getAllByRole('link');
-    expect(links.map((link) => [link.getAttribute('aria-label'), link.title, link.getAttribute('href')])).toEqual([
-      ['Work', 'Work', `/collection/${WORK_ID}`],
-      ['Design', 'Design', `/collection/${DESIGN_ID}`],
-      ['Home', 'Home', `/collection/${HOME_ID}`],
-    ]);
+    expect(links()).toEqual([work, home]);
+    fireEvent.click(within(sidebar).getByRole('button', { name: 'Expand Work' }));
+    expect(links()).toEqual([work, design, home]);
+    fireEvent.click(within(sidebar).getByRole('button', { name: 'Collapse Work' }));
+    expect(links()).toEqual([work, home]);
+    expect(within(sidebar).queryByRole('button', { name: /(Collapse|Expand) Home/ })).toBeNull();
   });
 
   it('opens a collection, marks it and stays collapsed', async () => {
